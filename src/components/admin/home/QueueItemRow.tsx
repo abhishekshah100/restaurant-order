@@ -19,8 +19,14 @@ const KIND_ICONS: Record<QueueItem['kind'], IconName> = {
   ready: 'cloche',
 };
 
-/** What the row says: its title and the line under it. */
-function useDescription(item: QueueItem) {
+/** Rounds the kitchen hasn't finished: still to start, or cooking. */
+const COOKING = new Set(['received', 'preparing']);
+
+/**
+ * What the row says: its title, the line under it, and (a ready round of an order with more
+ * than one) the rounds still cooking.
+ */
+function useDescription(item: QueueItem): { title: string; detail?: string; also?: string } {
   const t = useContent('common');
   const { money } = useAdminWorkspace();
   if (item.kind === 'waiter') {
@@ -42,17 +48,33 @@ function useDescription(item: QueueItem) {
     };
   }
   const { order, ready } = item;
+  // More than one round: say which one is ready, out of how many, and what's still cooking.
+  const rounds = order.rounds ?? [];
+  const multi = rounds.length > 1 || ready.round > 1;
+  const cooking = rounds.filter((r) => COOKING.has(r.status)).map((r) => r.number);
+  const items = ready.items ?? [];
+  // What to carry, dish by dish (the count when the dishes aren't known).
+  const dishes =
+    items.length > 0
+      ? items.map((i) => `${String(i.quantity)} × ${i.name}`).join(', ')
+      : t.plural('adminHome.queue.ready.items', ready.itemCount);
   return {
-    title: t('adminHome.queue.ready.title', { order: order.id }),
-    detail: [
-      order.readyRounds.length > 1 || ready.round > 1
-        ? t('adminHome.queue.ready.round', { round: ready.round })
-        : null,
-      t.plural('adminHome.queue.ready.items', ready.itemCount),
-      order.customerName,
-    ]
-      .filter(Boolean)
-      .join(' · '),
+    title: multi
+      ? t('adminHome.queue.ready.roundTitle', {
+          round: ready.round,
+          total: Math.max(rounds.length, ready.round),
+          order: order.id,
+        })
+      : t('adminHome.queue.ready.title', { order: order.id }),
+    detail: [dishes, order.customerName].filter(Boolean).join(' · '),
+    ...(multi && cooking.length > 0
+      ? {
+          also:
+            cooking.length === 1
+              ? t('adminHome.queue.ready.stillCooking', { round: cooking[0] ?? 0 })
+              : t('adminHome.queue.ready.stillCookingMany', { rounds: cooking.join(', ') }),
+        }
+      : {}),
   };
 }
 
@@ -67,7 +89,7 @@ export function QueueItemRow({
   onAct: () => void;
 }) {
   const t = useContent('common');
-  const { title, detail } = useDescription(item);
+  const { title, detail, also } = useDescription(item);
   const { can } = useAdminWorkspace();
   const minutes = now ? minutesSince(item.since, now) : null;
   // A request someone is already on the way to: who.
@@ -83,12 +105,19 @@ export function QueueItemRow({
     table !== undefined
       ? t('adminHome.queue.where.table', { table })
       : t(`adminHome.queue.where.${mode === 'delivery' ? 'delivery' : 'pickup'}`);
+  // A round of several says which one it serves.
+  const roundOfMany =
+    item.kind === 'ready' && ((item.order.rounds?.length ?? 0) > 1 || item.ready.round > 1)
+      ? item.ready.round
+      : undefined;
   const action =
     item.kind !== 'ready'
       ? t('adminHome.queue.done')
       : mode === 'takeaway'
         ? t('adminHome.queue.handOver')
-        : t('adminHome.queue.serve');
+        : roundOfMany !== undefined
+          ? t('adminHome.queue.serveRound', { round: roundOfMany })
+          : t('adminHome.queue.serve');
 
   let age: string | null = null;
   if (minutes !== null) {
@@ -110,6 +139,12 @@ export function QueueItemRow({
           {title}
         </p>
         {detail && <p className={styles.detail}>{detail}</p>}
+        {also && (
+          <p className={styles.also}>
+            <Icon name="flame" size="xs" />
+            {also}
+          </p>
+        )}
       </div>
       {age && (
         <p

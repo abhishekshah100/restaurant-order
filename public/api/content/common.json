@@ -322,6 +322,8 @@
       "cash_opened": "Opened the cash drawer with {float}",
       "cash_movedIn": "Put {amount} into the cash drawer",
       "cash_movedOut": "Took {amount} out of the cash drawer",
+      "cash_reversedIn": "Reversed {amount} put into the cash drawer",
+      "cash_reversedOut": "Reversed {amount} taken out of the cash drawer",
       "cash_closed": "Closed the cash drawer",
       "cash_checked": "Checked a closed drawer that needed review",
       "cash_signedOff": "Signed off the day {day}",
@@ -810,11 +812,13 @@
       },
       "ready": {
         "title": "Order {order} is ready",
-        "round": "Round {round}",
         "items": {
           "one": "{count} item",
           "other": "{count} items"
-        }
+        },
+        "roundTitle": "Round {round} of {total} ready · Order {order}",
+        "stillCooking": "Round {round} still cooking",
+        "stillCookingMany": "Rounds {rounds} still cooking"
       },
       "note": "“{note}”",
       "table": "Table",
@@ -842,7 +846,8 @@
         "kitchen": "Kitchen message",
         "by": "{name}",
         "ago": "{time}"
-      }
+      },
+      "serveRound": "Serve round {round}"
     },
     "tables": {
       "title": "Tables",
@@ -1365,7 +1370,10 @@
       "change": "Change",
       "changeLabel": "Change round {round}",
       "cancel": "Cancel round",
-      "cancelLabel": "Cancel round {round}"
+      "cancelLabel": "Cancel round {round}",
+      "serve": "Serve round {round}",
+      "handOver": "Hand over round {round}",
+      "serveLabel": "Mark round {round} served"
     },
     "cancelRound": {
       "title": "Cancel round {round}?",
@@ -1582,13 +1590,15 @@
       "open": "Open order {order}",
       "pickupAt": "Pickup {time}",
       "deliveryTo": "To {area}",
-      "more": "+{count}"
+      "more": "+{count}",
+      "roundChip": "Round {round} · {status}"
     },
     "actions": {
       "serve": "Mark served",
       "handOver": "Handed over",
       "collect": "Collect",
-      "label": "{action}: order {order}"
+      "label": "{action}: order {order}",
+      "serveRound": "Serve round {round}"
     },
     "empty": {
       "title": "Nothing here",
@@ -1696,31 +1706,30 @@
   },
   "adminCash": {
     "title": "Cash register",
-    "subtitle": "Count the cash when you open the drawer and when you close it. The app keeps track of everything in between.",
+    "subtitle": "Open the drawer at the start of the day and close it at the end. The app keeps track of everything in between.",
     "tabs": {
       "label": "Cash register pages",
-      "register": "Today's drawer",
-      "day": "End of day",
-      "reports": "Reports"
+      "today": "Today",
+      "history": "History"
     },
     "needsReview": "Needs a check",
     "backendOnly": "The cash register needs the server. It isn't available in the demo.",
     "loading": "Loading the cash drawer",
     "failed": "Couldn't load the cash drawer.",
     "retry": "Try again",
+    "drawerNow": "Cash drawer",
     "status": {
       "open": "Open",
       "closed": "Closed"
     },
-    "register": "Drawer #{number}",
     "openedBy": "Opened {time} by {name}",
     "opened": "Opened {time}",
     "open": {
-      "title": "Start the day",
-      "body": "Count the cash in the drawer, then open it. Cash payments can only be taken while the drawer is open.",
+      "title": "Open the drawer",
+      "body": "Type the cash in the drawer now, then open it. Cash payments can only be taken while the drawer is open.",
       "float": "Cash in the drawer now",
-      "count": "Count notes and coins",
-      "total": "Type the total instead",
+      "count": "Count notes instead",
+      "total": "Type the amount instead",
       "confirm": "Open the drawer",
       "done": "Drawer opened with {amount}",
       "exists": "The drawer is already open.",
@@ -1746,22 +1755,24 @@
     "actions": {
       "payIn": "Add cash",
       "payOut": "Take cash out",
-      "close": "Close & count",
+      "close": "Close drawer",
       "payInHint": "e.g. change from the bank",
       "payOutHint": "e.g. paid a supplier",
-      "closeHint": "When your shift ends"
+      "closeHint": "Count the cash when your shift ends"
     },
     "movements": {
       "title": "Cash added or taken out",
       "none": "No cash added or taken out yet.",
-      "by": "by {name}"
+      "by": "by {name}",
+      "titleCount": "Cash added or taken out ({count})"
     },
     "reasons": {
       "float": "More change for the drawer",
       "supplies": "Bought supplies",
       "withdrawal": "Owner took cash",
       "bank": "Put in the bank",
-      "other": "Something else"
+      "other": "Something else",
+      "deposit": "Booking deposit"
     },
     "move": {
       "titleIn": "Add cash to the drawer",
@@ -1776,7 +1787,7 @@
       "doneOut": "{amount} taken out of the drawer"
     },
     "close": {
-      "title": "Close drawer #{number}",
+      "title": "Close the drawer",
       "countBody": "Count all the cash in the drawer. After you count, you'll see if it matches.",
       "counted": "Cash in the drawer",
       "check": "Check my count",
@@ -1786,8 +1797,8 @@
       "match": "Matches",
       "short": "{amount} short",
       "over": "{amount} extra",
-      "methodsTitle": "Card & UPI totals",
-      "methodsBody": "Copy the totals from the card machine's end-of-day slip and from the UPI app. This is optional: you can skip it.",
+      "methodsTitle": "{ways} totals (optional)",
+      "methodsBody": "Copy each total from the card machine's end-of-day slip or the payment app. You can leave this empty.",
       "methodTotal": "{method} total",
       "cashRow": "Cash",
       "notChecked": "Not checked",
@@ -1795,27 +1806,22 @@
       "whyPlaceholder": "For example: gave wrong change at table 4",
       "recount": "Count again",
       "confirm": "Close the drawer",
-      "done": "Drawer #{number} closed",
-      "stepCount": "Count the cash",
-      "stepCards": "Card & UPI",
-      "stepCheck": "Check",
-      "next": "Next",
-      "back": "Back",
-      "skip": "Skip this step",
       "resultTitle": "The count doesn't match",
       "resultShort": "{way}: {amount} less than it should be",
       "resultOver": "{way}: {amount} more than it should be",
       "whyHint": "Needed to close the drawer when the count doesn't match.",
-      "doneMatch": "Drawer #{number} closed. Everything matched."
+      "doneMatch": "Everything matched.",
+      "doneTitle": "Drawer closed",
+      "doneDiff": "Closed with a difference: {result}.",
+      "doneHint": "Print the close report to keep with the cash.",
+      "finish": "Done"
     },
     "history": {
-      "title": "Earlier drawers",
-      "none": "No closed drawers yet.",
       "when": "{from} – {to}",
-      "view": "See drawer #{number}"
+      "view": "See the drawer opened {when}"
     },
     "session": {
-      "title": "Drawer #{number}",
+      "title": "Drawer · opened {when}",
       "opened": "Opened",
       "closed": "Closed",
       "note": "What happened",
@@ -1826,20 +1832,20 @@
       "openingCount": "When it opened",
       "closingCount": "When it closed",
       "countLine": "{value} × {quantity}",
-      "methods": "Card & UPI",
+      "methods": "{ways}",
       "needsCheck": "This drawer needs a check",
       "needsCheckBody": "The count was off by more than the allowed difference. Look into it, then mark it as checked.",
       "needsCheckWait": "The count was off by more than the allowed difference. A manager will check it.",
       "checkNote": "What did you find?",
-      "checkPlaceholder": "For example: Ravi gave ₹10 too much change; spoken to him",
+      "checkPlaceholder": "For example: the cashier gave ₹10 too much change; spoken to them",
       "markChecked": "Mark as checked",
       "checked": "Checked by {name} · {time}",
       "checkedNoName": "Checked · {time}",
-      "checkedToast": "Drawer #{number} marked as checked",
-      "checkFailed": "Couldn't save that. Try again."
+      "checkedToast": "Drawer opened {when} marked as checked",
+      "checkFailed": "Couldn't save that. Try again.",
+      "ref": "Reference no. {number}"
     },
     "day": {
-      "date": "Day",
       "status": {
         "signed": "Checked and signed off by {name} · {time}",
         "signedNoName": "Checked and signed off · {time}",
@@ -1848,7 +1854,7 @@
         "empty": "No drawer was opened on this day."
       },
       "cashTitle": "Did the cash match?",
-      "methodsTitle": "Card & UPI",
+      "methodsTitle": "{ways}",
       "sessionsTitle": "Drawers on this day",
       "needsReview": {
         "one": "{count} needs a check",
@@ -1860,7 +1866,7 @@
       "difference": "Difference",
       "signOff": "Sign off the day",
       "signOffNote": "Note",
-      "signOffPlaceholder": "For example: ₹50 short, explained by Ravi",
+      "signOffPlaceholder": "For example: ₹50 short, explained by the cashier",
       "signedToast": "{day} signed off",
       "signFailed": "Couldn't sign off. Try again.",
       "closedCount": {
@@ -1871,43 +1877,61 @@
         "one": "{count} still open",
         "other": "{count} still open"
       },
-      "cashBody": "For the drawers closed on this day.",
       "openNote": {
         "one": "{count} drawer is still open, so it isn't counted here yet.",
         "other": "{count} drawers are still open, so they aren't counted here yet."
       },
       "flowTitle": "Cash during the day",
       "signOffBody": "Signing off means you've checked this day's cash. Do it once every drawer is closed.",
-      "prevDay": "Day before",
-      "nextDay": "Next day",
-      "today": "Today",
-      "yesterday": "Yesterday"
+      "allDays": "All days",
+      "todayTitle": "Today so far",
+      "sessionsCount": "Drawers today ({count})",
+      "signOffToday": "Sign off today"
     },
     "report": {
       "from": "From",
       "to": "To",
-      "daysTitle": "Day by day",
-      "staffTitle": "Who closed the drawers",
       "none": "No drawers were closed on these days.",
-      "day": "Day",
-      "sessions": "Drawers",
-      "expected": "Should be",
-      "counted": "Counted",
-      "difference": "Difference",
-      "review": "To check",
-      "signedOff": "Signed off",
-      "yes": "Yes",
-      "no": "Not yet",
       "name": "Name",
       "short": "Short",
       "over": "Extra",
-      "failed": "Couldn't load the report.",
       "range": "Pick up to 92 days, ending today at the latest.",
       "kpiShort": "Total short",
       "kpiOver": "Total extra",
       "kpiDays": "Days with a difference",
       "kpiReview": "Drawers to check",
-      "settings": "Settings"
+      "settings": "Allowed difference",
+      "lastDays": "Last {count} days",
+      "openDay": "See {day}",
+      "drawers": {
+        "one": "{count} drawer",
+        "other": "{count} drawers"
+      },
+      "countedLine": "Counted {amount}",
+      "signed": "Signed off",
+      "notSigned": "Not signed off",
+      "viewLabel": "Show",
+      "views": {
+        "days": "Days",
+        "drawers": "Drawers"
+      },
+      "col": {
+        "day": "Date",
+        "drawers": "Drawers",
+        "expected": "Should be",
+        "counted": "Counted",
+        "result": "Result",
+        "status": "Status",
+        "closedBy": "Closed by",
+        "time": "Time",
+        "ref": "Ref"
+      },
+      "noneToCheck": "No drawers to check on these days.",
+      "seeThem": "See them",
+      "onlyToCheck": "Only drawers to check ({count})",
+      "cashier": "Cashier",
+      "allCashiers": "All cashiers",
+      "netLine": "Net {amount}"
     },
     "limit": {
       "title": "Allowed difference",
@@ -1922,7 +1946,50 @@
       "failed": "Couldn't save that. Try again."
     },
     "stale": "This drawer has been open since {date}. Close it and count the cash, then open a fresh one for today.",
-    "checked": "Checked"
+    "checked": "Checked",
+    "print": {
+      "action": "Print",
+      "sessionAction": "Print close report",
+      "excel": "Excel",
+      "sessionTitle": "Close report",
+      "openTitle": "Drawer report (still open)",
+      "sessionLine": "{branch} · Drawer opened {when} · Ref {number}",
+      "summary": "Summary",
+      "total": "Total",
+      "cashierSign": "Cashier's signature",
+      "managerSign": "Manager's signature",
+      "reportTitle": "Cash register report",
+      "cashiers": "Cashiers",
+      "net": "Net",
+      "openedBy": "Opened by",
+      "item": "Item",
+      "value": "Value",
+      "sessionFile": "{branch} - Close report {day} (ref {number})",
+      "reportFile": "{branch} - Cash register {from} to {to}",
+      "exportFile": "{branch} - Cash register {from} to {to}.xlsx",
+      "reversedNote": "(reversed by {name}: {note})",
+      "reversedNoName": "(reversed: {note})"
+    },
+    "reverse": {
+      "action": "Reverse",
+      "label": "Reverse {amount} · {reason}",
+      "title": "Reverse this entry?",
+      "body": "Use this when an amount or reason was entered by mistake. The entry stays in the list, crossed out, and no longer counts in the drawer.",
+      "wasIn": "Added {amount}",
+      "wasOut": "Took out {amount}",
+      "why": "Why is it wrong?",
+      "whyPlaceholder": "For example: typed 500 instead of 50",
+      "cancel": "Keep it",
+      "confirm": "Reverse {amount}",
+      "done": "Reversed: {amount} no longer counts in the drawer",
+      "closed": "The drawer is closed, so its entries can't be changed.",
+      "already": "That entry was already reversed.",
+      "reversed": "Reversed",
+      "byName": "Reversed by {name}"
+    },
+    "name": {
+      "stillOpen": "still open"
+    }
   },
   "adminRefunds": {
     "title": "Refunds & cancellations",
@@ -4273,7 +4340,8 @@
       },
       "refunded": "{amount} refunded",
       "drawer": "Cash taken",
-      "drawerHint": "Cash payments and tips, less cash refunds. For the full drawer count, see Cash register."
+      "drawerHint": "Cash payments and tips, less cash refunds. For the full drawer count, see Cash register.",
+      "drawerHintPlain": "Cash payments and tips, less cash refunds."
     },
     "actions": {
       "report": "Day report",
@@ -7051,6 +7119,7 @@
         "splitPayment": "Split payment",
         "billOptions": "Bill options",
         "discounts": "Manual discounts",
+        "cashRegister": "Cash register",
         "kitchenStock": "Kitchen stock",
         "kitchenActivity": "Kitchen activity",
         "salesAdvanced": "Advanced sales report",
@@ -7062,7 +7131,7 @@
         "activityLog": "Activity log"
       },
       "hints": {
-        "ordering": "QR ordering, waiter app, kitchen board, bills, payments, cash register",
+        "ordering": "QR ordering, waiter app, kitchen board, bills and payments",
         "waiterRequests": "Guests call a waiter or ask for the bill from the QR menu",
         "refunds": "Money back on an order, and cancelling a paid order",
         "takeaway": "Takeaway orders and pickup times",
@@ -7071,6 +7140,7 @@
         "splitPayment": "One bill paid in shares, by items or in several ways (cash and UPI)",
         "billOptions": "Leave part of a bill unpaid; business (tax) invoice",
         "discounts": "Money off a bill or an item by hand, with a reason",
+        "cashRegister": "Open and close the cash drawer with a count, cash in and out, day sign-off and cash reports",
         "kitchenStock": "The kitchen's Stock tab: dishes on and off, ingredients to use first",
         "kitchenActivity": "The kitchen's Activity tab: today's tickets, times and top dishes",
         "salesAdvanced": "Charts by day and hour, branch comparison, Excel and PDF export, print",

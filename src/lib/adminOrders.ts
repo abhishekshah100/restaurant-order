@@ -110,8 +110,24 @@ export function todayTotals(orders: readonly Order[]) {
 /** The one thing an order needs from staff now, if anything. */
 export type OrderAction = 'serve' | 'handOver' | 'collect';
 
+/** A running order's rounds that went to the kitchen and weren't taken back, oldest first. */
+export const liveRounds = (order: Order): OrderRound[] =>
+  (order.rounds ?? []).filter((r) => r.status !== 'cancelled');
+
+/**
+ * On an order of more than one round, the round to serve now: the oldest the kitchen has ready
+ * (while a later one may still be cooking). None on an order of one round.
+ */
+export function readyRoundOf(order: Order): number | undefined {
+  const rounds = liveRounds(order);
+  if (rounds.length < 2) return undefined;
+  return rounds.find((r) => r.status === 'ready')?.number;
+}
+
 export function nextAction(order: Order): OrderAction | null {
   if (order.status === 'ready') return order.mode === 'takeaway' ? 'handOver' : 'serve';
+  // An earlier round ready while a later one cooks: serve that round.
+  if (readyRoundOf(order) !== undefined) return 'serve';
   if (isFinished(order) && dueOn(order) > 0) return 'collect';
   return null;
 }

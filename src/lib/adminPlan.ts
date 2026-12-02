@@ -1,5 +1,8 @@
 import type { PlanFeature, PlanLimit } from '@/api/contracts/platform';
 import type { AdminBranch, BranchPlan } from '@/types/admin';
+import type { OrderMode } from '@/types/branch';
+import type { ModeFilter } from './adminOrders';
+import { ORDER_MODES } from './fulfilment';
 import type { AdminNavId } from './adminNav';
 
 /*
@@ -18,6 +21,13 @@ type PlanBranch = Pick<AdminBranch, 'features' | 'plan'>;
 export const hasFeature = (branch: PlanBranch, feature: PlanFeature): boolean =>
   !branch.features || branch.features.includes(feature);
 
+/** The ways to order the package has (dine-in always; takeaway and delivery are features). */
+export const planModes = (branch: PlanBranch): OrderMode[] =>
+  ORDER_MODES.filter((mode) => mode === 'dineIn' || hasFeature(branch, mode));
+
+/** The order-type filters on Orders, Order history and the kitchen board: All, then those. */
+export const planModeFilters = (branch: PlanBranch): ModeFilter[] => ['all', ...planModes(branch)];
+
 /** The feature a page belongs to, where it's one a package can leave out. */
 export const NAV_FEATURES: Partial<Record<AdminNavId, PlanFeature>> = {
   orders: 'ordering',
@@ -25,6 +35,7 @@ export const NAV_FEATURES: Partial<Record<AdminNavId, PlanFeature>> = {
   // Kitchen messages still reach the floor on Home without the Requests page.
   requests: 'waiterRequests',
   refunds: 'refunds',
+  cash: 'cashRegister',
   reservations: 'reservations',
   inventory: 'inventory',
   purchasing: 'inventory',

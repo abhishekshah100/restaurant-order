@@ -100,6 +100,10 @@ export type ApiErrorCode =
   | 'register_closed'
   /** 409: the branch's cash register is already open (one drawer per branch). */
   | 'register_open'
+  /** 409: that cash added or taken out was already reversed. */
+  | 'already_reversed'
+  /** 409: a booking's deposit moves with the booking; it can't be reversed by hand. */
+  | 'deposit_movement'
   /**
    * 409: the count at close differs from what's expected (`expected`, `difference` for the cash,
    * `methods` for card and UPI): say why.

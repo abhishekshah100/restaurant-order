@@ -3,8 +3,8 @@
 import { useContent } from '@/api/hooks';
 import { Button } from '@/components/ui';
 import { settingsHref } from '@/lib/adminSettings';
+import { planModes } from '@/lib/adminPlan';
 import { servicesErrors } from '@/lib/branchSettings';
-import { ORDER_MODES } from '@/lib/fulfilment';
 import type { OrderMode } from '@/types/branch';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { SettingsCard, SettingsEditor, ToggleRow } from '../shared/SettingsEditor';
@@ -25,15 +25,17 @@ const SETUP = {
  */
 export function ServicesEditor() {
   const t = useContent('common');
-  const { region } = useAdminWorkspace();
+  const { branch, region } = useAdminWorkspace();
   const minutes = Math.max(1, Math.round(region.ordering.cancelWindowSeconds / 60));
+  // Takeaway and delivery show only when the package has them.
+  const modes = planModes(branch);
 
   return (
     <SettingsEditor
       section="services"
       title={t('adminSettings.sections.services.title')}
       subtitle={t('adminSettings.services.subtitle')}
-      check={(value, data) => servicesErrors(value, data.settings.delivery.zones.length)}
+      check={(value, data) => servicesErrors(value, data.settings.delivery.zones.length, modes)}
     >
       {({ value, set }) => (
         <>
@@ -42,7 +44,7 @@ export function ServicesEditor() {
             hint={t('adminSettings.services.cardHint')}
           >
             <ul className={styles.services}>
-              {ORDER_MODES.map((mode) => (
+              {modes.map((mode) => (
                 <li key={mode} className={styles.service}>
                   <ToggleRow
                     id={`service-${mode}`}

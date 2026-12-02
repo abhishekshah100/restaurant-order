@@ -1,7 +1,9 @@
 import { useContent } from '@/api/hooks';
 import { Icon } from '@/components/ui';
 import type { DaySummary, DueSections } from '@/lib/adminPayments';
+import { hasFeature } from '@/lib/adminPlan';
 import { cx } from '@/lib/cx';
+import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { usePaymentText } from './usePaymentText';
 import styles from './TodayStrip.module.css';
 
@@ -32,19 +34,23 @@ export function TodayStrip({
 }) {
   const t = useContent('common');
   const { amount } = usePaymentText();
+  const { branch } = useAdminWorkspace();
   const open = due.total > 0;
 
   const small: { key: string; label: string; value: number; tone?: string }[] = [
     { key: 'online', label: t('adminPayments.strip.online'), value: day.online },
     { key: 'inPerson', label: t('adminPayments.strip.inPerson'), value: day.inPerson },
     { key: 'tips', label: t('adminPayments.strip.tips'), value: day.tips },
-    {
+  ];
+  // Refunds where the package has them, or the day had some (from before it changed).
+  if (hasFeature(branch, 'refunds') || day.refunds > 0) {
+    small.push({
       key: 'refunds',
       label: t('adminPayments.strip.refunds'),
       value: day.refunds,
       tone: day.refunds > 0 ? styles.refunds : undefined,
-    },
-  ];
+    });
+  }
   if (day.waived > 0) {
     small.push({ key: 'left', label: t('adminPayments.strip.left'), value: day.waived });
   }

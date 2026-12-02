@@ -33,6 +33,21 @@ export function useMoveCash() {
   });
 }
 
+/**
+ * POST …/cash-register/movements/:id/reverse: a wrong cash in or out undone while the drawer is
+ * open (kept, struck through, left out of the sums), with why.
+ */
+export function useReverseCashMove() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({ branchId, id, note }: { branchId: string; id: string; note: string }) =>
+      api.reverseCashMove(requireToken(token), branchId, id, note),
+    onSettled: (_data, _error, variables) =>
+      refreshAfter(client, 'cashChanged', branchOf(variables)),
+  });
+}
+
 /** POST …/cash-register/close: the count (409 count_differs until a difference has a reason). */
 export function useCloseRegister() {
   const client = useQueryClient();

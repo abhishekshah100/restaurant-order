@@ -43,7 +43,7 @@ const SOON_MINUTES = 30;
  */
 export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: string }) {
   const t = useContent('common');
-  const { branch, region, clock, can } = useAdminWorkspace();
+  const { branch, region, clock, can, isOff } = useAdminWorkspace();
   const times = useBranchTimes(region);
   const [picking, setPicking] = useState(false);
   const [pad, setPad] = useState<PadTarget | null>(null);
@@ -65,7 +65,8 @@ export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: s
   const soon = left !== null && left <= SOON_MINUTES;
 
   const canOrder = can('orders.take');
-  const canBook = can('reservations.manage');
+  // New booking only where the package has reservations.
+  const canBook = can('reservations.manage') && !isOff('reservations');
   const canSoldOut = can('menu.availability.update');
 
   return (

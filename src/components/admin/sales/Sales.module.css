@@ -201,10 +201,13 @@
   gap: 12px;
 }
 
-/* Wide: net sales leads, wider, with the other four beside it on one row. */
+/* Wide: net sales leads, wider, with the others beside it on one row (four, or three without
+   refunds in the package). */
 @media (min-width: 1100px) {
   .kpis {
-    grid-template-columns: minmax(0, 1.7fr) repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.7fr);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
 }
 
@@ -231,8 +234,14 @@
   grid-column: span 2;
 }
 
+/* Two to a row under the lead: an odd one left at the end takes the row. */
+.kpi:last-child:nth-child(even) {
+  grid-column: span 2;
+}
+
 @media (min-width: 1100px) {
-  .kpiLead {
+  .kpiLead,
+  .kpi:last-child:nth-child(even) {
     grid-column: auto;
   }
 }
@@ -1266,9 +1275,11 @@
 
 .pdfSheet .kpis {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row;
 }
 
-.pdfSheet .kpiLead {
+.pdfSheet .kpiLead,
+.pdfSheet .kpi:last-child:nth-child(even) {
   grid-column: span 2;
 }
 

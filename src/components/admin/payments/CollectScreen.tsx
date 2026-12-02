@@ -26,7 +26,8 @@ export function CollectScreen({ orders, choice }: { orders: Order[]; choice: Col
   const t = useContent('common');
   const { can, branch } = useAdminWorkspace();
   const [tool, setTool] = useState<Tool | null>(null);
-  const discount = canGiveDiscount(orders, can);
+  // Staff discounts: the package's, and the role's.
+  const discount = canGiveDiscount(orders, can) && hasFeature(branch, 'discounts');
   // Leaving part unpaid and the business invoice: the package's bill options.
   const business = canAddBuyer(orders) && hasFeature(branch, 'billOptions');
   const buyer = orders[0]?.buyer;

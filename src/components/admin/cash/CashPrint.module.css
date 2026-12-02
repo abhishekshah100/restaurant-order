@@ -1,0 +1,63 @@
+/*
+ * The cash register's printed sheets (with the Payments page's sheet styles): a drawer's close
+ * report and History. Hidden on screen like every printed sheet.
+ */
+
+.small {
+  font-size: 10pt;
+  font-weight: 600;
+}
+
+/* Should be, the difference, a count's total: a line that sums up. */
+.total td {
+  border-top: 1px solid #000;
+  font-weight: 800;
+}
+
+.notes {
+  display: grid;
+  gap: 1.5mm;
+  margin-top: 3mm;
+  padding: 2.5mm 3mm;
+  border: 0.5px solid #999;
+  border-radius: 2mm;
+  font-size: 9.5pt;
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6mm;
+}
+
+.countTitle {
+  margin-bottom: 1mm;
+  color: #444;
+  font-size: 9pt;
+  font-weight: 700;
+}
+
+/* Signed by the cashier and the manager. */
+.signatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12mm;
+  margin-top: 16mm;
+  break-inside: avoid;
+}
+
+.signatures p {
+  padding-top: 1.5mm;
+  border-top: 1px solid #000;
+  color: #444;
+  font-size: 9pt;
+}
+
+/* A reversed cash in or out: kept on the sheet, not counted. */
+.reversed {
+  font-weight: 700;
+}
+
+.struck {
+  text-decoration: line-through;
+}

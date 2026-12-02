@@ -27,6 +27,12 @@ export const cashApi = {
       body,
       bearer(token),
     ),
+  reverseCashMove: (token: string, branchId: string, movementId: string, note: string) =>
+    apiPost<CashSession>(
+      `admin/branches/${seg(branchId)}/cash-register/movements/${seg(movementId)}/reverse`,
+      { note },
+      bearer(token),
+    ),
   closeRegister: (token: string, branchId: string, body: CloseRegisterRequest) =>
     apiPost<CashSession>(
       `admin/branches/${seg(branchId)}/cash-register/close`,

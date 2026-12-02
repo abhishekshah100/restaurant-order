@@ -6,7 +6,7 @@ import type { Price } from '@/types/menu';
 export type DrawerCount = { value: Price; quantity: number }[];
 
 /** Why cash went in or out of the drawer, other than an order's. */
-export type CashMovementReason = 'float' | 'supplies' | 'withdrawal' | 'bank' | 'other';
+export type CashMovementReason = 'float' | 'supplies' | 'withdrawal' | 'bank' | 'deposit' | 'other';
 
 export interface CashMovement {
   id: string;
@@ -16,6 +16,8 @@ export interface CashMovement {
   note?: string;
   at: string;
   by?: string;
+  /** Reversed (a mistake) while the drawer was open: when, by whom, why; left out of the sums. */
+  reversed?: { at: string; by?: string; note: string };
 }
 
 /** What the drawer took and gave back since it opened, besides the float. */
@@ -128,7 +130,7 @@ export interface CashDaySummary {
 
 /**
  * `GET …/cash-register/report?from=&to=` — closed sessions day by day (the last 30 days by
- * default, at most 92), and each closer's record. `PATCH …/cash-register/limit` (`{
+ * default, at most 92), each closer's record, and the sessions themselves (newest first). `PATCH …/cash-register/limit` (`{
  * differenceLimit }`, needs `cash.review`) sets how big a difference can be before review.
  */
 export interface CashReport {
@@ -144,6 +146,8 @@ export interface CashReport {
     signedOff: boolean;
   }[];
   staff: { name: string; sessions: number; short: Price; over: Price }[];
+  /** The closed sessions in the range, newest first. */
+  sessions: CashSessionSummary[];
 }
 
 /**

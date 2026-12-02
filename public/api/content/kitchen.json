@@ -138,8 +138,7 @@
     "fresh": "New",
     "kitchenNote": "Kitchen note",
     "itemNote": "Note",
-    "plate": "{item}: tap when plated",
-    "plated": "{item}: plated",
+    "plate": "Mark {item} as done (plated)",
     "otherStation": {
       "one": "+{count} item at another station",
       "other": "+{count} items at other stations"
@@ -203,7 +202,11 @@
     "rush": "Rush",
     "message": "Message waiters",
     "messageLabel": "Message the waiters about order {order}",
-    "tableNote": "“{note}”"
+    "tableNote": "“{note}”",
+    "markDone": "Mark done",
+    "doneLabel": "Done",
+    "undoDone": "Undo",
+    "undoDoneLabel": "Undo: {item} is not done yet"
   },
   "activity": {
     "title": "Kitchen activity",

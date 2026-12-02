@@ -8,6 +8,7 @@ import { Button, Dialog, EmptyState, Icon, SearchField, Select } from '@/compone
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { MODE_FILTERS, type ModeFilter } from '@/lib/adminOrders';
+import { planModeFilters } from '@/lib/adminPlan';
 import { cx } from '@/lib/cx';
 import {
   KITCHEN_LANES,
@@ -221,7 +222,7 @@ export function KitchenBoard() {
       <>
         <div className={styles.toolbar}>
           <div className={styles.modes} role="group" aria-label={t('board.filters.modes')}>
-            {MODE_FILTERS.map((m) => (
+            {planModeFilters(branch).map((m) => (
               <button
                 key={m}
                 type="button"

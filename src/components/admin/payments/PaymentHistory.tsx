@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -9,10 +10,12 @@ import { useAdminToken } from '@/hooks/useAdminSession';
 import type { PaymentHistoryResponse } from '@/api/contracts';
 import { useContent, usePaymentHistory } from '@/api/hooks';
 import { Button, Chip, EmptyState, Icon, SearchField, Select } from '@/components/ui';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useToast } from '@/context/ToastContext';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { paymentHistoryPath, paymentsPath } from '@/lib/adminNav';
+import { hasFeature } from '@/lib/adminPlan';
 import type { ChannelFilter } from '@/lib/adminPayments';
 import {
   PAYMENT_HISTORY_LIMITS,
@@ -47,6 +50,13 @@ const PRESETS = [
   { days: 365, key: 'year' },
 ] as const;
 
+// The order pop-up (the Payments page's, to look at and print): downloaded the first time an
+// entry is opened, the order read then.
+const OrderBill = dynamic(() => import('../audit/AuditBill').then((m) => m.AuditBill), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
+
 /**
  * /admin/dashboard/payments/history/: the branch's money over the days picked, on a page of its
  * own (today's Payments stays about today). Quick ranges (7 days to a year) or any From–To up to
@@ -54,7 +64,8 @@ const PRESETS = [
  * then online, in person, tips, refunds, cash taken; Excel. Then All or Refunds, a search with
  * Paid and Method as two drop-downs (the filters narrow the list, not the totals), and every
  * payment and refund newest first, under its day with the day's count and total, 50 at a time;
- * by payment method beside it (two methods with one name say how they were paid).
+ * by payment method beside it (two methods with one name say how they were paid). An entry opens
+ * its order in the Payments page's pop-up (items, bill, payments and refunds, Print).
  */
 export function PaymentHistory() {
   const t = useContent('common');
@@ -80,6 +91,8 @@ export function PaymentHistory() {
   const [channel, setChannel] = useState<ChannelFilter>('all');
   const [method, setMethod] = useState('all');
   const [exporting, setExporting] = useState(false);
+  // The order whose entry was tapped (its pop-up open).
+  const [openOrder, setOpenOrder] = useState<string | null>(null);
 
   // Searching waits for a pause in typing (each search asks the server).
   useEffect(() => {
@@ -145,6 +158,8 @@ export function PaymentHistory() {
   let content;
   if (first) {
     const { summary } = first;
+    // Refunds where the package has them, or the days had some (from before it changed).
+    const withRefunds = hasFeature(branch, 'refunds') || summary.refundCount > 0;
     const methods = summary.byMethod
       .filter((m) => m.count > 0)
       .map((m) => m.method)
@@ -168,12 +183,16 @@ export function PaymentHistory() {
         value: text.amount(summary.inPerson),
       },
       { key: 'tips', label: t('adminPayments.history.tips'), value: text.amount(summary.tips) },
-      {
-        key: 'refunds',
-        label: t('adminPayments.history.refunds'),
-        value: text.amount(summary.refunds),
-        tone: summary.refunds > 0 ? own.refunds : undefined,
-      },
+      ...(withRefunds
+        ? [
+            {
+              key: 'refunds',
+              label: t('adminPayments.history.refunds'),
+              value: text.amount(summary.refunds),
+              tone: summary.refunds > 0 ? own.refunds : undefined,
+            },
+          ]
+        : []),
       ...(summary.waived > 0
         ? [
             {
@@ -204,7 +223,8 @@ export function PaymentHistory() {
                   {t('adminInvoices.link')}
                 </Button>
               )}
-              {isBackendEnabled() && can('reports.view') && (
+              {/* The register is for tax filing: also for cash reviewers, without the sales report. */}
+              {isBackendEnabled() && can('reports.view', 'cash.review') && (
                 <Button
                   variant="secondary"
                   size="sm"
@@ -268,7 +288,7 @@ export function PaymentHistory() {
               role="group"
               aria-label={t('adminPayments.history.views.label')}
             >
-              {VIEWS.map((v) => (
+              {VIEWS.filter((v) => v !== 'refunds' || withRefunds).map((v) => (
                 <Chip
                   key={v}
                   pressed={view === v}
@@ -354,7 +374,11 @@ export function PaymentHistory() {
                         </h3>
                         <ul className={styles.ledger}>
                           {items.map((line) => (
-                            <LedgerRow key={line.id} entry={line} />
+                            <LedgerRow
+                              key={line.id}
+                              entry={line}
+                              onOpen={() => setOpenOrder(line.order.id)}
+                            />
                           ))}
                         </ul>
                       </section>
@@ -476,6 +500,7 @@ export function PaymentHistory() {
         />
       </section>
       {content}
+      {openOrder && <OrderBill orderId={openOrder} onClose={() => setOpenOrder(null)} />}
     </div>
   );
 }

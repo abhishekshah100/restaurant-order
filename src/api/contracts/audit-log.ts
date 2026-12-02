@@ -21,6 +21,7 @@ export type AuditAction =
   | 'order.buyerCleared'
   | 'cash.opened'
   | 'cash.moved'
+  | 'cash.reversed'
   | 'cash.closed'
   | 'cash.checked'
   | 'cash.signedOff'

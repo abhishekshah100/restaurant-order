@@ -450,6 +450,10 @@ describe('payment methods', () => {
       ),
     ).toEqual(['recommended']);
     expect(paymentErrors({ ...payments, atTable: [] }, choices)).toEqual(['noAtTable']);
+    // A card hidden by the package (no delivery) isn't checked.
+    const noDelivery = { ...payments, delivery: { methods: [], recommended: null } };
+    expect(paymentErrors(noDelivery, choices)).toEqual(['noMethods']);
+    expect(paymentErrors(noDelivery, choices, ['checkout', 'bill', 'takeaway'])).toEqual([]);
   });
 });
 
@@ -599,6 +603,14 @@ describe('region and services', () => {
       servicesErrors({ dineIn: false, takeaway: false, delivery: false, guestChanges: false }, 3),
     ).toEqual(['noService']);
     expect(servicesErrors({ ...services, delivery: true }, 0)).toEqual(['deliveryNeedsZones']);
+    // A way to order the package leaves out is hidden, so it doesn't count either way.
+    expect(servicesErrors({ ...services, delivery: true }, 0, ['dineIn', 'takeaway'])).toEqual([]);
+    expect(
+      servicesErrors({ dineIn: false, takeaway: false, delivery: true, guestChanges: false }, 3, [
+        'dineIn',
+        'takeaway',
+      ]),
+    ).toEqual(['noService']);
     expect(withServices(india, { ...services, dineIn: false }).modes.dineIn.enabled).toBe(false);
   });
 });

@@ -4,6 +4,7 @@ import { useContent } from '@/api/hooks';
 import { Button, Dialog, Icon } from '@/components/ui';
 import { dueOn } from '@/lib/adminOrders';
 import { ledgerOf, refundable } from '@/lib/adminPayments';
+import { hasFeature } from '@/lib/adminPlan';
 import { tablePath } from '@/lib/adminNav';
 import type { Order } from '@/types/order';
 import { OrderSummary } from '../orders/OrderSummary';
@@ -33,7 +34,7 @@ export function PaymentOrderDialog({
   onPrint: (order: Order) => void;
 }) {
   const t = useContent('common');
-  const { clock, can } = useAdminWorkspace();
+  const { branch, clock, can } = useAdminWorkspace();
   const { amount, methodName } = usePaymentText();
   if (!order) return null;
   const ledger = ledgerOf(order);
@@ -66,7 +67,7 @@ export function PaymentOrderDialog({
             <Button variant="secondary" iconStart="receipt" onClick={() => onPrint(order)}>
               {t('adminPayments.order.print')}
             </Button>
-            {onRefund && canRefund && can('refunds.give') && (
+            {onRefund && canRefund && can('refunds.give') && hasFeature(branch, 'refunds') && (
               <Button variant="secondary" iconStart="refresh" onClick={() => onRefund(order)}>
                 {t('adminPayments.order.refund')}
               </Button>

@@ -1,6 +1,8 @@
 import { useContent } from '@/api/hooks';
 import { Icon } from '@/components/ui';
 import type { DaySummary } from '@/lib/adminPayments';
+import { hasFeature } from '@/lib/adminPlan';
+import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { methodIcon, useMethodLabels, usePaymentText } from './usePaymentText';
 import styles from './MethodBreakdown.module.css';
 
@@ -16,6 +18,7 @@ export function MethodBreakdown({
   live?: boolean;
 }) {
   const t = useContent('common');
+  const { branch } = useAdminWorkspace();
   const { amount } = usePaymentText();
   // Two methods with one name (UPI in person and online) say which is which.
   const methodName = useMethodLabels(day.byMethod);
@@ -73,7 +76,13 @@ export function MethodBreakdown({
         </span>
         <span className={styles.drawerText}>
           <span className={styles.drawerLabel}>{t('adminPayments.methods.drawer')}</span>
-          <span className={styles.drawerHint}>{t('adminPayments.methods.drawerHint')}</span>
+          <span className={styles.drawerHint}>
+            {t(
+              hasFeature(branch, 'cashRegister')
+                ? 'adminPayments.methods.drawerHint'
+                : 'adminPayments.methods.drawerHintPlain',
+            )}
+          </span>
         </span>
         <strong className={styles.drawerAmount}>{amount(day.cashInDrawer)}</strong>
       </div>

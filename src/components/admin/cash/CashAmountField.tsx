@@ -12,14 +12,14 @@ import { CashCounter } from './CashCounter';
 import styles from './CashRegister.module.css';
 
 /**
- * Cash in the drawer, counted note by note (where the currency's notes are known: the way staff
- * count, so it's where it starts) or typed as a total: what to send (`amount`, and `count` when
+ * Cash in the drawer, typed as one amount (where it starts: the quickest) or, on a tap, counted
+ * note by note (where the currency's notes are known): what to send (`amount`, and `count` when
  * counted).
  */
 export function useCashAmount(initial = '') {
   const { region } = useAdminWorkspace();
   const values = denominationsOf(region.currency.code);
-  const [counting, setCounting] = useState(values.length > 0 && !initial);
+  const [counting, setCounting] = useState(false);
   const [total, setTotal] = useState(initial);
   const [count, setCount] = useState<CountState>({});
   // Counting: nothing typed yet is no amount (not ₹0), so nothing goes until something's counted.

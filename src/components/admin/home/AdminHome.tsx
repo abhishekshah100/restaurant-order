@@ -6,6 +6,7 @@ import { useAdminName } from '@/hooks/useAdminSession';
 import { useNow } from '@/hooks/useNow';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { counterExtras } from '@/lib/adminHome';
+import { hasFeature } from '@/lib/adminPlan';
 import { ArrivingSoon } from './ArrivingSoon';
 import { FloorGlance } from './FloorGlance';
 import { MyRota } from './MyRota';
@@ -33,7 +34,7 @@ const AGE_REFRESH_MS = 20_000;
  */
 export function AdminHome() {
   const t = useContent('common');
-  const { branch, can } = useAdminWorkspace();
+  const { branch, can, isOff } = useAdminWorkspace();
   const adminName = useAdminName();
   const service = useBranchService(branch.id);
   const now = useNow(AGE_REFRESH_MS);
@@ -52,8 +53,8 @@ export function AdminHome() {
             <FloorGlance now={now} />
           </div>
           <div className={styles.side}>
-            {can('reservations.manage') && <ArrivingSoon now={now} />}
-            <OffersToday now={now} />
+            {can('reservations.manage') && !isOff('reservations') && <ArrivingSoon now={now} />}
+            {hasFeature(branch, 'offers') && <OffersToday now={now} />}
             <SoldOutTonight />
             <MyRota now={now} />
             {(can('orders.take') || can('payments.collect')) && <MyShift />}

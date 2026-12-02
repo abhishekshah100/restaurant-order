@@ -42,6 +42,20 @@
   border-top: 1px dashed var(--line-strong);
 }
 
+/* A round of several that the kitchen has ready: outlined in green, served from its heading. */
+.round[data-ready] {
+  margin-inline: -10px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--success) 45%, var(--line));
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--success-tint) 45%, var(--surface));
+}
+
+.round + .round[data-ready],
+.round[data-ready] + .round {
+  margin-top: 10px;
+}
+
 .roundHead {
   display: flex;
   flex-wrap: wrap;

@@ -19,6 +19,7 @@ export type PlanFeature =
   | 'splitPayment'
   | 'billOptions'
   | 'discounts'
+  | 'cashRegister'
   | 'kitchenStock'
   | 'kitchenActivity'
   | 'salesAdvanced'

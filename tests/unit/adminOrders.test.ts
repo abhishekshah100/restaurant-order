@@ -7,6 +7,7 @@ import {
   modeCounts,
   nextAction,
   parseView,
+  readyRoundOf,
   todayTotals,
   viewCounts,
 } from '@/lib/adminOrders';
@@ -97,6 +98,33 @@ describe('orders page', () => {
     expect(nextAction(preparing)).toBeNull();
     expect(nextAction(paid)).toBeNull();
     expect(nextAction(cancelled)).toBeNull();
+  });
+
+  it('serves the ready round of an order of several while a later one still cooks', () => {
+    const round = (number: number, status: Order['status']) =>
+      ({ number, status, placedAt: '2026-10-15T13:00:00.000Z', items: [], timeline: [] }) as never;
+    const twoRounds = order('A106', {
+      table: 5,
+      status: 'preparing',
+      rounds: [round(1, 'ready'), round(2, 'preparing')],
+    });
+    expect(readyRoundOf(twoRounds)).toBe(1);
+    expect(nextAction(twoRounds)).toBe('serve');
+    // A taken-back round doesn't count: one live round is a one-round order.
+    const oneLive = order('A107', {
+      table: 5,
+      status: 'ready',
+      rounds: [round(1, 'ready'), round(2, 'cancelled')],
+    });
+    expect(readyRoundOf(oneLive)).toBeUndefined();
+    // Nothing ready yet: nothing to serve.
+    const cooking = order('A108', {
+      table: 5,
+      status: 'preparing',
+      rounds: [round(1, 'served'), round(2, 'preparing')],
+    });
+    expect(readyRoundOf(cooking)).toBeUndefined();
+    expect(nextAction(cooking)).toBeNull();
   });
 
   it('keeps the view in the address', () => {

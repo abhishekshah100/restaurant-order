@@ -20,8 +20,10 @@ export interface TicketItemProps {
 /**
  * One item on a ticket, the way a cook reads it: the quantity, the dish and its size, each
  * choice by its slot (a thali's curry, bread, rice…), add-ons, what to leave out (highlighted),
- * the guest's note, and a warning when the dish has gone off the menu since. Tap it when it's
- * plated; Can't make takes it off the guest's bill (and, if chosen, the dish off the menu). What
+ * the guest's note, and a warning when the dish has gone off the menu since. Under it, side by
+ * side: Mark done when it's plated (then a "✓ Done" tag with Undo; the dish itself marks it
+ * done too, never undoes it) and Out of stock,
+ * which takes it off the guest's bill (and, if chosen, the dish off the menu). What
  * the kitchen couldn't make shows struck through.
  */
 export function TicketItem({ item, dish, plated, onTogglePlated, onCantMake }: TicketItemProps) {
@@ -30,16 +32,18 @@ export function TicketItem({ item, dish, plated, onTogglePlated, onCantMake }: T
   const issue = stockIssue(item, dish);
   // None of it to make: struck through, nothing to tap.
   const gone = item.quantity === 0;
+  const canTick = Boolean(onTogglePlated) && !gone;
+  const canSayOut = Boolean(onCantMake) && !gone && !plated;
 
   return (
-    <li className={styles.itemRow}>
-      <button
-        type="button"
-        className={cx(styles.item, plated && styles.plated, gone && styles.gone)}
-        aria-pressed={plated}
-        aria-label={t(plated ? 'ticket.plated' : 'ticket.plate', { item: item.name })}
-        onClick={onTogglePlated}
-        disabled={!onTogglePlated || gone}
+    <li className={cx(styles.itemRow, plated && styles.plated, gone && styles.gone)}>
+      {/*
+       * The dish itself marks it done too (a big target for a busy hand); it never undoes it, so
+       * a stray tap can't take a done dish back: that's Undo.
+       */}
+      <div
+        className={cx(styles.item, canTick && !plated && styles.tappable)}
+        onClick={canTick && !plated ? onTogglePlated : undefined}
       >
         <span className={styles.qty}>{gone ? item.unavailable : item.quantity}</span>
         <span className={styles.itemBody}>
@@ -96,19 +100,54 @@ export function TicketItem({ item, dish, plated, onTogglePlated, onCantMake }: T
             </span>
           )}
         </span>
-        <span className={styles.tick} aria-hidden="true">
-          {plated && <Icon name="check" size="xs" />}
-        </span>
-      </button>
-      {onCantMake && !gone && !plated && (
-        <button
-          type="button"
-          className={styles.outOfStock}
-          onClick={onCantMake}
-          aria-label={t('ticket.stock.markLabel', { dish: item.name })}
-        >
-          {t('ticket.stock.mark')}
-        </button>
+      </div>
+      {/*
+       * What can be done with the dish, side by side: Mark done and Out of stock. Once done, a
+       * green "✓ Done" tag (not a button) and a small Undo for a wrong tap. None where there's
+       * nothing to do.
+       */}
+      {(canTick || (plated && !gone) || canSayOut) && (
+        <div className={styles.itemActions}>
+          {plated && !gone ? (
+            <>
+              <span className={styles.doneTag}>
+                <Icon name="check" size="xs" />
+                {t('ticket.doneLabel')}
+              </span>
+              {canTick && (
+                <button
+                  type="button"
+                  className={styles.actionPill}
+                  aria-label={t('ticket.undoDoneLabel', { item: item.name })}
+                  onClick={onTogglePlated}
+                >
+                  {t('ticket.undoDone')}
+                </button>
+              )}
+            </>
+          ) : (
+            canTick && (
+              <button
+                type="button"
+                className={styles.actionPill}
+                aria-label={t('ticket.plate', { item: item.name })}
+                onClick={onTogglePlated}
+              >
+                {t('ticket.markDone')}
+              </button>
+            )
+          )}
+          {canSayOut && (
+            <button
+              type="button"
+              className={cx(styles.actionPill, styles.outOfStock)}
+              onClick={onCantMake}
+              aria-label={t('ticket.stock.markLabel', { dish: item.name })}
+            >
+              {t('ticket.stock.mark')}
+            </button>
+          )}
+        </div>
       )}
     </li>
   );

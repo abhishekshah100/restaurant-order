@@ -2,6 +2,7 @@
 
 import { useContent } from '@/api/hooks';
 import { Chip, Icon, IconButton } from '@/components/ui';
+import { planModes } from '@/lib/adminPlan';
 import { paymentErrors } from '@/lib/branchSettings';
 import { PAYMENT_METHODS } from '@/lib/payments';
 import { cx } from '@/lib/cx';
@@ -43,14 +44,19 @@ export function PaymentMethodsEditor() {
   const t = useContent('common');
   const checkout = useContent('checkout');
   const service = useContent('service');
-  const { region } = useAdminWorkspace();
+  const { branch, region } = useAdminWorkspace();
+  // The takeaway and delivery cards only where the package has them.
+  const modes = planModes(branch);
+  const channels = PAYMENT_CHANNELS.filter(
+    (ch) => (ch !== 'takeaway' && ch !== 'delivery') || modes.includes(ch),
+  );
 
   return (
     <SettingsEditor
       section="payments"
       title={t('adminSettings.sections.payments.title')}
       subtitle={t('adminSettings.payments.subtitle')}
-      check={(value, data) => paymentErrors(value, data.choices.payments)}
+      check={(value, data) => paymentErrors(value, data.choices.payments, channels)}
     >
       {({ value, set, data }) => {
         const choices = data.choices.payments;
@@ -78,7 +84,7 @@ export function PaymentMethodsEditor() {
 
         return (
           <>
-            {PAYMENT_CHANNELS.map((ch) => {
+            {channels.map((ch) => {
               const settings = value[ch];
               const offered = settings.methods;
               const rest = choices[ch].map((c) => c.id).filter((id) => !offered.includes(id));

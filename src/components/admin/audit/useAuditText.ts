@@ -208,6 +208,14 @@ export function useAuditText() {
           detail: join(str('note')),
           reason,
         };
+      case 'cash.reversed':
+        return {
+          title: say(str('kind') === 'out' ? 'cash_reversedOut' : 'cash_reversedIn', {
+            amount: cash('amount'),
+          }),
+          detail: join(str('note')),
+          reason,
+        };
       case 'cash.closed':
         return {
           title: say('cash_closed'),

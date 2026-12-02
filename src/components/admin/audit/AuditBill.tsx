@@ -9,9 +9,10 @@ import { usePaymentPrint } from '../payments/PaymentPrint';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 
 /**
- * An activity entry's bill: the order read only when it's opened (GET …/orders/:id), then the
- * Payments page's order pop-up — items, the bill, every payment and refund, Print — to look at
- * (nothing is collected or refunded from here). Downloaded the first time one opens.
+ * An activity entry's (or a payment history entry's) bill: the order read only when it's opened
+ * (GET …/orders/:id), then the Payments page's order pop-up — items, the bill, every payment and
+ * refund, Print — to look at (nothing is collected or refunded from here). Downloaded the first
+ * time one opens.
  */
 export function AuditBill({ orderId, onClose }: { orderId: string; onClose: () => void }) {
   const t = useContent('common');

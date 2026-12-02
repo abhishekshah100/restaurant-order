@@ -268,6 +268,7 @@ describe('the feature catalog', () => {
       splitPayment: 'ordering',
       billOptions: 'ordering',
       discounts: 'ordering',
+      cashRegister: 'ordering',
       kitchenStock: 'ordering',
       kitchenActivity: 'ordering',
       salesAdvanced: 'reports',

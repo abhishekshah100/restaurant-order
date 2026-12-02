@@ -5,10 +5,9 @@ import { useAdminBranches, useBranchSettings, useContent, useFloorLayout } from 
 import { Icon } from '@/components/ui';
 import { settingsFor, type SettingsSectionId } from '@/lib/adminSettings';
 import { layoutTotals } from '@/lib/floorLayout';
-import { ORDER_MODES } from '@/lib/fulfilment';
 import { formatRate } from '@/lib/pricing';
 import { WEEKDAYS } from '@/types/branch';
-import { hasFeature } from '@/lib/adminPlan';
+import { hasFeature, planModes } from '@/lib/adminPlan';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { usePlatformAdmin } from './usePlatformAdmin';
 import styles from './SettingsHome.module.css';
@@ -98,7 +97,9 @@ function useSummaries(): Partial<Record<SettingsSectionId, string>> {
       faqs: t.plural('adminSettings.sections.help.faqs', help.faqs.length),
       links: t.plural('adminSettings.sections.help.links', Object.keys(help.social).length),
     });
-    const on = ORDER_MODES.filter((m) => services[m]).map((m) => t(`modes.${m}`));
+    const on = planModes(branch)
+      .filter((m) => services[m])
+      .map((m) => t(`modes.${m}`));
     summaries.services = on.length
       ? t('adminSettings.sections.services.summary', { modes: on.join(' · ') })
       : t('adminSettings.sections.services.none');

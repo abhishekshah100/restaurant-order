@@ -8,6 +8,7 @@ import { Button } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useAdminToken } from '@/hooks/useAdminSession';
 import { cx } from '@/lib/cx';
+import { hasFeature } from '@/lib/adminPlan';
 import { unlinkedRefunds } from '@/lib/salesReport';
 import { downloadFile } from '@/lib/saveFile';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -72,21 +73,33 @@ export function MoneyStatement({
   const reason = (key: string) =>
     t(`adminPayments.entry.reasons.${key}` as Parameters<typeof t>[0]) || key;
 
+  // A discount line of a feature the package leaves out shows only when there was some.
+  const offersOn = hasFeature(branch, 'offers');
   const bills: Line[] = [
     { key: 'items', label: t('adminSales.money.itemSales'), amount: money.itemSales },
-    { key: 'offers', label: t('adminSales.money.offers'), amount: money.offers, minus: true },
-    {
-      key: 'promo',
-      label: t('adminSales.money.promoCodes'),
-      amount: money.promoCodes,
-      minus: true,
-    },
-    {
-      key: 'staff',
-      label: t('adminSales.money.staffDiscounts'),
-      amount: money.staffDiscounts,
-      minus: true,
-    },
+    ...(offersOn || money.offers > 0
+      ? [{ key: 'offers', label: t('adminSales.money.offers'), amount: money.offers, minus: true }]
+      : []),
+    ...(offersOn || money.promoCodes > 0
+      ? [
+          {
+            key: 'promo',
+            label: t('adminSales.money.promoCodes'),
+            amount: money.promoCodes,
+            minus: true,
+          },
+        ]
+      : []),
+    ...(hasFeature(branch, 'discounts') || money.staffDiscounts > 0
+      ? [
+          {
+            key: 'staff',
+            label: t('adminSales.money.staffDiscounts'),
+            amount: money.staffDiscounts,
+            minus: true,
+          },
+        ]
+      : []),
     { key: 'net', label: t('adminSales.money.netSales'), amount: money.netSales, kind: 'sum' },
     ...(money.serviceCharge > 0
       ? [
@@ -163,32 +176,34 @@ export function MoneyStatement({
               {t('adminSales.money.waived', { amount: amount(money.waived) })}
             </p>
           )}
-          <div className={styles.refundDishes}>
-            <h3 className={styles.subTitle}>{t('adminSales.money.refundsByDish')}</h3>
-            {money.refundsByDish.length === 0 && unlinked === 0 ? (
-              <p className={styles.cardHint}>{t('adminSales.money.noDishRefunds')}</p>
-            ) : (
-              <ul className={styles.refundList}>
-                {money.refundsByDish.map((r) => (
-                  <li key={r.name}>
-                    <span>
-                      {t('adminSales.money.refundLine', { count: r.quantity, name: r.name })}
-                    </span>
-                    <span className={styles.statementAmount}>{amount(r.amount)}</span>
-                  </li>
-                ))}
-                {unlinked > 0 && (
-                  <li className={styles.refundUnlinked}>
-                    <span>
-                      {t('adminSales.money.unlinked')}
-                      <span className={styles.rowHint}>{t('adminSales.money.unlinkedHint')}</span>
-                    </span>
-                    <span className={styles.statementAmount}>{amount(unlinked)}</span>
-                  </li>
-                )}
-              </ul>
-            )}
-          </div>
+          {(hasFeature(branch, 'refunds') || staffRefunds > 0) && (
+            <div className={styles.refundDishes}>
+              <h3 className={styles.subTitle}>{t('adminSales.money.refundsByDish')}</h3>
+              {money.refundsByDish.length === 0 && unlinked === 0 ? (
+                <p className={styles.cardHint}>{t('adminSales.money.noDishRefunds')}</p>
+              ) : (
+                <ul className={styles.refundList}>
+                  {money.refundsByDish.map((r) => (
+                    <li key={r.name}>
+                      <span>
+                        {t('adminSales.money.refundLine', { count: r.quantity, name: r.name })}
+                      </span>
+                      <span className={styles.statementAmount}>{amount(r.amount)}</span>
+                    </li>
+                  ))}
+                  {unlinked > 0 && (
+                    <li className={styles.refundUnlinked}>
+                      <span>
+                        {t('adminSales.money.unlinked')}
+                        <span className={styles.rowHint}>{t('adminSales.money.unlinkedHint')}</span>
+                      </span>
+                      <span className={styles.statementAmount}>{amount(unlinked)}</span>
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       </div>
       <p className={styles.statementNote}>{t('adminSales.money.note')}</p>

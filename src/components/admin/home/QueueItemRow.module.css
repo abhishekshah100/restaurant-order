@@ -77,6 +77,16 @@
   overflow-wrap: anywhere;
 }
 
+/* A round of several: the rounds the kitchen is still cooking. */
+.also {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--gold-ink);
+  font: var(--font-meta-strong);
+}
+
 .age {
   grid-area: age;
   align-self: center;

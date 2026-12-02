@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useId } from 'react';
 import { useContent } from '@/api/hooks';
 import { Icon, type IconName } from '@/components/ui';
+import { planModes } from '@/lib/adminPlan';
 import { createClock } from '@/lib/clock';
 import { cx } from '@/lib/cx';
 import type { AdminBranch } from '@/types/admin';
@@ -63,6 +64,8 @@ export function BranchCard({
 }: BranchCardProps) {
   const t = useContent('common');
   const hoursToday = useBranchTimes(branch)?.hoursToday ?? '';
+  // Takeaway and delivery only where the package has them.
+  const offered = planModes(branch);
   const id = useId();
   const ids = {
     lastUsed: `${id}-last`,
@@ -136,12 +139,14 @@ export function BranchCard({
 
       <div className={styles.foot}>
         <ul id={ids.modes} className={styles.modes} aria-label={t('adminSelectBranch.card.modes')}>
-          {branch.modes.map((mode) => (
-            <li key={mode} className={styles.mode}>
-              <Icon name={MODE_ICONS[mode]} size="xs" />
-              {t(`modes.${mode}`)}
-            </li>
-          ))}
+          {branch.modes
+            .filter((mode) => offered.includes(mode))
+            .map((mode) => (
+              <li key={mode} className={styles.mode}>
+                <Icon name={MODE_ICONS[mode]} size="xs" />
+                {t(`modes.${mode}`)}
+              </li>
+            ))}
         </ul>
         <span className={styles.go} aria-hidden="true">
           <Icon name="arrow" size="sm" />

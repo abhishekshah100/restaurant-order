@@ -68,12 +68,32 @@ export const PERMISSION_GROUPS: readonly {
   { id: 'staff', permissions: ['staff.manage'] },
 ];
 
+/** Permissions of a feature the package can leave out: shown only while it has it. */
+const PERMISSION_FEATURES: Partial<Record<StaffPermission, string>> = {
+  'refunds.give': 'refunds',
+  'discounts.give': 'discounts',
+  'cash.manage': 'cashRegister',
+  'cash.review': 'cashRegister',
+  'tables.assign': 'assignWaiter',
+  'reservations.manage': 'reservations',
+  'reports.view': 'reports',
+  'audit.view': 'activityLog',
+  'rota.plan': 'shifts',
+  'attendance.fix': 'shifts',
+};
+
 /**
- * The groups a role form shows: those of modules the restaurant doesn't have stay hidden (a role
- * keeps their permissions for when it's switched on). Without `features` (the mock): all.
+ * The groups a role form shows: those of modules the restaurant doesn't have stay hidden, and so
+ * do permissions of features its package leaves out (a role keeps them for when they're back).
+ * Without `features` (the mock): all.
  */
-export const groupsFor = (features: readonly string[] | undefined) =>
-  PERMISSION_GROUPS.filter((g) => !g.feature || !features || features.includes(g.feature));
+export const groupsFor = (features: readonly string[] | undefined) => {
+  const has = (feature: string | undefined) => !feature || !features || features.includes(feature);
+  return PERMISSION_GROUPS.filter((g) => has(g.feature)).map((g) => ({
+    ...g,
+    permissions: g.permissions.filter((p) => has(PERMISSION_FEATURES[p])),
+  }));
+};
 
 /** The content key of a permission's words: "orders.view" → "orders_view". */
 export const permissionWord = (key: StaffPermission) => key.replace(/\./g, '_') as PermissionWord;

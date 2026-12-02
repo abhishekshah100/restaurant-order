@@ -71,6 +71,9 @@ function readyRounds(order: Order, branch: Branch): AdminReadyRound[] {
     .map((round) => ({
       round: round.number,
       itemCount: quantity(round.items),
+      items: round.items
+        .filter((item) => item.quantity > 0)
+        .map((item) => ({ name: item.name, quantity: item.quantity })),
       readyAt: iso(
         readyAt({ ...order, placedAt: round.placedAt, kitchen: round.kitchen }, branch) ??
           Date.parse(round.placedAt),
@@ -92,6 +95,9 @@ function orderSummary(order: Order, branch: Branch): AdminOrderSummary {
     due: amountDue(order),
     paymentStatus: order.payment.status,
     readyRounds: readyRounds(order, branch),
+    rounds: roundsNow(order)
+      .filter((round) => round.status !== 'cancelled')
+      .map((round) => ({ number: round.number, status: round.status })),
   };
 }
 

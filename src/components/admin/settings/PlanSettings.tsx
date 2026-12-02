@@ -25,6 +25,7 @@ const BUILT_IN: PlanFeature[] = [
   'splitPayment',
   'billOptions',
   'discounts',
+  'cashRegister',
   'kitchenStock',
   'kitchenActivity',
   'salesAdvanced',

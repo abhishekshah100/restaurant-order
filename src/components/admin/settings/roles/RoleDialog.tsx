@@ -172,7 +172,7 @@ export function RoleDialog({
             })}
           </fieldset>
         ))}
-        {draft.permissions.includes('discounts.give') && (
+        {shown.has('discounts.give') && draft.permissions.includes('discounts.give') && (
           <Input
             id="role-discount-limit"
             label={t('adminSettings.roles.dialog.discountLimit')}

@@ -457,6 +457,9 @@ Rules:
 - At least one service must stay on. Delivery can be switched on only with at least one zone.
 - Each service links to where it is configured (Floor plan, Pickup, Delivery zones).
 - Guests see only the services that are on.
+- Takeaway and delivery are listed only when the package has them (`planModes`); one it leaves
+  out is hidden here, from the Services summary, and from Payment methods (its card), and
+  isn't checked on save.
 
 ## Delivery zones
 

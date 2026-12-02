@@ -112,7 +112,12 @@ describe('PATCH …/orders/:id/rounds/:round/status (mock)', () => {
     const service = (await call('GET', `admin/branches/${BRANCH}/service`, undefined, admin))
       .body as BranchServiceResponse;
     expect(service.orders.find((o) => o.id === order.id)?.readyRounds).toEqual([
-      { round: 1, itemCount: 2, readyAt: new Date(now).toISOString() },
+      {
+        round: 1,
+        itemCount: 2,
+        readyAt: new Date(now).toISOString(),
+        items: [expect.objectContaining({ quantity: 2 })],
+      },
     ]);
     now += 4 * MINUTE_MS;
     expect((await getOrder(order.id)).status).toBe('served');

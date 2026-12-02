@@ -10,7 +10,10 @@ import { differenceKind } from '@/lib/cashRegister';
 import { cx } from '@/lib/cx';
 import { usePaymentText } from '../payments/usePaymentText';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { useCashPrint } from './CashPrint';
 import { CashEquation, MovementList } from './CashRegister';
+import { useDrawerName } from './useDrawerName';
+import { useWaysLabel } from './useWaysLabel';
 import styles from './CashRegister.module.css';
 
 /** Notes and coins as counted: "₹500 × 4   ₹2,000", and the total. */
@@ -41,15 +44,19 @@ function CountList({ label, count }: { label: string; count: DrawerCount }) {
  * One drawer in full: who opened and closed it and when; did the cash match (should be,
  * counted, difference) and what happened; for one that needed a check, the manager's check (Mark
  * as checked, with what they found) or who checked it; how the cash adds up; the notes and coins
- * counted at opening and closing; card and UPI; the cash added or taken out.
+ * counted at opening and closing; card and the other ways; the cash added or taken out; and,
+ * once closed, Print close report.
  */
 export function CashSessionDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useContent('common');
   const { branch, clock, money, can } = useAdminWorkspace();
   const { methodName, amount } = usePaymentText();
+  const waysLabel = useWaysLabel();
   const { showToast } = useToast();
   const session = useCashSession(branch.id, id).data;
   const check = useCheckCashSession();
+  const print = useCashPrint();
+  const name = useDrawerName();
   const [note, setNote] = useState('');
 
   const markChecked = () => {
@@ -58,7 +65,7 @@ export function CashSessionDialog({ id, onClose }: { id: string; onClose: () => 
       { branchId: branch.id, id: session.id, ...(note.trim() ? { note: note.trim() } : {}) },
       {
         onSuccess: () =>
-          showToast(t('adminCash.session.checkedToast', { number: session.number }), {
+          showToast(t('adminCash.session.checkedToast', { when: name.when(session) }), {
             tone: 'success',
           }),
         onError: () => showToast(t('adminCash.session.checkFailed'), { tone: 'error' }),
@@ -95,6 +102,7 @@ export function CashSessionDialog({ id, onClose }: { id: string; onClose: () => 
             </dd>
           </div>
         </dl>
+        <p className={styles.muted}>{t('adminCash.session.ref', { number: session.number })}</p>
 
         {closed && session.totals && (
           <section className={styles.block} aria-labelledby="session-result">
@@ -216,7 +224,9 @@ export function CashSessionDialog({ id, onClose }: { id: string; onClose: () => 
         {session.methods && session.methods.length > 0 && (
           <section className={styles.block} aria-labelledby="session-methods">
             <h3 id="session-methods" className={styles.blockTitle}>
-              {t('adminCash.session.methods')}
+              {t('adminCash.session.methods', {
+                ways: waysLabel(session.methods.map((m) => m.method)),
+              })}
             </h3>
             <table className={styles.table}>
               <thead>
@@ -263,9 +273,22 @@ export function CashSessionDialog({ id, onClose }: { id: string; onClose: () => 
       open
       onClose={onClose}
       presentation="adaptive"
-      title={session ? t('adminCash.session.title', { number: session.number }) : ''}
+      title={session ? t('adminCash.session.title', { when: name.when(session) }) : ''}
+      footer={
+        session?.closedAt ? (
+          <Button
+            block
+            variant="secondary"
+            iconStart="printer"
+            onClick={() => print.session(session)}
+          >
+            {t('adminCash.print.sessionAction')}
+          </Button>
+        ) : undefined
+      }
     >
       {content}
+      {print.sheet}
     </Dialog>
   );
 }

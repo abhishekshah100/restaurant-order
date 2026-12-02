@@ -59,12 +59,15 @@ export function useCollectChoice(orders: readonly Order[]) {
   const methods = cashFirst(region.payments.atTable);
   const [method, chooseMethod] = useState<AtTableMethodKey>(methods[0]);
   const proofs = useProofPhotos(branch.id);
-  // Cash needs the branch's cash register open (the server refuses it otherwise).
-  const register = useCashRegister(branch.id, isBackendEnabled()).data;
+  // Cash needs the branch's cash register open (the server refuses it otherwise), where the
+  // package has the cash register; without it, cash is taken with no drawer.
+  const drawer = hasFeature(branch, 'cashRegister');
+  const register = useCashRegister(branch.id, isBackendEnabled() && drawer).data;
   // A party seated at these orders' table with a deposit held: it pays its part first.
   const tables = new Set(orders.flatMap((o) => (o.table === undefined ? [] : [o.table])));
+  // (No reservations in the package: no bookings, so no deposits to look for.)
   const booking = useReservations(
-    isBackendEnabled() ? branch.id : undefined,
+    isBackendEnabled() && hasFeature(branch, 'reservations') ? branch.id : undefined,
   ).data?.reservations.find(
     (r) =>
       r.status === 'seated' &&
@@ -126,7 +129,7 @@ export function useCollectChoice(orders: readonly Order[]) {
   const usesCash = shownRows
     ? shownRows.some((r) => r.method === 'cash')
     : method === 'cash' && toCollect > 0;
-  const cashBlocked = usesCash && register !== undefined && register.current === null;
+  const cashBlocked = drawer && usesCash && register !== undefined && register.current === null;
 
   const updateRow = (id: string, change: Partial<PartRow>) =>
     setRows((all) => all?.map((r) => (r.id === id ? { ...r, ...change } : r)) ?? null);

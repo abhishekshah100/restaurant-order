@@ -10,6 +10,7 @@ import { MenuDishRow } from '@/components/admin/menu/MenuDishRow';
 import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
 import { Chip, EmptyState, Icon, SearchField } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
+import { hasFeature } from '@/lib/adminPlan';
 import {
   MENU_STATUS_FILTERS,
   menuCounts,
@@ -101,8 +102,13 @@ export function KitchenStock() {
       <>
         <p className={styles.intro}>{t('stock.intro')}</p>
         <StatTiles tiles={tiles} label={t('stock.summary.label')} />
-        <UseFirst />
-        <KitchenIngredients />
+        {/* Ingredients are inventory's: only where the package has it. */}
+        {hasFeature(branch, 'inventory') && (
+          <>
+            <UseFirst />
+            <KitchenIngredients />
+          </>
+        )}
 
         <section className={styles.panel} aria-label={t('stock.title')}>
           <div className={styles.tools}>

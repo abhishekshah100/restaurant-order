@@ -14,24 +14,22 @@ import { AmountInput, parseAmount } from '../payments/PaymentFields';
 import { usePaymentText } from '../payments/usePaymentText';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { CashAmountField, useCashAmount } from './CashAmountField';
+import { useCashPrint } from './CashPrint';
+import { useWaysLabel } from './useWaysLabel';
 import styles from './CashRegister.module.css';
 
 /**
- * Closing the drawer, blind, in short steps: 1. count the cash (note by note, or a total); 2.
- * the card machine's and UPI app's totals (optional: Skip); then the check. A count that matches
- * closes the drawer at once ("Everything matched"); one that doesn't shows what should have been
- * there, by how much it's short or extra, and closes with what happened (or is counted again).
+ * Closing the drawer, blind, on one screen: the cash in the drawer (an amount, or note by note),
+ * the card machine's and UPI app's totals folded under it (optional), then Check my count. A
+ * count that matches closes the drawer at once ("Everything matched"); one that doesn't shows
+ * what should have been there, by how much it's short or extra, and closes with what happened
+ * (or is counted again). Once closed: how it came out, and Print close report or Done.
  */
-export function CloseRegisterDialog({
-  session,
-  onClose,
-}: {
-  session: CashSession;
-  onClose: () => void;
-}) {
+export function CloseRegisterDialog({ onClose }: { onClose: () => void }) {
   const t = useContent('common');
   const { branch, money, region } = useAdminWorkspace();
   const { amount: format, methodName } = usePaymentText();
+  const waysLabel = useWaysLabel();
   // The other ways staff take in person, each checked against its own total (optional).
   const ways = region.payments.atTable.filter((m) => m !== 'cash');
   const [totals, setTotals] = useState<Readonly<Record<string, string>>>({});
@@ -41,6 +39,9 @@ export function CloseRegisterDialog({
   });
   const { showToast } = useToast();
   const close = useCloseRegister();
+  const print = useCashPrint();
+  // The drawer as it closed: the last screen (how it came out, Print close report).
+  const [done, setDone] = useState<CashSession | null>(null);
   const cash = useCashAmount();
   // The server's answer to a count that differs: what was expected, and by how much.
   const [differs, setDiffers] = useState<{
@@ -49,13 +50,12 @@ export function CloseRegisterDialog({
     methods: { method: string; expected: Price; difference: Price }[];
   } | null>(null);
   const [note, setNote] = useState('');
-  // Counting first, then card and UPI (when the branch takes them), then the check.
-  const [step, setStep] = useState<'count' | 'cards'>('count');
-  const steps = ways.length > 0 ? 3 : 2;
+  // Card and UPI totals stay folded until opened (optional).
+  const [showWays, setShowWays] = useState(false);
 
-  const submit = (withMethods = true) => {
+  const submit = () => {
     if (cash.amount === null) return;
-    const methods = withMethods ? checked : [];
+    const methods = checked;
     close.mutate(
       {
         branchId: branch.id,
@@ -67,15 +67,7 @@ export function CloseRegisterDialog({
         },
       },
       {
-        onSuccess: (closed) => {
-          showToast(
-            t(differs ? 'adminCash.close.done' : 'adminCash.close.doneMatch', {
-              number: closed.number,
-            }),
-            { tone: 'success' },
-          );
-          onClose();
-        },
+        onSuccess: (closed) => setDone(closed),
         onError: (error) => {
           if (isApiError(error, 'count_differs')) {
             setDiffers({
@@ -101,12 +93,50 @@ export function CloseRegisterDialog({
   const off = differs ? differs.methods.filter((m) => m.difference !== 0) : [];
   const ready = cash.amount !== null && (!differs || note.trim() !== '');
 
+  if (done) {
+    const difference = done.difference ?? 0;
+    const doneKind = differenceKind(difference);
+    return (
+      <Dialog
+        open
+        onClose={onClose}
+        presentation="adaptive"
+        title={t('adminCash.close.doneTitle')}
+        footer={
+          <div className={styles.actions}>
+            <Button variant="secondary" onClick={onClose}>
+              {t('adminCash.close.finish')}
+            </Button>
+            <Button iconStart="printer" onClick={() => print.session(done)}>
+              {t('adminCash.print.sessionAction')}
+            </Button>
+          </div>
+        }
+      >
+        <div className={styles.form}>
+          <p className={cx(styles.verdict, styles[doneKind])} role="status">
+            {doneKind === 'match'
+              ? t('adminCash.close.doneMatch')
+              : t('adminCash.close.doneDiff', {
+                  result:
+                    doneKind === 'short'
+                      ? t('adminCash.close.short', { amount: money.format(-difference) })
+                      : t('adminCash.close.over', { amount: money.format(difference) }),
+                })}
+          </p>
+          <p className={styles.muted}>{t('adminCash.close.doneHint')}</p>
+        </div>
+        {print.sheet}
+      </Dialog>
+    );
+  }
+
   return (
     <Dialog
       open
       onClose={onClose}
       presentation="adaptive"
-      title={t('adminCash.close.title', { number: session.number })}
+      title={t('adminCash.close.title')}
       footer={
         differs ? (
           <div className={styles.actions}>
@@ -115,63 +145,29 @@ export function CloseRegisterDialog({
               onClick={() => {
                 setDiffers(null);
                 setNote('');
-                setStep('count');
                 cash.reset();
               }}
             >
               {t('adminCash.close.recount')}
             </Button>
-            <Button
-              iconStart="lock"
-              disabled={!ready}
-              loading={close.isPending}
-              onClick={() => submit()}
-            >
+            <Button iconStart="lock" disabled={!ready} loading={close.isPending} onClick={submit}>
               {t('adminCash.close.confirm')}
             </Button>
           </div>
-        ) : step === 'count' ? (
+        ) : (
           <Button
             block
-            iconEnd={ways.length > 0 ? 'arrow' : undefined}
-            iconStart={ways.length > 0 ? undefined : 'check'}
+            iconStart="check"
             disabled={cash.amount === null}
             loading={close.isPending}
-            onClick={() => (ways.length > 0 ? setStep('cards') : submit())}
+            onClick={submit}
           >
-            {ways.length > 0 ? t('adminCash.close.next') : t('adminCash.close.check')}
+            {t('adminCash.close.check')}
           </Button>
-        ) : (
-          <div className={styles.actions}>
-            <Button variant="secondary" onClick={() => submit(false)} disabled={close.isPending}>
-              {t('adminCash.close.skip')}
-            </Button>
-            <Button iconStart="check" loading={close.isPending} onClick={() => submit()}>
-              {t('adminCash.close.check')}
-            </Button>
-          </div>
         )
       }
     >
       <div className={styles.form}>
-        <ol className={styles.steps} aria-hidden="true">
-          {[
-            t('adminCash.close.stepCount'),
-            ...(ways.length > 0 ? [t('adminCash.close.stepCards')] : []),
-            t('adminCash.close.stepCheck'),
-          ].map((label, i) => {
-            const at = differs ? steps - 1 : step === 'count' ? 0 : 1;
-            return (
-              <li
-                key={label}
-                className={cx(styles.stepDot, i < at && styles.stepDone, i === at && styles.stepOn)}
-              >
-                <span>{i < at ? '✓' : i + 1}</span>
-                {label}
-              </li>
-            );
-          })}
-        </ol>
         {differs ? (
           <>
             <div
@@ -253,33 +249,34 @@ export function CloseRegisterDialog({
               onChange={(event) => setNote(event.target.value)}
             />
           </>
-        ) : step === 'count' ? (
+        ) : (
           <>
             <p className={styles.muted}>{t('adminCash.close.countBody')}</p>
             <CashAmountField id="cash-close" label={t('adminCash.close.counted')} cash={cash} />
+            {ways.length > 0 && (
+              <details
+                className={styles.flow}
+                open={showWays}
+                onToggle={(event) => setShowWays(event.currentTarget.open)}
+              >
+                <summary>{t('adminCash.close.methodsTitle', { ways: waysLabel(ways) })}</summary>
+                <div className={styles.block}>
+                  <p className={styles.muted}>{t('adminCash.close.methodsBody')}</p>
+                  {ways.map((method) => (
+                    <AmountInput
+                      key={method}
+                      id={`cash-close-${method}`}
+                      label={t('adminCash.close.methodTotal', { method: methodName(method) })}
+                      symbol={region.currency.symbol}
+                      value={totals[method] ?? ''}
+                      onChange={(value) => setTotals({ ...totals, [method]: value })}
+                      compact
+                    />
+                  ))}
+                </div>
+              </details>
+            )}
           </>
-        ) : (
-          <section className={styles.block} aria-labelledby="cash-close-ways">
-            <button type="button" className={styles.linkButton} onClick={() => setStep('count')}>
-              <Icon name="back" size="xs" />
-              {t('adminCash.close.back')}
-            </button>
-            <h3 id="cash-close-ways" className={styles.blockTitle}>
-              {t('adminCash.close.methodsTitle')}
-            </h3>
-            <p className={styles.muted}>{t('adminCash.close.methodsBody')}</p>
-            {ways.map((method) => (
-              <AmountInput
-                key={method}
-                id={`cash-close-${method}`}
-                label={t('adminCash.close.methodTotal', { method: methodName(method) })}
-                symbol={region.currency.symbol}
-                value={totals[method] ?? ''}
-                onChange={(value) => setTotals({ ...totals, [method]: value })}
-                compact
-              />
-            ))}
-          </section>
         )}
       </div>
     </Dialog>

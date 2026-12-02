@@ -127,9 +127,12 @@
   }
 }
 
+/* Wide: all on one row (four, or two without waiter requests in the package). */
 @media (min-width: 768px) {
   .counters {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 12px;
   }
 }

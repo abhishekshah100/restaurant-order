@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   PERMISSION_GROUPS,
+  groupsFor,
   neededBy,
   permissionNeeds,
   permissionWord,
@@ -28,6 +29,25 @@ describe('roles', () => {
     expect(all).toHaveLength(34);
     expect(new Set(all).size).toBe(34);
     expect(permissionWord('menu.availability.update')).toBe('menu_availability_update');
+  });
+
+  it('hides the groups and permissions of what the package leaves out', () => {
+    const shown = (features?: string[]) => groupsFor(features).flatMap((g) => g.permissions);
+    expect(shown()).toHaveLength(34);
+    expect(shown(['ordering', 'reservations'])).toContain('reservations.manage');
+    const basic = shown(['ordering']);
+    expect(basic).not.toContain('reservations.manage');
+    expect(basic).not.toContain('inventory.view');
+    for (const p of ['refunds.give', 'discounts.give', 'tables.assign', 'reports.view'] as const) {
+      expect(basic).not.toContain(p);
+    }
+    for (const p of ['audit.view', 'rota.plan', 'attendance.fix'] as const) {
+      expect(basic).not.toContain(p);
+    }
+    const premium = shown(['refunds', 'discounts', 'assignWaiter', 'reports', 'activityLog']);
+    expect(premium).toEqual(expect.arrayContaining(['refunds.give', 'reports.view', 'audit.view']));
+    expect(premium).not.toContain('rota.plan');
+    expect(basic).toContain('orders.cancel');
   });
 
   it('opens a copy of a role under a new name, and sends the permissions in order', () => {

@@ -245,6 +245,35 @@ shapes the shell, from [`src/lib/adminPlan.ts`](../src/lib/adminPlan.ts):
   (`offFeature`, `navFor(can, isOff)`); opened by its link, it goes back to where they start.
   Settings pages with a `feature` (Offers, Pickup, Delivery) are hidden from Settings the same
   way, and My plan lists only the features included.
+- **Order types:** takeaway and delivery the package leaves out are hidden from Settings ›
+  Services and Payment methods, and from the order-type chips on Orders, Order history and the
+  kitchen board (`planModes`, `planModeFilters`), and from the branch picker's cards. Guests' checkout and phone orders already
+  lose them: GET /branches turns the mode off without the feature.
+- **Reservations:** without it, besides the Reservations page, Home's New booking and Arriving
+  soon, a table's Book, the deposit look-up when collecting, and the role form's "Manage
+  reservations" tick are hidden (`isOff('reservations')`, `groupsFor` › `PERMISSION_FEATURES`;
+  a role keeps the permission for when it's back).
+- **Inventory:** without it, besides Stock and Purchases, the menu's Recipe button, the kitchen
+  Stock page's Use first and ingredients (wastage, deliveries, counts) and the low-stock alerts
+  are hidden, even for a role that still holds inventory permissions.
+- **Offers:** without it, Settings › Offers is hidden and the server sends guests and the order
+  pad no offers or codes; Home doesn't ask for them, so Offers today never shows.
+- **Refunds:** without it, besides the Refunds page, a payment's Refund button is hidden; the
+  Refunds figures (Payments' today strip and history, the history's Refunds view, the sales
+  report's Refunds tile and refunds by dish) show only when the days had some, from before.
+- **Discounts:** without it, the collect screen's Discount panel and the role form's discount
+  limit are hidden; the sales report's Discounts tile (without offers too) and its staff
+  discounts line (offers and promo code lines likewise, by offers) show only when there were some.
+- **Waiter requests:** without it, besides the Requests page, Home's Waiter calls and Bill
+  requests counters are hidden (the others fill the row); guests get no Call waiter or Ask for
+  bill (GET /branches › `waiterRequests: false`). Kitchen messages still reach Home's queue.
+- **Assign waiter:** without it, Tables' Assign waiters and a table's waiter line are hidden, and
+  the server sends no table's waiter (sections kept for when it's back).
+- **Sales report:** without it, Sales is hidden and the server drops `reports.*` permissions;
+  the Sales register (Payments › History and Invoices) stays, for `cash.review` too.
+- **Role form:** a permission whose feature the package leaves out is hidden (`PERMISSION_FEATURES`:
+  give refunds, give discounts, assign waiters, manage reservations, view reports, view the
+  activity log, plan the rota and fix attendance); the role keeps it for when it's back.
 - **Banner** (`PlanBanner`, above every page): the trial or plan ending within 15 days, in grace
   (the date management locks), ended, or paused.
 - **Ended or paused:** pages the plan no longer allows show `PlanEnded` (the server answers
@@ -351,8 +380,12 @@ Behaviour:
 - **Counters** (waiter calls, bill requests, ready to serve, unpaid) each link to their page.
 - **One queue**, oldest first, merges waiter calls, bill requests, the kitchen's messages and
   rounds ready to serve. Each row has one action: Done for a request or message, Mark served (or
-  Handed over for takeaway) for food. Actions are optimistic: the item leaves at once and returns
-  with an error toast if the server refuses. A row's age turns amber and then red as it waits.
+  Handed over for takeaway) for food. A ready round lists its dishes ("1 × Chicken Momo, 1 × Veg
+  Momo"); on an order of several rounds it says which ("Round 1 of 2 ready · Order KAT-005"),
+  which rounds are still cooking ("Round 2 still cooking"), and its button is **Serve round 1**
+  (2026-12-02; the service board's `readyRounds[].items` and `rounds`). Actions are optimistic:
+  the item leaves at once and returns with an error toast if the server refuses. A row's age
+  turns amber and then red as it waits.
 - **Floor at a glance:** tables and seats taken, free and reserved, then every table as a tile
   in its state's colour with time seated and amount owed, tagged when it needs a look (seated
   with no order yet, a long wait for food). All · Needs a look · Free narrow it.
@@ -569,10 +602,13 @@ Behaviour:
   popup's bill (`OrderSummary`) is collapsible: the total, with ⌄ to open every charge
   (`BillSummary` with `collapsible`).
 - Each row shows its one next action (`nextAction`): Mark served, Handed over (takeaway) or
-  Collect (finished with money due).
+  Collect (finished with money due). An order of several rounds shows each round's state
+  ("Round 1 · Ready", "Round 2 · Preparing") instead of one status, and a round ready while a
+  later one cooks gets **Serve round 1** (`readyRoundOf`; only that round is marked served).
 - The order dialog offers Mark served, Collect payment, Add items and Change (dine-in), **Rush**
   (the kitchen takes it first; pressed again it is removed) and Cancel while the order is not
-  finished.
+  finished. With several rounds, a ready round is outlined in green with its own **Serve round N**
+  in its heading (no Mark served for the whole order).
 - **Collect payment in person:** the shared collect form (see [Payments](#payments)).
 - **Cancel with a reason** (`orders.cancel`): one of `outOfStock`, `guestLeft`, `kitchenIssue`,
   `duplicate`, `other` (`CANCELLATION_REASONS` in `src/config/masters/orders.ts`). Every open
@@ -785,8 +821,10 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
 - **Payment history** (`payments/history/`): quick ranges (7 days to a year) or any From–To up
   to a year, back two years, This FY and Last FY. A summary summed on the server (net taken,
   online, in person, tips, refunds, cash), then All or Refunds, every payment and refund under its
-  day, 50 at a time, searchable by paid channel and method. Excel. A **Sales register** button
-  downloads every tax invoice and credit note as CSV (days shown, This FY or Last FY).
+  day, 50 at a time, searchable by paid channel and method; tapping one opens its order in the
+  Payments page's pop-up to look at and print (`AuditBill`, loaded on first open). Excel. A
+  **Sales register** button downloads every tax invoice and credit note as CSV (days shown, This
+  FY or Last FY).
 - **Invoices & credit notes** (`payments/invoices/`, from Payment history): the invoices and
   credit notes issued on the days picked (31 at a time, back seven years), all or one kind. View
   opens one exactly as issued (`InvoiceDoc`: seller with GSTIN or PAN, SAC and FSSAI, the Nepali
@@ -833,31 +871,52 @@ Behaviour:
 
 - **Route:** `/admin/dashboard/cash/` (`cash.manage` or `cash.review`). Backend only.
 - **Components:** [`src/components/admin/cash/`](../src/components/admin/cash/): `CashRegister`,
-  `CashCounter`, `CashMoveDialog`, `CloseRegisterDialog`, `CashSessionDialog`, `SessionRow`,
-  `CashDayEnd`, `CashReports`. Logic in [`src/lib/cashRegister.ts`](../src/lib/cashRegister.ts).
+  `CashAmountField`, `CashCounter`, `CashMoveDialog`, `CloseRegisterDialog`, `CashSessionDialog`,
+  `SessionRow`, `CashDayEnd` (a day), `CashReports` (History), `CashPrint` (close report, History
+  print and Excel), `useWaysLabel`. Logic in [`src/lib/cashRegister.ts`](../src/lib/cashRegister.ts).
 - **Endpoints:** under `/admin/branches/:branchId/cash-register`: `GET`, `POST open`,
   `POST movements`, `POST close`, `GET sessions/:id`, `POST sessions/:id/check`,
   `GET days/:day`, `POST days/:day/sign-off`, `GET report`, `PATCH limit`.
 
-One drawer per branch. Three tabs:
+One drawer per branch. Each time it's opened and closed is named by when it was used ("2 Dec
+2026 · 9:05 AM – 10:10 PM", `useDrawerName`), not "Drawer #12": the running number only shows as
+a reference ("Reference no. 12" in the details, "Ref" on the printed report and in Excel). Two tabs (simplified 2026-12-01: amount first, one close screen, End of
+day and Reports merged into History):
 
-- **Today's drawer:** closed, Start the day (count the cash note by note, or reuse the last count
-  in one tap) and open it. Open, who opened it and when (warned when left open from an earlier
-  day), **Add cash**, **Take cash out** (with a reason), **Close & count**, and the moves so far.
-  What should be in the drawer shows only to reviewers: the close count is blind for the rest.
-  Earlier drawers are listed below.
-- **Closing** (`CloseRegisterDialog`): count the cash (by note or a total), then the card
-  machine's and UPI app's totals (optional), then the check. A match closes at once; a difference
-  shows short or extra and needs what happened.
-- **End of day** (`CashDayEnd`): did the cash match for the drawers closed that day, the cash
-  during the day, card and UPI, and **Sign off the day** (`cash.review`, once every drawer is
-  closed).
-- **Reports** (`CashReports`): for the days chosen (the last 30 by default), total short, total
-  extra, days with a difference, drawers to check; drawers day by day and by who closed them.
-  Reviewers set the allowed difference here (not in Settings). A drawer over the limit needs a
-  manager's check (Mark as checked).
+- **Today:** closed, **Open the drawer**: type the cash in it (**Count notes instead** opens the
+  note-by-note counter; **Same as last close** in one tap). Open, who opened it and when (warned
+  when left open from an earlier day), what should be in the drawer (reviewers only: the close
+  count is blind for the rest) with **How it adds up** folded under it, **Add cash** and **Take
+  cash out** (with a reason) side by side, one wide **Close drawer**, and the cash added or taken
+  out (folded). Each entry but a booking's deposit has **Reverse** (`cash.manage`, the open drawer
+  only): a dialog asks why (required); the entry stays, struck through with who reversed it and
+  why, and no longer counts (`ReverseMoveDialog`, loaded on first use). Under it, **Today so far** (`CashDayEnd` without `onBack`) once a drawer has closed
+  today: did the cash match, the cash during the day, card and the other ways, today's drawers
+  (all folded) and **Sign off today** (`cash.review`, once every drawer is closed).
+- **Closing** (`CloseRegisterDialog`), one screen: the cash in the drawer (an amount, or notes),
+  the other ways' totals folded under it (optional, named by the branch's methods: "Card and UPI",
+  "Card and Fonepay", via `useWaysLabel`), then **Check my count**. A match closes at once; a
+  difference shows short or extra and needs what happened (or Count again). Once closed, the
+  dialog says how it came out with **Print close report** (Z-report: how it adds up, counted,
+  difference, what happened, card and the other ways, cash added/taken out, notes counted,
+  cashier and manager signatures; `CashPrint` › `useCashPrint`) and **Done**. A closed drawer's
+  details print it too.
+- **History** (`CashReports`), a report: one filter (From / To; Last 7 / Last 30 days chips;
+  **Allowed difference** for reviewers), four figures (total short, total extra, days with a
+  difference, drawers to check: that one opens the drawers to check), then a **Days | Drawers**
+  switch, both for the same dates. **Days:** a table (date, drawers, should be, counted, result,
+  status); a row opens the day in full (`CashDayEnd` with `onBack`: status, did the cash match,
+  card and the other ways, its drawers, **Sign off the day**), and back keeps the view.
+  **Drawers:** every drawer closed in the dates (`report.sessions`), with a **Cashier** picker (that
+  person's drawers, short, extra and net on one line) and **Only drawers to check**; a row opens
+  the drawer (Mark as checked). On phones the rows are cards. **Excel** (Summary, Days, Drawers,
+  Cashiers; amounts as numbers: `useCashExport`) and **Print** (the print dialog also saves a PDF)
+  for the dates.
 
-Cash payments and cash refunds need the drawer open (see [Collecting](#collecting)).
+Cash payments and cash refunds need the drawer open (see [Collecting](#collecting)), where the
+package has the **Cash register** feature (`cashRegister`, 2026-12-02: not in Basic; the platform
+owner can tick it for any client). Without it the page, its menu link and the `cash.*`
+permissions are hidden, and Collect takes cash with no drawer.
 
 ## Sales report
 

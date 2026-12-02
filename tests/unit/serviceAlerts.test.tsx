@@ -31,7 +31,13 @@ const order = (id: string, rounds: number[]): AdminOrderSummary => ({
   total: 617,
   due: 617,
   paymentStatus: 'unpaid',
-  readyRounds: rounds.map((round) => ({ round, itemCount: 1, readyAt: '2026-10-28T13:10:00Z' })),
+  readyRounds: rounds.map((round) => ({
+    round,
+    itemCount: 1,
+    readyAt: '2026-10-28T13:10:00Z',
+    items: [{ name: 'Paneer Tikka', quantity: 1 }],
+  })),
+  rounds: rounds.map((number) => ({ number, status: 'ready' as const })),
 });
 
 const board = (orders: AdminOrderSummary[]): AdminBranchService => ({

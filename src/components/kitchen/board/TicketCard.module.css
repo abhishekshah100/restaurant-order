@@ -238,23 +238,18 @@
 }
 
 .item {
-  width: 100%;
   min-height: 50px;
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 26px;
+  grid-template-columns: 36px minmax(0, 1fr);
   align-items: start;
   gap: 12px;
-  padding: 10px 0;
-  border: 0;
-  background: none;
+  padding: 10px 0 8px;
   color: var(--ink);
-  text-align: left;
-  cursor: pointer;
 }
 
-.item:focus-visible {
-  border-radius: var(--r-sm);
-  box-shadow: var(--focus);
+/* The dish ticks it off too (Mark done is the button). */
+.tappable {
+  cursor: pointer;
 }
 
 .qty {
@@ -300,26 +295,6 @@
   background: var(--gold-tint-2);
   color: var(--ink);
   font: 600 13px/18px var(--f-ui);
-}
-
-/* A round tick, filled green once plated. */
-.tick {
-  width: 26px;
-  height: 26px;
-  margin-top: 2px;
-  display: grid;
-  place-items: center;
-  border: 2px solid var(--line-strong);
-  border-radius: var(--r-round);
-  color: var(--white);
-  transition:
-    background-color var(--dur-fast),
-    border-color var(--dur-fast);
-}
-
-.plated .tick {
-  border-color: var(--success);
-  background: var(--success);
 }
 
 .plated .qty {
@@ -388,10 +363,6 @@
 }
 
 @media (hover: hover) {
-  .item:hover .tick {
-    border-color: var(--success);
-  }
-
   .foot .readyAction:hover {
     background: color-mix(in srgb, var(--success) 88%, black);
   }
@@ -401,19 +372,12 @@
   .ticket[data-fresh] {
     animation: none;
   }
-
-  .tick {
-    transition: none;
-  }
 }
 
 /* ---------- Item details and stock ---------- */
 
 .itemRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 6px;
 }
 
 /* A meal's slots, one to a line, marked like a list; other choices with their group first. */
@@ -473,37 +437,68 @@
   background: var(--error-tint);
 }
 
-.outOfStock {
+/*
+ * What can be done with a dish, side by side under it, lined up with its name: Mark done (green
+ * on hover; Done in green once plated) and Out of stock (red on hover). Same pills, every width.
+ */
+.itemActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 0 10px 48px;
+}
+
+.actionPill {
   min-height: 30px;
-  margin-top: 10px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-strong);
   border-radius: var(--r-pill);
   background: transparent;
-  color: var(--ink-3);
+  color: var(--ink-2);
   font: 600 12px/16px var(--f-ui);
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    background-color var(--dur-fast),
+    border-color var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.actionPill:focus-visible {
+  box-shadow: var(--focus);
+}
+
+/* Done: a green tag, not a button (no border, nothing to press); Undo (a pill) beside it. */
+.doneTag {
+  min-height: 30px;
+  padding: 0 10px 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--r-pill);
+  background: var(--success-tint);
+  color: var(--success);
+  font: 700 12px/16px var(--f-ui);
+  white-space: nowrap;
 }
 
 @media (hover: hover) {
-  .outOfStock:hover {
+  button.actionPill:hover {
+    border-color: var(--success);
+    color: var(--success);
+  }
+
+  button.outOfStock:hover {
     border-color: var(--error);
     color: var(--error);
   }
 }
 
-/* A narrow ticket: Sold out goes under the dish, so the dish keeps the width. */
-@container (max-width: 380px) {
-  .itemRow {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-
-  .outOfStock {
-    justify-self: start;
-    min-height: 26px;
-    margin: -6px 0 10px 48px;
+@media (prefers-reduced-motion: reduce) {
+  .actionPill {
+    transition: none;
   }
 }
 

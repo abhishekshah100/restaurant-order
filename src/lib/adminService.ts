@@ -126,7 +126,14 @@ export function withoutReadyRound(
     if (order.id !== orderId) return order;
     const readyRounds = order.readyRounds.filter((r) => round !== undefined && r.round !== round);
     removed += order.readyRounds.length - readyRounds.length;
-    return { ...order, readyRounds };
+    const served = (n: number) => !readyRounds.some((r) => r.round === n);
+    return {
+      ...order,
+      readyRounds,
+      rounds: order.rounds?.map((r) =>
+        r.status === 'ready' && served(r.number) ? { ...r, status: 'served' as const } : r,
+      ),
+    };
   });
   if (removed === 0) return service;
   return {

@@ -137,6 +137,7 @@ const SETTINGS_GROUPS: readonly SettingsGroup[] = [
             href: settingsPath('modules'),
             needs: 'branches.manage',
             platformOnly: true,
+            feature: 'inventory',
           },
         ],
       },

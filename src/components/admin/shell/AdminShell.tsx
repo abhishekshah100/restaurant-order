@@ -16,7 +16,7 @@ import { useAdminName, useSelectedAdminBranchId } from '@/hooks/useAdminSession'
 import { useNow } from '@/hooks/useNow';
 import { branchConfigQuery } from '@/api/queries';
 import { INVENTORY_READERS, activeNavId, landingFor, pageNeeds } from '@/lib/adminNav';
-import { offFeature, planNotice } from '@/lib/adminPlan';
+import { hasFeature, offFeature, planNotice } from '@/lib/adminPlan';
 import { joinBranch } from '@/lib/branchParts';
 import { AdminAccess } from '../AdminAccess';
 import { AdminWorkspaceProvider, useAdminWorkspace } from './AdminWorkspace';
@@ -42,11 +42,17 @@ function ShellFrame({ children }: { children: ReactNode }) {
   // The floor's counts and live changes, for those who may see the floor.
   const floorId = can('orders.view') ? branch.id : undefined;
   const service = useBranchService(floorId).data;
-  // What's low or out, for staff with inventory (backend only: the mock keeps no stock).
-  const stock = useInventoryAlerts(branch.id, isBackendEnabled() && can(...INVENTORY_READERS)).data;
-  // Time off and swaps waiting, for those who plan the rota.
-  const rotaWaiting = useRotaRequests(branch.id, isBackendEnabled() && can('rota.plan')).data
-    ?.waiting;
+  // What's low or out, for staff with inventory, where the package has it (backend only: the
+  // mock keeps no stock).
+  const stock = useInventoryAlerts(
+    branch.id,
+    isBackendEnabled() && hasFeature(branch, 'inventory') && can(...INVENTORY_READERS),
+  ).data;
+  // Time off and swaps waiting, for those who plan the rota, where the package has shifts.
+  const rotaWaiting = useRotaRequests(
+    branch.id,
+    isBackendEnabled() && hasFeature(branch, 'shifts') && can('rota.plan'),
+  ).data?.waiting;
   const counts = useMemo(
     () => ({ service: service?.counts, stock, rotaRequests: rotaWaiting }),
     [service?.counts, stock, rotaWaiting],

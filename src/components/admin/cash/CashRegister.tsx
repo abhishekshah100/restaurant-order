@@ -3,19 +3,18 @@
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
-import type { CashSession } from '@/api/contracts';
+import type { CashMovement, CashSession } from '@/api/contracts';
 import { isApiError } from '@/api/client';
 import { useCashRegister, useContent } from '@/api/hooks';
 import { useOpenRegister } from '@/api/mutations';
 import { useNow } from '@/hooks/useNow';
-import { Button, Icon } from '@/components/ui';
+import { Button, Icon, Tabs } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { CashAmountField, useCashAmount } from './CashAmountField';
 import { CashDayEnd } from './CashDayEnd';
 import { CashReports } from './CashReports';
-import { SessionRow } from './SessionRow';
 import styles from './CashRegister.module.css';
 
 const CashMoveDialog = dynamic(() => import('./CashMoveDialog').then((m) => m.CashMoveDialog), {
@@ -25,15 +24,43 @@ const CloseRegisterDialog = dynamic(
   () => import('./CloseRegisterDialog').then((m) => m.CloseRegisterDialog),
   { ssr: false },
 );
+const ReverseMoveDialog = dynamic(
+  () => import('./ReverseMoveDialog').then((m) => m.ReverseMoveDialog),
+  { ssr: false },
+);
 const CashSessionDialog = dynamic(
   () => import('./CashSessionDialog').then((m) => m.CashSessionDialog),
   { ssr: false },
 );
 
-/** What was paid in and out of a session, oldest first. */
-export function MovementList({ session }: { session: CashSession }) {
+/**
+ * What was paid in and out of a session, oldest first: under a heading, or `folded` behind one
+ * line with how many ("Cash added or taken out (2)", for the drawer now). Reversed entries are
+ * struck through with who reversed them and why; with `onReverse` (the open drawer, for staff
+ * who run it) each other entry but a booking's deposit has Reverse.
+ */
+export function MovementList({
+  session,
+  folded,
+  onReverse,
+}: {
+  session: CashSession;
+  folded?: boolean;
+  onReverse?: (movement: CashMovement) => void;
+}) {
   const t = useContent('common');
-  const { money, clock } = useAdminWorkspace();
+  if (folded) {
+    return session.movements.length === 0 ? (
+      <p className={styles.muted}>{t('adminCash.movements.none')}</p>
+    ) : (
+      <details className={styles.fold}>
+        <summary>
+          {t('adminCash.movements.titleCount', { count: session.movements.length })}
+        </summary>
+        <Moves session={session} onReverse={onReverse} />
+      </details>
+    );
+  }
   return (
     <section className={styles.block} aria-labelledby={`moves-${session.id}`}>
       <h3 id={`moves-${session.id}`} className={styles.blockTitle}>
@@ -42,35 +69,72 @@ export function MovementList({ session }: { session: CashSession }) {
       {session.movements.length === 0 ? (
         <p className={styles.muted}>{t('adminCash.movements.none')}</p>
       ) : (
-        <ul className={styles.moves}>
-          {session.movements.map((m) => (
-            <li key={m.id} className={styles.move}>
-              <span
-                className={cx(styles.moveIcon, m.kind === 'out' && styles.out)}
-                aria-hidden="true"
-              >
-                <Icon name={m.kind === 'in' ? 'plus' : 'minus'} size="xs" />
-              </span>
-              <span className={styles.moveBody}>
-                <span className={styles.moveTitle}>{t(`adminCash.reasons.${m.reason}`)}</span>
-                <span className={styles.muted}>
-                  {[clock.time(m.at), m.by && t('adminCash.movements.by', { name: m.by }), m.note]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-              </span>
-              <span className={styles.moveAmount}>
-                {money.format(m.kind === 'in' ? m.amount : -m.amount)}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <Moves session={session} onReverse={onReverse} />
       )}
     </section>
   );
 }
 
-/** Closed: start the day by counting the drawer (note by note), or one tap for the last count. */
+function Moves({
+  session,
+  onReverse,
+}: {
+  session: CashSession;
+  onReverse?: (movement: CashMovement) => void;
+}) {
+  const t = useContent('common');
+  const { money, clock } = useAdminWorkspace();
+  return (
+    <ul className={styles.moves}>
+      {session.movements.map((m) => (
+        <li key={m.id} className={cx(styles.move, m.reversed && styles.moveReversed)}>
+          <span className={cx(styles.moveIcon, m.kind === 'out' && styles.out)} aria-hidden="true">
+            <Icon name={m.kind === 'in' ? 'plus' : 'minus'} size="xs" />
+          </span>
+          <span className={styles.moveBody}>
+            <span className={styles.moveTitle}>{t(`adminCash.reasons.${m.reason}`)}</span>
+            <span className={styles.muted}>
+              {[clock.time(m.at), m.by && t('adminCash.movements.by', { name: m.by }), m.note]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+            {m.reversed && (
+              <span className={styles.reversedLine}>
+                {[
+                  m.reversed.by
+                    ? t('adminCash.reverse.byName', { name: m.reversed.by })
+                    : t('adminCash.reverse.reversed'),
+                  clock.time(m.reversed.at),
+                  m.reversed.note,
+                ].join(' · ')}
+              </span>
+            )}
+          </span>
+          <span className={styles.moveEnd}>
+            <span className={styles.moveAmount}>
+              {money.format(m.kind === 'in' ? m.amount : -m.amount)}
+            </span>
+            {onReverse && !m.reversed && m.reason !== 'deposit' && (
+              <button
+                type="button"
+                className={styles.linkButton}
+                aria-label={t('adminCash.reverse.label', {
+                  amount: money.format(m.amount),
+                  reason: t(`adminCash.reasons.${m.reason}`),
+                })}
+                onClick={() => onReverse(m)}
+              >
+                {t('adminCash.reverse.action')}
+              </button>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Closed: open the drawer with the cash in it (an amount, notes on a tap, or the last count). */
 function OpenRegister({ lastCounted }: { lastCounted?: number }) {
   const t = useContent('common');
   const { branch, money } = useAdminWorkspace();
@@ -175,11 +239,15 @@ export function CashEquation({ session }: { session: CashSession }) {
 }
 
 /**
- * /admin/dashboard/cash/: the branch's cash drawer. Closed: Start the day (count the cash, or
- * the last count in one tap) and open it. Open: who opened it and when (and a warning when it was
- * left open from an earlier day), what should be in it with how that adds up (for staff who see
- * reports: the close count is blind for the rest), Add cash, Take cash out and Close & count, and
- * the cash added or taken out. Under it, the earlier drawers. End of day and Reports are tabs.
+ * /admin/dashboard/cash/: the branch's cash drawer, on two tabs.
+ * - Today. Closed: Open the drawer (type the cash in it, count notes on a tap, or the last count
+ *   in one tap). Open: who opened it and when (and a warning when it was left open from an
+ *   earlier day), what should be in it with how that adds up folded under it (for staff who see
+ *   reports: the close count is blind for the rest), Add cash / Take cash out and one wide Close
+ *   drawer, and the cash added or taken out, folded. Under it, Today so far once a drawer has
+ *   closed today (did the cash match, card and the other ways, the drawers, Sign off).
+ * - History: the days (pick a range, tap a day for it in full), who closed the drawers, the latest
+ *   drawers and the allowed difference.
  * Backend only.
  */
 export function CashRegister() {
@@ -188,10 +256,13 @@ export function CashRegister() {
   const backend = isBackendEnabled();
   const query = useCashRegister(branch.id, backend);
   const runs = can('cash.manage');
-  const [tab, setTab] = useState<'register' | 'day' | 'reports'>('register');
+  const [tab, setTab] = useState<'today' | 'history'>('today');
   const [moving, setMoving] = useState<'in' | 'out' | null>(null);
+  // Closing the drawer: its dialog stays for the "closed" screen (the drawer no longer current).
   const [closing, setClosing] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
+  // A wrong cash in or out being reversed (its dialog open).
+  const [reversing, setReversing] = useState<CashMovement | null>(null);
   const today = clock.dayKey(useNow() ?? new Date());
 
   let body;
@@ -212,8 +283,12 @@ export function CashRegister() {
         {t('adminCash.loading')}
       </p>
     );
+  } else if (tab === 'history') {
+    body = (
+      <CashReports today={today} limit={query.data.differenceLimit} onOpenSession={setViewing} />
+    );
   } else {
-    const { current, recent, lastCounted } = query.data;
+    const { current, lastCounted } = query.data;
     const stale = current && clock.dayKey(current.openedAt) < today;
     body = (
       <>
@@ -226,7 +301,7 @@ export function CashRegister() {
               <span className={styles.liveDot} aria-hidden="true" />
               <div className={styles.drawerWho}>
                 <h2 id="cash-current-title" className={styles.cardTitle}>
-                  {t('adminCash.register', { number: current.number })}
+                  {t('adminCash.drawerNow')}
                   <span className={cx(styles.chip, styles.isOpen)}>
                     {t('adminCash.status.open')}
                   </span>
@@ -253,7 +328,10 @@ export function CashRegister() {
               <div className={styles.expectedBox}>
                 <p className={styles.expectedLabel}>{t('adminCash.current.expected')}</p>
                 <p className={styles.expectedValue}>{money.format(current.totals.expected)}</p>
-                <CashEquation session={current} />
+                <details className={styles.sum}>
+                  <summary>{t('adminCash.current.equation')}</summary>
+                  <CashEquation session={current} />
+                </details>
               </div>
             ) : (
               <p className={styles.blindNote}>
@@ -297,7 +375,7 @@ export function CashRegister() {
                 </button>
               </div>
             )}
-            <MovementList session={current} />
+            <MovementList session={current} folded onReverse={runs ? setReversing : undefined} />
           </section>
         ) : runs ? (
           <OpenRegister lastCounted={lastCounted} />
@@ -305,33 +383,15 @@ export function CashRegister() {
           <p className={styles.card}>{t('adminCash.status.closed')}</p>
         )}
 
-        <section className={styles.block} aria-labelledby="cash-history-title">
-          <h2 id="cash-history-title" className={styles.blockTitle}>
-            {t('adminCash.history.title')}
-          </h2>
-          {recent.length === 0 ? (
-            <p className={styles.muted}>{t('adminCash.history.none')}</p>
-          ) : (
-            <ul className={styles.history}>
-              {recent.map((s) => (
-                <li key={s.id}>
-                  <SessionRow session={s} onOpen={() => setViewing(s.id)} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <CashDayEnd day={today} onOpenSession={setViewing} />
 
         {moving && <CashMoveDialog kind={moving} onClose={() => setMoving(null)} />}
-        {closing && current && (
-          <CloseRegisterDialog session={current} onClose={() => setClosing(false)} />
-        )}
-        {viewing && <CashSessionDialog id={viewing} onClose={() => setViewing(null)} />}
+        {closing && <CloseRegisterDialog onClose={() => setClosing(false)} />}
+        {reversing && <ReverseMoveDialog movement={reversing} onClose={() => setReversing(null)} />}
       </>
     );
   }
 
-  const tabs = ['register', 'day', 'reports'] as const;
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -339,31 +399,18 @@ export function CashRegister() {
         <p className={styles.muted}>{t('adminCash.subtitle')}</p>
       </header>
       {backend && (
-        <div className={styles.tabs} role="tablist" aria-label={t('adminCash.tabs.label')}>
-          {tabs.map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              className={styles.tab}
-              onClick={() => setTab(id)}
-            >
-              {t(`adminCash.tabs.${id}`)}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          label={t('adminCash.tabs.label')}
+          value={tab}
+          onChange={(id) => setTab(id as 'today' | 'history')}
+          items={[
+            { id: 'today', label: t('adminCash.tabs.today') },
+            { id: 'history', label: t('adminCash.tabs.history') },
+          ]}
+        />
       )}
-      {tab === 'register' || !backend ? (
-        body
-      ) : tab === 'day' ? (
-        <CashDayEnd today={today} onOpenSession={setViewing} />
-      ) : (
-        <CashReports today={today} limit={query.data?.differenceLimit ?? 0} />
-      )}
-      {tab !== 'register' && viewing && (
-        <CashSessionDialog id={viewing} onClose={() => setViewing(null)} />
-      )}
+      {body}
+      {viewing && <CashSessionDialog id={viewing} onClose={() => setViewing(null)} />}
     </div>
   );
 }

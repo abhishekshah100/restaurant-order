@@ -63,7 +63,11 @@ export function OrderSummary({
           <span className={styles.headingMeta}>{t.plural('adminOrder.itemCount', itemCount)}</span>
         </h3>
         {groups.map((group) => (
-          <div key={group.key} className={styles.round}>
+          <div
+            key={group.key}
+            className={styles.round}
+            data-ready={group.round?.status === 'ready' || undefined}
+          >
             {group.round && (
               <div className={styles.roundHead}>
                 <span className={styles.roundTitle}>

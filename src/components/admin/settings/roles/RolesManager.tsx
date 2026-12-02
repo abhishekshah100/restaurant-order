@@ -6,21 +6,13 @@ import { useAdminRoles, useContent } from '@/api/hooks';
 import { useRemoveRole, useSaveRole } from '@/api/mutations';
 import { Button, Dialog, Icon, IconButton, Tag } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
-import {
-  PERMISSION_GROUPS,
-  permissionNeeds,
-  roleDraft,
-  roleInput,
-  type RoleDraft,
-} from '@/lib/adminRoles';
+import { groupsFor, permissionNeeds, roleDraft, roleInput, type RoleDraft } from '@/lib/adminRoles';
 import type { AdminRole } from '@/types/admin';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { SettingsNote, SettingsSkeleton } from '../shared/SettingsEditor';
 import editor from '../shared/SettingsEditor.module.css';
 import { RoleDialog } from './RoleDialog';
 import styles from './RolesManager.module.css';
-
-const TOTAL = PERMISSION_GROUPS.reduce((n, g) => n + g.permissions.length, 0);
 
 /** What the dialog is open on: a new role (maybe a copy), one to change, or one to look at. */
 type Open =
@@ -38,6 +30,8 @@ export function RolesManager() {
   const t = useContent('common');
   const { branch } = useAdminWorkspace();
   const { showToast } = useToast();
+  // Counted as the role form shows them: without what the package leaves out.
+  const shown = new Set(groupsFor(branch.features).flatMap((g) => g.permissions));
   const query = useAdminRoles(branch.id);
   const save = useSaveRole();
   const remove = useRemoveRole();
@@ -121,7 +115,10 @@ export function RolesManager() {
                   ? t.plural('adminSettings.roles.staff', role.staff)
                   : t('adminSettings.roles.nobody')}
                 {' · '}
-                {t('adminSettings.roles.allowed', { count: role.permissions.length, total: TOTAL })}
+                {t('adminSettings.roles.allowed', {
+                  count: role.permissions.filter((p) => shown.has(p)).length,
+                  total: shown.size,
+                })}
               </p>
             </div>
             <div className={styles.actions}>

@@ -3,6 +3,7 @@ import { useContent } from '@/api/hooks';
 import type { CounterExtras } from '@/lib/adminHome';
 import { Icon, type IconName } from '@/components/ui';
 import { ADMIN_LINKS } from '@/lib/adminNav';
+import { hasFeature } from '@/lib/adminPlan';
 import { cx } from '@/lib/cx';
 import type { AdminServiceCounts } from '@/types/admin';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -30,7 +31,10 @@ export function ServiceCounters({
   extras: CounterExtras | null;
 }) {
   const t = useContent('common');
-  const { money } = useAdminWorkspace();
+  const { branch, money } = useAdminWorkspace();
+  // Waiter calls and bill requests only where the package has waiter requests.
+  const requests = hasFeature(branch, 'waiterRequests');
+  const shown = COUNTERS.filter(({ href }) => requests || href !== ADMIN_LINKS.requests);
   const oldest = (minutes: number | null) =>
     minutes === null
       ? null
@@ -49,7 +53,7 @@ export function ServiceCounters({
   return (
     <section aria-label={t('adminHome.counters.label')}>
       <ul className={styles.counters}>
-        {COUNTERS.map(({ id, icon, href }) => {
+        {shown.map(({ id, icon, href }) => {
           const count = counts[id];
           const extra = extraOf(id);
           return (

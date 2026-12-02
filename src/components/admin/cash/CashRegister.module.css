@@ -1,7 +1,7 @@
 /*
- * The cash register page and its dialogs: Start the day, the drawer now (what should be in it,
- * how it adds up, Add cash / Take cash out / Close & count), closing in steps, End of day and
- * Reports.
+ * The cash register page and its dialogs: Today (Open the drawer, the drawer now with what should
+ * be in it, Add cash / Take cash out / Close drawer, Today so far), closing on one screen, and
+ * History (the days, a day in full, the allowed difference).
  */
 
 .page {
@@ -256,6 +256,40 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The amount, and Reverse under it on the open drawer. */
+.moveEnd {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.moveEnd .linkButton {
+  justify-self: end;
+  min-height: 28px;
+  font: var(--font-meta-strong);
+}
+
+/* A reversed entry: kept, struck through, with who reversed it and why. */
+.moveReversed .moveTitle,
+.moveReversed .moveAmount {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+
+.reversedLine {
+  color: var(--error);
+  font: var(--font-meta-strong);
+}
+
+/* What the entry being reversed was. */
+.reverseWhat {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+
 /* ---------- History ---------- */
 
 .history {
@@ -323,37 +357,7 @@
   font: var(--font-small-strong);
 }
 
-/* ---------- Views: the register, the day's end, reports ---------- */
-
-.tabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--r-pill);
-  background: var(--bg);
-  justify-self: start;
-}
-
-.tab {
-  min-height: 36px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: transparent;
-  color: var(--ink-2);
-  font: var(--font-small-strong);
-  cursor: pointer;
-}
-
-.tab[aria-selected='true'] {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--sh-1);
-}
-
-.tab:focus-visible {
-  box-shadow: var(--focus);
-}
+/* ---------- History: the days and a day in full ---------- */
 
 .dateField {
   display: grid;
@@ -380,6 +384,7 @@
 .rangeRow {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: 12px;
 }
 
@@ -603,7 +608,7 @@
   font: var(--font-small);
 }
 
-/* Add cash · Take cash out · Close & count: big, labelled, with what they're for. */
+/* Add cash · Take cash out · Close drawer: big, labelled, with what they're for. */
 .tiles {
   display: grid;
   gap: 10px;
@@ -685,59 +690,29 @@
   color: var(--on-brand);
 }
 
-@media (min-width: 640px) {
-  .tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+/* Add cash and Take cash out side by side, Close drawer wide under them. */
+.tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tileMain {
+  grid-column: 1 / -1;
+  min-height: 60px;
+}
+
+@media (max-width: 420px) {
+  .tile {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 8px;
+  }
+
+  .tileMain {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 }
 
-/* ---------- Closing, step by step ---------- */
-
-.steps {
-  display: flex;
-  gap: 6px;
-  list-style: none;
-}
-
-.stepDot {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  border-radius: var(--r-md);
-  background: var(--bg);
-  color: var(--ink-3);
-  font: var(--font-meta-strong);
-}
-
-.stepDot span {
-  width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--surface);
-  font-size: 11px;
-}
-
-.stepOn {
-  background: var(--brand-tint);
-  color: var(--brand-700);
-}
-
-.stepOn span {
-  background: var(--brand-600);
-  color: var(--on-brand);
-}
-
-.stepDone {
-  color: var(--success);
-}
-
-.stepDone span {
-  background: var(--success-tint);
-}
+/* ---------- A count that doesn't match ---------- */
 
 .result {
   display: grid;
@@ -763,6 +738,7 @@
 /* ---------- End of day ---------- */
 
 .dayHead {
+  display: grid;
   gap: 6px;
 }
 
@@ -778,21 +754,26 @@
   background: color-mix(in srgb, var(--success-tint) 55%, var(--surface));
 }
 
-.daySigned .dayHeadTitle {
-  color: var(--success);
-}
-
-.dayOpen .dayHeadTitle {
-  color: var(--info);
-}
-
 .dayWaiting {
   border-color: color-mix(in srgb, var(--warn) 35%, var(--line));
   background: color-mix(in srgb, var(--warn-tint) 55%, var(--surface));
 }
 
-.dayWaiting .dayHeadTitle {
+.signedText {
+  color: var(--success);
+}
+
+.openText {
+  color: var(--info);
+}
+
+.waitText {
   color: var(--warn);
+}
+
+.signBox {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 
 .dayCounts {
@@ -869,21 +850,53 @@
   box-shadow: var(--sh-1);
 }
 
-.kpi dt {
+.kpiLabel {
   color: var(--ink-3);
   font: var(--font-meta-strong);
 }
 
-.kpi dd {
-  margin: 0;
+.kpiValue {
   color: var(--ink);
   font: var(--font-h2);
   font-variant-numeric: tabular-nums;
 }
 
-.kpi dd.short,
-.kpi dd.over {
-  background: none;
+/* Drawers to check: opens the drawers to check. */
+.kpiButton {
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kpiButton:disabled {
+  cursor: default;
+}
+
+.kpiButton:focus-visible {
+  box-shadow: var(--focus);
+}
+
+@media (hover: hover) {
+  .kpiButton:not(:disabled):hover {
+    border-color: var(--line-strong);
+  }
+}
+
+.kpiLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--brand-600);
+  font: var(--font-meta-strong);
+}
+
+/* Amounts coloured by how they came out (text only, no chip background). */
+.shortText {
+  color: var(--error);
+}
+
+.overText {
+  color: var(--gold-ink);
 }
 
 @media (min-width: 640px) {
@@ -1020,18 +1033,272 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* End of day: the day, with the day before and after a tap away. */
-.dayPicker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px;
-}
-
 .dayQuick {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   min-height: 44px;
+}
+
+/* A folded line inside a card (cash during the day, card and the other ways, the drawers). */
+.fold {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.fold summary,
+.sum summary {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+  font: var(--font-label);
+  cursor: pointer;
+}
+
+.fold[open] summary {
+  margin-bottom: 10px;
+}
+
+/* How it adds up, under the amount that should be in the drawer. */
+.sum summary {
+  color: var(--ink-2);
+  font: var(--font-small-strong);
+}
+
+/* ---------- History: Days · Drawers · Cashiers ---------- */
+
+.viewBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* One list at a time: a segmented switch. */
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.segment {
+  min-height: 36px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-2);
+  font: var(--font-small-strong);
+  cursor: pointer;
+}
+
+.segment[aria-checked='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--sh-1);
+}
+
+.segment:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.segmentCount {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--line);
+  color: var(--ink-2);
+  font: var(--font-meta-strong);
+  text-align: center;
+}
+
+.segment[aria-checked='true'] .segmentCount {
+  background: var(--brand-tint);
+  color: var(--brand-700);
+}
+
+/*
+ * A report table: a header and rows on one grid (columns set per list); a row of Days or
+ * Drawers opens. On phones each row is a small card: the title and a line under it on the left,
+ * the result and status on the right.
+ */
+.reportTable {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+}
+
+.reportRows {
+  list-style: none;
+}
+
+.reportRows > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.reportHead,
+.reportRow {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 16px;
+}
+
+.reportHead {
+  display: none;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-3);
+  font: var(--font-caption);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.reportRow {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title result'
+    'sub status';
+  row-gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: var(--font-small);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+button.reportRow {
+  cursor: pointer;
+}
+
+button.reportRow:focus-visible {
+  box-shadow: inset var(--focus);
+}
+
+@media (hover: hover) {
+  button.reportRow:hover {
+    background: color-mix(in srgb, var(--bg) 70%, var(--surface));
+  }
+}
+
+.cTitle {
+  grid-area: title;
+  font: var(--font-small-strong);
+}
+
+.cSub {
+  grid-area: sub;
+  min-width: 0;
+  color: var(--ink-2);
+  font: var(--font-meta);
+}
+
+.cResult {
+  grid-area: result;
+  justify-self: end;
+}
+
+.cStatus {
+  grid-area: status;
+  justify-self: end;
+}
+
+.wide,
+.chevCell {
+  display: none;
+}
+
+.num {
+  text-align: end;
+}
+
+@media (min-width: 640px) {
+  .reportHead {
+    display: grid;
+  }
+
+  .reportHead,
+  .reportRow {
+    grid-template-columns: var(--cols);
+    grid-template-areas: none;
+  }
+
+  .reportRow > * {
+    grid-area: auto;
+  }
+
+  .cSub {
+    display: none;
+  }
+
+  .wide {
+    display: block;
+  }
+
+  .chevCell {
+    display: block;
+    color: var(--ink-3);
+  }
+
+  .cResult,
+  .cStatus {
+    justify-self: start;
+  }
+
+  .num.cResult {
+    justify-self: end;
+  }
+}
+
+.daysCols {
+  --cols: minmax(110px, 1.3fr) 0.7fr 1fr 1fr minmax(110px, 1.1fr) minmax(120px, 1.2fr) 16px;
+}
+
+.drawersCols {
+  --cols: minmax(90px, 0.9fr) minmax(150px, 1.6fr) minmax(80px, 1fr) 1fr minmax(110px, 1.1fr)
+    minmax(110px, 1fr) 16px;
+}
+
+/* Drawers: the cashier picker and Only drawers to check. */
+.viewFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cashierPick {
+  min-width: 170px;
+}
+
+/* One cashier's drawers, short, extra and net, above their drawers. */
+.cashierLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--bg);
+  color: var(--ink-2);
+  font: var(--font-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.cashierLine strong:first-child {
+  color: var(--ink);
 }

@@ -476,6 +476,12 @@ function Report({
         before={data.before}
         amount={amount}
         trend={buckets.map((b) => b.netSales)}
+        quiet={[
+          ...(hasFeature(branch, 'discounts') || hasFeature(branch, 'offers')
+            ? []
+            : (['discounts'] as const)),
+          ...(hasFeature(branch, 'refunds') ? [] : (['refunds'] as const)),
+        ]}
       />
 
       {advanced && (

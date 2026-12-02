@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/endpoints';
@@ -31,7 +31,9 @@ type Printable =
   | { kind: 'bill'; orders: Order[]; copy?: number }
   /** An invoice or credit note from its saved copy; `copy` as for a bill. */
   | { kind: 'invoice'; detail: InvoiceDetail; copy: number }
-  | { kind: 'report'; money: DayMoney; lines: LedgerLine[]; due: DueGroup[]; period: string };
+  | { kind: 'report'; money: DayMoney; lines: LedgerLine[]; due: DueGroup[]; period: string }
+  /** Any other sheet drawn by its page (the cash register's close report), with its file name. */
+  | { kind: 'sheet'; body: ReactNode; fileName: string };
 
 /** The day's money as the server sums it (each payment on the day it was taken). */
 export type DayMoney = PaymentHistoryResponse['summary'];
@@ -51,7 +53,8 @@ function usePrintPlace(): PrintPlace {
  * Printing from the Payments page: `bill(orders)` prints the bill for an order or a table (a
  * receipt once it's paid: what was paid, how and when); `report(money, lines, due, period)`
  * prints the day report for `period` (the day's money as it was taken, by method, every payment
- * and refund, what's still to collect). The page is put in the document and the browser's print dialog
+ * and refund, what's still to collect); `other(body, fileName)` prints another page's sheet (the
+ * cash register's close report and History). The page is put in the document and the browser's print dialog
  * opens in the same click; it's taken away at the next tap or key press. The page has no margin, so browsers leave out their own header and
  * footer (date, title, address); the sheet keeps its own.
  */
@@ -236,10 +239,12 @@ function usePrintDoc(place: PrintPlace, onPrinted?: (doc: Printable) => void) {
           })
         : next.kind === 'invoice'
           ? `${brandName(place.region.name)} - ${next.detail.number}`
-          : t('adminPayments.report.fileName', {
-              company: brandName(place.region.name),
-              period: next.period,
-            });
+          : next.kind === 'sheet'
+            ? next.fileName
+            : t('adminPayments.report.fileName', {
+                company: brandName(place.region.name),
+                period: next.period,
+              });
     window.addEventListener('afterprint', () => (document.title = pageTitle), { once: true });
     window.print();
     onPrinted?.(next);
@@ -254,6 +259,8 @@ function usePrintDoc(place: PrintPlace, onPrinted?: (doc: Printable) => void) {
             <BillDoc orders={doc.orders} copy={doc.copy} />
           ) : doc.kind === 'invoice' ? (
             <InvoiceDoc doc={doc.detail.document} copy={doc.copy} />
+          ) : doc.kind === 'sheet' ? (
+            doc.body
           ) : (
             <ReportDoc money={doc.money} lines={doc.lines} due={doc.due} period={doc.period} />
           )}
@@ -273,11 +280,14 @@ function usePrintDoc(place: PrintPlace, onPrinted?: (doc: Printable) => void) {
     invoice: (detail: InvoiceDetail) => print({ kind: 'invoice', detail, copy: detail.prints }),
     report: (money: DayMoney, lines: LedgerLine[], due: DueGroup[], period: string) =>
       print({ kind: 'report', money, lines, due, period }),
+    /** Another page's sheet (drawn with `PrintHead` and this file's styles), named `fileName`. */
+    other: (body: ReactNode, fileName: string) => print({ kind: 'sheet', body, fileName }),
     sheet,
   };
 }
 
-function PrintHead({ title, invoice }: { title: string; invoice?: OrderInvoice }) {
+/** A printed sheet's head: the restaurant, the branch, how to reach it, and what it is. */
+export function PrintHead({ title, invoice }: { title: string; invoice?: OrderInvoice }) {
   const t = useContent('common');
   const { region } = usePrintPlace();
   // A tax invoice prints the seller as it was registered when issued.

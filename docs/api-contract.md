@@ -905,7 +905,9 @@ What the floor staff need to act on now (the waiter home).
     `POST …/orders/:id/messages`), oldest first, with who is on the way; `counts.kitchenMessages`.
   - `doneRequests`: those dealt with in the last 30 minutes, newest first, with who did it.
   - Today's orders still active or not paid in full, newest first, each with its rounds ready to
-    serve; takeaway and delivery orders have no table.
+    serve (`readyRounds`: round, item count, ready time and `items` `{ name, quantity }`, what to
+    carry) and every round not cancelled with its status (`rounds`: which is ready, which is
+    still cooking); takeaway and delivery orders have no table.
   - Tables with activity today and their stage; the counts. The app polls every 15 s (60 s while
     the branch's events are connected).
 
@@ -1543,6 +1545,8 @@ Payments › Invoices. Backend only. Types in [`contracts/invoices.ts`](../src/a
   charges, round-off; a credit note names its invoice and reason) and `printLog`.
 - `…/prints` answers `{ copy }`: 0 is the original, later ones are marked as copies.
 - `register.csv` is read as bytes (`backendBlob`) and saved with `lib/saveFile › downloadFile`.
+  It needs `reports.view` or `cash.review`: the register is for tax filing, so it stays on a
+  package without the sales report (whose `reports.*` permissions the server drops).
 - A credit note lists the refunded dishes when the latest refunds add up exactly to its amount.
 
 ## Audit log
@@ -1567,21 +1571,25 @@ One drawer per branch. Backend only. Types in
 [`contracts/cash-register.ts`](../src/api/contracts/cash-register.ts). `…` stands for
 `/admin/branches/:branchId/cash-register`.
 
-| Method | Path                   | What it does                                                           |
-| ------ | ---------------------- | ---------------------------------------------------------------------- |
-| GET    | `…`                    | The open session (or none), recent sessions, the limit                 |
-| GET    | `…/sessions/:id`       | One session in full                                                    |
-| POST   | `…/open`               | Open the drawer with a float (`{ float, count? }`)                     |
-| POST   | `…/movements`          | Cash in or out (`{ kind, amount, reason, note? }`)                     |
-| POST   | `…/close`              | Blind close: what was counted (`{ counted, count?, methods?, note? }`) |
-| GET    | `…/days/:day`          | The day at the register: cash, card and UPI, the sign-off              |
-| POST   | `…/days/:day/sign-off` | A manager signs the day off (`{ note? }`)                              |
-| POST   | `…/sessions/:id/check` | A drawer that needed review, checked (`{ note? }`)                     |
-| GET    | `…/report?from&to`     | Closed sessions day by day, and each closer's record                   |
-| PATCH  | `…/limit`              | How big a difference can be before review                              |
+| Method | Path                      | What it does                                                           |
+| ------ | ------------------------- | ---------------------------------------------------------------------- |
+| GET    | `…`                       | The open session (or none), recent sessions, the limit                 |
+| GET    | `…/sessions/:id`          | One session in full                                                    |
+| POST   | `…/open`                  | Open the drawer with a float (`{ float, count? }`)                     |
+| POST   | `…/movements`             | Cash in or out (`{ kind, amount, reason, note? }`)                     |
+| POST   | `…/movements/:id/reverse` | A wrong cash in or out undone on the open drawer (`{ note }`)          |
+| POST   | `…/close`                 | Blind close: what was counted (`{ counted, count?, methods?, note? }`) |
+| GET    | `…/days/:day`             | The day at the register: cash, card and other ways, the sign-off       |
+| POST   | `…/days/:day/sign-off`    | A manager signs the day off (`{ note? }`)                              |
+| POST   | `…/sessions/:id/check`    | A drawer that needed review, checked (`{ note? }`)                     |
+| GET    | `…/report?from&to`        | Closed sessions day by day, each closer's record, and the sessions     |
+| PATCH  | `…/limit`                 | How big a difference can be before review                              |
 
-- Open, movements and close need `cash.manage`; sign-off, check and the limit need
+- Open, movements, reverse and close need `cash.manage`; sign-off, check and the limit need
   `cash.review`. A `count` (notes and coins) must add up to its amount (`400 count`).
+- A reversed movement stays in `movements` with `reversed: { at, by?, note }` and is left out of
+  the sums; reversing answers the session (`409 register_closed` once its drawer is closed,
+  `409 already_reversed`, `409 deposit_movement` for a booking's deposit).
 - Errors: `409 register_open`, `409 register_closed` (cash payments and refunds are refused too
   while the drawer is closed), `409 count_differs` (`expected`, `difference`, `methods`) until
   a differing count comes with a `note`, `409 day_open`, `409 day_signed_off`.
@@ -1811,7 +1819,10 @@ kept in the client's history. Types: `src/api/contracts/platform.ts`.
   `PATCH|DELETE …/tables/sections`; the floor plan, service board and table detail then show
   nobody covering a table, sections set before kept), `splitPayment` (collecting in several `parts` or an
   `amount` short of the bill), `billOptions` (`waive`, `PATCH …/orders/:id/buyer`),
-  `discounts`, `kitchenStock` and `kitchenActivity` (the kitchen app's own tabs). Part of the
+  `discounts`, `kitchenStock` and `kitchenActivity` (the kitchen app's own tabs), and
+  `cashRegister` (2026-12-02: the `cash.*` permissions; without it `POST …/cash-register/open`
+  and the other drawer actions answer `403`, and cash payments, cash refunds and cash deposits
+  are taken with no drawer open: never `409 register_closed`, tied to no session). Part of the
   report: `salesAdvanced` (without it `GET …/reports/sales` has empty `days`, `hours`,
   `byMode`, `slowDishes` and `categories`, and `…/reports/sales/branches` answers `403
   feature_disabled`). Each refusal is `403 feature_disabled` with `{ feature }`.

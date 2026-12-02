@@ -15,7 +15,8 @@ import { useAdminToken } from '@/hooks/useAdminSession';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { orderHistoryPath, ordersPath } from '@/lib/adminNav';
-import { MODE_FILTERS, type ModeFilter } from '@/lib/adminOrders';
+import type { ModeFilter } from '@/lib/adminOrders';
+import { planModeFilters } from '@/lib/adminPlan';
 import { cx } from '@/lib/cx';
 import {
   ORDER_HISTORY_LIMITS,
@@ -323,7 +324,7 @@ export function OrderHistory() {
               placeholder={t('adminOrders.history.search')}
             />
             <div className={styles.chips} role="group" aria-label={t('adminOrders.modes.label')}>
-              {MODE_FILTERS.map((m) => (
+              {planModeFilters(branch).map((m) => (
                 <Chip key={m} pressed={mode === m} onClick={() => setMode(m)}>
                   {m === 'all' ? t('adminOrders.modes.all') : t(`modes.${m}`)}
                 </Chip>

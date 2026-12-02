@@ -10,6 +10,7 @@ import { Button, EmptyState } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { floorPath, qrCodesPath, reservationsPath, settingsPath } from '@/lib/adminNav';
+import { hasFeature } from '@/lib/adminPlan';
 import { legendCounts, openFloor } from '@/lib/adminTables';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -43,8 +44,9 @@ export function FloorPlan() {
   const floorId = useQueryParam('floor');
   const now = useNow(SEATED_REFRESH_MS);
   const [assigning, setAssigning] = useState(false);
-  // Table sections are the server's (the mock keeps none).
-  const canAssign = can('tables.assign') && isBackendEnabled();
+  // Table sections are the server's (the mock keeps none), and the package's assign waiter.
+  const canAssign =
+    can('tables.assign') && isBackendEnabled() && hasFeature(branch, 'assignWaiter');
 
   let content;
   if (plan.data) {

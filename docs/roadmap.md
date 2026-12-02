@@ -82,7 +82,16 @@ Delivery history, by phase:
   payments blocked while it is closed; blind close (expected shown after the count) with a reason
   for any difference; card and UPI totals checked at close; Day end sign-off (`cash.review`) and
   reports by staff. Refunds & cancellations page, with separate `orders.cancel` and
-  `refunds.give` permissions.
+  `refunds.give` permissions. **Simplified 2026-12-01:** the drawer is opened and closed with a
+  typed amount (notes counted only on a tap), closing is one screen, and the tabs are Today
+  (with Today so far) and History (End of day + Reports, tap a day for it in full); the other
+  ways are named by the branch's methods (no "UPI" in Nepal). **Plan feature 2026-12-02:** the cash register is
+  its own package feature (not in Basic; given client by client); without it cash is taken with
+  no drawer (ADR-057, migration `20261206090000_cash_register_feature`). **2026-12-02:** History
+  as one report (Days | Drawers, cashier filter); printed close report (Z-report) after closing
+  and from a drawer's details; History to Excel and Print; **Reverse** a wrong cash in/out on the
+  open drawer (kept struck through, left out of the sums; migration
+  `20261207090000_cash_movement_reversal`).
 - **Reservations (2026-11-03):** auto no-show after the branch's grace period (staff can undo);
   deposits recorded by staff, deducted from the bill, refunded or kept by the branch's rule;
   one-tap WhatsApp / SMS reminders.

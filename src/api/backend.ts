@@ -77,6 +77,7 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['GET', 'admin/branches/:branchId/cash-register/sessions/:id'],
   ['POST', 'admin/branches/:branchId/cash-register/open'],
   ['POST', 'admin/branches/:branchId/cash-register/movements'],
+  ['POST', 'admin/branches/:branchId/cash-register/movements/:id/reverse'],
   ['POST', 'admin/branches/:branchId/cash-register/close'],
   ['GET', 'admin/branches/:branchId/cash-register/days/:day'],
   ['POST', 'admin/branches/:branchId/cash-register/days/:day/sign-off'],

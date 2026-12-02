@@ -23,7 +23,13 @@ const order = (id: string, readyAt: string[], extra: Partial<AdminOrderSummary> 
     total: 700,
     due: 700,
     paymentStatus: 'unpaid',
-    readyRounds: readyAt.map((at, i) => ({ round: i + 1, itemCount: 1, readyAt: at })),
+    readyRounds: readyAt.map((at, i) => ({
+      round: i + 1,
+      itemCount: 1,
+      readyAt: at,
+      items: [{ name: 'Dal Makhani', quantity: 1 }],
+    })),
+    rounds: readyAt.map((_, i) => ({ number: i + 1, status: 'ready' as const })),
     ...extra,
   }) satisfies AdminOrderSummary;
 

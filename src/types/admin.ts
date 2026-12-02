@@ -155,6 +155,14 @@ export interface AdminReadyRound {
   itemCount: number;
   /** ISO: when it was ready. */
   readyAt: string;
+  /** What to carry: each dish with how many (missing from a server older than 2026-12-02). */
+  items?: { name: string; quantity: number }[];
+}
+
+/** A round of an order (cancelled ones left out) and where it is. */
+export interface AdminRoundState {
+  number: number;
+  status: OrderStatus;
 }
 
 /** One of today's orders, as the floor staff need it. */
@@ -175,6 +183,11 @@ export interface AdminOrderSummary {
   paymentStatus: PaymentStatus;
   /** Rounds waiting to be served, oldest first (empty when none). */
   readyRounds: AdminReadyRound[];
+  /**
+   * Every round not cancelled, oldest first: which is ready, which is still cooking (missing
+   * from a server older than 2026-12-02: the screens then read it as one round).
+   */
+  rounds?: AdminRoundState[];
 }
 
 /**

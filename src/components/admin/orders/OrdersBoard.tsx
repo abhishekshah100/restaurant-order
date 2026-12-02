@@ -12,17 +12,18 @@ import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { orderHistoryPath, ordersPath } from '@/lib/adminNav';
 import {
-  MODE_FILTERS,
   ORDER_VIEWS,
   filterOrders,
   modeCounts,
   parseView,
+  readyRoundOf,
   todayTotals,
   viewCounts,
   type ModeFilter,
   type OrderAction,
   type OrderView,
 } from '@/lib/adminOrders';
+import { planModeFilters } from '@/lib/adminPlan';
 import { cx } from '@/lib/cx';
 import type { Order } from '@/types/order';
 import type { PadTarget } from '../orderPad/OrderPad';
@@ -69,6 +70,8 @@ export function OrdersBoard({ routeView }: { routeView?: OrderView }) {
   const queryView = useQueryParam('view');
   const view = queryView !== null || !routeView ? parseView(queryView) : routeView;
   const [mode, setMode] = useState<ModeFilter>('all');
+  // Takeaway and delivery chips only where the package has them.
+  const modeFilters = planModeFilters(branch);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<{ id: string; view: OrderDialogView } | null>(null);
   const [pad, setPad] = useState<PadTarget | null>(null);
@@ -82,8 +85,10 @@ export function OrdersBoard({ routeView }: { routeView?: OrderView }) {
       setOpen({ id: order.id, view: 'collect' });
       return;
     }
+    // An order of several rounds serves the round that's ready (a later one may still cook).
+    const round = readyRoundOf(order);
     serve.mutate(
-      { branchId: branch.id, orderId: order.id },
+      { branchId: branch.id, orderId: order.id, ...(round !== undefined ? { round } : {}) },
       { onError: () => showToast(t('adminOrders.failed'), { tone: 'error' }) },
     );
   };
@@ -145,7 +150,7 @@ export function OrdersBoard({ routeView }: { routeView?: OrderView }) {
               className={styles.search}
             />
             <div className={styles.modes} role="group" aria-label={t('adminOrders.modes.label')}>
-              {MODE_FILTERS.map((m) => (
+              {modeFilters.map((m) => (
                 <Chip key={m} pressed={mode === m} count={byMode[m]} onClick={() => setMode(m)}>
                   {m === 'all' ? t('adminOrders.modes.all') : t(`modes.${m}`)}
                 </Chip>

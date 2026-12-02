@@ -8,7 +8,7 @@ import { cx } from '@/lib/cx';
 import { changeOf, type Change } from '@/lib/salesReport';
 import styles from './Sales.module.css';
 
-type Figure = 'netSales' | 'orders' | 'averageBill' | 'discounts' | 'refunds';
+export type Figure = 'netSales' | 'orders' | 'averageBill' | 'discounts' | 'refunds';
 
 /** The headline numbers, in the order a manager reads them; for discounts and refunds less is better. */
 const FIGURES: readonly { key: Figure; upIsGood: boolean }[] = [
@@ -30,6 +30,7 @@ export function KpiTiles({
   before,
   amount,
   trend,
+  quiet,
 }: {
   /** What "before" is, in words: "the previous 30 days". */
   span: string;
@@ -38,6 +39,8 @@ export function KpiTiles({
   amount: (value: number) => string;
   /** Net sales day by day (or week, month), for the sparkline. */
   trend: readonly number[];
+  /** Figures of features the package leaves out: shown only when there were some. */
+  quiet: readonly Figure[];
 }) {
   const t = useContent('common');
   // Counts as they are; the average bill to the whole rupee (a headline, not a bill line).
@@ -48,6 +51,7 @@ export function KpiTiles({
       {FIGURES.map(({ key, upIsGood }) => {
         const change = changeOf(totals[key], before[key], upIsGood);
         const none = totals[key] === 0 && before[key] === 0;
+        if (none && quiet.includes(key)) return null;
         const figure = text(key, totals[key]);
         return (
           <article key={key} className={cx(styles.kpi, key === 'netSales' && styles.kpiLead)}>

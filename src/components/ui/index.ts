@@ -17,7 +17,7 @@ export { QuantityStepper } from './QuantityStepper/QuantityStepper';
 export { SearchField, SearchLink } from './SearchField/SearchField';
 export { Skeleton } from './Skeleton/Skeleton';
 export { Spinner } from './Spinner/Spinner';
-export { StatusPill } from './StatusPill/StatusPill';
+export { StatusPill, useStatusLabel } from './StatusPill/StatusPill';
 export { TablePill } from './TablePill/TablePill';
 export { Tabs } from './Tabs/Tabs';
 export { Tag } from './Tag/Tag';

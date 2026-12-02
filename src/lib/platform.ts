@@ -56,6 +56,7 @@ export const FEATURE_PARENT: Partial<Record<string, PlanFeature>> = {
   splitPayment: 'ordering',
   billOptions: 'ordering',
   discounts: 'ordering',
+  cashRegister: 'ordering',
   kitchenStock: 'ordering',
   kitchenActivity: 'ordering',
   salesAdvanced: 'reports',

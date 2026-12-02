@@ -4,8 +4,7 @@ import { useState } from 'react';
 import { isApiError } from '@/api/client';
 import { useCashDay, useContent } from '@/api/hooks';
 import { useSignOffCashDay } from '@/api/mutations';
-import { Button, Chip, Icon, IconButton, Textarea } from '@/components/ui';
-import { shiftDay } from '@/lib/dayRange';
+import { Button, Icon, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { differenceKind } from '@/lib/cashRegister';
 import { cx } from '@/lib/cx';
@@ -13,33 +12,40 @@ import { SumRows } from '../payments/PaymentFields';
 import { usePaymentText } from '../payments/usePaymentText';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { SessionRow } from './SessionRow';
+import { useWaysLabel } from './useWaysLabel';
 import styles from './CashRegister.module.css';
 
 /**
- * End of day: a day at the drawer (the branch's calendar day, today by default). At the top where
- * it stands (signed off, waiting, a drawer still open; how many closed, open, need a check); then
- * did the cash match, for the drawers closed that day only (what should have been there against
- * what was counted: a drawer still open isn't counted yet, so it's left out and said so); the
- * cash during the day, card and UPI, the drawers, and Sign off the day (a manager, once every
- * drawer is closed).
+ * One day at the drawer (the branch's calendar day), in two places:
+ * - Today › "Today so far" (no `onBack`): shown once a drawer has closed today, everything
+ *   folded but the result and Sign off.
+ * - History › a day (`onBack`): the full day, with "All days" to go back.
+ * Both show where it stands (signed off, waiting, a drawer still open), did the cash match for
+ * the drawers closed that day (a drawer still open isn't counted yet, and it's said so), the cash
+ * during the day, card and UPI, the drawers, and Sign off the day (a manager, once every drawer
+ * is closed).
  */
 export function CashDayEnd({
-  today,
+  day,
   onOpenSession,
+  onBack,
 }: {
-  today: string;
+  day: string;
   onOpenSession: (id: string) => void;
+  /** History: back to the list of days. Without it, this is Today so far. */
+  onBack?: () => void;
 }) {
   const t = useContent('common');
   const { branch, money, clock, can } = useAdminWorkspace();
   const { methodName } = usePaymentText();
+  const waysLabel = useWaysLabel();
   const { showToast } = useToast();
-  const [day, setDay] = useState(today);
   const [note, setNote] = useState('');
   const query = useCashDay(branch.id, day);
   const signOff = useSignOffCashDay();
   const summary = query.data;
   const dayLabel = clock.day(day);
+  const isToday = !onBack;
   // Did the cash match: the drawers closed that day only (one still open isn't counted yet).
   const closed = summary?.sessions.filter((s) => s.closedAt !== undefined) ?? [];
   const openCount = (summary?.sessions.length ?? 0) - closed.length;
@@ -55,6 +61,9 @@ export function CashDayEnd({
     },
     { expected: 0, counted: 0, difference: 0 },
   );
+
+  // Today: nothing to show until a drawer has closed (the drawer above says the rest).
+  if (isToday && closed.length === 0) return null;
 
   const sign = () =>
     signOff.mutate(
@@ -74,152 +83,150 @@ export function CashDayEnd({
       },
     );
 
-  return (
-    <div className={styles.form}>
-      {/* The day, with the day before and after a tap away (managers check today or yesterday). */}
-      <div className={styles.dayPicker}>
-        <label className={styles.dateField}>
-          <span className={styles.label}>{t('adminCash.day.date')}</span>
-          <input
-            type="date"
-            className={styles.dateInput}
-            value={day}
-            max={today}
-            onChange={(event) => event.target.value && setDay(event.target.value)}
-          />
-        </label>
-        <div className={styles.dayQuick}>
-          <IconButton
-            icon="back"
-            variant="raised"
-            label={t('adminCash.day.prevDay')}
-            onClick={() => setDay(shiftDay(day, -1))}
-          />
-          <IconButton
-            icon="arrow"
-            variant="raised"
-            label={t('adminCash.day.nextDay')}
-            disabled={day >= today}
-            onClick={() => setDay(shiftDay(day, 1))}
-          />
-          <Chip pressed={day === shiftDay(today, -1)} onClick={() => setDay(shiftDay(today, -1))}>
-            {t('adminCash.day.yesterday')}
-          </Chip>
-          <Chip pressed={day === today} onClick={() => setDay(today)}>
-            {t('adminCash.day.today')}
-          </Chip>
-        </div>
-      </div>
+  const head = onBack ? (
+    <div className={styles.block}>
+      <button type="button" className={styles.linkButton} onClick={onBack}>
+        <Icon name="back" size="xs" />
+        {t('adminCash.day.allDays')}
+      </button>
+      <h2 className={styles.cardTitle}>{dayLabel}</h2>
+    </div>
+  ) : null;
 
-      {!summary ? (
+  if (!summary) {
+    return (
+      <div className={styles.form}>
+        {head}
         <p className={styles.muted} aria-busy={!query.isError}>
           {query.isError ? t('adminCash.failed') : t('adminCash.loading')}
         </p>
-      ) : summary.sessions.length === 0 ? (
+      </div>
+    );
+  }
+  if (summary.sessions.length === 0) {
+    return (
+      <div className={styles.form}>
+        {head}
         <p className={styles.card}>{t('adminCash.day.status.empty')}</p>
-      ) : (
-        <>
-          <section
+      </div>
+    );
+  }
+
+  const drawers = (
+    <ul className={styles.history}>
+      {summary.sessions.map((s) => (
+        <li key={s.id}>
+          <SessionRow session={s} onOpen={() => onOpenSession(s.id)} />
+        </li>
+      ))}
+    </ul>
+  );
+
+  return (
+    <div className={styles.form}>
+      {head}
+      <section
+        className={cx(
+          styles.card,
+          summary.signOff ? styles.daySigned : summary.open ? undefined : styles.dayWaiting,
+        )}
+        aria-labelledby={`day-status-${day}`}
+      >
+        {isToday && <h2 className={styles.cardTitle}>{t('adminCash.day.todayTitle')}</h2>}
+        <div className={styles.dayHead}>
+          <p
+            id={`day-status-${day}`}
             className={cx(
-              styles.card,
-              styles.dayHead,
+              styles.dayHeadTitle,
               summary.signOff
-                ? styles.daySigned
+                ? styles.signedText
                 : summary.open
-                  ? styles.dayOpen
-                  : styles.dayWaiting,
+                  ? styles.openText
+                  : styles.waitText,
             )}
-            aria-labelledby="day-status"
           >
-            <p id="day-status" className={styles.dayHeadTitle}>
-              <Icon
-                name={summary.signOff ? 'checkc' : summary.open ? 'clock' : 'alert'}
-                size="sm"
-              />
-              {summary.signOff
-                ? summary.signOff.by
-                  ? t('adminCash.day.status.signed', {
-                      name: summary.signOff.by,
-                      time: clock.dateTime(summary.signOff.at),
-                    })
-                  : t('adminCash.day.status.signedNoName', {
-                      time: clock.dateTime(summary.signOff.at),
-                    })
-                : summary.open
-                  ? t('adminCash.day.status.open')
-                  : t('adminCash.day.status.pending')}
-            </p>
-            {summary.signOff?.note && <p className={styles.muted}>{summary.signOff.note}</p>}
-            <p className={styles.dayCounts}>
-              {[
-                t.plural('adminCash.day.closedCount', closed.length),
-                openCount > 0 && t.plural('adminCash.day.openCount', openCount),
-                summary.needsReview > 0 &&
-                  t.plural('adminCash.day.needsReview', summary.needsReview),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </p>
-          </section>
+            <Icon name={summary.signOff ? 'checkc' : summary.open ? 'clock' : 'alert'} size="sm" />
+            {summary.signOff
+              ? summary.signOff.by
+                ? t('adminCash.day.status.signed', {
+                    name: summary.signOff.by,
+                    time: clock.dateTime(summary.signOff.at),
+                  })
+                : t('adminCash.day.status.signedNoName', {
+                    time: clock.dateTime(summary.signOff.at),
+                  })
+              : summary.open
+                ? t('adminCash.day.status.open')
+                : t('adminCash.day.status.pending')}
+          </p>
+          {summary.signOff?.note && <p className={styles.muted}>{summary.signOff.note}</p>}
+          <p className={styles.dayCounts}>
+            {[
+              t.plural('adminCash.day.closedCount', closed.length),
+              openCount > 0 && t.plural('adminCash.day.openCount', openCount),
+              summary.needsReview > 0 && t.plural('adminCash.day.needsReview', summary.needsReview),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </div>
 
-          {closed.length > 0 && (
-            <section className={styles.card} aria-labelledby="day-cash">
-              <h2 id="day-cash" className={styles.cardTitle}>
-                {t('adminCash.day.cashTitle')}
-              </h2>
-              <p className={styles.muted}>{t('adminCash.day.cashBody')}</p>
-              <dl className={styles.compare}>
-                <div>
-                  <dt>{t('adminCash.day.expected')}</dt>
-                  <dd>{money.format(result.expected)}</dd>
-                </div>
-                <div>
-                  <dt>{t('adminCash.day.counted')}</dt>
-                  <dd>{money.format(result.counted)}</dd>
-                </div>
-                <div className={styles[differenceKind(result.difference)]}>
-                  <dt>{t('adminCash.day.difference')}</dt>
-                  <dd>
-                    {result.difference === 0
-                      ? t('adminCash.close.match')
-                      : result.difference < 0
-                        ? t('adminCash.close.short', {
-                            amount: money.format(-result.difference),
-                          })
-                        : t('adminCash.close.over', { amount: money.format(result.difference) })}
-                  </dd>
-                </div>
-              </dl>
-              {openCount > 0 && (
-                <p className={styles.muted}>{t.plural('adminCash.day.openNote', openCount)}</p>
-              )}
-            </section>
-          )}
+        {closed.length > 0 && (
+          <div className={styles.block}>
+            <h3 className={styles.blockTitle}>{t('adminCash.day.cashTitle')}</h3>
+            <dl className={styles.compare}>
+              <div>
+                <dt>{t('adminCash.day.expected')}</dt>
+                <dd>{money.format(result.expected)}</dd>
+              </div>
+              <div>
+                <dt>{t('adminCash.day.counted')}</dt>
+                <dd>{money.format(result.counted)}</dd>
+              </div>
+              <div className={styles[differenceKind(result.difference)]}>
+                <dt>{t('adminCash.day.difference')}</dt>
+                <dd>
+                  {result.difference === 0
+                    ? t('adminCash.close.match')
+                    : result.difference < 0
+                      ? t('adminCash.close.short', { amount: money.format(-result.difference) })
+                      : t('adminCash.close.over', { amount: money.format(result.difference) })}
+                </dd>
+              </div>
+            </dl>
+            {openCount > 0 && (
+              <p className={styles.muted}>{t.plural('adminCash.day.openNote', openCount)}</p>
+            )}
+          </div>
+        )}
 
-          <details className={styles.flow}>
-            <summary>{t('adminCash.day.flowTitle')}</summary>
-            <SumRows
-              rows={[
-                { label: t('adminCash.current.float'), value: money.format(summary.cash.float) },
-                { label: t('adminCash.current.taken'), value: money.format(summary.cash.taken) },
-                {
-                  label: t('adminCash.current.refunded'),
-                  value: money.format(-summary.cash.refunded),
-                },
-                { label: t('adminCash.current.paidIn'), value: money.format(summary.cash.paidIn) },
-                {
-                  label: t('adminCash.current.paidOut'),
-                  value: money.format(-summary.cash.paidOut),
-                },
-              ]}
-            />
-          </details>
+        <details className={styles.fold}>
+          <summary>{t('adminCash.day.flowTitle')}</summary>
+          <SumRows
+            rows={[
+              { label: t('adminCash.current.float'), value: money.format(summary.cash.float) },
+              { label: t('adminCash.current.taken'), value: money.format(summary.cash.taken) },
+              {
+                label: t('adminCash.current.refunded'),
+                value: money.format(-summary.cash.refunded),
+              },
+              { label: t('adminCash.current.paidIn'), value: money.format(summary.cash.paidIn) },
+              {
+                label: t('adminCash.current.paidOut'),
+                value: money.format(-summary.cash.paidOut),
+              },
+            ]}
+          />
+        </details>
 
-          {summary.methods.length > 0 && (
-            <section className={styles.card} aria-labelledby="day-methods">
-              <h2 id="day-methods" className={styles.cardTitle}>
-                {t('adminCash.day.methodsTitle')}
-              </h2>
+        {summary.methods.length > 0 && (
+          <details className={styles.fold}>
+            <summary>
+              {t('adminCash.day.methodsTitle', {
+                ways: waysLabel(summary.methods.map((m) => m.method)),
+              })}
+            </summary>
+            <div className={styles.tableScroll}>
               <table className={styles.table}>
                 <thead>
                   <tr>
@@ -252,50 +259,52 @@ export function CashDayEnd({
                   ))}
                 </tbody>
               </table>
-            </section>
-          )}
+            </div>
+          </details>
+        )}
 
-          <section className={styles.block} aria-labelledby="day-sessions">
-            <h2 id="day-sessions" className={styles.blockTitle}>
-              {t('adminCash.day.sessionsTitle')}
-            </h2>
-            <ul className={styles.history}>
-              {summary.sessions.map((s) => (
-                <li key={s.id}>
-                  <SessionRow session={s} onOpen={() => onOpenSession(s.id)} />
-                </li>
-              ))}
-            </ul>
-          </section>
+        {isToday && (
+          <details className={styles.fold}>
+            <summary>
+              {t('adminCash.day.sessionsCount', { count: summary.sessions.length })}
+            </summary>
+            {drawers}
+          </details>
+        )}
 
-          {can('cash.review') && !summary.signOff && (
-            <section className={styles.card} aria-labelledby="day-sign">
-              <h2 id="day-sign" className={styles.cardTitle}>
-                {t('adminCash.day.signOff')}
-              </h2>
-              <p className={styles.muted}>{t('adminCash.day.signOffBody')}</p>
-              <Textarea
-                id="day-sign-note"
-                label={t('adminCash.day.signOffNote')}
-                optional
-                rows={2}
-                maxLength={300}
-                placeholder={t('adminCash.day.signOffPlaceholder')}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-              />
-              <Button
-                block
-                iconStart="check"
-                disabled={summary.open}
-                loading={signOff.isPending}
-                onClick={sign}
-              >
-                {t('adminCash.day.signOff')}
-              </Button>
-            </section>
-          )}
-        </>
+        {can('cash.review') && !summary.signOff && (
+          <div className={cx(styles.block, styles.signBox)}>
+            <p className={styles.muted}>{t('adminCash.day.signOffBody')}</p>
+            <Textarea
+              id={`day-sign-note-${day}`}
+              label={t('adminCash.day.signOffNote')}
+              optional
+              rows={2}
+              maxLength={300}
+              placeholder={t('adminCash.day.signOffPlaceholder')}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+            <Button
+              block
+              iconStart="check"
+              disabled={summary.open}
+              loading={signOff.isPending}
+              onClick={sign}
+            >
+              {isToday ? t('adminCash.day.signOffToday') : t('adminCash.day.signOff')}
+            </Button>
+          </div>
+        )}
+      </section>
+
+      {!isToday && (
+        <section className={styles.block} aria-labelledby={`day-sessions-${day}`}>
+          <h3 id={`day-sessions-${day}`} className={styles.blockTitle}>
+            {t('adminCash.day.sessionsTitle')}
+          </h3>
+          {drawers}
+        </section>
       )}
     </div>
   );

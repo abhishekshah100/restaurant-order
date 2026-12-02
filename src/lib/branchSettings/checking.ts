@@ -2,6 +2,7 @@ import type {
   AtTableMethodKey,
   DeliveryZone,
   OpeningSchedule,
+  OrderMode,
   Session,
   TaxIdKey,
 } from '@/types/branch';
@@ -10,6 +11,7 @@ import type {
   BranchDetails,
   DeliverySettings,
   ServicesSettings,
+  PaymentChannel,
   PaymentChoices,
   PaymentQr,
   PaymentSettings,
@@ -90,11 +92,20 @@ export function detailsErrors(
 export const orderCodeOf = (prefix: string, number: number): string =>
   `${prefix}-${String(number).padStart(3, '0')}`;
 
-/** At least one way to order; delivery only with a zone to deliver to. */
-export function servicesErrors(s: ServicesSettings, deliveryZones: number): SettingsError[] {
+/**
+ * At least one way to order; delivery only with a zone to deliver to. Only the ways the
+ * package has count (one it leaves out is hidden, whatever it's set to).
+ */
+export function servicesErrors(
+  s: ServicesSettings,
+  deliveryZones: number,
+  modes: readonly OrderMode[] = ORDER_MODES,
+): SettingsError[] {
   return [
-    ...(!ORDER_MODES.some((m) => s[m]) ? (['noService'] as const) : []),
-    ...(s.delivery && deliveryZones === 0 ? (['deliveryNeedsZones'] as const) : []),
+    ...(!modes.some((m) => s[m]) ? (['noService'] as const) : []),
+    ...(modes.includes('delivery') && s.delivery && deliveryZones === 0
+      ? (['deliveryNeedsZones'] as const)
+      : []),
   ];
 }
 
@@ -217,9 +228,14 @@ export function taxErrors(t: TaxSettings, current: TaxSettings, country = ''): S
   return errors;
 }
 
-export function paymentErrors(p: PaymentSettings, choices: PaymentChoices): SettingsError[] {
+export function paymentErrors(
+  p: PaymentSettings,
+  choices: PaymentChoices,
+  /** The cards shown: one for a way to order the package leaves out is hidden, so not checked. */
+  channels: readonly PaymentChannel[] = PAYMENT_CHANNELS,
+): SettingsError[] {
   const errors = new Set<SettingsError>();
-  for (const ch of PAYMENT_CHANNELS) {
+  for (const ch of channels) {
     const { methods, recommended } = p[ch];
     const allowed = new Set(choices[ch].map((o) => o.id));
     if (methods.length === 0) errors.add('noMethods');

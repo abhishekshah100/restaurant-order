@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { BranchPlan } from '@/types/admin';
-import { hasFeature, offFeature, planNotice, roomFor, whatsappLink } from '@/lib/adminPlan';
+import {
+  hasFeature,
+  offFeature,
+  planModeFilters,
+  planModes,
+  planNotice,
+  roomFor,
+  whatsappLink,
+} from '@/lib/adminPlan';
 import { navFor, splitTabs } from '@/lib/adminNav';
 import { settingsFor } from '@/lib/adminSettings';
 import { firstDay, withPlanHistory } from '@/lib/dayRange';
@@ -33,6 +41,13 @@ describe('features by package', () => {
   it('has everything without a list (the mock)', () => {
     expect(hasFeature({ features: undefined }, 'inventory')).toBe(true);
     expect(hasFeature(basic, 'inventory')).toBe(false);
+  });
+
+  it('offers only the ways to order the package has (dine-in always)', () => {
+    expect(planModes(basic)).toEqual(['dineIn', 'takeaway']);
+    expect(planModes({ features: ['ordering'], plan: plan() })).toEqual(['dineIn']);
+    expect(planModes({ features: undefined })).toEqual(['dineIn', 'takeaway', 'delivery']);
+    expect(planModeFilters(basic)).toEqual(['all', 'dineIn', 'takeaway']);
   });
 
   it('names the feature a page needs that the package leaves out', () => {
@@ -91,14 +106,15 @@ describe('History days on the date pickers', () => {
   });
 
   it('hides the settings of features the package leaves out', () => {
-    const pages = (has?: (f: string) => boolean) =>
-      settingsFor(owner, false, has).flatMap((g) =>
+    const pages = (has?: (f: string) => boolean, platform = false) =>
+      settingsFor(owner, platform, has).flatMap((g) =>
         g.topics.flatMap((tp) => tp.pages.map((p) => p.id)),
       );
-    const withBasic = pages((f) => basic.features.includes(f));
+    const withBasic = pages((f) => basic.features.includes(f), true);
     expect(withBasic).toContain('pickup');
     expect(withBasic).not.toContain('delivery');
-    expect(withBasic).not.toContain('offers');
+    expect(withBasic).not.toEqual(expect.arrayContaining(['offers', 'modules']));
+    expect(pages(undefined, true)).toContain('modules');
     expect(pages()).toEqual(expect.arrayContaining(['pickup', 'delivery', 'offers']));
   });
 });

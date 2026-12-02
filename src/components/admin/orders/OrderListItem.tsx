@@ -1,7 +1,7 @@
 import { useContent } from '@/api/hooks';
-import { Icon, StatusPill } from '@/components/ui';
+import { Icon, StatusPill, useStatusLabel } from '@/components/ui';
 import { minutesSince } from '@/lib/adminService';
-import { nextAction, type OrderAction } from '@/lib/adminOrders';
+import { liveRounds, nextAction, readyRoundOf, type OrderAction } from '@/lib/adminOrders';
 import { isFinished } from '@/lib/orders';
 import type { Order } from '@/types/order';
 import { WhereBadge } from '../home/WhereBadge';
@@ -17,7 +17,8 @@ const ACTION_ICONS = { serve: 'check', handOver: 'bag', collect: 'cash' } as con
 /**
  * One order in the list: where it goes (table, pickup, delivery), its number and guest, the
  * first dishes, when it was placed (and how long ago while it's open), its kitchen and payment
- * state, its total, and the one action it needs next. The row opens the order.
+ * state (each round's, for an order of more than one: "Round 1 · Ready", "Round 2 · Preparing"),
+ * its total, and the one action it needs next ("Serve round 1"). The row opens the order.
  */
 export function OrderListItem({
   order,
@@ -32,10 +33,20 @@ export function OrderListItem({
 }) {
   const t = useContent('common');
   const { money, clock, can } = useAdminWorkspace();
+  const statusLabel = useStatusLabel();
   // The one action it needs next, if their role here lets them take it.
   const next = nextAction(order);
   const action =
     next && can(next === 'collect' ? 'payments.collect' : 'service.respond') ? next : undefined;
+  // More than one round: each round's state (one may be ready while another cooks), and Serve
+  // says which round.
+  const rounds = liveRounds(order);
+  const serveRound = action === 'serve' ? readyRoundOf(order) : undefined;
+  const actionText = action
+    ? serveRound !== undefined
+      ? t('adminOrders.actions.serveRound', { round: serveRound })
+      : t(`adminOrders.actions.${action}`)
+    : '';
   const shown = order.items.slice(0, PREVIEW_ITEMS);
   const hidden = order.items.length - shown.length;
   // How long it's been open; none once it's finished (or for a time still to come).
@@ -91,7 +102,15 @@ export function OrderListItem({
       </div>
 
       <div className={styles.state}>
-        <StatusPill status={order.status} />
+        {rounds.length > 1 && order.status !== 'cancelled' ? (
+          rounds.map((r) => (
+            <StatusPill key={r.number} status={r.status}>
+              {t('adminOrders.row.roundChip', { round: r.number, status: statusLabel(r.status) })}
+            </StatusPill>
+          ))
+        ) : (
+          <StatusPill status={order.status} />
+        )}
         <PaymentBadge status={order.payment.status}>
           {t(`adminDashboard.paymentStatus.${order.payment.status}`)}
         </PaymentBadge>
@@ -106,13 +125,10 @@ export function OrderListItem({
             className={styles.action}
             data-action={action}
             onClick={() => onAction(action)}
-            aria-label={t('adminOrders.actions.label', {
-              action: t(`adminOrders.actions.${action}`),
-              order: order.id,
-            })}
+            aria-label={t('adminOrders.actions.label', { action: actionText, order: order.id })}
           >
             <Icon name={ACTION_ICONS[action]} size="xs" />
-            {t(`adminOrders.actions.${action}`)}
+            {actionText}
           </button>
         ) : (
           <Icon name="chev" size="xs" className={styles.chev} />

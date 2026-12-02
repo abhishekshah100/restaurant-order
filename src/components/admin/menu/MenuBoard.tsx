@@ -11,6 +11,7 @@ import { useReorderDishes, useSetDishAvailability } from '@/api/mutations';
 import { Button, Chip, Dialog, EmptyState, Icon, SearchField } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { menuCounts, menuSections, moveItem, type MenuStatusFilter } from '@/lib/adminMenu';
+import { hasFeature } from '@/lib/adminPlan';
 import type { CategoryId, Dish } from '@/types/menu';
 import { OptionsList } from '../OptionsList';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -75,7 +76,8 @@ export function MenuBoard() {
   // Adding, changing and ordering dishes; the rest only switch what's in stock.
   const manage = can('menu.manage');
   // Recipes need the server (the mock keeps no stock) and the inventory manager's permission.
-  const recipes = isBackendEnabled() && can('inventory.manage');
+  // Recipes are inventory's: only where the package has it.
+  const recipes = isBackendEnabled() && hasFeature(branch, 'inventory') && can('inventory.manage');
   const { menu, error } = useBranchMenu(region);
   const [status, setStatus] = useState<MenuStatusFilter>('all');
   const [category, setCategory] = useState<CategoryId | 'all'>('all');

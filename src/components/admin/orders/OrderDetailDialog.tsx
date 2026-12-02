@@ -11,7 +11,7 @@ import {
 } from '@/api/mutations';
 import { Button, Dialog } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
-import { dueOn, editableRound, roundOpenForStaff } from '@/lib/adminOrders';
+import { dueOn, editableRound, liveRounds, roundOpenForStaff } from '@/lib/adminOrders';
 import { paidAmount } from '@/lib/lifecycle';
 import { isFinished } from '@/lib/orders';
 import type { CancelReason } from '@/types/admin';
@@ -28,7 +28,8 @@ import styles from './OrderDetailDialog.module.css';
 export type OrderDialogView = 'details' | 'collect' | 'cancel' | 'cancelRound';
 
 /**
- * One order for staff, with what can be done to it: Mark served / Handed over when it's ready,
+ * One order for staff, with what can be done to it: Mark served / Handed over when it's ready
+ * (on an order of several rounds, each ready round has its own Serve round N, outlined in green),
  * Collect payment whenever something is due (before, during or after the meal), Add round to a
  * dine-in order still to pay (a running tab: same bill, a new ticket for the kitchen) or New
  * order once it's paid in full (a new bill at the same table), Change items the kitchen hasn't
@@ -96,8 +97,24 @@ function OrderDialog({
   });
   // From an earlier day: only settled (served, paid), never changed, added to or cancelled.
   const past = clock.dayKey(order.placedAt) < clock.dayKey(new Date());
+  // An order of several rounds: a ready round is served from its own heading.
+  const severalRounds = liveRounds(order).length > 1;
   const roundActions = (round: OrderRound) =>
-    !past && can('orders.take') && roundOpenForStaff(order, round) ? (
+    severalRounds && round.status === 'ready' && can('service.respond') ? (
+      <span className={styles.roundActions}>
+        <Button
+          size="sm"
+          iconStart="check"
+          loading={serve.isPending}
+          aria-label={t('adminOrder.round_actions.serveLabel', { round: round.number })}
+          onClick={() => serve.mutate({ ...target, round: round.number }, { onError: failed })}
+        >
+          {order.mode === 'takeaway'
+            ? t('adminOrder.round_actions.handOver', { round: round.number })
+            : t('adminOrder.round_actions.serve', { round: round.number })}
+        </Button>
+      </span>
+    ) : !past && can('orders.take') && roundOpenForStaff(order, round) ? (
       <span className={styles.roundActions}>
         {onChangeItems && (
           <Button
@@ -240,7 +257,7 @@ function OrderDialog({
     const canCancel = live && can('orders.cancel') && (!paidSome || hasFeature(branch, 'refunds'));
     footer = (
       <div className={styles.actions}>
-        {ready && can('service.respond') && (
+        {ready && !severalRounds && can('service.respond') && (
           <Button
             block
             iconStart="check"
@@ -253,7 +270,7 @@ function OrderDialog({
         {due > 0 && can('payments.collect') && (
           <Button
             block
-            variant={ready ? 'secondary' : 'primary'}
+            variant={ready && !severalRounds ? 'secondary' : 'primary'}
             iconStart="cash"
             meta={money.format(due)}
             onClick={() => setView('collect')}

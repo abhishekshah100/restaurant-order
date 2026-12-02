@@ -147,7 +147,12 @@ describe('GET /admin/branches/:branchId/service (mock)', () => {
     service = await floor();
     expect(service.counts.readyToServe).toBe(1);
     expect(service.orders.find((o) => o.id === order.id)?.readyRounds).toEqual([
-      { round: 1, itemCount: 2, readyAt: new Date(now).toISOString() },
+      {
+        round: 1,
+        itemCount: 2,
+        readyAt: new Date(now).toISOString(),
+        items: [expect.objectContaining({ quantity: 2 })],
+      },
     ]);
   });
 

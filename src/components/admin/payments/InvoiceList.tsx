@@ -192,7 +192,8 @@ export function InvoiceList() {
         </Link>
         <div className={styles.titleRow}>
           <h1 className={styles.title}>{t('adminInvoices.title')}</h1>
-          {can('reports.view') && (
+          {/* The register is for tax filing: also for cash reviewers, without the sales report. */}
+          {can('reports.view', 'cash.review') && (
             <Button
               variant="secondary"
               size="sm"
