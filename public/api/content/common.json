@@ -7276,7 +7276,16 @@
       "discard": "Discard",
       "saved": "Saved for {name}",
       "failed": "Couldn't save. Check the fields and try again.",
-      "endsBeforeStart": "\"Paid until\" must be after \"Paid from\"."
+      "endsBeforeStart": "\"Paid until\" must be after \"Paid from\".",
+      "problems": {
+        "offline": "Couldn't reach the server. Check the connection and try again.",
+        "key": "The platform key wasn't accepted. Sign in to the console again.",
+        "planUnknown": "That package isn't in the catalog any more. Pick another package.",
+        "noTerm": "\"At the end of the paid term\" needs a paid term still running: set \"Paid until\" to a later date, or change the package now.",
+        "withLimits": "A change at the end of the paid term takes the new package's own limits and features. Undo your changes to limits or features, or change the package now.",
+        "features": "One of the ticked features isn't known to the server (it may need updating). Untick it, or ask your developer.",
+        "field": "Couldn't save \"{field}\" ({reason}). Check it and try again."
+      }
     },
     "downgrade": {
       "title": "Lower {name}'s package?",
