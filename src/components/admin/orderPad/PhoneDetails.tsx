@@ -23,6 +23,7 @@ export function PhoneDetails({
   onChange,
   errors,
   canCollect,
+  withPayment = true,
 }: {
   mode: PhoneMode;
   value: PhoneDraft;
@@ -31,6 +32,8 @@ export function PhoneDetails({
   errors: PhoneDraftErrors;
   /** May take payments: "Paid now" is offered. */
   canCollect: boolean;
+  /** How they pay (a new order); changing an order's details leaves it out. */
+  withPayment?: boolean;
 }) {
   const t = useContent('common');
   const checkout = useContent('checkout');
@@ -96,31 +99,33 @@ export function PhoneDetails({
         />
       )}
 
-      <OptionGroup
-        id="phone-payment"
-        type="radio"
-        title={t('adminOrderPad.phone.payment')}
-        headingAs="h3"
-        titleClassName={styles.phoneTitle}
-        value={value.paidNow ? NOW : LATER}
-        onChange={(id) => set({ paidNow: id === NOW })}
-        choices={[
-          {
-            id: LATER,
-            label: t(`adminOrderPad.phone.later.${mode}`),
-            sub: t(`adminOrderPad.phone.laterSub.${mode}`),
-          },
-          ...(canCollect
-            ? [
-                {
-                  id: NOW,
-                  label: t('adminOrderPad.phone.now'),
-                  sub: t('adminOrderPad.phone.nowSub'),
-                },
-              ]
-            : []),
-        ]}
-      />
+      {withPayment && (
+        <OptionGroup
+          id="phone-payment"
+          type="radio"
+          title={t('adminOrderPad.phone.payment')}
+          headingAs="h3"
+          titleClassName={styles.phoneTitle}
+          value={value.paidNow ? NOW : LATER}
+          onChange={(id) => set({ paidNow: id === NOW })}
+          choices={[
+            {
+              id: LATER,
+              label: t(`adminOrderPad.phone.later.${mode}`),
+              sub: t(`adminOrderPad.phone.laterSub.${mode}`),
+            },
+            ...(canCollect
+              ? [
+                  {
+                    id: NOW,
+                    label: t('adminOrderPad.phone.now'),
+                    sub: t('adminOrderPad.phone.nowSub'),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
     </div>
   );
 }

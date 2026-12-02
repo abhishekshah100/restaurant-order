@@ -31,13 +31,9 @@ const ReservationEditor = dynamic(
   { ssr: false, loading: () => <LoadingSignal /> },
 );
 
-/** From this many minutes before last orders, the time says how many are left (amber from 30). */
-const COUNTDOWN_MINUTES = 90;
-const SOON_MINUTES = 30;
-
 /**
- * The top of the waiter home: today's date, "Good evening, Abhishek", until when the kitchen
- * takes orders, and the quick actions this person may use: New order (pick a table, then the
+ * The top of the waiter home: today's date, "Good evening, Abhishek", when it opens again while
+ * closed, and the quick actions this person may use: New order (pick a table, then the
  * order pad), Phone order (takeaway or delivery for a customer who called), New booking, and
  * Mark sold out (the menu's switches).
  */
@@ -51,18 +47,13 @@ export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: s
   const greeting = now ? t(`adminHome.greeting.${dayPeriod(now, branch.timezone)}`) : null;
   const name = adminName ? firstName(adminName) : '';
 
+  // Closed: when it opens again. Open: no "Taking orders till…" for now (a staff Open runs to
+  // midnight, which read as the closing time).
   let service: string | null = null;
-  const left = times?.minutesLeft ?? null;
-  if (times?.ordersUntil) {
-    service =
-      left !== null && left <= COUNTDOWN_MINUTES
-        ? t('adminHome.header.lastOrders', { time: times.ordersUntil, minutes: left })
-        : t('adminHome.header.lastOrdersAt', { time: times.ordersUntil });
-  } else if (times?.opensAt) {
+  if (!times?.ordersUntil && times?.opensAt) {
     service = t('adminHome.header.closed', { when: times.opensIn || times.opensAt });
   }
   const closed = !times?.ordersUntil;
-  const soon = left !== null && left <= SOON_MINUTES;
 
   const canOrder = can('orders.take');
   // New booking only where the package has reservations.
@@ -78,7 +69,7 @@ export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: s
         </h1>
         <div className={styles.status}>
           {service && (
-            <p className={cx(styles.service, soon && styles.soon, closed && styles.closed)}>
+            <p className={cx(styles.service, closed && styles.closed)}>
               <span className={styles.dot} aria-hidden="true" />
               {service}
             </p>

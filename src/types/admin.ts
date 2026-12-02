@@ -168,6 +168,8 @@ export interface AdminRoundState {
 /** One of today's orders, as the floor staff need it. */
 export interface AdminOrderSummary {
   id: string;
+  /** The day's token at the branch ("Token 5"), from 1 every day; none on older orders. */
+  token?: number;
   mode: OrderMode;
   /** Dine-in only. Takeaway and delivery orders show as "Pickup" / "Delivery". */
   table?: number;

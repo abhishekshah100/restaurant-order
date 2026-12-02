@@ -14,7 +14,7 @@ const menu = testMenu();
 const branch = testBranch();
 const labels = {
   paidOnline: 'Paid online',
-  payInPerson: { counter: 'Pay at counter', pickup: 'Pay at pickup', cod: 'Cash on delivery' },
+  payInPerson: { counter: 'Pay at counter', pickup: 'Pay on collection', cod: 'Cash on delivery' },
   methodName: (method: string) => (method === 'esewa' ? 'eSewa' : 'UPI'),
   lineLabels: testLineLabels(),
   estimate: `${branch.prepMinutes.min}–${branch.prepMinutes.max} min`,

@@ -113,3 +113,18 @@ export interface PhoneOrderRequest {
   /** The pad's key for this order: sent again, it's taken once. */
   idempotencyKey?: string;
 }
+
+/**
+ * PATCH /admin/branches/:branchId/orders/:id/details: a phone order's caller changed their name,
+ * number, pickup time (takeaway; null for as soon as possible) or address (delivery), while the
+ * order is still open (`orders.take`). Any of them, at least one; checked as when it was taken.
+ * 200 → `Order` (a new area with another fee prices the bill again). Errors: 400 invalid_request
+ * (`phone`, `pickupAt`, `address`), 409 not_phone_order / order_closed, 422 pickup_unavailable /
+ * area_not_served.
+ */
+export interface OrderDetailsRequest {
+  name?: string;
+  phone?: string;
+  pickupAt?: string | null;
+  address?: DeliveryAddress;
+}

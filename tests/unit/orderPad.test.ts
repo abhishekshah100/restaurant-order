@@ -12,9 +12,12 @@ import {
   pickupToSend,
   plainKey,
   setQuantity,
+  detailsChanges,
+  phoneDraftOf,
 } from '@/lib/orderPad';
 import type { MobileRules } from '@/types/branch';
 import type { Dish } from '@/types/menu';
+import type { Order } from '@/types/order';
 import { testMenu } from '../apiState';
 
 /* The waiter's order pad: which dishes need choices, lines adding up, totals, the request. */
@@ -132,5 +135,40 @@ describe('a phone order on the pad', () => {
       fulfilment: { mode: 'takeaway', pickupAt: null },
       kitchenNote: 'Less spicy',
     });
+  });
+});
+
+describe("a phone order's details changed", () => {
+  const order = {
+    id: 'BLR-001',
+    mode: 'delivery',
+    customerName: 'Sita Sharma',
+    customerPhone: '9811122233',
+    delivery: { address: { line: '12 Lake Road', area: 'Domlur', label: 'home' } },
+  } as unknown as Order;
+
+  it('fills the form from the order, and sends only what changed', () => {
+    const before = phoneDraftOf(order);
+    expect(before).toMatchObject({ name: 'Sita Sharma', phone: '9811122233', pickupAt: null });
+    expect(detailsChanges(before, before, 'delivery', null)).toEqual({});
+    const after = {
+      ...before,
+      name: ' Sita Rai ',
+      address: { ...before.address, line: '4 Church Street' },
+    };
+    expect(detailsChanges(before, after, 'delivery', null)).toEqual({
+      name: 'Sita Rai',
+      address: { line: '4 Church Street', area: 'Domlur', label: 'home' },
+    });
+  });
+
+  it('sends a new pickup time only for takeaway, as it will be sent', () => {
+    const before = phoneDraftOf({ ...order, mode: 'takeaway', delivery: undefined } as Order);
+    const later = { ...before, pickupAt: '2026-10-15T14:15:00.000Z' };
+    expect(detailsChanges(before, later, 'takeaway', '2026-10-15T14:15:00.000Z')).toEqual({
+      pickupAt: '2026-10-15T14:15:00.000Z',
+    });
+    // No time left today to send: nothing about the time.
+    expect(detailsChanges(before, later, 'takeaway', undefined)).toEqual({});
   });
 });

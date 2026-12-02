@@ -21,6 +21,7 @@ const branch = {
 
 const summary = (rounds: AdminOrderSummary['rounds']): AdminOrderSummary => ({
   id: 'KAT-005',
+  token: 5,
   mode: 'dineIn',
   table: 5,
   customerName: 'Guest',
@@ -72,6 +73,7 @@ describe('a ready round on the dashboard', () => {
       ]),
     );
     expect(getByText('Round 1 of 2 ready · Order KAT-005')).toBeTruthy();
+    expect(getByText('Token 5')).toBeTruthy();
     expect(getByText(/1 × Chicken Momo, 1 × Veg Momo/)).toBeTruthy();
     expect(getByText('Round 2 still cooking')).toBeTruthy();
     expect(getByRole('button', { name: /Serve round 1/ })).toBeTruthy();

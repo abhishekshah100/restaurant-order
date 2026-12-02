@@ -1,7 +1,7 @@
-import type { OrderLineRequest, PhoneOrderRequest } from '@/api/contracts';
+import type { OrderDetailsRequest, OrderLineRequest, PhoneOrderRequest } from '@/api/contracts';
 import type { MobileRules } from '@/types/branch';
 import type { CartLine, LineConfig } from '@/types/cart';
-import type { DeliveryAddress } from '@/types/order';
+import type { DeliveryAddress, Order } from '@/types/order';
 import { cleanAddress, validateAddress, type AddressError } from './addresses';
 import { mobileError, type PhoneError } from './phone';
 import type { Dish, Price } from '@/types/menu';
@@ -123,6 +123,42 @@ export function pickupToSend(
   if (chosen !== null && options.slots.some((s) => s.toISOString() === chosen)) return chosen;
   if (options.asap) return null;
   return options.slots[0]?.toISOString();
+}
+
+/** A phone order's details as the form edits them (payment isn't one of them). */
+export function phoneDraftOf(order: Order): PhoneDraft {
+  return {
+    name: order.customerName,
+    phone: order.customerPhone ?? '',
+    pickupAt: order.pickup && !order.pickup.asap ? order.pickup.at : null,
+    address: order.delivery?.address ?? { line: '', area: '', label: 'home' },
+    paidNow: false,
+  };
+}
+
+/**
+ * PATCH …/orders/:id/details' body: only what changed from `before` (`pickupAt` as it will be
+ * sent, for takeaway). Empty when nothing did.
+ */
+export function detailsChanges(
+  before: PhoneDraft,
+  after: PhoneDraft,
+  mode: PhoneMode,
+  pickupAt: string | null | undefined,
+): OrderDetailsRequest {
+  const name = after.name.trim();
+  const address = cleanAddress(after.address);
+  return {
+    ...(name !== before.name ? { name } : {}),
+    ...(after.phone !== before.phone ? { phone: after.phone } : {}),
+    ...(mode === 'takeaway' && after.pickupAt !== before.pickupAt && pickupAt !== undefined
+      ? { pickupAt }
+      : {}),
+    ...(mode === 'delivery' &&
+    JSON.stringify(address) !== JSON.stringify(cleanAddress(before.address))
+      ? { address }
+      : {}),
+  };
 }
 
 /** POST …/orders/phone's body from the pad. */

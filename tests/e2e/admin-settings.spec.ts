@@ -104,10 +104,10 @@ test('opening hours, tax, payments, delivery and pickup save and show on Setting
   await expect(page.getByRole('heading', { name: 'Airport' })).toBeVisible();
   await saveChanges(page, 'Delivery zones saved');
 
-  // Pickup: slots every 30 minutes.
-  await openSetting(page, 'How guests order', 'pickup', { tab: 'Takeaway', heading: 'Pickup' });
+  // Takeaway: time slots every 30 minutes.
+  await openSetting(page, 'How guests order', 'pickup', { tab: 'Takeaway', heading: 'Takeaway' });
   await page.getByRole('radio', { name: 'Every 30 min' }).click();
-  await saveChanges(page, 'Pickup saved');
+  await saveChanges(page, 'Takeaway saved');
 
   await page.goto('/admin/dashboard/settings/');
   await expect(page.getByRole('link', { name: /^Opening hours/ }).last()).toContainText(

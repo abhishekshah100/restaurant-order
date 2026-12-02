@@ -137,6 +137,11 @@ export function QueueItemRow({
         <p className={styles.title}>
           <Icon name={KIND_ICONS[item.kind]} size="xs" className={styles.kindIcon} />
           {title}
+          {item.kind === 'ready' && item.order.token !== undefined && (
+            <span className={styles.token}>
+              {t('adminOrder.token', { token: item.order.token })}
+            </span>
+          )}
         </p>
         {detail && <p className={styles.detail}>{detail}</p>}
         {also && (

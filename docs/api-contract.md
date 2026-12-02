@@ -904,7 +904,8 @@ What the floor staff need to act on now (the waiter home).
   - Open waiter and bill requests and the kitchen's messages (`kind: 'kitchen'`, from
     `POST …/orders/:id/messages`), oldest first, with who is on the way; `counts.kitchenMessages`.
   - `doneRequests`: those dealt with in the last 30 minutes, newest first, with who did it.
-  - Today's orders still active or not paid in full, newest first, each with its rounds ready to
+  - Today's orders still active or not paid in full, newest first, each with its day's `token`
+    (the waiter home shows it on a ready round, as the kitchen calls it), its rounds ready to
     serve (`readyRounds`: round, item count, ready time and `items` `{ name, quantity }`, what to
     carry) and every round not cancelled with its status (`rounds`: which is ready, which is
     still cooking); takeaway and delivery orders have no table.
@@ -1055,6 +1056,28 @@ Staff take a takeaway or delivery order for a customer who called.
   - The customer's number lets them follow it in the app once they verify it there. Staff see
     it as `customerPhone` on takeaway and delivery orders; guests never do.
   - Sent again with the same `idempotencyKey`, it's taken once.
+  - Its dishes change like a table order's round (`PATCH …/orders/:id/rounds/1`) while the
+    kitchen hasn't started it and the bill isn't fully paid; its details with
+    `PATCH …/orders/:id/details` (below).
+
+### PATCH /admin/branches/:branchId/orders/:id/details
+
+A phone order's caller changed their details (2026-12-02).
+
+- **Auth:** bearer token (`orders.take`).
+- **Request:** `OrderDetailsRequest` `{ name?, phone?, pickupAt?, address? }`, at least one:
+  `pickupAt` (takeaway; ISO slot or null for as soon as possible), `address` (delivery).
+- **Response:** `200` `Order`.
+- **Errors:** `400 invalid_request` (`phone` not the branch's mobile number; `pickupAt` on a
+  delivery, `address` on a takeaway; nothing to change), `409 not_phone_order` (a guest's own or a
+  table order), `409 order_closed` (cancelled, picked up or delivered), `422 pickup_unavailable`,
+  `422 area_not_served`.
+- **Rules:**
+  - While the order is open, even after the kitchen starts (dishes have their own window).
+  - Checked as when it was taken; a new area with another fee prices the bill again (anything
+    paid beyond it refunded). The expected delivery time stays.
+  - Only what differs is written; the activity log records each change (`order.detailsChanged`,
+    `{ name|phone|pickupAt|address: { from, to } }`).
 
 ### POST /admin/branches/:branchId/orders/:id/rounds
 

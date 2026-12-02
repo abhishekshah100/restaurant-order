@@ -15,6 +15,7 @@ import {
   ORDER_VIEWS,
   filterOrders,
   modeCounts,
+  editableRound,
   parseView,
   readyRoundOf,
   todayTotals,
@@ -199,6 +200,26 @@ export function OrdersBoard({ routeView }: { routeView?: OrderView }) {
               if (order.table !== undefined) {
                 setPad({ kind: 'new', table: order.table, guest: order.customerName });
               }
+            }}
+            onChangeItems={(order, number) => {
+              // The round asked for (an order of several), else the one still changeable.
+              const round =
+                number !== undefined
+                  ? order.rounds?.find((r) => r.number === number)
+                  : (editableRound(order) ?? undefined);
+              if (!round) return;
+              setOpen(null);
+              setPad(
+                order.mode === 'dineIn'
+                  ? { kind: 'edit', table: order.table, order, round }
+                  : {
+                      kind: 'edit',
+                      mode: order.mode,
+                      ...(order.delivery ? { area: order.delivery.address.area } : {}),
+                      order,
+                      round,
+                    },
+              );
             }}
           />
         )}

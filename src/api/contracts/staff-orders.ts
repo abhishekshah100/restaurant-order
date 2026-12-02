@@ -208,7 +208,7 @@ export interface ResolveRequestResponse {
 /**
  * `POST /admin/orders/:id/served` — the food is at the table (dine-in), or handed over at the
  * counter (takeaway). `round` names one round of a running order; without it every round ready
- * now is marked. The guest's tracking moves to Served (Picked up). Idempotent: an order or
+ * now is marked. The guest's tracking moves to Served (Handed over). Idempotent: an order or
  * round already served answers the same. 200 → the order (`Order`, as GET /orders/:id).
  * Errors: 400 invalid_request (no such round), 401 unauthorized, 403 forbidden (another
  * branch's), 404 not_found, 409 not_ready (still being made, or a delivery), 409 order_closed

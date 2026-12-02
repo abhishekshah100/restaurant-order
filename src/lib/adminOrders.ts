@@ -136,15 +136,13 @@ export function nextAction(order: Order): OrderAction | null {
 export const CANCEL_REASONS: readonly CancelReason[] = CANCELLATION_REASONS;
 
 /**
- * Whether a waiter can still change or cancel this round: a dine-in order not cancelled, the
- * kitchen hasn't started the round (New), and the order isn't paid (it still owes money). The
- * server checks it too (a round paid online as it was sent can't be either).
+ * Whether staff can still change or cancel this round: an order not cancelled (a table's, or a
+ * takeaway or delivery such as a phone order), the kitchen hasn't started the round (New), and
+ * the order isn't paid (it still owes money). The server checks it too (a round paid online as
+ * it was sent can't be either).
  */
 export const roundOpenForStaff = (order: Order, round: Pick<OrderRound, 'status'>): boolean =>
-  order.mode === 'dineIn' &&
-  order.status !== 'cancelled' &&
-  round.status === 'received' &&
-  dueOn(order) > 0;
+  order.status !== 'cancelled' && round.status === 'received' && dueOn(order) > 0;
 
 /**
  * The round a waiter can still change: the latest one not cancelled, while it's open for staff
@@ -153,7 +151,6 @@ export const roundOpenForStaff = (order: Order, round: Pick<OrderRound, 'status'
 export function editableRound(
   order: Order,
 ): Pick<OrderRound, 'number' | 'items' | 'kitchenNote'> | null {
-  if (order.mode !== 'dineIn') return null;
   const rounds = order.rounds ?? [
     { number: 1, status: order.status, items: order.items, kitchenNote: order.kitchenNote },
   ];

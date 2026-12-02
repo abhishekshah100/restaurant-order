@@ -88,7 +88,7 @@ export function toOrderItems(
 export interface OrderLabels {
   /** Timeline note when paid online, e.g. "Paid online". */
   paidOnline: string;
-  /** Timeline note when it's paid in person: "Pay at counter", "Pay at pickup", "Cash on delivery". */
+  /** Timeline note when it's paid in person: "Pay at counter", "Pay on collection", "Cash on delivery". */
   payInPerson: Record<Exclude<PaymentMethod, 'online'>, string>;
   /** Timeline note of a round that goes on the bill, paid at the end of the meal: "On your bill". */
   onBill: string;

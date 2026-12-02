@@ -108,7 +108,7 @@
     "round": "Round {round} of {count}",
     "where": {
       "table": "Table {table}",
-      "pickup": "Pickup",
+      "pickup": "Takeaway",
       "delivery": "Delivery"
     },
     "tableCaption": "Table",
@@ -131,8 +131,8 @@
     "due": "Due {time}",
     "dueIn": "in {count} min",
     "late": "{count} min late",
-    "pickupAt": "Pickup {time}",
-    "asap": "Pickup as soon as possible",
+    "pickupAt": "Takeaway at {time}",
+    "asap": "Takeaway as soon as possible",
     "deliveryTo": "Delivery to {area}",
     "scheduled": "Later slot · start by {time}",
     "fresh": "New",

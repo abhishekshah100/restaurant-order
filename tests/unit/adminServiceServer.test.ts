@@ -295,7 +295,7 @@ describe('POST /admin/orders/:id/served (mock)', () => {
     ]);
   });
 
-  it('hands a takeaway order over: Picked up', async () => {
+  it('hands a takeaway order over: Handed over', async () => {
     const away = await guest('ktm-thamel', { mode: 'takeaway' });
     const order = await place(away, {
       method: 'pickup',

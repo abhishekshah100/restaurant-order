@@ -85,6 +85,7 @@ function readyRounds(order: Order, branch: Branch): AdminReadyRound[] {
 function orderSummary(order: Order, branch: Branch): AdminOrderSummary {
   return {
     id: order.id,
+    ...(order.token !== undefined ? { token: order.token } : {}),
     mode: order.mode,
     ...(order.mode === 'dineIn' && order.table !== undefined ? { table: order.table } : {}),
     customerName: order.customerName,

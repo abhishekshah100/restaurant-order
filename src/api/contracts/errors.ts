@@ -100,6 +100,8 @@ export type ApiErrorCode =
   | 'register_closed'
   /** 409: the branch's cash register is already open (one drawer per branch). */
   | 'register_open'
+  /** 409: only an order staff took by phone has details to change. */
+  | 'not_phone_order'
   /** 409: that cash added or taken out was already reversed. */
   | 'already_reversed'
   /** 409: a booking's deposit moves with the booking; it can't be reversed by hand. */

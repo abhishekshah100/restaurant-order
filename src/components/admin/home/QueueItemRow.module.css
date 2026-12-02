@@ -60,10 +60,21 @@
 
 .title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   color: var(--ink);
   font: var(--font-label);
+}
+
+/* The order's token for the day ("Token 5"), as the kitchen calls it. */
+.token {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--ink-a06);
+  color: var(--ink);
+  font: var(--font-small-strong);
+  white-space: nowrap;
 }
 
 .kindIcon {

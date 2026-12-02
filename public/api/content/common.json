@@ -16,7 +16,7 @@
     "ready": "Ready",
     "served": "Served",
     "cancelled": "Cancelled",
-    "pickedUp": "Picked up",
+    "pickedUp": "Handed over",
     "outForDelivery": "Out for delivery",
     "delivered": "Delivered"
   },
@@ -39,7 +39,7 @@
     "khalti": "Khalti",
     "fonepay": "Fonepay",
     "counter": "Counter",
-    "pickup": "Pay at pickup",
+    "pickup": "Pay on collection",
     "cod": "Cash on delivery",
     "cash": "Cash",
     "deposit": "Booking deposit"
@@ -445,7 +445,7 @@
         "etaMinutes": "Delivery time",
         "areas": "Areas",
         "asap": "As soon as possible",
-        "slotMinutes": "Pick-up time slot",
+        "slotMinutes": "Takeaway time slot",
         "note": "Line under the QR",
         "method": "Way to pay"
       },
@@ -561,7 +561,7 @@
       "paymentMethods": "Payment methods · Settings · Admin",
       "paymentQrs": "Payment QR codes · Settings · Admin",
       "deliveryZones": "Delivery zones · Settings · Admin",
-      "pickup": "Pickup · Settings · Admin",
+      "pickup": "Takeaway · Settings · Admin",
       "branches": "Branches · Settings · Admin",
       "services": "Services · Settings · Admin",
       "offers": "Offers · Settings · Admin",
@@ -822,11 +822,11 @@
       },
       "note": "“{note}”",
       "table": "Table",
-      "pickup": "Pickup",
+      "pickup": "Takeaway",
       "delivery": "Delivery",
       "where": {
         "table": "Table {table}",
-        "pickup": "Pickup",
+        "pickup": "Takeaway",
         "delivery": "Delivery"
       },
       "age": {
@@ -1329,7 +1329,7 @@
     "handOver": "Handed over",
     "close": "Close",
     "failed": "Couldn't update that. Try again.",
-    "pickupTitle": "Pickup",
+    "pickupTitle": "Takeaway",
     "pickupAsap": "As soon as it's ready · {time}",
     "pickupAt": "{time}",
     "deliveryTitle": "Delivery",
@@ -1381,7 +1381,17 @@
       "confirm": "Cancel round {round}",
       "done": "Round {round} of #{order} cancelled"
     },
-    "customerPhone": "Call {phone}"
+    "customerPhone": "Call {phone}",
+    "editDetails": "Edit details",
+    "details": {
+      "title": "Edit details · {order}",
+      "hint": "Change what the caller asked for. Only what you change is saved.",
+      "save": "Save details",
+      "saved": "Details saved for order {order}",
+      "pickupGone": "That takeaway time isn't available any more. Pick another.",
+      "areaNotServed": "We don't deliver to that area.",
+      "closed": "This order is finished, so its details can't be changed."
+    }
   },
   "adminOrderPad": {
     "titleNew": "New order · Table {table}",
@@ -1436,6 +1446,7 @@
     "failed": "Couldn't send the order. Check the items and try again.",
     "titleEdit": "Change order {order}",
     "subtitleEdit": "{name} · Table {table} · Round {round}",
+    "subtitleEditPhone": "{name} · Phone order · {mode}",
     "addMore": "Add more dishes",
     "removed": "No longer available, so it comes off: {items}",
     "save": "Save changes",
@@ -1461,7 +1472,7 @@
       "number": "Mobile number",
       "payment": "Payment",
       "later": {
-        "takeaway": "Pay at pickup",
+        "takeaway": "Pay on collection",
         "delivery": "Cash on delivery"
       },
       "laterSub": {
@@ -1473,11 +1484,11 @@
       "shortBy": "Add {amount} more: the minimum order is {minimum}.",
       "errors": {
         "nameRequired": "Enter the customer's name.",
-        "noPickup": "No pickup times are left today."
+        "noPickup": "No takeaway times are left today."
       },
       "sent": "Token {token} · order {order} sent to the kitchen",
       "refused": {
-        "pickup_unavailable": "That pickup time isn't available any more. Choose another.",
+        "pickup_unavailable": "That takeaway time isn't available any more. Choose another.",
         "area_not_served": "The branch doesn't deliver to that area.",
         "below_minimum": "The order is below the minimum. Add more dishes.",
         "ordering_unavailable": "Takeaway and delivery aren't open right now.",
@@ -1512,7 +1523,7 @@
       },
       "by": "by {name}",
       "table": "Table {table}",
-      "noTable": "Pickup / delivery",
+      "noTable": "Takeaway / delivery",
       "empty": "No requests on these days.",
       "emptyKind": "No requests of this kind on these days.",
       "cancelledNote": "Requests guests take back themselves aren't kept.",
@@ -1588,7 +1599,7 @@
     "row": {
       "title": "Order {order}",
       "open": "Open order {order}",
-      "pickupAt": "Pickup {time}",
+      "pickupAt": "Takeaway at {time}",
       "deliveryTo": "To {area}",
       "more": "+{count}",
       "roundChip": "Round {round} · {status}"
@@ -4379,7 +4390,7 @@
       "partPaid": "{amount} paid so far",
       "collect": "Collect",
       "printBill": "Print bill",
-      "pickup": "Pickup {time}",
+      "pickup": "Takeaway at {time}",
       "delivery": "Delivery to {area}"
     },
     "entry": {
@@ -4743,7 +4754,7 @@
       },
       "ordering": {
         "title": "How guests order",
-        "description": "Dine-in, takeaway and delivery: which ones you offer, pickup times, delivery zones and fees."
+        "description": "Dine-in, takeaway and delivery: which ones you offer, takeaway times, delivery zones and fees."
       },
       "billing": {
         "title": "Bills & payments",
@@ -4843,8 +4854,8 @@
         "summaryOff": "Delivery is off"
       },
       "pickup": {
-        "title": "Pickup",
-        "description": "Takeaway on or off, kitchen time, pickup slots and the minimum order.",
+        "title": "Takeaway",
+        "description": "Takeaway on or off, kitchen time, takeaway time slots and the minimum order.",
         "summaryOn": "Takeaway on · slots every {minutes} min",
         "summaryOff": "Takeaway is off"
       },
@@ -5096,7 +5107,7 @@
       "eta": "Time to the door is 5 to 240 minutes.",
       "prepMinutes": "Kitchen time is 5 to 180 minutes.",
       "distance": "Distance is 1 to 100 km, or leave it empty.",
-      "slotMinutes": "Choose how far apart pickup slots are.",
+      "slotMinutes": "Choose how far apart takeaway time slots are.",
       "lastBranch": "This is your only branch. Add another branch before removing it.",
       "branchInUse": "This branch has orders today still to finish or pay. Settle them, then remove it.",
       "country": "Choose the branch's country.",
@@ -5415,18 +5426,18 @@
       "prepHint": "\"As soon as possible\" is ready this long after ordering.",
       "minOrder": "Minimum order ({symbol})",
       "minOrderHint": "0 for none.",
-      "slots": "Pickup slots",
+      "slots": "Takeaway time slots",
       "slotsHint": "Times guests can choose, counted from opening time until closing.",
       "every": "Time between slots",
       "minutes": "Every {minutes} min",
       "asap": "Offer \"As soon as possible\"",
       "asapOn": "Guests can collect as soon as it's ready, as well as at a slot.",
       "asapOff": "Guests choose a slot.",
-      "preview": "Today's pickup times",
+      "preview": "Today's takeaway times",
       "previewHint": "What a guest ordering now would see. Open today {hours}.",
       "asapAt": "As soon as possible · {time}",
       "more": "+{count} more",
-      "noneToday": "No pickup times left today."
+      "noneToday": "No takeaway times left today."
     },
     "branches": {
       "subtitle": "The branches you manage. You always keep at least one.",
@@ -7134,7 +7145,7 @@
         "ordering": "QR ordering, waiter app, kitchen board, bills and payments",
         "waiterRequests": "Guests call a waiter or ask for the bill from the QR menu",
         "refunds": "Money back on an order, and cancelling a paid order",
-        "takeaway": "Takeaway orders and pickup times",
+        "takeaway": "Takeaway orders and their times",
         "reports": "Sales report: totals, money statement and top dishes (within History days)",
         "assignWaiter": "Waiters' sections: who covers which tables",
         "splitPayment": "One bill paid in shares, by items or in several ways (cash and UPI)",

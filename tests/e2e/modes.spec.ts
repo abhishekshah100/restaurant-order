@@ -75,7 +75,7 @@ test('India takeaway, as soon as possible, paid at pickup', async ({ page }) => 
 
   // Takeaway's methods: online or at pickup (no "pay at the counter" at a table).
   await expect(page.getByRole('radio', { name: /Pay at the counter/ })).toHaveCount(0);
-  await page.getByRole('radio', { name: /Pay at pickup/ }).click();
+  await page.getByRole('radio', { name: /Pay on collection/ }).click();
   await visible(page, /^Place order · ₹303$/).click();
 
   await expect(page).toHaveURL(/\/order\/confirmed\/\?id=[A-Z]+-?\d+$/);

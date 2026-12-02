@@ -100,7 +100,7 @@ const PAYMENT_LABEL: Record<PaymentStatus, Record<PaymentMethod, PaymentLabel>> 
 export const paymentLabel = ({ payment }: Pick<Order, 'payment'>): PaymentLabel =>
   PAYMENT_LABEL[payment.status][payment.method];
 
-/** Key of how an order is still to be paid, by method: "Pay at counter", "Pay at pickup", "Cash on delivery". */
+/** Key of how an order is still to be paid, by method: "Pay at counter", "Pay on collection", "Cash on delivery". */
 export const unpaidLabel = (method: PaymentMethod): PaymentLabel => PAYMENT_LABEL.unpaid[method];
 
 /** True while the guest still owes money for the order (paid in person later). */

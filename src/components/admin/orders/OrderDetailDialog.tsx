@@ -1,7 +1,9 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { useContent } from '@/api/hooks';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import {
   useCancelByStaff,
   useCancelRound,
@@ -25,7 +27,13 @@ import { CancelOrderView } from './OrderActionViews';
 import { OrderSummary } from './OrderSummary';
 import styles from './OrderDetailDialog.module.css';
 
-export type OrderDialogView = 'details' | 'collect' | 'cancel' | 'cancelRound';
+export type OrderDialogView = 'details' | 'collect' | 'cancel' | 'cancelRound' | 'editDetails';
+
+// A phone order's details form: downloaded the first time Edit details is opened.
+const EditOrderDetails = dynamic(
+  () => import('./EditOrderDetails').then((m) => m.EditOrderDetails),
+  { ssr: false, loading: () => <LoadingSignal /> },
+);
 
 /**
  * One order for staff, with what can be done to it: Mark served / Handed over when it's ready
@@ -33,7 +41,8 @@ export type OrderDialogView = 'details' | 'collect' | 'cancel' | 'cancelRound';
  * Collect payment whenever something is due (before, during or after the meal), Add round to a
  * dine-in order still to pay (a running tab: same bill, a new ticket for the kitchen) or New
  * order once it's paid in full (a new bill at the same table), Change items the kitchen hasn't
- * finished (when the page offers them), and
+ * finished (when the page offers them), Edit details on a phone order (name, number, pickup
+ * time or address, until it's picked up or delivered), and
  * Rush (the kitchen takes it first) and Cancel while it isn't finished. Collecting and
  * cancelling open their own step in the dialog (how they paid; why it's cancelled), with Back
  * to the order.
@@ -171,6 +180,11 @@ function OrderDialog({
         {t('adminOrder.collect.confirm', { amount: money.format(choice.toCollect) })}
       </Button>
     );
+  } else if (view === 'editDetails') {
+    title = t('adminOrder.details.title', { order: order.id });
+    description = undefined;
+    body = <EditOrderDetails order={order} onDone={() => setView('details')} />;
+    footer = undefined;
   } else if (view === 'cancel') {
     title = t('adminOrder.cancel.title', { order: order.id });
     description = undefined;
@@ -255,6 +269,9 @@ function OrderDialog({
     // Cancelling gives back what's paid: without the package's refunds, only an unpaid order.
     const paidSome = order.payment.status === 'paid' || (order.payment.paid ?? 0) > 0;
     const canCancel = live && can('orders.cancel') && (!paidSome || hasFeature(branch, 'refunds'));
+    // A phone order's caller's details: changeable until it's picked up or delivered.
+    const canEditDetails =
+      take && order.byPhone === true && order.status !== 'cancelled' && !finished;
     footer = (
       <div className={styles.actions}>
         {ready && !severalRounds && can('service.respond') && (
@@ -278,7 +295,7 @@ function OrderDialog({
             {t('adminOrder.collectPayment')}
           </Button>
         )}
-        {(canAdd || canNew || canChange || canRush || canCancel) && (
+        {(canAdd || canNew || canChange || canEditDetails || canRush || canCancel) && (
           <div className={styles.secondary}>
             {canRush && (
               <Button
@@ -333,6 +350,16 @@ function OrderDialog({
                 onClick={() => onChangeItems(order)}
               >
                 {t('adminOrder.changeItems')}
+              </Button>
+            )}
+            {canEditDetails && (
+              <Button
+                size="sm"
+                variant="secondary"
+                iconStart="user"
+                onClick={() => setView('editDetails')}
+              >
+                {t('adminOrder.editDetails')}
               </Button>
             )}
             {canCancel && (

@@ -25,6 +25,7 @@ import type {
   SetKitchenStatusResponse,
   SetPlatedRequest,
   SetRushRequest,
+  OrderDetailsRequest,
   StaffRoundRequest,
   TablePaymentResponse,
   TakeTableOrderRequest,
@@ -42,6 +43,12 @@ export const staffOrdersApi = {
     ),
   takePhoneOrder: (token: string, branchId: string, body: PhoneOrderRequest) =>
     apiPost<OrderResponse>(`admin/branches/${seg(branchId)}/orders/phone`, body, bearer(token)),
+  editOrderDetails: (token: string, branchId: string, orderId: string, body: OrderDetailsRequest) =>
+    apiPatch<OrderResponse>(
+      `admin/branches/${seg(branchId)}/orders/${seg(orderId)}/details`,
+      body,
+      bearer(token),
+    ),
   branchOrders: (token: string, branchId: string, filter: AdminOrdersFilter = {}) =>
     apiGet<AdminOrdersResponse>(
       `admin/branches/${seg(branchId)}/orders${searchOf(filter)}`,

@@ -148,10 +148,12 @@ describe('changing an order', () => {
 
   it("offers the latest round the kitchen hasn't started, while the order isn't paid", () => {
     expect(editableRound(order('A107', { status: 'received' }))?.number).toBe(1);
-    // Started, ready, or a takeaway: not a waiter's to change.
+    // Started or ready: not a waiter's to change.
     expect(editableRound(preparing)).toBeNull();
     expect(editableRound(ready)).toBeNull();
-    expect(editableRound(order('A108', { mode: 'takeaway', status: 'received' }))).toBeNull();
+    // A takeaway or delivery (a phone order) the kitchen hasn't started: changeable too.
+    expect(editableRound(order('A108', { mode: 'takeaway', status: 'received' }))?.number).toBe(1);
+    expect(editableRound(order('A111', { mode: 'delivery', status: 'received' }))?.number).toBe(1);
     const tab = order('A109', {
       table: 5,
       status: 'received',

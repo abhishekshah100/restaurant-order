@@ -515,12 +515,13 @@ For guests who do not order on their phone.
   **Phone order** on the home and the Orders page (staff with `orders.take`, at a branch with
   takeaway or delivery on).
 
-| Pad target  | Endpoint                                                   | Result                                |
-| ----------- | ---------------------------------------------------------- | ------------------------------------- |
-| New order   | `POST /admin/branches/:branchId/tables/:table/orders`      | New dine-in order, own bill           |
-| Add items   | `POST /admin/branches/:branchId/orders/:id/rounds`         | New round on that order's bill        |
-| Change      | `PATCH /admin/branches/:branchId/orders/:id/rounds/:round` | Round items replaced, tab re-priced   |
-| Phone order | `POST /admin/branches/:branchId/orders/phone`              | Takeaway or delivery order, own token |
+| Pad target  | Endpoint                                                   | Result                                      |
+| ----------- | ---------------------------------------------------------- | ------------------------------------------- |
+| New order   | `POST /admin/branches/:branchId/tables/:table/orders`      | New dine-in order, own bill                 |
+| Add items   | `POST /admin/branches/:branchId/orders/:id/rounds`         | New round on that order's bill              |
+| Change      | `PATCH /admin/branches/:branchId/orders/:id/rounds/:round` | Round items replaced, tab re-priced         |
+| Phone order | `POST /admin/branches/:branchId/orders/phone`              | Takeaway or delivery order, own token       |
+| Details     | `PATCH /admin/branches/:branchId/orders/:id/details`       | A phone order's name, number, time, address |
 
 Rules:
 
@@ -540,6 +541,11 @@ Rules:
   the server's refusals (pickup time gone, area not served, below minimum, closed) are worded in
   a toast. The order shows a **Phone** tag in the Orders list, and its pickup or delivery section
   has **Call <number>** (`customerPhone`, staff only).
+- **Changing a phone order** (2026-12-02), from its pop-up (Orders page): **Change** opens the pad
+  on its dishes while the kitchen hasn't started and the bill isn't fully paid (the mode's offers
+  and minimum, a delivery's area); **Edit details** (`EditOrderDetails`, loaded on first use)
+  changes the name, number, pickup time or address until it's picked up or delivered, sending
+  only what changed (`detailsChanges`); a new area's fee re-prices the bill.
 - Sold-out dishes are refused (422 `item_unavailable`); a disabled dine-in mode gives 409
   `mode_unavailable`; an out-of-service table gives 409 `table_disabled`.
 

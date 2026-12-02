@@ -404,3 +404,14 @@
   gap: 12px;
   font: var(--font-body);
 }
+
+/* A phone order's details, changed: the caller's name and number, the time or address. */
+.editDetails {
+  display: grid;
+  gap: 16px;
+}
+
+.editDetailsHint {
+  color: var(--ink-2);
+  font: var(--font-small);
+}

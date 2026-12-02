@@ -9,6 +9,7 @@ import type {
   CancelRoundRequest,
   ItemUnavailableRequest,
   KitchenMessageRequest,
+  OrderDetailsRequest,
   OrderUnavailableRequest,
 } from '../contracts';
 import { api } from '../endpoints';
@@ -92,6 +93,25 @@ export const useMarkServed = () =>
  * PATCH …/orders/:id/rush: a waiter marks the order rush (or not). Then the floor and the kitchen
  * read fresh (the kitchen also hears it from the branch's events).
  */
+/** PATCH …/orders/:id/details: a phone order's name, number, pickup time or address. */
+export function useEditOrderDetails() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({
+      branchId,
+      orderId,
+      body,
+    }: {
+      branchId: string;
+      orderId: string;
+      body: OrderDetailsRequest;
+    }) => api.editOrderDetails(requireToken(token), branchId, orderId, body),
+    onSettled: (_data, _error, variables) =>
+      refreshAfter(client, 'orderChanged', branchOf(variables)),
+  });
+}
+
 export function useSetRush() {
   const client = useQueryClient();
   const token = useAdminToken();

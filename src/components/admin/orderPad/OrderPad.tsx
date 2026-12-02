@@ -61,7 +61,11 @@ export type PadTarget =
   | { kind: 'add'; table: number; order: Pick<Order, 'id' | 'customerName'> }
   | {
       kind: 'edit';
-      table: number;
+      /** A table order's table; none on a phone order. */
+      table?: number;
+      /** A phone order's mode, and a delivery's area (its fee and minimum follow it). */
+      mode?: PhoneMode;
+      area?: string;
       order: Pick<Order, 'id' | 'customerName'>;
       round: Pick<OrderRound, 'number' | 'items' | 'kitchenNote'>;
     }
@@ -119,7 +123,10 @@ function Pad({
   const t = useContent('common');
   const cart = useContent('cart');
   const { branch, region, money, can } = useAdminWorkspace();
-  const mode = target.kind === 'phone' ? target.mode : 'dineIn';
+  // A phone order (new, or one being changed) prices and checks as takeaway or delivery.
+  const phoneMode: PhoneMode | undefined =
+    target.kind === 'phone' ? target.mode : target.kind === 'edit' ? target.mode : undefined;
+  const mode = phoneMode ?? 'dineIn';
   const { showToast } = useToast();
   // Dishes over the package's (ADR-056) can't be sold: the pad leaves them out.
   const { sellable: menu } = useBranchMenu(region);
@@ -137,10 +144,11 @@ function Pad({
   // A phone order's details; the delivery area sets the fee and the minimum.
   const [draft, setDraft] = useState<PhoneDraft>(emptyPhoneDraft);
   const [tried, setTried] = useState(false);
-  const zone =
-    mode === 'delivery' ? findZone(region.modes.delivery.zones, draft.address.area) : undefined;
+  // The delivery's area: the one being typed, or (changing an order) the order's own.
+  const area = target.kind === 'edit' ? (target.area ?? '') : draft.address.area;
+  const zone = mode === 'delivery' ? findZone(region.modes.delivery.zones, area) : undefined;
   const quoteFor = (some: CartLine[]) =>
-    zone ? quoteDelivery(zone, draft.address.area, itemTotal(some)) : undefined;
+    zone ? quoteDelivery(zone, area, itemTotal(some)) : undefined;
   const price = (some: CartLine[]) => {
     const offered: (CartLine & { offer?: AppliedOffer })[] = menu
       ? applyOffers(some, menu, offers)
@@ -196,17 +204,18 @@ function Pad({
           pickupAt,
         )
       : {};
-  const short =
-    target.kind === 'phone'
-      ? minimumOrder(region, target.mode, itemTotal(lines), quoteFor(lines))
-      : null;
+  const short = phoneMode
+    ? minimumOrder(region, phoneMode, itemTotal(lines), quoteFor(lines))
+    : null;
 
-  let title =
+  const title =
     target.kind === 'phone'
       ? t(`adminOrderPad.phone.title.${target.mode}`)
-      : t('adminOrderPad.titleNew', { table: target.table });
-  if (target.kind === 'add') title = t('adminOrderPad.titleAdd', { order: target.order.id });
-  if (target.kind === 'edit') title = t('adminOrderPad.titleEdit', { order: target.order.id });
+      : target.kind === 'add'
+        ? t('adminOrderPad.titleAdd', { order: target.order.id })
+        : target.kind === 'edit'
+          ? t('adminOrderPad.titleEdit', { order: target.order.id })
+          : t('adminOrderPad.titleNew', { table: target.table });
   // Setting up a dish: which order it's for. Otherwise: whose order, or the step.
   let subtitle = t(`adminOrderPad.steps.${step}`);
   if (target.kind === 'add') {
@@ -216,11 +225,17 @@ function Pad({
     });
   }
   if (target.kind === 'edit') {
-    subtitle = t('adminOrderPad.subtitleEdit', {
-      name: target.order.customerName,
-      table: target.table,
-      round: target.round.number,
-    });
+    subtitle =
+      target.table !== undefined
+        ? t('adminOrderPad.subtitleEdit', {
+            name: target.order.customerName,
+            table: target.table,
+            round: target.round.number,
+          })
+        : t('adminOrderPad.subtitleEditPhone', {
+            name: target.order.customerName,
+            mode: t(`adminOrderPad.phone.modes.${target.mode ?? 'takeaway'}`),
+          });
   }
   if (choosing) subtitle = title;
   // The dish being set up, at its offer price when one is on (before taxes, like the menu).
@@ -282,6 +297,8 @@ function Pad({
         },
       );
     } else if (target.kind === 'edit') {
+      // A phone order still has its mode's minimum (a delivery its area's).
+      if (short && short.shortBy > 0) return;
       editRound.mutate(
         {
           branchId: branch.id,
