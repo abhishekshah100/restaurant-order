@@ -47,3 +47,17 @@
 .labelled::after {
   display: none;
 }
+
+/* A mixed dish: both marks side by side (its variants differ). */
+.pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+}
+
+.pairLabel {
+  margin-left: 3px;
+  color: var(--ink-2);
+  font: var(--font-small-strong);
+}

@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { QuantityStepper, VegMark } from '@/components/ui';
+import { lineVeg } from '@/lib/vegMarks';
 import { useQuickAdd } from '@/context/QuickAddContext';
 import { useCartActions } from '@/hooks/useCart';
 import { describeInstructions, describeOptions, describeOptionsShort } from '@/lib/cartLine';
@@ -57,7 +58,7 @@ export function CartLineItem({ line, variant = 'page' }: CartLineItemProps) {
       </div>
       <div className={styles.info}>
         <p className={styles.name}>
-          <VegMark veg={dish.veg} />
+          <VegMark veg={lineVeg(dish, line.variantId)} />
           {dish.name}
         </p>
         {options && <p className={styles.opts}>{options}</p>}

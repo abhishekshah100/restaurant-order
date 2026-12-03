@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import type { ReactNode } from 'react';
-import { Icon, IconButton, Tag, VegMark } from '@/components/ui';
+import { DishVegMark, Icon, IconButton, Tag } from '@/components/ui';
 import { VisitPill } from '@/components/layout/VisitPill';
 import { cx } from '@/lib/cx';
 import { useContent, useMenu, useRegion } from '@/api/hooks';
@@ -144,7 +144,7 @@ export function DishIntro({ dish }: { dish: Dish }) {
     <section className={styles.intro} aria-labelledby="dish-title">
       <div className={styles.tagRow}>
         <span className={styles.meta}>
-          <VegMark veg={dish.veg} showLabel />
+          <DishVegMark dish={dish} showLabel />
         </span>
         {isChef(dish) && (
           <span className="hide-desktop">

@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { useContent } from '@/api/hooks';
-import { Icon, IconButton, VegMark } from '@/components/ui';
+import { DishVegMark, Icon, IconButton } from '@/components/ui';
 import { menuStatus, sizesOff } from '@/lib/adminMenu';
 import { cx } from '@/lib/cx';
 import { dishImage } from '@/lib/menu';
@@ -70,7 +70,7 @@ export function MenuDishRow({
   const details = (
     <>
       <span className={styles.name}>
-        <VegMark veg={dish.veg} />
+        <DishVegMark dish={dish} />
         <span className={styles.nameText}>{dish.name}</span>
       </span>
       <span className={styles.prices}>

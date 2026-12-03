@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { PriceSummary, type PriceSummaryVariant } from '@/components/cart/PriceSummary';
 import { Icon, VegMark } from '@/components/ui';
+import { lineVeg } from '@/lib/vegMarks';
 import { useCart } from '@/hooks/useCart';
 import { useOrderBill } from '@/hooks/useFulfilment';
 import { etaMinutes } from '@/lib/fulfilment';
@@ -78,7 +79,7 @@ export function OrderSummaryPanel({
               </span>
               <span className={styles.sumText}>
                 <span className={styles.sumName}>
-                  <VegMark veg={dish.veg} />
+                  <VegMark veg={lineVeg(dish, line.variantId)} />
                   <span>
                     <span className="visually-hidden">
                       {t('summary.quantity', { count: line.quantity })}

@@ -1,4 +1,4 @@
-import { Tag, VegMark } from '@/components/ui';
+import { DishVegMark, Tag } from '@/components/ui';
 import { useContent, useMenu } from '@/api/hooks';
 import { useDishCardShared } from '@/context/DishCardContext';
 import type { Dish } from '@/types/menu';
@@ -18,7 +18,7 @@ export function DishTags({ dish, showCategory }: DishTagsProps) {
   if (showCategory) {
     return (
       <span className={styles.metaRow}>
-        <VegMark veg={dish.veg} />
+        <DishVegMark dish={dish} />
         <CategoryName categoryId={dish.categoryId} />
       </span>
     );
@@ -28,7 +28,7 @@ export function DishTags({ dish, showCategory }: DishTagsProps) {
   const highlight = firstHighlight(dish, [...dish.tags.slice(0, 1), 'spicy']);
   return (
     <div className={styles.top}>
-      <VegMark veg={dish.veg} />
+      <DishVegMark dish={dish} />
       {out ? (
         <Tag variant="out">{out}</Tag>
       ) : dish.combo ? (

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useContent } from '@/api/hooks';
-import { Chip, Icon, QuantityStepper, SearchField, VegMark } from '@/components/ui';
+import { Chip, DishVegMark, Icon, QuantityStepper, SearchField } from '@/components/ui';
 import { useMinute } from '@/hooks/useOffers';
 import { isAvailable, type MenuCatalog } from '@/lib/menu';
 import { dishCount, hasChoices, plainKey, type PadLines } from '@/lib/orderPad';
@@ -156,7 +156,7 @@ function PadDishRow({
 
   return (
     <li className={styles.dish} data-off={!available || undefined}>
-      <VegMark veg={dish.veg} className={styles.veg} />
+      <DishVegMark dish={dish} className={styles.veg} />
       <span className={styles.dishText}>
         <span className={styles.dishName}>{dish.name}</span>
         <span className={styles.dishMeta}>

@@ -119,3 +119,10 @@
     min-height: 50px;
   }
 }
+
+/* A mixed dish's choice: its own veg mark before its name. */
+.vegLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

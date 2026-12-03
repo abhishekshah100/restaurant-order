@@ -75,6 +75,11 @@ const words: SalesExportWords = {
   reason: (reason) => `R:${reason}`,
   tax: (labelKey, rate) => `${labelKey} ${rate}%`,
   money: (key) => `$${key}`,
+  weekday: (weekday) => `W${weekday}`,
+  cancelReason: (reason) => `C:${reason}`,
+  cancelWho: (who, name) => (who === 'staff' ? (name ?? '') : `who:${who}`),
+  cancelPart: (part) => `P:${part}`,
+  guests: 'Guests',
   yes: 'Yes',
   no: 'No',
   removed: 'Removed',
@@ -155,5 +160,103 @@ describe('sales workbook', () => {
       'orders',
       'netSales',
     ]);
+  });
+});
+
+describe("the advanced report's insight sheets", () => {
+  const insights: SalesReport = {
+    ...report,
+    staff: [
+      {
+        id: 's1',
+        name: 'Asha',
+        ordersTaken: 3,
+        sales: 900,
+        payments: 2,
+        collected: 800,
+        tips: 20,
+        discounts: 50,
+        refunds: 1,
+        refunded: 30,
+        cancellations: 1,
+        cancelledValue: 120,
+      },
+      {
+        id: null,
+        ordersTaken: 2,
+        sales: 400,
+        payments: 0,
+        collected: 0,
+        tips: 0,
+        discounts: 0,
+        refunds: 0,
+        refunded: 0,
+        cancellations: 0,
+        cancelledValue: 0,
+      },
+    ],
+    heatmap: [{ weekday: 5, hour: 19, orders: 4, netSales: 1600 }],
+    cancellations: {
+      count: 1,
+      value: 120,
+      byReason: [{ reason: 'outOfStock', count: 1, value: 120 }],
+      byWho: [{ who: 'staff', name: 'Asha', count: 1, value: 120 }],
+      outOfStock: [{ name: 'Momo', quantity: 2, value: 300 }],
+      wastage: 45,
+    },
+    profit: {
+      sales: 900,
+      foodCost: 270,
+      margin: 630,
+      foodCostBp: 3000,
+      targetBp: 3500,
+      uncosted: 1,
+      wastage: 45,
+      dishes: [
+        {
+          name: 'Momo',
+          quantity: 3,
+          costedQuantity: 3,
+          sales: 900,
+          foodCost: 270,
+          margin: 630,
+          marginBp: 7000,
+        },
+      ],
+      noRecipe: [{ name: 'Tea', quantity: 5 }],
+    },
+  };
+  const sheets = salesSheets(insights, about, words);
+  const sheet = (name: string) => sheets.find((s) => s.name === `S:${name}`);
+
+  it('adds Staff, Busiest times, Cancellations and Profit after the money summary', () => {
+    expect(sheets.map((s) => s.name).slice(-4)).toEqual([
+      'S:staff',
+      'S:busiest',
+      'S:cancellations',
+      'S:profit',
+    ]);
+    expect(sheet('staff')?.rows).toEqual([
+      ['Asha', 3, 900, 800, 20, 50, 1, 30, 1, 120],
+      ['Guests', 2, 400, 0, 0, 0, 0, 0, 0, 0],
+    ]);
+    expect(sheet('busiest')?.rows).toEqual([['W5', '7–8 PM', 4, 1600]]);
+    expect(sheet('cancellations')?.rows).toEqual([
+      ['P:byReason', 'C:outOfStock', 1, 120],
+      ['P:byWho', 'Asha', 1, 120],
+      ['P:outOfStock', 'Momo', 2, 300],
+      ['P:wastage', '', '', 45],
+    ]);
+    expect(sheet('profit')?.rows).toEqual([
+      ['Momo', 3, 3, 900, 270, 630, 70],
+      ['', '', '', 900, 270, 630, ''],
+      ['Tea', 5, 0, '', '', '', ''],
+    ]);
+  });
+
+  it('leaves them out when the report has none (a basic report)', () => {
+    const basic = salesSheets(report, about, words).map((s) => s.name);
+    expect(basic).not.toContain('S:staff');
+    expect(basic).not.toContain('S:profit');
   });
 });

@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { useContent } from '@/api/hooks';
 import { Icon, Input, QuantityStepper, Textarea, VegMark } from '@/components/ui';
+import { lineVeg } from '@/lib/vegMarks';
 import { describeInstructions, describeOptionsShort, type CartLineLabels } from '@/lib/cartLine';
 import type { MenuCatalog } from '@/lib/menu';
 import type { Bill } from '@/lib/pricing';
@@ -91,7 +92,7 @@ export function PadReview({
             const note = describeInstructions(line);
             return (
               <li key={line.key} className={styles.line}>
-                <VegMark veg={dish.veg} className={styles.veg} />
+                <VegMark veg={lineVeg(dish, line.variantId)} className={styles.veg} />
                 <span className={styles.lineText}>
                   <span className={styles.dishName}>{dish.name}</span>
                   {options && <span className={styles.lineOptions}>{options}</span>}

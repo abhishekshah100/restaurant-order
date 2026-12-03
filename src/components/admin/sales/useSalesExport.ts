@@ -33,6 +33,13 @@ export function useSalesExport() {
       key === 'waived'
         ? t('adminSales.export.waived')
         : t(`adminSales.money.${key}` as Parameters<typeof t>[0], { reason: '' }).trim(),
+    weekday: (weekday) => (t.get('adminSales.weekdaysLong') as string[])[weekday - 1] ?? '',
+    cancelReason: (reason) =>
+      t(`adminSales.cancels.reasons.${reason}` as 'adminSales.cancels.reasons.other'),
+    cancelWho: (who, name) => (who === 'staff' ? (name ?? '') : t(`adminSales.cancels.who.${who}`)),
+    cancelPart: (part) =>
+      part === 'wastage' ? t('adminSales.export.wasted') : t(`adminSales.cancels.${part}`),
+    guests: t('adminSales.staff.guests'),
     yes: t('adminSales.export.yes'),
     no: t('adminSales.export.no'),
     removed: t('adminSales.dishes.removed'),

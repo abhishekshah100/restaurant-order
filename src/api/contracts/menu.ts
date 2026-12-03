@@ -65,6 +65,8 @@ export interface DishInput {
     description?: string;
     price: Price;
     available?: boolean;
+    /** Its own veg mark ("Clear Soup": Veg / Chicken); kept only when unlike the dish's. */
+    veg?: boolean;
   }[];
   variantLabel?: string;
   optionGroups?: {

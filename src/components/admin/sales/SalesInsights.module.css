@@ -1,0 +1,243 @@
+/*
+ * The advanced report's insights (with Sales.module.css for the cards): staff cards, the busiest
+ * times grid, cancellations, profit per dish. Nothing scrolls sideways on a phone.
+ */
+
+/* ---------- Staff performance: one card per person, stats wrapping to the width ---------- */
+
+.people {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+.person {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.personName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  color: var(--ink);
+  font: var(--font-label);
+}
+
+.personHint {
+  color: var(--ink-3);
+  font: var(--font-meta);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+}
+
+.stats dt {
+  color: var(--ink-3);
+  font: var(--font-meta-strong);
+}
+
+.stats dd {
+  margin: 0;
+  color: var(--ink);
+  font: var(--font-small-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.attention {
+  color: var(--error);
+}
+
+.good {
+  color: var(--success);
+}
+
+/* ---------- Busiest times: weekdays × hours, shaded by sales ---------- */
+
+.heat {
+  display: grid;
+  gap: 3px;
+  align-items: center;
+}
+
+.heatHour {
+  overflow: hidden;
+  color: var(--ink-3);
+  font: var(--font-meta);
+  white-space: nowrap;
+}
+
+.heatDay {
+  color: var(--ink-2);
+  font: var(--font-meta-strong);
+}
+
+.heatCell {
+  min-width: 0;
+  aspect-ratio: 1;
+  max-height: 32px;
+  border: 0;
+  border-radius: 4px;
+  /* Quiet cells a faint tint; the busiest the full brand colour. */
+  background: color-mix(in srgb, var(--brand-600) calc(var(--heat, 0) * 100%), var(--bg));
+  cursor: pointer;
+}
+
+.heatCell:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.heatOn {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.heatFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.heatKey {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font: var(--font-meta);
+}
+
+.heatScale {
+  width: 72px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--bg), var(--brand-600));
+}
+
+.heatPicked {
+  color: var(--ink);
+  font: var(--font-small-strong);
+}
+
+/* ---------- Cancellations ---------- */
+
+.cancelParts {
+  display: grid;
+  gap: 18px;
+}
+
+.plainList {
+  display: grid;
+  list-style: none;
+}
+
+.plainList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font: var(--font-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  color: var(--ink-2);
+  font: var(--font-small);
+}
+
+/* ---------- Profit per dish ---------- */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.figures > div {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+
+.figures dt {
+  color: var(--ink-3);
+  font: var(--font-meta-strong);
+}
+
+.figures dd {
+  margin: 0;
+  color: var(--ink);
+  font: var(--font-h3, var(--font-label));
+  font-variant-numeric: tabular-nums;
+}
+
+.figureHint {
+  color: var(--ink-3);
+  font: var(--font-meta);
+}
+
+.sortBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dishes {
+  display: grid;
+  list-style: none;
+}
+
+.dish {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.dishMain {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.dishName {
+  color: var(--ink);
+  font: var(--font-small-strong);
+}
+
+.dishLine {
+  color: var(--ink-2);
+  font: var(--font-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.marginChip {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--success-tint);
+  color: var(--success);
+  font: var(--font-small-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.marginLow {
+  background: var(--warn-tint);
+  color: var(--gold-ink);
+}

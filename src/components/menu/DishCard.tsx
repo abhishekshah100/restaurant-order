@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { memo } from 'react';
-import { Tag, VegMark } from '@/components/ui';
+import { DishVegMark, Tag } from '@/components/ui';
 import { useContent } from '@/api/hooks';
 import { useDishOffer } from '@/hooks/useOffers';
 import { dishHref, dishImage, startingPrice } from '@/lib/menu';
@@ -70,7 +70,7 @@ export const DishCard = memo(function DishCard({ dish, eager, hideChefTag }: Dis
       </div>
       <div className={styles.body}>
         <div className={styles.top}>
-          <VegMark veg={dish.veg} />
+          <DishVegMark dish={dish} />
           <h3 className={styles.name}>
             <Link href={dishHref(dish.slug)} className={styles.link}>
               {dish.name}

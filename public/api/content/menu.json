@@ -91,7 +91,8 @@
     "less": "less",
     "showFullDescription": "Show full description of {dish}",
     "showLessDescription": "Show less of {dish} description",
-    "offerPrice": "{price}, was {was}"
+    "offerPrice": "{price}, was {was}",
+    "vegAndNonVeg": "Veg and non-veg choices"
   },
   "availability": {
     "soldOut": "Sold out",

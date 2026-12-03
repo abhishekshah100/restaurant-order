@@ -114,6 +114,8 @@ export interface SizeRow {
   available: boolean;
   /** How many it feeds ("" : not said). */
   serves: string;
+  /** Its own veg mark ("Clear Soup": Veg / Chicken); null: the dish's. */
+  veg: boolean | null;
 }
 
 export interface ChoiceRow {
@@ -192,6 +194,7 @@ export const newSizeRow = (): SizeRow => ({
   price: '',
   available: true,
   serves: '',
+  veg: null,
 });
 export const newChoiceRow = (): ChoiceRow => ({
   key: rowKey(),
@@ -229,6 +232,7 @@ export function dishForm(dish: Dish | undefined, categoryId: CategoryId): DishFo
           price: String(v.price),
           available: v.available !== false,
           serves: v.serves ? String(v.serves) : '',
+          veg: v.veg ?? null,
         }))
       : [newSizeRow(), newSizeRow()];
   // Size ids on the dish → the rows' keys.
@@ -459,6 +463,8 @@ export function dishInputOf(form: DishForm, current?: DishAvailability): DishInp
             price: priceOf(s.price) ?? 0,
             available: s.available,
             ...(count(s.serves, 20) ? { serves: count(s.serves, 20) } : {}),
+            // Every size's mark, worked out (the server keeps only those unlike the dish's).
+            veg: s.veg ?? form.veg,
           })),
         }
       : { price: priceOf(form.price) ?? 0 }),

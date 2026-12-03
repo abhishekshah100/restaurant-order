@@ -1,7 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { Button, Dialog, IconButton, QuantityStepper, VegMark } from '@/components/ui';
+import { Button, Dialog, DishVegMark, IconButton, QuantityStepper } from '@/components/ui';
+import { isMixedVeg, vegMarksOf } from '@/lib/vegMarks';
 import { useContent, useRegion } from '@/api/hooks';
 import { useCartActions } from '@/hooks/useCart';
 import { useDishOffer } from '@/hooks/useOffers';
@@ -40,7 +41,11 @@ export function QuickAddDialog({ dish, editing, onClose }: QuickAddDialogProps) 
   const titleId = `qa-${dish.slug}-title`;
   const thumb = dishImage(dish, 'thumb');
   const meta = [
-    dish.veg ? t('dish.vegetarian') : t('dish.nonVegetarian'),
+    isMixedVeg(dish)
+      ? t('dish.vegAndNonVeg')
+      : dish.veg
+        ? t('dish.vegetarian')
+        : t('dish.nonVegetarian'),
     ...dish.tags.map((tag) => tagLabel(t, tag)),
   ].join(' · ');
 
@@ -71,8 +76,8 @@ export function QuickAddDialog({ dish, editing, onClose }: QuickAddDialogProps) 
             />
           )}
           <div className={styles.headText}>
-            <span className={cx(styles.meta, !dish.veg && styles.metaNv)}>
-              <VegMark veg={dish.veg} decorative />
+            <span className={cx(styles.meta, !vegMarksOf(dish).veg && styles.metaNv)}>
+              <DishVegMark dish={dish} decorative />
               {meta}
             </span>
             <h2 id={titleId} className={styles.title}>

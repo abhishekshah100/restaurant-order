@@ -1,6 +1,7 @@
 'use client';
 
-import { Chip, Icon, OptionGroup } from '@/components/ui';
+import { Chip, Icon, OptionGroup, VegMark } from '@/components/ui';
+import { isMixedVeg, lineVeg } from '@/lib/vegMarks';
 import { useContent, useRegion } from '@/api/hooks';
 import type { DishConfigState } from '@/hooks/useDishConfig';
 import { ITEM_NOTE_MAX } from '@/lib/constants';
@@ -29,6 +30,7 @@ export function DishOptionsForm({ dish, state, variant, idPrefix }: DishOptionsF
   const groupTitle = quick ? styles.groupTitle : 't-h3';
   // Add-ons, groups and choices follow the selected size (e.g. an extra shot on Large only).
   const addOns = addOnsFor(dish, config.variantId);
+  const mixed = isMixedVeg(dish);
   const addOnHint =
     dish.maxAddOns !== undefined
       ? t('options.optionalUpTo', { max: dish.maxAddOns })
@@ -60,9 +62,18 @@ export function DishOptionsForm({ dish, state, variant, idPrefix }: DishOptionsF
               : quick
                 ? serves
                 : [serves, v.description].filter(Boolean).join(' · ');
+            const label = split ? name : v.name;
             return {
               id: v.id,
-              label: split ? name : v.name,
+              // A mixed dish (Veg / Chicken): each choice with its own mark.
+              label: mixed ? (
+                <span className={styles.vegLabel}>
+                  <VegMark veg={lineVeg(dish, v.id)} />
+                  {label}
+                </span>
+              ) : (
+                label
+              ),
               sub: sub || undefined,
               price: money.format(v.price),
               disabled: v.available === false,

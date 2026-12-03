@@ -19,6 +19,15 @@ export interface SalesExportWords {
   reason: (reason: string) => string;
   tax: (labelKey: string, rate: string) => string;
   money: (key: MoneyKey) => string;
+  /** "Monday" for 1 … "Sunday" for 7. */
+  weekday: (weekday: number) => string;
+  /** A cancellation's reason, and who cancelled ("The guest", a staff member's name). */
+  cancelReason: (reason: string) => string;
+  cancelWho: (who: 'staff' | 'guest' | 'unknown', name?: string) => string;
+  /** The parts of the cancellations sheet. */
+  cancelPart: (part: 'byReason' | 'byWho' | 'outOfStock' | 'wastage') => string;
+  /** The guests' own orders, as a staff row. */
+  guests: string;
   yes: string;
   no: string;
   removed: string;
@@ -34,7 +43,11 @@ export type SheetKey =
   | 'dishes'
   | 'categories'
   | 'money'
-  | 'branches';
+  | 'branches'
+  | 'staff'
+  | 'busiest'
+  | 'cancellations'
+  | 'profit';
 
 export type ColumnKey =
   | 'item'
@@ -67,7 +80,24 @@ export type ColumnKey =
   | 'currency'
   | 'averageBill'
   | 'bestSeller'
-  | 'type';
+  | 'type'
+  | 'name'
+  | 'ordersTaken'
+  | 'collected'
+  | 'tips'
+  | 'discountsGiven'
+  | 'refundsGiven'
+  | 'refunded'
+  | 'cancellations'
+  | 'cancelledValue'
+  | 'weekday'
+  | 'part'
+  | 'count'
+  | 'quantity'
+  | 'costed'
+  | 'foodCost'
+  | 'margin'
+  | 'marginPercent';
 
 export type FigureKey =
   keyof SalesFigures | 'branch' | 'period' | 'compared' | 'generated' | 'cancelled';
@@ -240,6 +270,102 @@ export function salesSheets(
       ],
     },
   ];
+
+  // The advanced report's insights, when it has them.
+  if (report.staff && report.staff.length > 0) {
+    sheets.push({
+      name: sheet('staff'),
+      columns: [
+        c('name'),
+        c('ordersTaken'),
+        c('sales'),
+        c('collected'),
+        c('tips'),
+        c('discountsGiven'),
+        c('refundsGiven'),
+        c('refunded'),
+        c('cancellations'),
+        c('cancelledValue'),
+      ],
+      rows: report.staff.map((s) => [
+        s.id === null ? words.guests : (s.name ?? ''),
+        s.ordersTaken,
+        s.sales,
+        s.collected,
+        s.tips,
+        s.discounts,
+        s.refunds,
+        s.refunded,
+        s.cancellations,
+        s.cancelledValue,
+      ]),
+    });
+  }
+  if (report.heatmap && report.heatmap.length > 0) {
+    sheets.push({
+      name: sheet('busiest'),
+      columns: [c('weekday'), c('hour'), c('orders'), c('netSales')],
+      rows: report.heatmap
+        .filter((h) => h.orders > 0)
+        .map((h) => [words.weekday(h.weekday), hourWindow(h.hour), h.orders, h.netSales]),
+    });
+  }
+  const cancels = report.cancellations;
+  if (cancels && (cancels.count > 0 || cancels.outOfStock.length > 0)) {
+    sheets.push({
+      name: sheet('cancellations'),
+      columns: [c('part'), c('item'), c('count'), c('amount')],
+      rows: [
+        ...cancels.byReason.map((r): Cell[] => [
+          words.cancelPart('byReason'),
+          words.cancelReason(r.reason),
+          r.count,
+          r.value,
+        ]),
+        ...cancels.byWho.map((w): Cell[] => [
+          words.cancelPart('byWho'),
+          words.cancelWho(w.who, w.name),
+          w.count,
+          w.value,
+        ]),
+        ...cancels.outOfStock.map((d): Cell[] => [
+          words.cancelPart('outOfStock'),
+          d.name,
+          d.quantity,
+          d.value,
+        ]),
+        ...(cancels.wastage ? [[words.cancelPart('wastage'), '', '', cancels.wastage]] : []),
+      ],
+    });
+  }
+  const profit = report.profit;
+  if (profit && profit.dishes.length > 0) {
+    sheets.push({
+      name: sheet('profit'),
+      columns: [
+        c('dish'),
+        c('sold'),
+        c('costed'),
+        c('sales'),
+        c('foodCost'),
+        c('margin'),
+        c('marginPercent'),
+      ],
+      rows: [
+        ...profit.dishes.map((d): Cell[] => [
+          d.name,
+          d.quantity,
+          d.costedQuantity,
+          d.sales,
+          d.foodCost,
+          d.margin,
+          d.marginBp / 100,
+        ]),
+        ['', '', '', profit.sales, profit.foodCost, profit.margin, ''],
+        ...profit.noRecipe.map((d): Cell[] => [d.name, d.quantity, 0, '', '', '', '']),
+      ],
+    });
+  }
 
   if (branches && branches.length > 0) {
     sheets.push({

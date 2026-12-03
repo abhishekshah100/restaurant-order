@@ -53,6 +53,7 @@ import { DishRanking } from './DishRanking';
 import { KpiTiles } from './KpiTiles';
 import { MoneyStatement } from './MoneyStatement';
 import { MeterList } from './MeterList';
+import { BusiestTimes, CancellationsCard, ProfitCard, StaffPerformance } from './SalesInsights';
 import styles from './Sales.module.css';
 import { useSalesExport } from './useSalesExport';
 import { useSalesPdf } from './useSalesPdf';
@@ -65,8 +66,9 @@ const DEFAULT_DAYS = 7;
 /**
  * Sales (`reports.view`): the manager's report for the days picked — the headline numbers against
  * the span before, sales day by day (weeks or months for a long span), the busiest hours, and the
- * split by order type and by payment method. The days live in the address, so a report can be
- * bookmarked or shared; a preset is one tap.
+ * split by order type and by payment method; with the advanced report also each staff member's
+ * work, the busiest weekday × hour, cancellations in detail and (with Inventory) profit per dish.
+ * The days live in the address, so a report can be bookmarked or shared; a preset is one tap.
  */
 export function SalesReportPage() {
   const t = useContent('common');
@@ -709,6 +711,17 @@ function Report({
           </section>
         )}
       </div>
+
+      {advanced && data.staff && <StaffPerformance staff={data.staff} amount={amount} />}
+
+      {advanced && (data.heatmap || data.cancellations) && (
+        <div className={styles.grid} data-pdf-split="">
+          {data.heatmap && <BusiestTimes heatmap={data.heatmap} amount={amount} orders={orders} />}
+          {data.cancellations && <CancellationsCard data={data.cancellations} amount={amount} />}
+        </div>
+      )}
+
+      {advanced && data.profit && <ProfitCard data={data.profit} amount={amount} />}
 
       <MoneyStatement
         money={data.money}

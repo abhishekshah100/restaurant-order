@@ -132,6 +132,75 @@ export interface MoneySummary {
   refundsByDish: { name: string; quantity: number; amount: Price }[];
 }
 
+/** Advanced: one staff member's work in the span, or the guests' own orders (`id` null). */
+export interface SalesStaff {
+  id: string | null;
+  /** The staff member's name; none for the guests' own orders. */
+  name?: string;
+  /** Orders they took, and those dishes' sales at menu prices. */
+  ordersTaken: number;
+  sales: Price;
+  /** Payments they collected in person, and the tips on them. */
+  payments: number;
+  collected: Price;
+  tips: Price;
+  /** Manual discounts they gave. */
+  discounts: Price;
+  /** Refunds they gave (not a changed bill's). */
+  refunds: number;
+  refunded: Price;
+  /** Orders or rounds they cancelled, and the dishes' value. */
+  cancellations: number;
+  cancelledValue: Price;
+}
+
+/** Advanced: orders and net sales on one weekday (1 Monday … 7 Sunday) at one hour. */
+export interface SalesHeat {
+  weekday: number;
+  hour: number;
+  orders: number;
+  netSales: Price;
+}
+
+/** Advanced: why orders were cancelled, by whom, and what couldn't be made. */
+export interface SalesCancellations {
+  count: number;
+  value: Price;
+  /** outOfStock, guestLeft, kitchenIssue, duplicate, other, or `guest` (the guest's own). */
+  byReason: { reason: string; count: number; value: Price }[];
+  /** A staff member (`name`), the guest, or `unknown` (a staff member since removed). */
+  byWho: { who: 'staff' | 'guest' | 'unknown'; name?: string; count: number; value: Price }[];
+  outOfStock: { name: string; quantity: number; value: Price }[];
+  /** Food cooked and then cancelled, at cost (Inventory only). */
+  wastage?: Price;
+}
+
+/** Advanced + Inventory: what each dish cost the kitchen against what it sold for. */
+export interface SalesProfit {
+  /** The costed portions (stock taken when cooked): their sales, food cost and margin. */
+  sales: Price;
+  foodCost: Price;
+  margin: Price;
+  /** foodCost / sales in basis points (null without sales), and the branch's target. */
+  foodCostBp: number | null;
+  targetBp: number;
+  /** Portions sold with no cost known: not cooked yet, or no recipe. */
+  uncosted: number;
+  wastage: Price;
+  /** Dishes with costed portions, best margin first. */
+  dishes: {
+    slug?: string;
+    name: string;
+    quantity: number;
+    costedQuantity: number;
+    sales: Price;
+    foodCost: Price;
+    margin: Price;
+    marginBp: number;
+  }[];
+  noRecipe: { slug?: string; name: string; quantity: number }[];
+}
+
 export interface SalesReport {
   from: string;
   to: string;
@@ -154,6 +223,15 @@ export interface SalesReport {
   /** Menu categories by sales, most first. */
   categories: SalesCategory[];
   money: MoneySummary;
+  /**
+   * The advanced report's insights (empty on a basic one; missing from a server older than
+   * 2026-12-02): each staff member's work, the busiest weekday × hour, cancellations in detail,
+   * and profit per dish (with Inventory; null otherwise).
+   */
+  staff?: SalesStaff[];
+  heatmap?: SalesHeat[];
+  cancellations?: SalesCancellations;
+  profit?: SalesProfit | null;
   /** ISO. */
   generatedAt: string;
 }

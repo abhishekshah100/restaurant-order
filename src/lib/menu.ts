@@ -1,4 +1,5 @@
 import type { DietaryMark } from '@/types/branch';
+import { vegMarksOf } from './vegMarks';
 import type { Category, CategoryId, Dish, DishImage, MenuData, Price } from '@/types/menu';
 
 /** The menu from GET /menu, with lookups. Build one with createMenuCatalog. */
@@ -159,8 +160,11 @@ export const DEFAULT_FILTERS: MenuFilters = {
   underPrice: false,
 };
 
-/** The dietary mark a dish carries. */
-const dietaryMark = (dish: Pick<Dish, 'veg'>): DietaryMark => (dish.veg ? 'veg' : 'nonveg');
+/** Whether a dish has a choice with this mark (a mixed dish has both). */
+const hasMark = (dish: Pick<Dish, 'veg' | 'variants'>, mark: DietaryMark): boolean => {
+  const marks = vegMarksOf(dish);
+  return mark === 'veg' ? marks.veg : marks.nonVeg;
+};
 
 /** Whether a mark is drawn as the vegetarian one (VegMark and Chip take `veg`). */
 export const isVegMark = (mark: DietaryMark) => mark === 'veg';
@@ -169,7 +173,7 @@ export const isVegMark = (mark: DietaryMark) => mark === 'veg';
 export function applyFilters(list: readonly Dish[], f: MenuFilters, priceLimit: Price): Dish[] {
   return list.filter(
     (d) =>
-      (f.diet === 'all' || dietaryMark(d) === f.diet) &&
+      (f.diet === 'all' || hasMark(d, f.diet)) &&
       (!f.spicy || isSpicy(d)) &&
       (!f.chefs || d.featured || d.tags.includes('chef')) &&
       (!f.underPrice || d.price < priceLimit),

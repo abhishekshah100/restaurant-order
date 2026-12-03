@@ -145,7 +145,7 @@ function availabilityOf(v: unknown, now: number, branch: Branch): DishAvailabili
 }
 
 /** One or more sizes (one: a named size, e.g. "Regular · 350 ml"), each named once and priced. */
-function sizesOf(v: unknown): Variant[] {
+function sizesOf(v: unknown, dishVeg: boolean): Variant[] {
   const raw = list(v);
   if (raw.length < 1) bad();
   const ids = new Set<string>();
@@ -159,6 +159,8 @@ function sizesOf(v: unknown): Variant[] {
       ...(description ? { description } : {}),
       price: s.price,
       ...(s.available === false ? { available: false } : {}),
+      // Its own mark only when unlike the dish's (as the server keeps it).
+      ...(typeof s.veg === 'boolean' && s.veg !== dishVeg ? { veg: s.veg } : {}),
     };
   });
   distinct(sizes.map((s) => s.name));
@@ -273,7 +275,8 @@ function dishInput(body: unknown, menu: MenuData, now: number, branch: Branch) {
   if (!isObject(body)) return bad();
   const category = menu.categories.find((c) => c.id === body.categoryId) ?? bad();
   if (typeof body.veg !== 'boolean') bad();
-  const variants = body.variants === undefined ? undefined : sizesOf(body.variants);
+  const variants =
+    body.variants === undefined ? undefined : sizesOf(body.variants, body.veg as boolean);
   if (!variants && !isPrice(body.price)) bad();
   const sizes = variants ?? [];
   const addOns = addOnsOf(body.addOns, sizes);

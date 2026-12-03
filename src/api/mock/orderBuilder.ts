@@ -12,6 +12,7 @@ import { orderCharges } from '@/lib/orders';
 import { PAYMENT_METHODS } from '@/lib/payments';
 import type { Bill } from '@/lib/pricing';
 import { toOrderDiscounts } from '@/lib/promotions';
+import { lineVeg } from '@/lib/vegMarks';
 import type { CancelReason } from '@/types/admin';
 import type { AtTableMethodKey, Branch, PaymentMethodId } from '@/types/branch';
 import type { Price } from '@/types/menu';
@@ -70,7 +71,7 @@ export function toOrderItems(
       {
         dishSlug: dish.slug,
         name: dish.name,
-        veg: dish.veg,
+        veg: lineVeg(dish, config.variantId),
         quantity,
         variant: shortVariant(dish, config),
         details: options ? [options] : [],

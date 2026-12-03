@@ -40,6 +40,8 @@ export interface Variant {
   available?: boolean;
   /** How many this size feeds ("Serves 2"), when the restaurant says. */
   serves?: number;
+  /** Its own veg mark, only when it differs from the dish's ("Clear Soup": Veg / Chicken). */
+  veg?: boolean;
 }
 
 export interface AddOn {

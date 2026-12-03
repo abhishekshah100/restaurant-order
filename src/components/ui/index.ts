@@ -24,4 +24,4 @@ export { Tag } from './Tag/Tag';
 export type { TagVariant } from './Tag/Tag';
 export { Toast, ToastRegion } from './Toast/Toast';
 export type { ToastData } from './Toast/Toast';
-export { VegMark } from './VegMark/VegMark';
+export { DishVegMark, VegMark } from './VegMark/VegMark';

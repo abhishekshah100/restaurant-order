@@ -111,6 +111,23 @@ export function PriceSection({
                       onRemove={() => set({ sizes: form.sizes.filter((s) => s.key !== size.key) })}
                     />
                   </div>
+                  {/* Its own mark ("Clear Soup": Veg / Chicken); the dish's until changed. */}
+                  <div
+                    role="group"
+                    aria-label={t('adminMenu.editor.sizeType', { size: label })}
+                    className={styles.chips}
+                  >
+                    {[true, false].map((veg) => (
+                      <Chip
+                        key={String(veg)}
+                        veg={veg}
+                        pressed={(size.veg ?? form.veg) === veg}
+                        onClick={() => setSize(size.key, { veg: veg === form.veg ? null : veg })}
+                      >
+                        {t(veg ? 'adminMenu.editor.veg' : 'adminMenu.editor.nonVeg')}
+                      </Chip>
+                    ))}
+                  </div>
                   {/* A note from before stays editable; new sizes say "serves" instead. */}
                   {size.note && (
                     <Input

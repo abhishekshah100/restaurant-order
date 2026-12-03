@@ -318,3 +318,10 @@
   margin: 0;
   font: var(--font-h3);
 }
+
+/* A mixed dish's choice: its own veg mark before its name. */
+.vegLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

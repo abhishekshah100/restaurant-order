@@ -1,7 +1,8 @@
 'use client';
 
 import { useContent } from '@/api/hooks';
-import { Input, OptionGroup, QuantityStepper } from '@/components/ui';
+import { Input, OptionGroup, QuantityStepper, VegMark } from '@/components/ui';
+import { isMixedVeg, lineVeg } from '@/lib/vegMarks';
 import { choicesFor, groupsFor, normaliseConfig } from '@/lib/options';
 import type { LineConfig } from '@/types/cart';
 import type { Dish } from '@/types/menu';
@@ -40,7 +41,15 @@ export function PadChoose({
           onChange={(variantId) => set({ ...config, variantId })}
           choices={dish.variants.map((v) => ({
             id: v.id,
-            label: v.name,
+            // A mixed dish (Veg / Chicken): each choice with its own mark.
+            label: isMixedVeg(dish) ? (
+              <span className={styles.vegLabel}>
+                <VegMark veg={lineVeg(dish, v.id)} />
+                {v.name}
+              </span>
+            ) : (
+              v.name
+            ),
             price: money.format(v.price),
             disabled: v.available === false,
           }))}

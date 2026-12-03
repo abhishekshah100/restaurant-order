@@ -415,6 +415,8 @@ One branch's categories, dishes and curated lists, staff changes included (mock-
 - **Rules:**
   - Includes availability (sold out, off today, sizes off) so guests, the order pad and pricing
     agree; the app re-reads it after 60 s and on window focus.
+  - A variant carries its own `veg` only when it differs from the dish's ("Clear Soup": Veg /
+    Chicken); without it, the dish's mark. An order line's `veg` is its variant's.
   - A branch created by `POST /admin/branches` starts with its source branch's menu.
 
 ### GET /branches/:id/promotions
@@ -1249,6 +1251,7 @@ Adds a dish.
     than two choices, a name repeated in a list, an add-on limit above the add-ons, or a size id
     that is not the dish's.
   - A new size, group, add-on or ingredient may bring its own id (`a-z`, `0-9`, `-`).
+  - A size may carry `veg`; it is kept only when it differs from the dish's `veg`.
 
 ### PATCH /admin/branches/:branchId/menu/dishes/:slug
 
@@ -1632,7 +1635,7 @@ One branch's sales on some days, beside the span just before.
   without them. Up to a year at a time, back two years (`SALES_LIMITS` in `lib/salesReport`).
 - **Response:** `200` `SalesReport`:
   `{ from, to, previous, totals, before, cancelled, days, hours, byMode, byMethod, dishes,
-slowDishes, categories, money, generatedAt }`.
+slowDishes, categories, money, staff, heatmap, cancellations, profit, generatedAt }`.
   - `totals` and `before` are `SalesFigures`: `orders`, `itemSales`, `discounts`, `netSales`
     (item sales less discounts, before service charge and tax), `serviceCharge`, `tax`,
     `billed`, `averageBill`, `refunds`.
@@ -1647,6 +1650,14 @@ slowDishes, categories, money, generatedAt }`.
     service charge, each tax (`taxes`), delivery fees, round-off, `other` (zero when the bills
     add up), billed; then `received`, `refundsByReason`, `waived`, `netReceived` and
     `refundsByDish`.
+  - Advanced report only (empty on a basic one; 2026-12-03): `staff` (`SalesStaff[]`: per staff
+    member orders taken and their sales, payments collected and tips, discounts and refunds
+    given, cancellations; `id: null` for the guests' own orders), `heatmap` (`SalesHeat[]`:
+    weekday 1–7 × hour, orders and net sales, cells with orders), `cancellations` (count and
+    value, `byReason`, `byWho`, `outOfStock`, `wastage` with Inventory) and `profit`
+    (`SalesProfit` with Inventory, else null: costed portions' sales, food cost from the stock
+    used when cooked, margin, `foodCostBp` against `targetBp`, `uncosted`, `wastage`, `dishes`
+    by margin, `noRecipe`).
 - **Errors:** `400 invalid_request` (a span that doesn't work), `401 unauthorized`,
   `403 forbidden`, `404 not_found`.
 - **Rules:**

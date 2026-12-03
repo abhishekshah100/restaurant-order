@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useId, useState } from 'react';
-import { Chip, Icon, Skeleton, VegMark } from '@/components/ui';
+import { Chip, DishVegMark, Icon, Skeleton } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import { useContent, useMenu, useRegion, useSearchSuggestions } from '@/api/hooks';
 import { useBrandName } from '@/hooks/useBrandName';
@@ -92,7 +92,7 @@ export function SearchSuggestions({ onPick, onNavigate, compact }: SearchSuggest
                     <span className={styles.trendImg}>
                       <TrendPhoto image={thumb} name={dish.name} />
                       <span className={styles.trendMark}>
-                        <VegMark veg={dish.veg} />
+                        <DishVegMark dish={dish} />
                       </span>
                     </span>
                     <span className={styles.trendText}>

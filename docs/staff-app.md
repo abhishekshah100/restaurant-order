@@ -658,7 +658,8 @@ save.
 
 - Basics and picture (checked, fitted to 1080 px and compressed by `prepareImage`, with a 192 px
   thumbnail, then uploaded via `POST .../images`; a refusal says why).
-- Price, or two or more sizes with names, prices and on/off.
+- Price, or two or more sizes with names, prices and on/off. Each size has a Vegetarian /
+  Non-vegetarian switch ("Clear Soup": Veg / Chicken), the dish's mark until changed.
 - Choice groups (a meal's slots, a spice level): two or more choices, the first is the default,
   optionally limited to some sizes.
 - Add-ons (free or priced, per size), leave-outs and quick kitchen notes.
@@ -967,6 +968,14 @@ The page, top to bottom:
   with what was refunded).
 - **Best sellers:** rank by sales or quantity, top 10, "Show all"; **Sold least**: dishes on the
   menu that sold least or not at all (with "Added …" for new dishes). **Categories** by sales.
+- **Insights** (advanced report, 2026-12-03; `SalesInsights`): **Staff performance** (a card per
+  person: orders taken, sales, average bill, collected, tips, discounts and refunds given,
+  cancellations; the guests' own QR/online orders last); **Busiest times** (weekday × hour grid
+  shaded by sales, the peak named, a square opens its numbers); **Cancellations** (by reason, by
+  who, dishes that couldn't be made, food cooked then cancelled); **Profit per dish** (with
+  Inventory: what the kitchen really used, at that day's cost, against menu-price sales; food
+  cost % against the branch's target, dishes by best or lowest margin, portions not costed yet,
+  dishes without a recipe).
 - **Money summary** (`MoneyStatement`), to the paisa for the accountant: dishes at menu prices,
   offers, promo codes, staff discounts, net sales, service charge, each tax, delivery fees, round
   off, other adjustments, total billed; then money in: payments received, refunds by reason, net
@@ -977,7 +986,8 @@ The page, top to bottom:
   its own currency against the period before (net sales, orders, average bill, best seller), with
   **Open report**. Amounts in different currencies are never added together.
 - **Excel:** a multi-sheet workbook (report, summary, by day with the Nepali date, by hour, order
-  types, payment methods, dishes, categories, money summary, and branches when compared).
+  types, payment methods, dishes, categories, money summary, then staff, busiest times,
+  cancellations and profit per dish when the report has them, and branches when compared).
 - **PDF:** one click, the report drawn at A4 width and laid on A4 pages with page numbers
   (jsPDF). **Print:** the browser's print of the same sheet.
 

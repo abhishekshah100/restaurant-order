@@ -92,6 +92,13 @@ Delivery history, by phase:
   and from a drawer's details; History to Excel and Print; **Reverse** a wrong cash in/out on the
   open drawer (kept struck through, left out of the sums; migration
   `20261207090000_cash_movement_reversal`).
+- **Sales report insights (2026-12-03):** advanced report adds staff performance, a busiest
+  weekday × hour heatmap, cancellations by reason and who, and (with Inventory) profit per dish
+  from the stock really used; Excel sheets for each. No migration (ADR-060).
+- **Veg mark per variant (2026-12-03):** "Clear Soup" with Veg / Chicken as one dish; a mixed dish
+  shows both marks and sits under both filters, choices and lines show their own mark, a Veg /
+  Non-veg switch per size in the dish editor, and the Dev setup menu prompt makes such choices
+  one dish (ADR-061, migration `20261208090000_variant_veg`).
 - **Reservations (2026-11-03):** auto no-show after the branch's grace period (staff can undo);
   deposits recorded by staff, deducted from the bill, refunded or kept by the branch's rule;
   one-tap WhatsApp / SMS reminders.

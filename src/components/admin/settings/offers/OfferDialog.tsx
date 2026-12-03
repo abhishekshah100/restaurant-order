@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBranchMenu } from '@/api/adminDashboard';
 import { useContent } from '@/api/hooks';
-import { Button, Chip, Dialog, Icon, Input, VegMark } from '@/components/ui';
+import { Button, Chip, Dialog, DishVegMark, Icon, Input } from '@/components/ui';
 import {
   OFFER_DAYS,
   OFFER_MODES,
@@ -202,7 +202,7 @@ export function OfferDialog({
                           setDishQuery('');
                         }}
                       >
-                        <VegMark veg={dish.veg} />
+                        <DishVegMark dish={dish} />
                         <span className={styles.matchText}>
                           <span className={styles.matchName}>{dish.name}</span>
                           <span className={styles.matchCategory}>

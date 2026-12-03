@@ -104,7 +104,8 @@
   },
   "veg": {
     "veg": "Vegetarian",
-    "nonVeg": "Non-vegetarian"
+    "nonVeg": "Non-vegetarian",
+    "both": "Veg and non-veg choices"
   },
   "prepTime": "{min}–{max} min",
   "dialog": {
@@ -3744,6 +3745,7 @@
       "removeConfirm": "Remove dish",
       "removeKeep": "Keep it",
       "removed": "{dish} removed from the menu",
+      "sizeType": "Veg or non-veg: {size}",
       "sizeNote": "Note for {size}",
       "sizeNotePlaceholder": "Note guests see, e.g. Perfect for one (optional)",
       "perSizeHint": "Empty: the add-on's own price",
@@ -6757,7 +6759,11 @@
         "dishes": "Dishes",
         "categories": "Categories",
         "money": "Money summary",
-        "branches": "Branches"
+        "branches": "Branches",
+        "staff": "Staff",
+        "busiest": "Busiest times",
+        "cancellations": "Cancellations",
+        "profit": "Profit per dish"
       },
       "columns": {
         "item": "Item",
@@ -6790,7 +6796,24 @@
         "currency": "Currency",
         "averageBill": "Average bill",
         "bestSeller": "Best seller",
-        "type": "Order type"
+        "type": "Order type",
+        "name": "Name",
+        "ordersTaken": "Orders taken",
+        "collected": "Collected",
+        "tips": "Tips",
+        "discountsGiven": "Discounts given",
+        "refundsGiven": "Refunds given",
+        "refunded": "Refunded",
+        "cancellations": "Cancellations",
+        "cancelledValue": "Cancelled value",
+        "weekday": "Day of week",
+        "part": "Part",
+        "count": "Count",
+        "quantity": "Quantity",
+        "costed": "Costed",
+        "foodCost": "Food cost",
+        "margin": "Margin",
+        "marginPercent": "Margin %"
       },
       "figures": {
         "branch": "Branch",
@@ -6814,7 +6837,8 @@
       },
       "yes": "Yes",
       "no": "No",
-      "waived": "Left off bills (not taken)"
+      "waived": "Left off bills (not taken)",
+      "wasted": "Cooked, then cancelled (at cost)"
     },
     "pdf": {
       "file": "{branch} - Sales {from} to {to}.pdf",
@@ -6844,6 +6868,102 @@
         "example": "For example: net sales {now} now, against {before} then.",
         "close": "Got it"
       }
+    },
+    "weekdays": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ],
+    "weekdaysLong": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday"
+    ],
+    "staff": {
+      "title": "Staff performance",
+      "hint": "Who took orders, collected money, gave discounts and refunds, and cancelled, on these days.",
+      "guests": "Guests (QR / online)",
+      "guestsHint": "Orders guests placed on their own phones.",
+      "empty": "Nobody took orders or payments on these days.",
+      "stats": {
+        "orders": "Orders taken",
+        "sales": "Sales",
+        "average": "Avg bill",
+        "collected": "Collected",
+        "tips": "Tips",
+        "discounts": "Discounts given",
+        "refunds": "Refunds given",
+        "cancelled": "Cancelled"
+      },
+      "count": "{count} · {amount}"
+    },
+    "busiest": {
+      "title": "Busiest times",
+      "hint": "Sales by day of the week and hour. Darker is busier. Tap a square for its numbers.",
+      "peak": "Busiest: {day}, {hours}",
+      "empty": "No orders on these days.",
+      "cell": "{day}, {hours}: {orders} · {amount}",
+      "quiet": "Quiet",
+      "busy": "Busy",
+      "none": "{day}, {hours}: no orders"
+    },
+    "cancels": {
+      "title": "Cancellations",
+      "hint": "Orders and rounds cancelled on these days, and dishes the kitchen couldn't make.",
+      "summary": "{count} cancelled · {amount} of dishes",
+      "byReason": "Why",
+      "byWho": "Who cancelled",
+      "outOfStock": "Couldn't be made (out of stock)",
+      "wastage": "Cooked, then cancelled: {amount} at cost",
+      "empty": "Nothing was cancelled on these days.",
+      "count": {
+        "one": "{count} cancelled",
+        "other": "{count} cancelled"
+      },
+      "reasons": {
+        "outOfStock": "Out of stock",
+        "guestLeft": "Guest left",
+        "kitchenIssue": "Kitchen issue",
+        "duplicate": "Duplicate order",
+        "other": "Other reason",
+        "guest": "Guest cancelled"
+      },
+      "who": {
+        "guest": "The guest",
+        "unknown": "Staff (since removed)"
+      },
+      "dish": "{quantity}× · {amount}"
+    },
+    "profit": {
+      "title": "Profit per dish",
+      "hint": "What the kitchen really used for each dish (stock taken when it was cooked, at that day's cost) against what it sold for at menu prices.",
+      "sales": "Sales (costed dishes)",
+      "foodCost": "Food cost",
+      "margin": "Gross margin",
+      "foodCostPct": "Food cost %",
+      "target": "Target {percent}",
+      "overTarget": "Above your target",
+      "withinTarget": "Within your target",
+      "uncosted": {
+        "one": "{count} portion sold isn't costed yet (not cooked, or no recipe).",
+        "other": "{count} portions sold aren't costed yet (not cooked, or no recipe)."
+      },
+      "wastage": "Cooked, then cancelled: {amount} at cost",
+      "best": "Best margin",
+      "worst": "Lowest margin",
+      "dishLine": "{sold} sold · cost {cost} · margin {margin}",
+      "costedOf": "{costed} of {sold} costed",
+      "noRecipe": "Sold without a recipe",
+      "noRecipeHint": "Add their recipes in Inventory to see what they cost.",
+      "empty": "No dish was costed on these days. Add recipes in Inventory; costs show once dishes are cooked."
     }
   },
   "devSetup": {

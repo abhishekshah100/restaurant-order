@@ -5,7 +5,7 @@ import type { CartSuggestion } from '@/api/contracts';
 import type { ContentMap } from '@/api/queries';
 import type { Translator } from '@/api/translator';
 import { AddControl } from '@/components/menu/AddControl';
-import { VegMark } from '@/components/ui';
+import { DishVegMark } from '@/components/ui';
 import { useCart } from '@/hooks/useCart';
 import { useCartSuggestions, useContent, useMenu, useRegion } from '@/api/hooks';
 import { dishImage, isAvailable, startingPrice } from '@/lib/menu';
@@ -70,7 +70,7 @@ export function CartSuggestions() {
                   <span className={styles.initial}>{dish.name.charAt(0)}</span>
                 )}
                 <span className={styles.mark}>
-                  <VegMark veg={dish.veg} />
+                  <DishVegMark dish={dish} />
                 </span>
               </span>
               <span className={styles.name}>{dish.name}</span>

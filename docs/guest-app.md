@@ -284,6 +284,10 @@ in `FiltersContext` (memory, per visit); the search query lives in `SearchContex
 
 - Add-ons, option groups and individual choices can take `availableFor: [variantIds]`; add-ons can
   take `priceByVariant`.
+- A variant can carry its own `veg` (Veg / Chicken as one dish). Such a mixed dish shows both
+  marks, read as "Veg and non-veg choices", appears under both the Veg and Non-veg filters, and
+  each choice shows its mark; cart and checkout lines show the chosen variant's
+  ([`src/lib/vegMarks.ts`](../src/lib/vegMarks.ts)).
 - When the size changes, `normaliseConfig` in [`src/lib/options.ts`](../src/lib/options.ts) drops
   anything the new size does not offer and re-defaults affected choices.
 - Groups with `showInSummary` (meal slots, protein) are always listed in the cart; other groups

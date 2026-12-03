@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useBranchMenu } from '@/api/adminDashboard';
 import { useContent } from '@/api/hooks';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
-import { Icon, VegMark } from '@/components/ui';
+import { DishVegMark, Icon } from '@/components/ui';
 import { soldOutTonight } from '@/lib/adminHome';
 import { ADMIN_LINKS } from '@/lib/adminNav';
 import type { Dish } from '@/types/menu';
@@ -61,7 +61,7 @@ export function SoldOutTonight() {
         {off.map((dish) => {
           const content = (
             <>
-              <VegMark veg={dish.veg} />
+              <DishVegMark dish={dish} />
               <span className={styles.dish}>{dish.name}</span>
               <span className={styles.until}>{until(dish)}</span>
             </>
