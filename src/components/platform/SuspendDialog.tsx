@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import type { ClientDetail, SuspendNotice } from '@/api/contracts';
 import { useContent } from '@/api/hooks';
 import { useSuspendPlatformClient } from '@/api/mutations';
@@ -40,13 +41,20 @@ export function SuspendDialog({
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
 
-  const ready =
-    reason.trim().length > 0 &&
-    (when !== 'date' || startsAt !== '') &&
-    (notice !== 'other' || message.trim().length > 0);
+  // Confirm was tapped: each missing box says so.
+  const [tried, setTried] = useState(false);
+  const wrong = {
+    reason: reason.trim().length === 0,
+    startsAt: when === 'date' && startsAt === '',
+    message: notice === 'other' && message.trim().length === 0,
+  };
+  const errorOf = (key: keyof typeof wrong) =>
+    tried && wrong[key] ? t(`platform.suspend.errors.${key}`) : undefined;
 
   const confirm = async () => {
     setProblem(null);
+    setTried(true);
+    if (Object.values(wrong).some(Boolean)) return;
     try {
       const saved = await suspend.mutateAsync({
         id: client.id,
@@ -80,7 +88,7 @@ export function SuspendDialog({
           ? t('platform.suspend.past')
           : reasonOf === 'tooFar'
             ? t('platform.suspend.tooFar')
-            : t('platform.suspend.failed'),
+            : failedMessage(t, error, t('platform.suspend.failed')),
       );
     }
   };
@@ -96,12 +104,7 @@ export function SuspendDialog({
           <Button variant="secondary" disabled={suspend.isPending} onClick={onClose}>
             {t('platform.suspend.cancel')}
           </Button>
-          <Button
-            variant="dark"
-            loading={suspend.isPending}
-            disabled={!ready}
-            onClick={() => void confirm()}
-          >
+          <Button variant="dark" loading={suspend.isPending} onClick={() => void confirm()}>
             {t(when === 'now' ? 'platform.suspend.confirmNow' : 'platform.suspend.confirmPlan')}
           </Button>
         </div>
@@ -143,6 +146,7 @@ export function SuspendDialog({
             label={t('platform.suspend.startsAt')}
             min={localInputOf(new Date().toISOString())}
             value={startsAt}
+            error={errorOf('startsAt')}
             onChange={(event) => setStartsAt(event.target.value)}
           />
         )}
@@ -184,6 +188,7 @@ export function SuspendDialog({
             label={t('platform.suspend.message')}
             maxLength={200}
             value={message}
+            error={errorOf('message')}
             onChange={(event) => setMessage(event.target.value)}
           />
         )}
@@ -194,6 +199,7 @@ export function SuspendDialog({
           maxLength={200}
           rows={2}
           value={reason}
+          error={errorOf('reason')}
           onChange={(event) => setReason(event.target.value)}
         />
         {problem && (

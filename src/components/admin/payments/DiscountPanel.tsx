@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { DiscountRequest } from '@/api/contracts';
 import { isBackendEnabled } from '@/api/backend';
 import { ApiError, isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useGiveDiscount, useRemoveDiscount } from '@/api/mutations';
 import { Button, Icon } from '@/components/ui';
@@ -144,7 +145,7 @@ function Panel({
           ? t('adminPayments.discount.errors.paid')
           : isApiError(error, 'invalid_request')
             ? t('adminPayments.discount.errors.nothing')
-            : t('adminPayments.discount.errors.failed'),
+            : failedMessage(t, error, t('adminPayments.discount.errors.failed')),
       { tone: 'error' },
     );
   };

@@ -5,12 +5,10 @@ import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import { useContent, useInventoryAlerts, useStockCounts } from '@/api/hooks';
 import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
-import { ExpiryChip, useWriteOff } from '@/components/admin/inventory/BatchList';
 import { StatusChip } from '@/components/admin/inventory/StockTab';
 import { useInventoryText } from '@/components/admin/inventory/useInventoryText';
 import { Button } from '@/components/ui';
 import { INVENTORY_READERS } from '@/lib/adminNav';
-import type { ExpiryAlert } from '@/types/inventory';
 import styles from '@/components/admin/inventory/Inventory.module.css';
 
 const ReceiveDialog = dynamic(
@@ -116,7 +114,6 @@ export function KitchenIngredients() {
           ))}
         </ul>
       )}
-      {alerts && alerts.useFirst.length > 0 && <UseFirst alerts={alerts.useFirst} />}
       {recording && <StockEntryDialog kind="wastage" onClose={() => setRecording(false)} />}
       {receiving && <ReceiveDialog onClose={() => setReceiving(false)} />}
       {counting === 'start' && (
@@ -125,51 +122,6 @@ export function KitchenIngredients() {
       {counting && counting !== 'start' && (
         <CountDialog id={counting} onClose={() => setCounting(null)} />
       )}
-    </section>
-  );
-}
-
-/**
- * What to use first: batches near or past their last good day (and those not dated yet), soonest
- * first; what's past it is written off in one tap (wastage "expired").
- */
-function UseFirst({ alerts }: { alerts: ExpiryAlert[] }) {
-  const t = useContent('common');
-  const { can } = useAdminWorkspace();
-  const text = useInventoryText();
-  const writeOff = useWriteOff();
-  const expired = alerts.filter((a) => a.state === 'expired');
-  return (
-    <section className={styles.block} aria-labelledby="kitchen-use-first">
-      <div className={styles.blockHead}>
-        <h3 id="kitchen-use-first" className={styles.blockTitle}>
-          {t('adminInventory.expiry.useFirst')}
-        </h3>
-        {can('inventory.wastage') && expired.length > 0 && (
-          <Button
-            size="sm"
-            variant="secondary"
-            iconStart="trash"
-            loading={writeOff.pending}
-            onClick={() => writeOff.run(expired.map((a) => a.batchId))}
-          >
-            {t('adminInventory.expiry.writeOffExpired')}
-          </Button>
-        )}
-      </div>
-      <ul className={styles.list}>
-        {alerts.map((a) => (
-          <li key={a.batchId} className={styles.row}>
-            <span className={styles.rowMain}>
-              <span className={styles.rowName}>{a.name}</span>
-            </span>
-            <span className={styles.rowSide}>
-              <span className={styles.quantity}>{text.quantity(a.quantity, a.unit)}</span>
-              <ExpiryChip state={a.state} expiresOn={a.expiresOn} daysLeft={a.daysLeft} />
-            </span>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

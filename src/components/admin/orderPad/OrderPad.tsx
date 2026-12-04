@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { ApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useQuery } from '@tanstack/react-query';
 import { useBranchMenu } from '@/api/adminDashboard';
 import { useContent } from '@/api/hooks';
@@ -259,7 +260,8 @@ function Pad({
       );
       onClose();
     };
-    const failed = () => showToast(t('adminOrderPad.failed'), { tone: 'error' });
+    const failed = (error: unknown) =>
+      showToast(failedMessage(t, error, t('adminOrderPad.failed')), { tone: 'error' });
     const note = kitchenNote.trim() || undefined;
     if (target.kind === 'phone') {
       setTried(true);
@@ -288,7 +290,9 @@ function Pad({
             const code = error instanceof ApiError ? error.code : undefined;
             const known = PHONE_REFUSALS.find((c) => c === code);
             showToast(
-              known ? t(`adminOrderPad.phone.refused.${known}`) : t('adminOrderPad.failed'),
+              known
+                ? t(`adminOrderPad.phone.refused.${known}`)
+                : failedMessage(t, error, t('adminOrderPad.failed')),
               {
                 tone: 'error',
               },

@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/api/endpoints';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { refreshAfter } from '@/api/refreshAfter';
 import { Button, Icon } from '@/components/ui';
@@ -73,21 +74,25 @@ export function OpeningStep({
       },
     ];
   });
-  const bad = due.some((i) => {
-    const q = amount(quantities[i.ingredientId] ?? '');
-    const c = amount(costs[i.ingredientId] ?? '');
-    return (q !== undefined && !(q >= 0)) || (c !== undefined && !(c >= 0));
-  });
+  // Typed, but not a number of 0 or more: named when Save is tapped.
+  const badNames = due
+    .filter((i) => {
+      const q = amount(quantities[i.ingredientId] ?? '');
+      const c = amount(costs[i.ingredientId] ?? '');
+      return (q !== undefined && !(q >= 0)) || (c !== undefined && !(c >= 0));
+    })
+    .map((i) => i.name);
 
   const save = async () => {
+    if (badNames.length > 0) {
+      setError(t('adminInventory.setup.badNumber', { names: badNames.join(', ') }));
+      return;
+    }
     if (lines.length === 0) {
       setError(t('adminInventory.setup.opening.nothing'));
       return;
     }
-    if (!token || bad) {
-      setError(t('adminInventory.setup.opening.failed'));
-      return;
-    }
+    if (!token) return;
     setSaving(true);
     setError('');
     try {
@@ -103,8 +108,8 @@ export function OpeningStep({
       setQuantities({});
       setCostsState({});
       if (lines.length === due.length) onDone();
-    } catch {
-      setError(t('adminInventory.setup.opening.failed'));
+    } catch (error) {
+      setError(failedMessage(t, error, t('adminInventory.setup.opening.failed')));
     } finally {
       setSaving(false);
       await refreshAfter(client, 'stockChanged', branch.id);
@@ -178,13 +183,8 @@ export function OpeningStep({
           {error || t.plural('adminInventory.setup.opening.left', left)}
         </span>
         <div className={styles.footerActions}>
-          <Button
-            iconStart="check"
-            loading={saving}
-            disabled={lines.length === 0}
-            onClick={() => void save()}
-          >
-            {t.plural('adminInventory.setup.opening.save', lines.length)}
+          <Button iconStart="check" loading={saving} onClick={() => void save()}>
+            {t.plural('adminInventory.setup.opening.save', Math.max(lines.length, 1))}
           </Button>
         </div>
       </div>

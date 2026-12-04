@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useChangeOwnPassword } from '@/api/mutations';
 import { Banner, Button, Icon, Input } from '@/components/ui';
@@ -49,7 +50,7 @@ export function NewPasswordStep({
         <Banner tone="err" icon="alert" live="assertive" className={styles.alert}>
           {isApiError(change.error, 'wrong_password')
             ? t('adminLogin.errors.invalidCredentials')
-            : t('adminLogin.newPassword.failed')}
+            : failedMessage(t, change.error, t('adminLogin.newPassword.failed'))}
         </Banner>
       )}
       <form className={styles.form} method="post" onSubmit={submit} noValidate>

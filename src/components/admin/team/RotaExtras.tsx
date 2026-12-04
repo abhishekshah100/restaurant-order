@@ -42,8 +42,9 @@ export function RotaSettingsDialog({
           block
           iconStart="check"
           loading={save.isPending}
-          disabled={invalid}
           onClick={() =>
+            // The hours box already says what's wrong.
+            !invalid &&
             save.mutate(
               { branchId: branch.id, weekHoursLimit: on ? value : null },
               {

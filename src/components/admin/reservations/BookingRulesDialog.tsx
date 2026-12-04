@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useSetReservationRules } from '@/api/mutations';
 import { Button, Dialog } from '@/components/ui';
@@ -13,6 +14,14 @@ import styles from './ReservationExtras.module.css';
 /** A whole number typed in a box: none while it isn't one. */
 const wholeNumber = (text: string, max: number): number | null =>
   /^\d{1,3}$/.test(text) && Number(text) <= max ? Number(text) : null;
+
+/** The most each whole-number rule takes. */
+const MAX = {
+  noShowAfterMinutes: 240,
+  depositPartySize: 50,
+  depositAfterNoShows: 20,
+  depositCancelHours: 168,
+} as const;
 
 /**
  * The branch's booking rules: when a late party becomes a no-show, and when a deposit is asked
@@ -38,19 +47,26 @@ export function BookingRulesDialog({
     depositCancelHours: String(rules.depositCancelHours),
   });
   const next = {
-    noShowAfterMinutes: wholeNumber(form.noShowAfterMinutes, 240),
-    depositPartySize: wholeNumber(form.depositPartySize, 50),
-    depositAfterNoShows: wholeNumber(form.depositAfterNoShows, 20),
+    noShowAfterMinutes: wholeNumber(form.noShowAfterMinutes, MAX.noShowAfterMinutes),
+    depositPartySize: wholeNumber(form.depositPartySize, MAX.depositPartySize),
+    depositAfterNoShows: wholeNumber(form.depositAfterNoShows, MAX.depositAfterNoShows),
     depositPerPerson: form.depositPerPerson === '' ? 0 : parseAmount(form.depositPerPerson),
-    depositCancelHours: wholeNumber(form.depositCancelHours, 168),
+    depositCancelHours: wholeNumber(form.depositCancelHours, MAX.depositCancelHours),
   };
   const valid = Object.values(next).every((v) => v !== null);
-  const field = (key: keyof typeof form, label: string, hint?: string) => (
+  // Save was tapped: a box out of range says so under it.
+  const [tried, setTried] = useState(false);
+  const field = (key: keyof typeof MAX, label: string, hint?: string) => (
     <AmountInput
       id={`rules-${key}`}
       label={label}
       symbol=""
       value={form[key]}
+      error={
+        tried && next[key] === null
+          ? t('adminReservations.rules.rangeError', { max: MAX[key] })
+          : undefined
+      }
       onChange={(value) => setForm({ ...form, [key]: value })}
       hint={hint}
       compact
@@ -67,10 +83,10 @@ export function BookingRulesDialog({
         <Button
           block
           iconStart="check"
-          disabled={!valid}
           loading={save.isPending}
-          onClick={() =>
-            valid &&
+          onClick={() => {
+            setTried(true);
+            if (!valid) return;
             save.mutate(
               { branchId: branch.id, rules: next as ReservationRules },
               {
@@ -78,10 +94,13 @@ export function BookingRulesDialog({
                   showToast(t('adminReservations.rules.saved'), { tone: 'success' });
                   onClose();
                 },
-                onError: () => showToast(t('adminReservations.rules.failed'), { tone: 'error' }),
+                onError: (error) =>
+                  showToast(failedMessage(t, error, t('adminReservations.rules.failed')), {
+                    tone: 'error',
+                  }),
               },
-            )
-          }
+            );
+          }}
         >
           {t('adminReservations.rules.save')}
         </Button>

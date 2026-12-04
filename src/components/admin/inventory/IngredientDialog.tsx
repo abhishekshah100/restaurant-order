@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ApiError, isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import {
   useArchiveIngredient,
@@ -133,7 +134,7 @@ export function IngredientDialog({
         ? error instanceof ApiError && error.body?.branches
           ? t('adminInventory.errors.held', { branches: error.body.branches.join(', ') })
           : t('adminInventory.errors.measure')
-        : t('adminInventory.errors.failed'),
+        : failedMessage(t, error, t('adminInventory.errors.failed')),
       { tone: 'error' },
     );
   };

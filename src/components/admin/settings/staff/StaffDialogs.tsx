@@ -15,6 +15,7 @@ import {
   Textarea,
 } from '@/components/ui';
 import { cx } from '@/lib/cx';
+import { mobileError } from '@/lib/phone';
 import { isPasswordLongEnough, temporaryPassword } from '@/lib/staffPassword';
 import type { AdminStaffMember, RemovedStaffMember } from '@/types/admin';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
@@ -114,8 +115,11 @@ export function AddStaffDialog({
   const errors = {
     name: name.trim() ? undefined : t('adminSettings.staff.dialog.nameRequired'),
     email: EMAIL.test(email.trim()) ? undefined : t('adminSettings.staff.dialog.emailInvalid'),
+    // The branch's mobile rules: its length and how its numbers start (as at reservations).
     phone:
-      phone.length === region.mobile.length ? undefined : t('adminSettings.staff.errors.phone'),
+      mobileError(phone, region.mobile) === null
+        ? undefined
+        : t('adminSettings.staff.errors.phone'),
     roleId: roleId ? undefined : t('adminSettings.staff.dialog.roleRequired'),
     password: isPasswordLongEnough(password)
       ? undefined
@@ -234,7 +238,7 @@ export function EditStaffDialog({
     name: name.trim() ? undefined : t('adminSettings.staff.dialog.nameRequired'),
     email: EMAIL.test(email.trim()) ? undefined : t('adminSettings.staff.dialog.emailInvalid'),
     phone:
-      phone === startPhone || phone.length === region.mobile.length
+      phone === startPhone || mobileError(phone, region.mobile) === null
         ? undefined
         : t('adminSettings.staff.errors.phone'),
   };

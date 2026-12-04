@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useAdminRoles, useContent } from '@/api/hooks';
 import { useRemoveRole, useSaveRole } from '@/api/mutations';
 import { Button, Dialog, Icon, IconButton, Tag } from '@/components/ui';
@@ -58,7 +59,7 @@ export function RolesManager() {
         ? t('adminSettings.roles.forbidden')
         : isApiError(error, 'role_in_use')
           ? t.plural('adminSettings.roles.inUse', error.body?.staff ?? 1)
-          : t('adminSettings.roles.saveFailed'),
+          : failedMessage(t, error, t('adminSettings.roles.saveFailed')),
       { tone: 'error' },
     );
 

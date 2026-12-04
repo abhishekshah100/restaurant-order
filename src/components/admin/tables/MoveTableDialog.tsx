@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useFloorPlan } from '@/api/hooks';
 import { useMoveTable } from '@/api/mutations';
 import { MOVE_REASONS, type MoveReason } from '@/api/endpoints/tables';
@@ -12,6 +13,7 @@ import { tablePath } from '@/lib/adminNav';
 import type { AdminTableDetail } from '@/types/admin';
 import { RadioTiles } from '../payments/PaymentFields';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import fields from '../payments/PaymentFields.module.css';
 import styles from './MoveTableDialog.module.css';
 
 /**
@@ -37,6 +39,8 @@ export function MoveTableDialog({
   const [to, setTo] = useState('');
   const [reason, setReason] = useState<MoveReason | null>(null);
   const [note, setNote] = useState('');
+  // Move was tried: a missing table or reason says so.
+  const [tried, setTried] = useState(false);
 
   const floors = (plan.data?.floors ?? [])
     .map((floor) => ({
@@ -49,6 +53,7 @@ export function MoveTableDialog({
   const target = Number(to);
 
   const submit = () => {
+    setTried(true);
     if (!target || !reason) return;
     move.mutate(
       {
@@ -72,7 +77,7 @@ export function MoveTableDialog({
                 ? t('adminTables.detail.move.disabled', { table: target })
                 : isApiError(error, 'nothing_to_move')
                   ? t('adminTables.detail.move.nothing')
-                  : t('adminTables.detail.move.failed'),
+                  : failedMessage(t, error, t('adminTables.detail.move.failed')),
             { tone: 'error' },
           );
           if (isApiError(error, 'table_occupied')) setTo('');
@@ -95,7 +100,7 @@ export function MoveTableDialog({
           </Button>
           <Button
             iconStart="swap"
-            disabled={!target || !reason}
+            disabled={floors.length === 0}
             loading={move.isPending}
             onClick={submit}
           >
@@ -128,6 +133,11 @@ export function MoveTableDialog({
             />
           ))
         )}
+        {tried && floors.length > 0 && !target && (
+          <p className={fields.error} role="alert">
+            {t('adminTables.detail.move.pickError')}
+          </p>
+        )}
         {floors.length > 0 && (
           <fieldset className={styles.why}>
             <legend className={styles.whyTitle}>{t('adminTables.detail.move.why')}</legend>
@@ -138,6 +148,11 @@ export function MoveTableDialog({
                 </Chip>
               ))}
             </div>
+            {tried && !reason && (
+              <p className={fields.error} role="alert">
+                {t('adminTables.detail.move.whyError')}
+              </p>
+            )}
             <Input
               id="move-note"
               label={t('adminTables.detail.move.note')}

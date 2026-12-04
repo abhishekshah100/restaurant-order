@@ -1,6 +1,7 @@
 'use client';
 
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useCollectTablePayment } from '@/api/mutations';
 import { Button, Dialog } from '@/components/ui';
@@ -59,7 +60,7 @@ export function TableCollectDialog({
                   showToast(
                     isApiError(error, 'register_closed')
                       ? t('adminCash.errors.closed')
-                      : t('adminTableCollect.failed'),
+                      : failedMessage(t, error, t('adminTableCollect.failed')),
                     { tone: 'error' },
                   ),
               },

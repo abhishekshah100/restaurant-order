@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useState } from 'react';
 import { ApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import type { TableInUse } from '@/api/contracts';
 import { useContent, useFloorLayout } from '@/api/hooks';
 import { useUpdateFloors } from '@/api/mutations';
@@ -135,9 +136,12 @@ function Editor({ saved }: { saved: FloorPlanLayout }) {
           if (error instanceof ApiError && error.code === 'table_in_use') {
             setInUse(error.body?.tables ?? []);
           } else {
-            showToast(refusal(error) ?? t('adminSettings.floorPlan.save.failed'), {
-              tone: 'error',
-            });
+            showToast(
+              refusal(error) ?? failedMessage(t, error, t('adminSettings.floorPlan.save.failed')),
+              {
+                tone: 'error',
+              },
+            );
           }
         },
       },

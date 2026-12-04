@@ -44,6 +44,12 @@ export const isRemovedProof = (error: unknown): boolean =>
 export const isApiError = (error: unknown, code: ApiErrorCode): error is ApiError =>
   error instanceof ApiError && error.code === code;
 
+/** invalid_request: the body fields the backend found wrong ("phone", "items.0.price"). */
+export const invalidFields = (error: unknown): string[] =>
+  isApiError(error, 'invalid_request')
+    ? (error.body?.fields ?? []).filter((f) => f.in === 'body').map((f) => f.path)
+    : [];
+
 export type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 /** One request as the transport sees it; `path` is relative to the API base ("orders/A105"). */
@@ -89,7 +95,12 @@ function unwrapEnvelope<T>({ status, body, date }: ApiResponse, url: string): T 
   }
   const error = isObject(body) && isObject(body.error) ? body.error : undefined;
   const code = typeof error?.code === 'string' ? error.code : undefined;
-  const extras = isObject(error?.details) ? toDeviceTimes(error.details, offset) : {};
+  // Request checks answer a list of wrong fields; other errors their extras.
+  const extras = isObject(error?.details)
+    ? toDeviceTimes(error.details, offset)
+    : Array.isArray(error?.details)
+      ? { fields: error.details }
+      : {};
   throw new ApiError(status, url, code ? ({ ...extras, error: code } as ApiErrorBody) : undefined);
 }
 

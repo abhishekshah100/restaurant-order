@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import type { MenuCheckResponse, SetupClient, SetupIssue } from '@/api/contracts';
 import { useContent, useSetupClients } from '@/api/hooks';
 import { useCheckMenu, useLoadMenu } from '@/api/mutations';
@@ -43,6 +44,8 @@ export function MenuLoad({ devKey, by }: { devKey: string; by: string }) {
     answer: MenuCheckResponse;
   } | null>(null);
   const [replace, setReplace] = useState(false);
+  // Check was tapped with no branch or nothing pasted: the box says so.
+  const [checkTried, setCheckTried] = useState(false);
 
   const list: SetupClient[] = clients.data ?? [];
   const client = list.find((c) => c.id === clientId);
@@ -66,8 +69,10 @@ export function MenuLoad({ devKey, by }: { devKey: string; by: string }) {
   };
 
   const onCheck = () => {
+    setCheckTried(true);
+    if (!branchId || !text.trim()) return;
     const data = parse();
-    if (data === undefined || !branchId) return;
+    if (data === undefined) return;
     load.reset();
     const sent = { branchId, text };
     check.mutate(
@@ -138,6 +143,7 @@ export function MenuLoad({ devKey, by }: { devKey: string; by: string }) {
                 : undefined
             }
             value={branchId}
+            error={checkTried && !branchId ? t('devSetup.menu.pickFirst') : undefined}
             disabled={!client}
             onChange={(event) => choose(clientId, event.target.value)}
           >
@@ -165,7 +171,13 @@ export function MenuLoad({ devKey, by }: { devKey: string; by: string }) {
         label={t('devSetup.menu.json')}
         hideLabel
         hint={t('devSetup.menu.jsonHint')}
-        error={notJson ? t('devSetup.json.invalid', { message: notJson }) : undefined}
+        error={
+          notJson
+            ? t('devSetup.json.invalid', { message: notJson })
+            : checkTried && !text.trim()
+              ? t('devSetup.json.empty')
+              : undefined
+        }
         spellCheck={false}
         autoComplete="off"
         value={text}
@@ -189,13 +201,7 @@ export function MenuLoad({ devKey, by }: { devKey: string; by: string }) {
       )}
 
       <div className={styles.actions}>
-        <Button
-          variant="secondary"
-          iconStart="check"
-          loading={check.isPending}
-          disabled={!text.trim() || !branchId}
-          onClick={onCheck}
-        >
+        <Button variant="secondary" iconStart="check" loading={check.isPending} onClick={onCheck}>
           {t('devSetup.json.check')}
         </Button>
         <Button
@@ -217,16 +223,18 @@ export function MenuLoad({ devKey, by }: { devKey: string; by: string }) {
 
       {check.isError && (
         <Banner tone="err" icon="alert" live="assertive">
-          {t('devSetup.menu.checkFailed')}
+          {failedMessage(t, check.error, t('devSetup.menu.checkFailed'))}
         </Banner>
       )}
       {answer && !stale && <MenuCheckAnswer answer={answer} />}
 
       {refusal && (
         <Banner tone="err" icon="alert" live="assertive">
-          {t(`devSetup.menu.refused.${refusal}`, {
-            limit: load.error instanceof ApiError ? (load.error.body?.max ?? 0) : 0,
-          })}
+          {refusal === 'failed'
+            ? failedMessage(t, load.error, t('devSetup.menu.refused.failed'))
+            : t(`devSetup.menu.refused.${refusal}`, {
+                limit: load.error instanceof ApiError ? (load.error.body?.max ?? 0) : 0,
+              })}
         </Banner>
       )}
       {loadIssues.length > 0 && <IssueList issues={loadIssues} />}

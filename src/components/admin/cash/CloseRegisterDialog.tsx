@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { CashSession } from '@/api/contracts';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useCloseRegister } from '@/api/mutations';
 import { Button, Dialog, Icon, Textarea } from '@/components/ui';
@@ -52,9 +53,12 @@ export function CloseRegisterDialog({ onClose }: { onClose: () => void }) {
   const [note, setNote] = useState('');
   // Card and UPI totals stay folded until opened (optional).
   const [showWays, setShowWays] = useState(false);
+  // Check / Close was tried: a missing amount or reason says so.
+  const [tried, setTried] = useState(false);
 
   const submit = () => {
-    if (cash.amount === null) return;
+    setTried(true);
+    if (cash.amount === null || (differs && note.trim() === '')) return;
     const methods = checked;
     close.mutate(
       {
@@ -80,7 +84,7 @@ export function CloseRegisterDialog({ onClose }: { onClose: () => void }) {
           showToast(
             isApiError(error, 'register_closed')
               ? t('adminCash.errors.closed')
-              : t('adminCash.errors.failed'),
+              : failedMessage(t, error, t('adminCash.errors.failed')),
             { tone: 'error' },
           );
         },
@@ -91,7 +95,6 @@ export function CloseRegisterDialog({ onClose }: { onClose: () => void }) {
   const kind = differs ? differenceKind(differs.difference) : 'match';
   // How each way came out, for the verdict: the cash first, then any way that's off.
   const off = differs ? differs.methods.filter((m) => m.difference !== 0) : [];
-  const ready = cash.amount !== null && (!differs || note.trim() !== '');
 
   if (done) {
     const difference = done.difference ?? 0;
@@ -145,23 +148,18 @@ export function CloseRegisterDialog({ onClose }: { onClose: () => void }) {
               onClick={() => {
                 setDiffers(null);
                 setNote('');
+                setTried(false);
                 cash.reset();
               }}
             >
               {t('adminCash.close.recount')}
             </Button>
-            <Button iconStart="lock" disabled={!ready} loading={close.isPending} onClick={submit}>
+            <Button iconStart="lock" loading={close.isPending} onClick={submit}>
               {t('adminCash.close.confirm')}
             </Button>
           </div>
         ) : (
-          <Button
-            block
-            iconStart="check"
-            disabled={cash.amount === null}
-            loading={close.isPending}
-            onClick={submit}
-          >
+          <Button block iconStart="check" loading={close.isPending} onClick={submit}>
             {t('adminCash.close.check')}
           </Button>
         )
@@ -246,13 +244,19 @@ export function CloseRegisterDialog({ onClose }: { onClose: () => void }) {
               maxLength={300}
               placeholder={t('adminCash.close.whyPlaceholder')}
               value={note}
+              error={tried && note.trim() === '' ? t('adminCash.errors.happened') : undefined}
               onChange={(event) => setNote(event.target.value)}
             />
           </>
         ) : (
           <>
             <p className={styles.muted}>{t('adminCash.close.countBody')}</p>
-            <CashAmountField id="cash-close" label={t('adminCash.close.counted')} cash={cash} />
+            <CashAmountField
+              id="cash-close"
+              label={t('adminCash.close.counted')}
+              cash={cash}
+              error={tried && cash.amount === null ? t('adminCash.errors.drawer') : undefined}
+            />
             {ways.length > 0 && (
               <details
                 className={styles.flow}

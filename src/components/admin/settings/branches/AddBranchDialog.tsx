@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useBranches, useContent } from '@/api/hooks';
 import { useCreateBranch } from '@/api/mutations';
 import { Button, Dialog, Input, Select, Textarea } from '@/components/ui';
@@ -191,7 +192,8 @@ export function AddBranchDialog({
         />
         {create.isError && (
           <p className={styles.refused} role="alert">
-            {refusal(create.error) ?? t('adminSettings.addBranch.failed')}
+            {refusal(create.error) ??
+              failedMessage(t, create.error, t('adminSettings.addBranch.failed'))}
           </p>
         )}
       </div>

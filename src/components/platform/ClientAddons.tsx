@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ClientDetail } from '@/api/contracts';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, usePlatformAddons } from '@/api/hooks';
 import { useAddClientAddon, useRemoveClientAddon } from '@/api/mutations';
 import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
@@ -32,6 +33,9 @@ export function ClientAddons({
   const [code, setCode] = useState('');
   const [quantity, setQuantity] = useState('1');
   const qty = Number.parseInt(quantity, 10);
+  // Add was tapped with no add-on picked or a wrong quantity: the boxes say so.
+  const [tried, setTried] = useState(false);
+  const wrongQty = !(qty >= 1 && qty <= 100);
   const perTerm = (prices: { yearly: number | null; halfYearly: number | null }) =>
     client.billingCycle === 'yearly' ? prices.yearly : prices.halfYearly;
 
@@ -40,8 +44,8 @@ export function ClientAddons({
     try {
       await work();
       showToast(done);
-    } catch {
-      showToast(t('platform.addons.failed'), { tone: 'error' });
+    } catch (error) {
+      showToast(failedMessage(t, error, t('platform.addons.failed')), { tone: 'error' });
     }
   };
 
@@ -96,6 +100,7 @@ export function ClientAddons({
           id="client-addon"
           label={t('platform.addons.pick')}
           value={code}
+          error={tried && !code ? t('platform.addons.errors.pick') : undefined}
           onChange={(e) => setCode(e.target.value)}
         >
           <option value="">{t('platform.addons.choose')}</option>
@@ -116,20 +121,22 @@ export function ClientAddons({
           max={100}
           label={t('platform.addons.quantity')}
           value={quantity}
+          error={tried && wrongQty ? t('platform.addons.errors.quantity') : undefined}
           onChange={(e) => setQuantity(e.target.value)}
         />
         <Button
           iconStart="plus"
-          disabled={!code || !(qty >= 1 && qty <= 100)}
           loading={add.isPending}
-          onClick={() =>
+          onClick={() => {
+            setTried(true);
+            if (!code || wrongQty) return;
             void run(
               () => add.mutateAsync({ id: client.id, body: { by, addon: code, quantity: qty } }),
               t('platform.addons.added', {
                 name: offered.find((a) => a.code === code)?.name ?? '',
               }),
-            )
-          }
+            );
+          }}
         >
           {t('platform.addons.add')}
         </Button>

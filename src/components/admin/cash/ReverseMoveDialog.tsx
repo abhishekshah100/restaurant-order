@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { CashMovement } from '@/api/contracts';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useReverseCashMove } from '@/api/mutations';
 import { Button, Dialog, Textarea } from '@/components/ui';
@@ -26,9 +27,13 @@ export function ReverseMoveDialog({
   const { showToast } = useToast();
   const reverse = useReverseCashMove();
   const [note, setNote] = useState('');
+  // Undo was tried without a reason: the box says so.
+  const [tried, setTried] = useState(false);
   const amount = money.format(m.amount);
 
-  const submit = () =>
+  const submit = () => {
+    setTried(true);
+    if (note.trim() === '') return;
     reverse.mutate(
       { branchId: branch.id, id: m.id, note: note.trim() },
       {
@@ -42,11 +47,12 @@ export function ReverseMoveDialog({
               ? t('adminCash.reverse.closed')
               : isApiError(error, 'already_reversed')
                 ? t('adminCash.reverse.already')
-                : t('adminCash.errors.failed'),
+                : failedMessage(t, error, t('adminCash.errors.failed')),
             { tone: 'error' },
           ),
       },
     );
+  };
 
   return (
     <Dialog
@@ -60,12 +66,7 @@ export function ReverseMoveDialog({
           <Button variant="secondary" onClick={onClose}>
             {t('adminCash.reverse.cancel')}
           </Button>
-          <Button
-            iconStart="refresh"
-            disabled={note.trim() === ''}
-            loading={reverse.isPending}
-            onClick={submit}
-          >
+          <Button iconStart="refresh" loading={reverse.isPending} onClick={submit}>
             {t('adminCash.reverse.confirm', { amount })}
           </Button>
         </div>
@@ -96,6 +97,7 @@ export function ReverseMoveDialog({
           maxLength={200}
           placeholder={t('adminCash.reverse.whyPlaceholder')}
           value={note}
+          error={tried && note.trim() === '' ? t('adminCash.errors.why') : undefined}
           onChange={(event) => setNote(event.target.value)}
         />
       </div>

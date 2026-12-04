@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useSetPurchasingSettings } from '@/api/mutations';
 import { Button, Dialog, Input, OptionRow } from '@/components/ui';
@@ -35,6 +36,8 @@ export function SettingsDialog({
   const [approval, setApproval] = useState<Approval>(approvalOf(settings.approvalLimit));
   const [limit, setLimit] = useState(settings.approvalLimit ? String(settings.approvalLimit) : '');
   const [alert, setAlert] = useState(String(settings.priceAlert));
+  // Saving was tried: an empty amount shows its error too.
+  const [tried, setTried] = useState(false);
 
   const amount = parseCost(limit);
   const alertValue = parseCost(alert);
@@ -42,6 +45,7 @@ export function SettingsDialog({
   const alertError = alertValue === null || alertValue > 100;
 
   const submit = () => {
+    setTried(true);
     if (limitError || alertError) return;
     save.mutate(
       {
@@ -56,7 +60,8 @@ export function SettingsDialog({
           showToast(t('adminPurchasing.settings.saved'), { tone: 'success' });
           onClose();
         },
-        onError: () => showToast(t('adminInventory.errors.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminInventory.errors.failed')), { tone: 'error' }),
       },
     );
   };
@@ -100,7 +105,9 @@ export function SettingsDialog({
               inputMode="decimal"
               value={limit}
               error={
-                limitError && limit !== '' ? t('adminPurchasing.settings.limitError') : undefined
+                limitError && (limit !== '' || tried)
+                  ? t('adminPurchasing.settings.limitError')
+                  : undefined
               }
               onChange={(e) => setLimit(e.target.value)}
             />

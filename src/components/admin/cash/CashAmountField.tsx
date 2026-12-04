@@ -8,6 +8,7 @@ import { countOf, countTotal, denominationsOf, type CountState } from '@/lib/cas
 import type { Price } from '@/types/menu';
 import { AmountInput, parseAmount } from '../payments/PaymentFields';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import fields from '../payments/PaymentFields.module.css';
 import { CashCounter } from './CashCounter';
 import styles from './CashRegister.module.css';
 
@@ -55,11 +56,14 @@ export function CashAmountField({
   hint,
   cash,
   suggestion,
+  error,
 }: {
   id: string;
   label: string;
   hint?: string;
   cash: CashAmount;
+  /** What's wrong with the amount (Save tried with none), under the box or the count. */
+  error?: string;
   /** A one-tap amount ("Same as last close: ₹2,000"): typed in as the total. */
   suggestion?: { label: string; amount: Price };
 }) {
@@ -97,7 +101,13 @@ export function CashAmountField({
           value={cash.total}
           onChange={cash.setTotal}
           hint={hint}
+          error={error}
         />
+      )}
+      {cash.counting && error && (
+        <p className={fields.error} role="alert">
+          {error}
+        </p>
       )}
       {cash.values.length > 0 && (
         <button

@@ -16,7 +16,8 @@ import { atNoon } from '@/lib/dayRange';
 const PURCHASING_PATH =
   ADMIN_NAV.find((item) => item.id === 'purchasing')?.href ?? '/admin/dashboard/';
 
-export type DashboardGo = 'stock' | 'counts' | 'transfers' | 'usage';
+/** Where a to-do leads; `expiring`: the stock list showing what's past or near its date. */
+export type DashboardGo = 'stock' | 'expiring' | 'counts' | 'transfers' | 'usage';
 
 /** "32.4%" */
 const percent = (n: number | undefined) =>
@@ -91,8 +92,8 @@ function Todo({
       count: todo.transfersToReceive,
       go: () => onGo('transfers'),
     },
-    { id: 'expired' as const, count: todo.expired, go: () => onGo('stock') },
-    { id: 'expiring' as const, count: todo.expiring, go: () => onGo('stock') },
+    { id: 'expired' as const, count: todo.expired, go: () => onGo('expiring') },
+    { id: 'expiring' as const, count: todo.expiring, go: () => onGo('expiring') },
     ...(purchasing
       ? [
           { id: 'pricesToConfirm' as const, count: todo.pricesToConfirm, href: PURCHASING_PATH },

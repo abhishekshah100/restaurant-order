@@ -119,7 +119,10 @@ export interface ReorderDishesRequest {
 }
 
 export interface UpdateCategoriesRequest {
-  categories: Pick<Category, 'id' | 'name' | 'shortName' | 'description'>[];
+  /** `drinks`: counted as drinks on the menu ("12 drinks"); left out, the category keeps its unit. */
+  categories: (Pick<Category, 'id' | 'name' | 'shortName' | 'description'> & {
+    drinks?: boolean;
+  })[];
 }
 
 /**

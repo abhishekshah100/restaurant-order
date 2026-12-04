@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import type { BranchSettingsResponse } from '@/api/contracts';
+import { failedMessage } from '@/api/formErrors';
 import type { Vars } from '@/api/translator';
 import { useBranchSettings, useContent } from '@/api/hooks';
 import { useUpdateBranchSettings } from '@/api/mutations';
@@ -130,7 +131,8 @@ function Editor<K extends BranchSettingsSection>({
           setDraft(null);
           showToast(t('adminSettings.save.saved', { page: title }), { tone: 'success' });
         },
-        onError: () => showToast(t('adminSettings.save.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminSettings.save.failed')), { tone: 'error' }),
       },
     );
   };

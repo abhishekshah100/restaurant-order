@@ -31,6 +31,7 @@ test('a supplier, an order, a delivery and a return', async ({ page }, info) => 
   await dialog.getByLabel('Shop or company name').fill(name);
   await dialog.getByLabel(/^Phone/).fill('+919876500001');
   await dialog.getByRole('button', { name: 'Save and add what they sell' }).click();
+  await expect(page.getByText(`${name} saved. Now add what they sell.`)).toBeVisible();
   await expect(dialog.getByRole('tab', { name: /What they sell/ })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -41,13 +42,25 @@ test('a supplier, an order, a delivery and a return', async ({ page }, info) => 
   await dialog.getByRole('button', { name: 'Add 2 items' }).click();
   await dialog.getByLabel('Price per pack').nth(0).fill('40');
   await dialog.getByLabel('Price per pack').nth(1).fill('30');
+  // Saved, the popup closes: back to the list, told what to do next.
   await dialog.getByRole('button', { name: 'Save what they sell' }).click();
-  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(
+    page.getByText(`${name}: 2 items saved. Tap Order from them to place an order.`),
+  ).toBeVisible();
+  await expect(dialog).toBeHidden();
 
   // An order from their card: how many of each, due tomorrow.
   const card = page.getByRole('article').filter({ hasText: name });
   await expect(card.getByText('2 items')).toBeVisible();
+
+  // Changing their details closes the popup too.
+  await card.getByRole('button', { name: new RegExp(name) }).click();
+  dialog = page.getByRole('dialog');
+  await dialog.getByLabel(/^Who to ask for/).fill('Rohit');
+  await dialog.getByRole('button', { name: 'Save details' }).click();
+  await expect(page.getByText(`${name} saved`, { exact: true })).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(card.getByText('Rohit')).toBeVisible();
   await card.getByRole('button', { name: 'Order from them' }).click();
   dialog = page.getByRole('dialog');
   await dialog.getByLabel('How many of Onion').fill('5');

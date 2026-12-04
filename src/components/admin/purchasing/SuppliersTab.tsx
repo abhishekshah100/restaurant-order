@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage, useRefusedFields } from '@/api/formErrors';
 import { useContent, useIngredients, useSuppliers } from '@/api/hooks';
 import { useArchiveSupplier, useSaveSupplier, useSetSupplierItems } from '@/api/mutations';
 import {
@@ -17,6 +18,7 @@ import {
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
 import { parseCost, unitsLike } from '@/lib/inventory';
+import { internationalPhone } from '@/lib/phone';
 import type { InventoryUnit } from '@/types/inventory';
 import type { Supplier, SupplierInput } from '@/types/purchasing';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -41,7 +43,7 @@ type Pane = 'details' | 'items';
  * from; "Add from my ingredients" ticks several at once). A new supplier starts with Details and
  * goes on to What they sell once saved. Archive at the bottom of Details.
  */
-function SupplierDialog({
+export function SupplierDialog({
   supplier,
   pane: startPane,
   onSaved,
@@ -54,8 +56,9 @@ function SupplierDialog({
   onClose: () => void;
 }) {
   const t = useContent('common');
-  const { branch, can } = useAdminWorkspace();
+  const { branch, region, can } = useAdminWorkspace();
   const manage = can('purchase.manage');
+  const { dialCode } = region.mobile;
   const text = usePurchasingText();
   const { showToast } = useToast();
   const save = useSaveSupplier();
@@ -93,25 +96,43 @@ function SupplierDialog({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [pickSearch, setPickSearch] = useState('');
   const [tried, setTried] = useState(false);
+  // Details: Save was tried (their errors show), and what the server still refused.
+  const [detailsTried, setDetailsTried] = useState(false);
+  const refused = useRefusedFields();
 
-  const field = (key: keyof SupplierInput) => (event: { target: { value: string } }) =>
+  const field = (key: keyof SupplierInput) => (event: { target: { value: string } }) => {
     setForm((f) => ({ ...f, [key]: event.target.value }));
-  const failed = (error: unknown) =>
+    refused.clear(key);
+  };
+  const failed = (error: unknown, marked = false) =>
     showToast(
       isApiError(error, 'name_taken')
         ? t('adminInventory.errors.nameTaken')
         : isApiError(error, 'supplier_in_use')
           ? t('adminPurchasing.errors.supplierInUse')
-          : t('adminInventory.errors.failed'),
+          : failedMessage(t, error, t('adminInventory.errors.failed'), marked),
       { tone: 'error' },
     );
+  // The phone as it is saved ("+977…": the branch's code added to a local number).
+  const phone = internationalPhone(form.phone ?? '', dialCode);
+  const email = (form.email ?? '').trim();
+  const terms = form.paymentTermsDays;
+  const wrong = {
+    name: !form.name.trim(),
+    phone: phone === null || refused.has('phone'),
+    email: (!!email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || refused.has('email'),
+    paymentTermsDays: (terms !== undefined && terms > 365) || refused.has('paymentTermsDays'),
+  };
+  const detailError = (key: keyof typeof wrong, message: string) =>
+    (detailsTried || refused.has(key)) && wrong[key] ? message : undefined;
   const body = (): SupplierInput => ({
     name: form.name.trim(),
     ...Object.fromEntries(
-      (['contactName', 'phone', 'email', 'address', 'taxId', 'notes'] as const)
+      (['contactName', 'email', 'address', 'taxId', 'notes'] as const)
         .map((k) => [k, (form[k] ?? '').trim()] as const)
         .filter(([, v]) => v),
     ),
+    ...(phone ? { phone } : {}),
     ...(form.paymentTermsDays !== undefined
       ? { paymentTermsDays: Number(form.paymentTermsDays) }
       : {}),
@@ -129,19 +150,41 @@ function SupplierDialog({
     (i) => !listed.has(i.id) && (!pq || i.name.toLowerCase().includes(pq)),
   );
 
-  const saveDetails = () =>
+  const saveDetails = () => {
+    setDetailsTried(true);
+    if (Object.values(wrong).some(Boolean)) {
+      // Email and payment days sit under More details: open it to show their error.
+      if (wrong.email || wrong.paymentTermsDays) setMoreDetails(true);
+      return;
+    }
     save.mutate(
       { branchId: branch.id, ...(supplier ? { id: supplier.id } : {}), body: body() },
       {
         onSuccess: (saved) => {
-          showToast(t('adminPurchasing.suppliers.saved', { name: saved.name }), {
+          if (supplier) {
+            // Changed details: done, back to the list.
+            showToast(t('adminPurchasing.suppliers.saved', { name: saved.name }), {
+              tone: 'success',
+            });
+            onClose();
+            return;
+          }
+          // A new supplier: on to what they sell, and the words say so.
+          showToast(t('adminPurchasing.suppliers.savedNext', { name: saved.name }), {
             tone: 'success',
           });
-          if (!supplier) onSaved(saved);
+          // The phone as saved ("+977…").
+          setForm((f) => ({ ...f, phone: saved.phone ?? '' }));
+          onSaved(saved);
         },
-        onError: failed,
+        onError: (error) => {
+          const fields = refused.take(error);
+          if (fields.includes('email') || fields.includes('paymentTermsDays')) setMoreDetails(true);
+          failed(error, fields.length > 0);
+        },
       },
     );
+  };
 
   const saveItems = () => {
     setTried(true);
@@ -178,8 +221,19 @@ function SupplierDialog({
         }),
       },
       {
-        onSuccess: () => showToast(t('adminPurchasing.suppliers.itemsSaved'), { tone: 'success' }),
-        onError: failed,
+        // Done: back to the list, where their card has Order from them.
+        onSuccess: () => {
+          showToast(
+            items.length > 0
+              ? t.plural('adminPurchasing.suppliers.itemsSaved', items.length, {
+                  name: supplier.name,
+                })
+              : t('adminPurchasing.suppliers.saved', { name: supplier.name }),
+            { tone: 'success' },
+          );
+          onClose();
+        },
+        onError: (error) => failed(error),
       },
     );
   };
@@ -267,6 +321,7 @@ function SupplierDialog({
               placeholder={t('adminPurchasing.suppliers.namePlaceholder')}
               maxLength={80}
               value={form.name}
+              error={detailError('name', t('adminPurchasing.suppliers.errors.name'))}
               onChange={field('name')}
               disabled={!manage}
             />
@@ -274,10 +329,14 @@ function SupplierDialog({
               id="sup-phone"
               type="tel"
               label={t('adminPurchasing.suppliers.phone')}
-              hint={t('adminPurchasing.suppliers.phoneHint')}
+              hint={t('adminPurchasing.suppliers.phoneHint', { dialCode })}
               optional
-              maxLength={16}
+              maxLength={20}
               value={form.phone ?? ''}
+              error={detailError(
+                'phone',
+                t('adminPurchasing.suppliers.errors.phone', { dialCode }),
+              )}
               onChange={field('phone')}
               disabled={!manage}
             />
@@ -309,6 +368,7 @@ function SupplierDialog({
                     optional
                     maxLength={254}
                     value={form.email ?? ''}
+                    error={detailError('email', t('adminPurchasing.suppliers.errors.email'))}
                     onChange={field('email')}
                     disabled={!manage}
                   />
@@ -327,7 +387,12 @@ function SupplierDialog({
                     optional
                     inputMode="numeric"
                     value={form.paymentTermsDays !== undefined ? String(form.paymentTermsDays) : ''}
+                    error={detailError(
+                      'paymentTermsDays',
+                      t('adminPurchasing.suppliers.errors.terms'),
+                    )}
                     onChange={(event) => {
+                      refused.clear('paymentTermsDays');
                       const value = event.target.value.replace(/\D/g, '');
                       setForm((f) => {
                         const { paymentTermsDays: _, ...rest } = f;
@@ -381,7 +446,7 @@ function SupplierDialog({
                             );
                             onClose();
                           },
-                          onError: failed,
+                          onError: (error) => failed(error),
                         },
                       )
                     : setConfirmArchive(true)

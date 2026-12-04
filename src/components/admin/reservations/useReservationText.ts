@@ -1,4 +1,5 @@
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { formatMobile } from '@/lib/phone';
 import { isUnmarked, lateBy, reservationState } from '@/lib/reservations';
@@ -52,7 +53,7 @@ export function useReservationText() {
         });
       }
       if (isApiError(error, 'reservation_closed')) return t('adminReservations.toast.closed');
-      return t('adminReservations.toast.failed');
+      return failedMessage(t, error, t('adminReservations.toast.failed'));
     },
   };
 }

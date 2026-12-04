@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { ClientDetail, FeatureInfo, PackagePlan } from '@/api/contracts';
 import { ApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import {
   useContent,
   usePlatformClient,
@@ -198,7 +199,7 @@ function ClientForm({
     if (field === 'features') return t('platform.save.problems.features');
     if (field === 'endsAt') return t('platform.save.endsBeforeStart');
     if (field) return t('platform.save.problems.field', { field, reason: reason ?? 'invalid' });
-    return t('platform.save.failed');
+    return failedMessage(t, error, t('platform.save.failed'));
   };
 
   // A package change to plan for the paid term's end: one is running.
@@ -213,8 +214,8 @@ function ClientForm({
     try {
       await cancelChange.mutateAsync({ id: client.id, by });
       showToast(t('platform.downgrade.cancelled', { name: client.name }));
-    } catch {
-      showToast(t('platform.save.failed'), { tone: 'error' });
+    } catch (error) {
+      showToast(failedMessage(t, error, t('platform.save.failed')), { tone: 'error' });
     }
   };
 
@@ -239,8 +240,8 @@ function ClientForm({
           name: client.name,
         }),
       );
-    } catch {
-      showToast(t('platform.suspend.failed'), { tone: 'error' });
+    } catch (error) {
+      showToast(failedMessage(t, error, t('platform.suspend.failed')), { tone: 'error' });
     }
   };
 
@@ -709,7 +710,11 @@ function ClientForm({
                 void goLive
                   .mutateAsync({ id: client.id, by })
                   .then(() => showToast(t('platform.demo.done', { name: client.name })))
-                  .catch(() => showToast(t('platform.demo.failed'), { tone: 'error' }))
+                  .catch((error: unknown) =>
+                    showToast(failedMessage(t, error, t('platform.demo.failed')), {
+                      tone: 'error',
+                    }),
+                  )
               }
             >
               {t('platform.demo.confirm')}

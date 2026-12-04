@@ -5,8 +5,25 @@ import type { NewClientResult, PackagePlan } from '@/api/contracts';
 import { useContent } from '@/api/hooks';
 import { useCreatePlatformClient } from '@/api/mutations';
 import { isApiError } from '@/api/client';
+import { failedMessage, useRefusedFields } from '@/api/formErrors';
 import { Banner, Button, Chip, Dialog, Input, Select } from '@/components/ui';
 import styles from './Platform.module.css';
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type Box = 'name' | 'city' | 'address' | 'owner' | 'phone' | 'email' | 'password' | 'tables';
+
+/** Each box's field in the request (POST /platform/clients), for the server's refusals. */
+const PATH_OF: Record<Box, string> = {
+  name: 'name',
+  city: 'branch.city',
+  address: 'branch.address',
+  owner: 'owner.name',
+  phone: 'owner.phone',
+  email: 'owner.email',
+  password: 'owner.password',
+  tables: 'tables',
+};
 
 /**
  * New client: the restaurant, its first branch (Nepal or India), the owner's sign-in, how many
@@ -45,21 +62,37 @@ export function NewClientDialog({
     trial: true,
   });
   const [problem, setProblem] = useState<string | null>(null);
+  // Create was tapped: each wrong box says so. What the server still refused is marked too.
+  const [tried, setTried] = useState(false);
+  const refused = useRefusedFields();
   const [made, setMade] = useState<NewClientResult | null>(null);
-  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
+  const set = (patch: Partial<typeof form>) => {
+    setForm((f) => ({ ...f, ...patch }));
+    for (const key of Object.keys(patch)) {
+      if (key in PATH_OF) refused.clear(PATH_OF[key as Box]);
+    }
+  };
   const tables = Number.parseInt(form.tables, 10);
-  const valid =
-    form.name.trim() &&
-    form.city.trim() &&
-    form.address.trim() &&
-    form.owner.trim() &&
-    /^\d{6,15}$/.test(form.phone.replace(/[\s-]/g, '')) &&
-    tables >= 1 &&
-    tables <= 100 &&
-    (!form.password || form.password.length >= 8);
+  const phoneDigits = form.phone.replace(/[\s-]/g, '');
+  const wrong: Record<Box, boolean> = {
+    name: !form.name.trim(),
+    city: !form.city.trim(),
+    address: !form.address.trim(),
+    owner: !form.owner.trim(),
+    phone: !/^\d{6,15}$/.test(phoneDigits),
+    email: !!form.email.trim() && !EMAIL.test(form.email.trim()),
+    password: !!form.password && form.password.length < 8,
+    tables: !(tables >= 1 && tables <= 100),
+  };
+  const errorOf = (box: Box) =>
+    (tried && wrong[box]) || refused.has(PATH_OF[box])
+      ? t(`platform.newClient.errors.${box}`)
+      : undefined;
 
   const save = async () => {
     setProblem(null);
+    setTried(true);
+    if (Object.values(wrong).some(Boolean)) return;
     try {
       const result = await create.mutateAsync({
         by,
@@ -67,7 +100,7 @@ export function NewClientDialog({
         branch: { city: form.city.trim(), address: form.address.trim(), country: form.country },
         owner: {
           name: form.owner.trim(),
-          phone: form.phone.replace(/[\s-]/g, ''),
+          phone: phoneDigits,
           ...(form.email.trim() ? { email: form.email.trim() } : {}),
           ...(form.password ? { password: form.password } : {}),
         },
@@ -77,12 +110,11 @@ export function NewClientDialog({
       });
       setMade(result);
     } catch (error) {
+      const fields = refused.take(error);
       setProblem(
         isApiError(error, 'conflict')
           ? t('platform.newClient.exists')
-          : isApiError(error, 'invalid_request')
-            ? t('platform.newClient.invalid')
-            : t('platform.newClient.failed'),
+          : failedMessage(t, error, t('platform.newClient.failed'), fields.length > 0),
       );
     }
   };
@@ -156,7 +188,7 @@ export function NewClientDialog({
           <Button variant="secondary" disabled={create.isPending} onClick={onClose}>
             {t('platform.suspend.cancel')}
           </Button>
-          <Button disabled={!valid} loading={create.isPending} onClick={() => void save()}>
+          <Button loading={create.isPending} onClick={() => void save()}>
             {t('platform.newClient.create')}
           </Button>
         </div>
@@ -168,6 +200,7 @@ export function NewClientDialog({
           label={t('platform.newClient.name')}
           maxLength={60}
           value={form.name}
+          error={errorOf('name')}
           onChange={(e) => set({ name: e.target.value })}
         />
         <div className={styles.row} role="group" aria-label={t('platform.newClient.country')}>
@@ -183,6 +216,7 @@ export function NewClientDialog({
             label={t('platform.newClient.city')}
             maxLength={40}
             value={form.city}
+            error={errorOf('city')}
             onChange={(e) => set({ city: e.target.value })}
           />
           <Input
@@ -190,6 +224,7 @@ export function NewClientDialog({
             label={t('platform.newClient.address')}
             maxLength={160}
             value={form.address}
+            error={errorOf('address')}
             onChange={(e) => set({ address: e.target.value })}
           />
           <Input
@@ -197,6 +232,7 @@ export function NewClientDialog({
             label={t('platform.newClient.owner')}
             maxLength={100}
             value={form.owner}
+            error={errorOf('owner')}
             onChange={(e) => set({ owner: e.target.value })}
           />
           <Input
@@ -206,6 +242,7 @@ export function NewClientDialog({
             label={t('platform.newClient.phone')}
             hint={t('platform.newClient.phoneHint')}
             value={form.phone}
+            error={errorOf('phone')}
             onChange={(e) => set({ phone: e.target.value })}
           />
           <Input
@@ -214,6 +251,7 @@ export function NewClientDialog({
             label={t('platform.newClient.email')}
             hint={t('platform.newClient.optional')}
             value={form.email}
+            error={errorOf('email')}
             onChange={(e) => set({ email: e.target.value })}
           />
           <Input
@@ -223,6 +261,7 @@ export function NewClientDialog({
             label={t('platform.newClient.passwordLabel')}
             hint={t('platform.newClient.passwordHint')}
             value={form.password}
+            error={errorOf('password')}
             onChange={(e) => set({ password: e.target.value })}
           />
           <Input
@@ -233,6 +272,7 @@ export function NewClientDialog({
             max={100}
             label={t('platform.newClient.tables')}
             value={form.tables}
+            error={errorOf('tables')}
             onChange={(e) => set({ tables: e.target.value })}
           />
           <Select

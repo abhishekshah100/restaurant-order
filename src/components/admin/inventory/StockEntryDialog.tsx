@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { ApiError, isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useInventoryStock } from '@/api/hooks';
 import { useAdjustStock, useOpeningStock, useWasteStock } from '@/api/mutations';
 import { Button, Dialog, IconButton, Input, Select, Textarea } from '@/components/ui';
@@ -159,7 +160,7 @@ export function StockEntryDialog({
         ? t('adminInventory.errors.notTracked', { names: names?.join(', ') ?? '' })
         : isApiError(error, 'expiry_required')
           ? t('adminInventory.errors.expiryRequired', { names: names?.join(', ') ?? '' })
-          : t('adminInventory.errors.failed');
+          : failedMessage(t, error, t('adminInventory.errors.failed'));
     showToast(message, { tone: 'error' });
   };
 

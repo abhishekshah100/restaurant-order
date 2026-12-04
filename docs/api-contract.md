@@ -173,14 +173,14 @@ where listed.
 
 ### General and auth
 
-| Code                  | Status | Meaning                                               |
-| --------------------- | ------ | ----------------------------------------------------- |
-| `invalid_request`     | 400    | Malformed body or a value the rules refuse            |
-| `not_found`           | 404    | No such order, payment, request, table or dish        |
-| `invalid_credentials` | 401    | No staff account matches identity and password        |
-| `unauthorized`        | 401    | No admin token, an unknown one, or an expired session |
-| `forbidden`           | 403    | The admin does not manage this branch                 |
-| `rate_limited`        | 429    | Too many requests from this device; try later         |
+| Code                  | Status | Meaning                                                                                                                    |
+| --------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `invalid_request`     | 400    | Malformed body or a value the rules refuse; extra `fields` (backend: `[{ in, path, message }]`, read with `invalidFields`) |
+| `not_found`           | 404    | No such order, payment, request, table or dish                                                                             |
+| `invalid_credentials` | 401    | No staff account matches identity and password                                                                             |
+| `unauthorized`        | 401    | No admin token, an unknown one, or an expired session                                                                      |
+| `forbidden`           | 403    | The admin does not manage this branch                                                                                      |
+| `rate_limited`        | 429    | Too many requests from this device; try later                                                                              |
 
 ### Guest session and OTP
 
@@ -1293,7 +1293,8 @@ Renames and reorders the categories.
 
 - **Auth:** bearer token.
 - **Request:** [`UpdateCategoriesRequest`](../src/api/contracts.ts)
-  `{ categories: [{ id, name, shortName, description }] }`.
+  `{ categories: [{ id, name, shortName, description, drinks? }] }` (`drinks` left out: the
+  category keeps its unit).
 - **Response:** `200` `MenuData`.
 - **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`.
 - **Rules:**
@@ -1859,7 +1860,7 @@ kept in the client's history. Types: `src/api/contracts/platform.ts`.
   are taken with no drawer open: never `409 register_closed`, tied to no session). Part of the
   report: `salesAdvanced` (without it `GET …/reports/sales` has empty `days`, `hours`,
   `byMode`, `slowDishes` and `categories`, and `…/reports/sales/branches` answers `403
-  feature_disabled`). Each refusal is `403 feature_disabled` with `{ feature }`.
+feature_disabled`). Each refusal is `403 feature_disabled` with `{ feature }`.
 - `reportDays` is the client's **History days**: orders (and Table history, Refunds), payments,
   bookings already past, requests, the cash register's days and report (its default 30 days
   shortened to fit), the activity log and the sales report answer `403 plan_limit`
@@ -1885,14 +1886,14 @@ kept in the client's history. Types: `src/api/contracts/platform.ts`.
   `plan.suspensionPlanned`.
 - Downgrades (ADR-056): what's over the package's limits is locked, never deleted. A branch:
   `branchLocked: true` (and `menuOnly`) in `GET /branches/:id/config`, staff get `403
-  plan_locked { status: 'branch' }`. A login: `403 plan_locked { status: 'login' }` at sign-in,
+plan_locked { status: 'branch' }`. A login: `403 plan_locked { status: 'login' }` at sign-in,
   `planLocked: true` in the staff list. A table: out of service (`planLocked: true` on the floor
   plan). A dish: `planLocked: true` in the menu (guests leave it out; ordering it answers `422
-  item_unavailable`). The owner chooses what stays with `PATCH /admin/branches/:id/plan/keep`
+item_unavailable`). The owner chooses what stays with `PATCH /admin/branches/:id/plan/keep`
   `{ branches?, staff?, tables?: { [branchId]: number[] }, dishes?: { [branchId]: slug[] } }`
   (`branches.manage`). `PATCH /platform/clients/:id` `{ by, plan, planFrom: 'termEnd' }` plans
   the package for the paid term's end (`400 { field: 'planFrom', reason: 'noTerm' |
-  'withLimits' }`); `POST …/plan-change/cancel` `{ by }` calls it off. `ClientSummary` gains
+'withLimits' }`); `POST …/plan-change/cancel` `{ by }` calls it off. `ClientSummary` gains
   `planChange: { code, name, at } | null` and `locked: { branches, staff, tables, dishes }`; a
   branch's `plan` gains `change` (with the new package's `limits`), `locked`, `branchLocked` and
   `keep`.

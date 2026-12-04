@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { ApiError, isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useInventoryStock } from '@/api/hooks';
 import { useSendTransfer } from '@/api/mutations';
 import { Button, Dialog, IconButton, Input, Select, Textarea } from '@/components/ui';
@@ -100,7 +101,7 @@ export function SendTransferDialog({
           showToast(
             isApiError(error, 'not_tracked')
               ? t('adminInventory.errors.notTracked', { names: names?.join(', ') ?? '' })
-              : t('adminInventory.errors.failed'),
+              : failedMessage(t, error, t('adminInventory.errors.failed')),
             { tone: 'error' },
           );
         },

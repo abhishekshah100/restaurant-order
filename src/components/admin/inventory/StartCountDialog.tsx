@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ApiError, isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients } from '@/api/hooks';
 import { useStartCount } from '@/api/mutations';
 import { Button, Dialog, SearchField, Select, Textarea } from '@/components/ui';
@@ -66,7 +67,7 @@ export function StartCountDialog({
           showToast(
             isApiError(error, 'count_open')
               ? t('adminInventory.counts.errors.open', { number: number ?? '' })
-              : t('adminInventory.errors.failed'),
+              : failedMessage(t, error, t('adminInventory.errors.failed')),
             { tone: 'error' },
           );
         },

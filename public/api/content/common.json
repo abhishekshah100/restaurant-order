@@ -122,7 +122,11 @@
     "close": "Close photo"
   },
   "field": {
-    "optional": " (optional)"
+    "optional": " (optional)",
+    "errors": {
+      "invalid": "Some details are not right. Check what you typed and try again.",
+      "marked": "Some details are not right. Check the boxes marked in red."
+    }
   },
   "options": {
     "addOnLimit": "Up to {max} add-ons"
@@ -1202,6 +1206,8 @@
         "failed": "Couldn't free the table. Try again."
       },
       "move": {
+        "pickError": "Pick the table to move to.",
+        "whyError": "Pick why they are moving.",
         "action": "Move table",
         "title": "Move Table {table}",
         "body": "Pick a free table. Their orders, calls, note and phones go with them, and Table {table} becomes free.",
@@ -1954,6 +1960,12 @@
       "failed": "Couldn't save. Try again."
     },
     "errors": {
+      "amount": "Enter an amount above 0.",
+      "reason": "Pick what it is for.",
+      "why": "Write why this entry is wrong.",
+      "drawer": "Enter the cash in the drawer (0 if it's empty), or count the notes.",
+      "happened": "Write what happened before closing.",
+      "limit": "Enter an amount (0 or more).",
       "closed": "The drawer is closed. Open it first.",
       "failed": "Couldn't save that. Try again."
     },
@@ -2387,7 +2399,8 @@
       "new": "New category",
       "placeholder": "e.g. Dairy",
       "add": "Add",
-      "remove": "Remove {name}"
+      "remove": "Remove {name}",
+      "nameError": "Enter a category name."
     },
     "wastage": {
       "total": "Wasted: {amount}",
@@ -2507,7 +2520,8 @@
       "uses": "It uses",
       "confirm": "Save prep",
       "done": "{name} saved",
-      "none": "Nothing here is made as prep yet. In More › Ingredients, open an ingredient and turn on \"Made here\" (gravy, dough…)."
+      "none": "Nothing here is made as prep yet. In More › Ingredients, open an ingredient and turn on \"Made here\" (gravy, dough…).",
+      "madeError": "Enter how much was made, more than 0."
     },
     "export": {
       "csv": "Download CSV",
@@ -2835,7 +2849,8 @@
         "have": {
           "one": "You have {count} ingredient. Tick more to add them, or go to the next step.",
           "other": "You have {count} ingredients. Tick more to add them, or go to the next step."
-        }
+        },
+        "ownNameError": "Enter the ingredient name."
       },
       "opening": {
         "body": "Write how much of each you have right now. Leave a box empty if you do not know yet. Write 0 if you have none.",
@@ -2887,7 +2902,8 @@
       },
       "doneTitle": "Stock is ready",
       "doneBody": "From now on, Today shows what needs you. Record deliveries, wastage and counts as they happen.",
-      "goToday": "Go to Today"
+      "goToday": "Go to Today",
+      "badNumber": "Use a number of 0 or more for {names}."
     },
     "today": {
       "attention": "Needs your attention",
@@ -3361,7 +3377,8 @@
       "why": "Why?",
       "pickWhy": "choose a reason",
       "cancel": "Cancel",
-      "toSupplier": "Sent back to {name}"
+      "toSupplier": "Sent back to {name}",
+      "nothingChosen": "Choose how many of at least one item go back."
     },
     "suppliers": {
       "new": "New supplier",
@@ -3370,7 +3387,13 @@
       "name": "Shop or company name",
       "contact": "Who to ask for",
       "phone": "Phone (for WhatsApp orders)",
-      "phoneHint": "With country code: +919876543210",
+      "phoneHint": "A local number is fine: we add {dialCode}.",
+      "errors": {
+        "name": "Enter the shop or company name.",
+        "phone": "Enter a valid phone number, such as {dialCode} 9812345678.",
+        "email": "Enter a valid email, such as name@shop.com.",
+        "terms": "Enter days from 0 to 365."
+      },
       "email": "Email",
       "taxId": "GSTIN / PAN",
       "terms": "Pays in (days)",
@@ -3378,11 +3401,15 @@
       "add": "Add supplier",
       "save": "Save details",
       "saved": "{name} saved",
+      "savedNext": "{name} saved. Now add what they sell.",
       "items": "What they sell",
       "itemsHint": "Each item, the pack it comes in and its price. ★ marks them as the supplier to buy it from. Deliveries keep prices up to date.",
       "preferred": "Preferred supplier for this",
       "saveItems": "Save what they sell",
-      "itemsSaved": "Saved",
+      "itemsSaved": {
+        "one": "{name}: 1 item saved. Tap Order from them to place an order.",
+        "other": "{name}: {count} items saved. Tap Order from them to place an order."
+      },
       "archive": "Archive supplier",
       "archived": "{name} archived",
       "itemCount": {
@@ -3550,6 +3577,7 @@
     "allCategories": "All",
     "search": "Search dishes",
     "addDish": "Add dish",
+    "categoryFirst": "Add a category first, such as Starters or Mains. Then add your dish.",
     "status": {
       "available": "Available",
       "soldOut": "Sold out",
@@ -3567,6 +3595,7 @@
     "changeAvailability": "Change availability of {dish}",
     "empty": {
       "title": "No dishes here",
+      "none": "Your menu is empty. Add a category, then your first dish.",
       "filter": "No dishes match this filter.",
       "search": "No dishes match “{query}”."
     },
@@ -3793,9 +3822,7 @@
       "saved": "Categories saved",
       "errors": "Every category needs a name, and no name twice.",
       "subtitleSimple": "Your menu is one simple list.",
-      "simpleTitle": "No categories: one simple list",
-      "simpleBody": "Guests see all {count} dishes in one list. Add a category to split the menu into sections, such as Starters and Mains.",
-      "simpleNote": "When you add your first category, your current dishes stay in one section you can rename.",
+      "simpleNote": "When you add another category, your current dishes stay in {name}. You can rename it then.",
       "toSimple": "Want one simple list instead? Delete categories until one is left; their dishes move to the one you keep.",
       "dishes": {
         "one": "{count} dish",
@@ -3818,7 +3845,8 @@
       "drinks": "These are drinks (counted as drinks on the menu)",
       "taken": "There's already a category with this name.",
       "added": "{name} added.",
-      "removed": "{name} deleted."
+      "removed": "{name} deleted.",
+      "nameError": "Enter a category name."
     },
     "suggestions": {
       "title": "Suggestions",
@@ -3863,7 +3891,8 @@
         "pinPlaceholder": "Choose a dish to pin",
         "pin": "Pin",
         "full": "{count} dishes pinned: unpin one to pin another.",
-        "nothing": "Nothing yet: pin a dish, or wait for today's orders."
+        "nothing": "Nothing yet: pin a dish, or wait for today's orders.",
+        "pickError": "Choose a dish to pin."
       },
       "popular": {
         "title": "Popular at {restaurant}",
@@ -3878,7 +3907,8 @@
         "add": "Add",
         "duplicate": "This word is already in the list",
         "full": "{count} words added: remove one to add another.",
-        "nothing": "Nothing yet: add a word, or wait for orders."
+        "nothing": "Nothing yet: add a word, or wait for orders.",
+        "wordError": "Type a word to suggest."
       },
       "guestsSee": "Guests see now",
       "unsaved": "Save to see your changes here.",
@@ -4159,7 +4189,8 @@
       "failed": "Couldn't record the deposit. Try again.",
       "cancelRefund": "The {amount} deposit will be refunded{cash}.",
       "cancelRefundCash": " (hand it back from the cash drawer)",
-      "cancelKeep": "The {amount} deposit will be kept: it's less than {hours} hours before the booking."
+      "cancelKeep": "The {amount} deposit will be kept: it's less than {hours} hours before the booking.",
+      "amountError": "Enter the amount, more than 0."
     },
     "remind": {
       "title": "Reminders",
@@ -4196,7 +4227,8 @@
       "cancelHoursHint": "Cancelled later, or a no-show: the deposit is kept.",
       "save": "Save rules",
       "saved": "Booking rules saved",
-      "failed": "Couldn't save the rules. Try again."
+      "failed": "Couldn't save the rules. Try again.",
+      "rangeError": "Enter a whole number from 0 to {max}."
     },
     "noShowStats": {
       "lostCovers": "Guests who didn't come",
@@ -6993,6 +7025,8 @@
       "check": "Check",
       "import": "Import",
       "importing": "Importing…",
+      "empty": "Paste the JSON first.",
+      "confirmWrong": "That isn't the restaurant's name. Type it as shown below the box.",
       "checkFirst": "Check the JSON first; Import is on once it passes.",
       "changed": "The JSON changed since it was checked: check it again."
     },
@@ -7151,6 +7185,7 @@
       "label": "Your name",
       "hint": "Saved with every change in each client's history.",
       "save": "Continue",
+      "required": "Enter your name to carry on.",
       "change": "Not {name}?"
     },
     "tabs": {
@@ -7483,6 +7518,11 @@
       "confirmPlan": "Plan suspension",
       "past": "Pick a time from now on.",
       "tooFar": "Pick a time within the next 90 days.",
+      "errors": {
+        "reason": "Write why. It goes in the client's history.",
+        "startsAt": "Choose the date and time it starts.",
+        "message": "Write what the client is told."
+      },
       "planned": "{name} will be suspended on {date}",
       "cancelPlanned": "Cancel planned suspension",
       "cancelled": "{name}: planned suspension called off",
@@ -7527,6 +7567,11 @@
       "save": "Save settings",
       "saved": "Settings saved",
       "failed": "Couldn't save the settings. Try again.",
+      "errors": {
+        "businessName": "Enter the business name.",
+        "supportEmail": "Enter a valid email, such as help@restova.com, or leave it empty.",
+        "check": "Check this box."
+      },
       "business": "On receipts",
       "businessHint": "Who receipts come from: your business, its address and PAN / VAT number, and a line at the foot.",
       "businessName": "Business name",
@@ -7567,6 +7612,11 @@
       "save": "Save payment",
       "recorded": "Payment recorded for {name}",
       "failed": "Couldn't save the payment. Try again.",
+      "errors": {
+        "amount": "Enter the amount paid.",
+        "date": "Choose the day it was paid.",
+        "reason": "Write why it's removed."
+      },
       "removeTitle": "Remove the {amount} payment?",
       "removeBody": "Only for a payment recorded by mistake. The paid-until date stays as it is: change it in Trial and term if needed.",
       "removeReason": "Why (kept in the history)",
@@ -7638,7 +7688,16 @@
       "menuNote": "The menu starts empty: load it on the Dev setup tab (Load a menu into a branch), or the owner adds dishes in Admin.",
       "create": "Create client",
       "exists": "A demo with this name is on the Dev setup tab: delete it there, or go live with it instead.",
-      "invalid": "Check the details: a phone number in digits, a valid email, a password of 8 or more characters.",
+      "errors": {
+        "name": "Enter the restaurant's name.",
+        "city": "Enter the city.",
+        "address": "Enter the address.",
+        "owner": "Enter the owner's name.",
+        "phone": "Enter the mobile number: 6 to 15 digits, without the country code.",
+        "email": "Enter a valid email, such as name@shop.com, or leave it empty.",
+        "password": "Use 8 or more characters, or leave it empty.",
+        "tables": "Enter a number of tables from 1 to 100."
+      },
       "failed": "Couldn't create the client. Try again.",
       "madeTitle": "{name} is ready",
       "once": "Copy the password now: it isn't shown again (the owner changes it at first sign-in).",
@@ -7676,6 +7735,10 @@
       "inUse": "Packages, clients or add-ons still have it: switch it off there first.",
       "builtIn": "Built-in features can't be removed.",
       "failed": "Couldn't save. Try again.",
+      "errors": {
+        "name": "Enter a name.",
+        "amount": "Enter 1 or more."
+      },
       "addonsHint": "What a client can buy on top of their package, priced per term. Adding one to a client raises their limit or switches the feature on, and adds to their price.",
       "newAddon": "New add-on",
       "addonName": "Name",
@@ -7710,6 +7773,10 @@
       "add": "Add",
       "added": "{name} added",
       "removed": "{name} removed",
+      "errors": {
+        "pick": "Choose an add-on.",
+        "quantity": "Enter a quantity from 1 to 100."
+      },
       "failed": "Couldn't do that. Try again."
     },
     "branches": {

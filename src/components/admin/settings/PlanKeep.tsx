@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useAdminBranches, useAdminStaff, useContent, useFloorPlan } from '@/api/hooks';
 import { useBranchMenu } from '@/api/adminDashboard';
 import { useChoosePlanKeep } from '@/api/mutations';
@@ -169,7 +170,10 @@ function KeepList({
               { branchId: branch.id, keep: toKeep(picked) },
               {
                 onSuccess: () => showToast(t('adminSettings.plan.keep.saved'), { tone: 'success' }),
-                onError: () => showToast(t('adminSettings.plan.keep.failed'), { tone: 'error' }),
+                onError: (error) =>
+                  showToast(failedMessage(t, error, t('adminSettings.plan.keep.failed')), {
+                    tone: 'error',
+                  }),
               },
             )
           }

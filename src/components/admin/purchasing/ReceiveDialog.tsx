@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import {
   useContent,
   useIngredients,
@@ -214,7 +215,7 @@ export function ReceiveDialog({
           showToast(
             isApiError(error, 'po_closed')
               ? t('adminPurchasing.errors.closed')
-              : t('adminInventory.errors.failed'),
+              : failedMessage(t, error, t('adminInventory.errors.failed')),
             { tone: 'error' },
           ),
       },
@@ -275,7 +276,8 @@ export function ReceiveDialog({
     return (
       <div className={styles.different}>
         <div className={styles.extraRow}>
-          {(l.orderLineId || l.name === undefined) && (
+          {/* A ticked line came as ordered (cameOf): only its expiry is asked. */}
+          {((l.orderLineId && l.check !== 'ok') || l.name === undefined) && (
             <Input
               id={`${id}-q`}
               label={t('adminPurchasing.receive.came')}

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { CashMovementReason } from '@/api/contracts';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useMoveCash } from '@/api/mutations';
 import { Button, Dialog, Textarea } from '@/components/ui';
@@ -11,6 +12,7 @@ import { MOVEMENT_REASONS } from '@/lib/cashRegister';
 import { AmountInput, parseAmount } from '../payments/PaymentFields';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import payments from '../payments/PaymentDialogs.module.css';
+import fields from '../payments/PaymentFields.module.css';
 import styles from './CashRegister.module.css';
 
 /** Cash put into the drawer or taken out that isn't an order's: how much, why, a note. */
@@ -22,11 +24,15 @@ export function CashMoveDialog({ kind, onClose }: { kind: 'in' | 'out'; onClose:
   const [amountText, setAmount] = useState('');
   const [reason, setReason] = useState<CashMovementReason | null>(null);
   const [note, setNote] = useState('');
+  // Save was tried: what's missing says so.
+  const [tried, setTried] = useState(false);
   const amount = parseAmount(amountText);
-  const ready = amount !== null && amount > 0 && reason !== null;
+  const amountBad = amount === null || amount <= 0;
+  const ready = !amountBad && reason !== null;
   const formatted = money.format(amount ?? 0);
 
   const submit = () => {
+    setTried(true);
     if (!ready) return;
     move.mutate(
       {
@@ -47,7 +53,7 @@ export function CashMoveDialog({ kind, onClose }: { kind: 'in' | 'out'; onClose:
           showToast(
             isApiError(error, 'register_closed')
               ? t('adminCash.errors.closed')
-              : t('adminCash.errors.failed'),
+              : failedMessage(t, error, t('adminCash.errors.failed')),
             { tone: 'error' },
           ),
       },
@@ -64,7 +70,6 @@ export function CashMoveDialog({ kind, onClose }: { kind: 'in' | 'out'; onClose:
         <Button
           block
           iconStart={kind === 'in' ? 'plus' : 'minus'}
-          disabled={!ready}
           loading={move.isPending}
           onClick={submit}
         >
@@ -80,6 +85,7 @@ export function CashMoveDialog({ kind, onClose }: { kind: 'in' | 'out'; onClose:
           label={t('adminCash.move.amount')}
           symbol={region.currency.symbol}
           value={amountText}
+          error={tried && amountBad ? t('adminCash.errors.amount') : undefined}
           onChange={setAmount}
         />
         <div role="radiogroup" aria-labelledby="cash-move-why" className={styles.reasons}>
@@ -100,6 +106,11 @@ export function CashMoveDialog({ kind, onClose }: { kind: 'in' | 'out'; onClose:
               </button>
             ))}
           </div>
+          {tried && reason === null && (
+            <p className={fields.error} role="alert">
+              {t('adminCash.errors.reason')}
+            </p>
+          )}
         </div>
         <Textarea
           id="cash-move-note"

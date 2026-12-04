@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useSetDishAvailability } from '@/api/mutations';
 import { Button, Chip, Dialog, OptionGroup } from '@/components/ui';
@@ -92,7 +93,8 @@ export function AvailabilityDialog({
           );
           onClose();
         },
-        onError: () => showToast(t('adminMenu.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminMenu.failed')), { tone: 'error' }),
       },
     );
 

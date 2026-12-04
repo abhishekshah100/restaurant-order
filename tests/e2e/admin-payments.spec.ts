@@ -98,7 +98,11 @@ test('collect a bill in cash with change, find it, refund part of it, report and
   await refund.getByRole('radio', { name: 'Wrong item' }).check();
   // A wrong item names its dish first.
   await expect(refund).toContainText('Pick the dishes this refund is for.');
-  await expect(refund.getByRole('button', { name: /^Refund ₹/ })).toBeDisabled();
+  // Refunding now gives nothing back: the dishes line says what's missing.
+  await refund.getByRole('button', { name: /^Refund ₹/ }).click();
+  await expect(
+    refund.getByRole('alert').filter({ hasText: 'Pick the dishes this refund is for.' }),
+  ).toBeVisible();
   await refund.getByRole('button', { name: 'Add one Dahi Kebab' }).click();
   await expect(
     refund.getByRole('radio', { name: /^For these dishes \(₹[\d,.]+\)$/ }),

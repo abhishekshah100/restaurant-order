@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useEditOrderDetails } from '@/api/mutations';
 import { Button } from '@/components/ui';
@@ -69,7 +70,7 @@ export function EditOrderDetails({ order, onDone }: { order: Order; onDone: () =
                 ? t('adminOrder.details.areaNotServed')
                 : isApiError(error, 'order_closed')
                   ? t('adminOrder.details.closed')
-                  : t('adminOrder.failed'),
+                  : failedMessage(t, error, t('adminOrder.failed')),
             { tone: 'error' },
           ),
       },

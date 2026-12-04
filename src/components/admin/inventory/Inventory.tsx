@@ -179,6 +179,7 @@ export function Inventory() {
   };
   const goFromCharts = (to: DashboardGo) => {
     if (to === 'stock') go({ to: 'stock', status: 'all' });
+    else if (to === 'expiring') go({ to: 'stock', status: 'expiring' });
     else if (to === 'usage') {
       setReport('usage');
       goTab('reports');

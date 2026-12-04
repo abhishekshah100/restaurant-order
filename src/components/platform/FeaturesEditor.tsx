@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
 import type { FeatureGroup, FeatureInfo } from '@/api/contracts';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import {
   useCreatePlatformFeature,
@@ -41,6 +42,8 @@ export function FeaturesEditor({
     description: '',
     group: 'services' as FeatureGroup,
   });
+  // Add was tapped without a name: the box says so.
+  const [tried, setTried] = useState(false);
 
   const move = (key: string, step: -1 | 1) => {
     const keys = catalog.map((f) => f.key);
@@ -58,6 +61,7 @@ export function FeaturesEditor({
         className={`${styles.addRow} ${styles.wide}`}
         onSubmit={(event) => {
           event.preventDefault();
+          setTried(true);
           if (!draft.name.trim()) return;
           create.mutate(
             {
@@ -69,11 +73,14 @@ export function FeaturesEditor({
             {
               onSuccess: (made) => {
                 setDraft({ name: '', description: '', group: draft.group });
+                setTried(false);
                 showToast(t('platform.catalog.featureAdded', { name: made.name }));
               },
               onError: (error) =>
                 showToast(
-                  t(nameTaken(error) ? 'platform.catalog.nameTaken' : 'platform.catalog.failed'),
+                  nameTaken(error)
+                    ? t('platform.catalog.nameTaken')
+                    : failedMessage(t, error, t('platform.catalog.failed')),
                   { tone: 'error' },
                 ),
             },
@@ -85,6 +92,7 @@ export function FeaturesEditor({
           label={t('platform.catalog.featureName')}
           maxLength={60}
           value={draft.name}
+          error={tried && !draft.name.trim() ? t('platform.catalog.errors.name') : undefined}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
         <Input
@@ -99,12 +107,7 @@ export function FeaturesEditor({
           value={draft.group}
           onChange={(group) => setDraft({ ...draft, group })}
         />
-        <Button
-          type="submit"
-          iconStart="plus"
-          disabled={!draft.name.trim()}
-          loading={create.isPending}
-        >
+        <Button type="submit" iconStart="plus" loading={create.isPending}>
           {t('platform.catalog.addFeature')}
         </Button>
       </form>
@@ -183,6 +186,13 @@ function FeatureRow({
   const [description, setDescription] = useState(feature.description);
   const [group, setGroup] = useState(feature.group);
   const [confirming, setConfirming] = useState(false);
+  const failed = (error: unknown) =>
+    showToast(
+      nameTaken(error)
+        ? t('platform.catalog.nameTaken')
+        : failedMessage(t, error, t('platform.catalog.failed')),
+      { tone: 'error' },
+    );
   const setHidden = (hidden: boolean) =>
     update.mutate(
       { feature: feature.key, body: { by, hidden } },
@@ -195,7 +205,7 @@ function FeatureRow({
             }),
           );
         },
-        onError: () => showToast(t('platform.catalog.failed'), { tone: 'error' }),
+        onError: failed,
       },
     );
   const dirty =
@@ -241,6 +251,7 @@ function FeatureRow({
           label={t('platform.catalog.featureName')}
           maxLength={60}
           value={name}
+          error={name.trim() ? undefined : t('platform.catalog.errors.name')}
           onChange={(e) => setName(e.target.value)}
         />
         <Input
@@ -255,15 +266,19 @@ function FeatureRow({
       <div className={styles.row}>
         <Button
           size="sm"
-          disabled={!dirty || !name.trim()}
+          disabled={!dirty}
           loading={update.isPending}
           onClick={() =>
+            name.trim() &&
             update.mutate(
               {
                 feature: feature.key,
                 body: { by, name: name.trim(), description: description.trim(), group },
               },
-              { onSuccess: () => showToast(t('platform.catalog.saved', { name: name.trim() })) },
+              {
+                onSuccess: () => showToast(t('platform.catalog.saved', { name: name.trim() })),
+                onError: failed,
+              },
             )
           }
         >

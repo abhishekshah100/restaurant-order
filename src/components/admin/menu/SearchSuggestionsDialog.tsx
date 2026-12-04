@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import type { AdminSearchSuggestions } from '@/api/contracts';
+import { failedMessage } from '@/api/formErrors';
 import { useAdminSearchSuggestions, useContent } from '@/api/hooks';
 import { useSaveSearchSuggestions } from '@/api/mutations';
 import { Button, Dialog, Icon, IconButton, Input, Select, Skeleton, Tabs } from '@/components/ui';
@@ -113,21 +114,28 @@ function Editor({
   const [pick, setPick] = useState('');
   const [word, setWord] = useState('');
   const [wordError, setWordError] = useState<string>();
+  // Pin was tapped with no dish chosen: the picker says so.
+  const [pinTried, setPinTried] = useState(false);
   const dirty = !sameDraft(draft, draftOf(saved));
   const set = (fields: Partial<Draft>) => setDraft({ ...draft, ...fields });
   const hiddenPins = new Set(saved.trending.pins.filter((p) => !p.showing).map((p) => p.slug));
 
   const pinnable = menu.dishes.filter((d) => !draft.pins.includes(d.slug));
   const pin = () => {
+    setPinTried(true);
     if (!pick || draft.pins.length >= MAX_PINS) return;
     set({ pins: [...draft.pins, pick] });
     setPick('');
+    setPinTried(false);
   };
 
   const addWord = (event: FormEvent) => {
     event.preventDefault();
     const next = word.trim().replace(/\s+/g, ' ');
-    if (!next) return;
+    if (!next) {
+      setWordError(t('adminMenu.suggestions.popular.wordError'));
+      return;
+    }
     if (draft.words.some((w) => w.toLowerCase() === next.toLowerCase())) {
       setWordError(t('adminMenu.suggestions.popular.duplicate'));
       return;
@@ -151,7 +159,8 @@ function Editor({
           setDraft(draftOf(next));
           showToast(t('adminMenu.suggestions.saved'), { tone: 'success' });
         },
-        onError: () => showToast(t('adminMenu.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminMenu.failed')), { tone: 'error' }),
       },
     );
 
@@ -207,6 +216,9 @@ function Editor({
                 label={t('adminMenu.suggestions.trending.pinLabel')}
                 hideLabel
                 value={pick}
+                error={
+                  pinTried && !pick ? t('adminMenu.suggestions.trending.pickError') : undefined
+                }
                 onChange={(event) => setPick(event.target.value)}
               >
                 <option value="">{t('adminMenu.suggestions.trending.pinPlaceholder')}</option>
@@ -223,7 +235,7 @@ function Editor({
                   );
                 })}
               </Select>
-              <Button variant="secondary" iconStart="pin" disabled={!pick} onClick={pin}>
+              <Button variant="secondary" iconStart="pin" onClick={pin}>
                 {t('adminMenu.suggestions.trending.pin')}
               </Button>
             </div>
@@ -304,7 +316,7 @@ function Editor({
                   setWordError(undefined);
                 }}
               />
-              <Button type="submit" variant="secondary" iconStart="plus" disabled={!word.trim()}>
+              <Button type="submit" variant="secondary" iconStart="plus">
                 {t('adminMenu.suggestions.popular.add')}
               </Button>
             </form>

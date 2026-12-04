@@ -2,6 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useMemo, useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useInventoryStock, useRecipe, useRecipes } from '@/api/hooks';
 import { recipeQuery } from '@/api/queries';
 import { useAdminToken } from '@/hooks/useAdminSession';
@@ -295,7 +296,8 @@ function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: ()
           });
           onClose();
         },
-        onError: () => showToast(t('adminInventory.errors.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminInventory.errors.failed')), { tone: 'error' }),
       },
     );
   };

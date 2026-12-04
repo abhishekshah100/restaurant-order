@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { PackagePlan, PlatformSettings } from '@/api/contracts';
+import { failedMessage, useRefusedFields } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useUpdatePlatformSettings } from '@/api/mutations';
 import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
@@ -17,6 +18,7 @@ const MAX: Record<(typeof BUSINESS)[number], number> = {
   businessTaxId: 30,
   receiptNote: 200,
 };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The trial new clients get, and the support contact clients see. */
 export function PlatformSettingsForm({
@@ -34,18 +36,44 @@ export function PlatformSettingsForm({
   const { showToast } = useToast();
   const update = useUpdatePlatformSettings(platformKey);
   const [draft, setDraft] = useState(settings);
-  const [failed, setFailed] = useState(false);
+  // The last save's error (its words under the form), or null; the boxes it refused.
+  const [failed, setFailed] = useState<unknown>(null);
+  const refused = useRefusedFields();
+  const [tried, setTried] = useState(false);
   const changed = (Object.keys(draft) as (keyof PlatformSettings)[]).filter(
     (k) => draft[k] !== settings[k],
   );
+  const email = draft.supportEmail.trim();
+  const wrong = {
+    supportEmail: !!email && !EMAIL.test(email),
+    businessName: !draft.businessName.trim(),
+  };
+  const errorOf = (key: keyof PlatformSettings) =>
+    key in wrong && tried && wrong[key as keyof typeof wrong]
+      ? t(`platform.settings.errors.${key as keyof typeof wrong}`)
+      : refused.has(key)
+        ? t('platform.settings.errors.check')
+        : undefined;
+  const edit = (key: keyof PlatformSettings, value: string) => {
+    setDraft((d) => ({ ...d, [key]: value }));
+    refused.clear(key);
+  };
 
   const save = () => {
-    setFailed(false);
+    setFailed(null);
+    setTried(true);
+    if (Object.values(wrong).some(Boolean)) return;
     update.mutate(
       { by, ...Object.fromEntries(changed.map((k) => [k, draft[k]])) },
       {
-        onSuccess: () => showToast(t('platform.settings.saved')),
-        onError: () => setFailed(true),
+        onSuccess: () => {
+          setTried(false);
+          showToast(t('platform.settings.saved'));
+        },
+        onError: (error) => {
+          refused.take(error);
+          setFailed(error);
+        },
       },
     );
   };
@@ -97,7 +125,8 @@ export function PlatformSettingsForm({
             maxLength={key === 'supportEmail' ? 120 : 30}
             label={t(`platform.settings.${key}`)}
             value={draft[key]}
-            onChange={(event) => setDraft((d) => ({ ...d, [key]: event.target.value }))}
+            error={errorOf(key)}
+            onChange={(event) => edit(key, event.target.value)}
           />
         ))}
       </div>
@@ -111,13 +140,14 @@ export function PlatformSettingsForm({
             maxLength={MAX[key]}
             label={t(`platform.settings.${key}`)}
             value={draft[key]}
-            onChange={(event) => setDraft((d) => ({ ...d, [key]: event.target.value }))}
+            error={errorOf(key)}
+            onChange={(event) => edit(key, event.target.value)}
           />
         ))}
       </div>
-      {failed && (
+      {failed !== null && (
         <Banner tone="err" icon="alert" live="assertive">
-          {t('platform.settings.failed')}
+          {failedMessage(t, failed, t('platform.settings.failed'), refused.refused.length > 0)}
         </Banner>
       )}
     </SettingsCard>

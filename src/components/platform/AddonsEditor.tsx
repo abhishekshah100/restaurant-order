@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { AddonInfo, AddonRequest, FeatureInfo, PlanLimit } from '@/api/contracts';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import {
   useCreatePlatformAddon,
@@ -79,6 +80,8 @@ export function AddonsEditor({
   const order = useOrderPlatformAddons(platformKey);
   const [draft, setDraft] = useState(draftOf());
   const body = requestOf(draft, by);
+  // Add was tapped while something isn't right: the boxes say what.
+  const [tried, setTried] = useState(false);
 
   const move = (code: string, step: -1 | 1) => {
     const codes = addons.map((a) => a.code);
@@ -93,26 +96,35 @@ export function AddonsEditor({
     <div className={styles.stack}>
       <p className={styles.muted}>{t('platform.catalog.addonsHint')}</p>
       <SettingsCard title={t('platform.catalog.newAddon')}>
-        <AddonFields id="new-addon" draft={draft} catalog={catalog} onChange={setDraft} />
+        <AddonFields
+          id="new-addon"
+          draft={draft}
+          catalog={catalog}
+          tried={tried}
+          onChange={setDraft}
+        />
         <div>
           <Button
             iconStart="plus"
-            disabled={!body}
             loading={create.isPending}
-            onClick={() =>
-              body &&
+            onClick={() => {
+              setTried(true);
+              if (!body) return;
               create.mutate(body, {
                 onSuccess: (made) => {
                   setDraft(draftOf());
+                  setTried(false);
                   showToast(t('platform.catalog.addonAdded', { name: made.name }));
                 },
                 onError: (error) =>
                   showToast(
-                    t(nameTaken(error) ? 'platform.catalog.nameTaken' : 'platform.catalog.failed'),
+                    nameTaken(error)
+                      ? t('platform.catalog.nameTaken')
+                      : failedMessage(t, error, t('platform.catalog.failed')),
                     { tone: 'error' },
                   ),
-              })
-            }
+              });
+            }}
           >
             {t('platform.catalog.addAddon')}
           </Button>
@@ -138,14 +150,18 @@ function AddonFields({
   id,
   draft,
   catalog,
+  tried,
   onChange,
 }: {
   id: string;
   draft: AddonDraft;
   catalog: FeatureInfo[];
+  /** Saving was tried: an empty name or amount says so (prices say so as they're typed). */
+  tried: boolean;
   onChange: (d: AddonDraft) => void;
 }) {
   const t = useContent('common');
+  const amount = Number.parseInt(draft.limitAmount, 10);
   const set = (patch: Partial<AddonDraft>) => onChange({ ...draft, ...patch });
   return (
     <div className={styles.fields}>
@@ -154,6 +170,7 @@ function AddonFields({
         label={t('platform.catalog.addonName')}
         maxLength={60}
         value={draft.name}
+        error={tried && !draft.name.trim() ? t('platform.catalog.errors.name') : undefined}
         onChange={(e) => set({ name: e.target.value })}
       />
       <Input
@@ -202,6 +219,7 @@ function AddonFields({
           min={1}
           label={t('platform.catalog.byHowMuch')}
           value={draft.limitAmount}
+          error={tried && !(amount >= 1) ? t('platform.catalog.errors.amount') : undefined}
           onChange={(e) => set({ limitAmount: e.target.value })}
         />
       )}
@@ -249,6 +267,14 @@ function AddonCard({
   const body = requestOf(draft, by);
   const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(addon));
   const price = addon.prices.yearly;
+  const [tried, setTried] = useState(false);
+  const failed = (error: unknown) =>
+    showToast(
+      nameTaken(error)
+        ? t('platform.catalog.nameTaken')
+        : failedMessage(t, error, t('platform.catalog.failed')),
+      { tone: 'error' },
+    );
 
   return (
     <SettingsCard
@@ -276,25 +302,35 @@ function AddonCard({
           />
           <Button
             size="sm"
-            disabled={!dirty || !body}
+            disabled={!dirty}
             loading={update.isPending}
-            onClick={() =>
-              body &&
+            onClick={() => {
+              setTried(true);
+              if (!body) return;
               update.mutate(
                 { code: addon.code, body },
                 {
-                  onSuccess: () =>
-                    showToast(t('platform.catalog.saved', { name: body.name ?? '' })),
+                  onSuccess: () => {
+                    setTried(false);
+                    showToast(t('platform.catalog.saved', { name: body.name ?? '' }));
+                  },
+                  onError: failed,
                 },
-              )
-            }
+              );
+            }}
           >
             {t('platform.save.save')}
           </Button>
         </div>
       }
     >
-      <AddonFields id={`addon-${addon.code}`} draft={draft} catalog={catalog} onChange={setDraft} />
+      <AddonFields
+        id={`addon-${addon.code}`}
+        draft={draft}
+        catalog={catalog}
+        tried={tried}
+        onChange={setDraft}
+      />
       <div>
         <Button
           variant="secondary"
@@ -309,6 +345,7 @@ function AddonCard({
                       name: addon.name,
                     }),
                   ),
+                onError: failed,
               },
             )
           }

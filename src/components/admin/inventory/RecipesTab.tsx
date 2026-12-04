@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useInventoryDashboard, useRecipes } from '@/api/hooks';
 import { useSetFoodCostTarget } from '@/api/mutations';
 import { Button, Chip, Input, SearchField } from '@/components/ui';
@@ -52,18 +53,22 @@ function TargetField({ target }: { target: number }) {
           />
           <Button
             variant="secondary"
-            disabled={!valid || value === target}
+            disabled={valid && value === target}
             loading={save.isPending}
-            onClick={() =>
+            onClick={() => {
+              if (!valid) return;
               save.mutate(
                 { branchId: branch.id, target: value },
                 {
                   onSuccess: () =>
                     showToast(t('adminInventory.recipes.targetSaved'), { tone: 'success' }),
-                  onError: () => showToast(t('adminInventory.errors.failed'), { tone: 'error' }),
+                  onError: (error) =>
+                    showToast(failedMessage(t, error, t('adminInventory.errors.failed')), {
+                      tone: 'error',
+                    }),
                 },
-              )
-            }
+              );
+            }}
           >
             {t('adminInventory.recipes.targetSave')}
           </Button>

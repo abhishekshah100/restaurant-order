@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { ApiError, isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useStockCount } from '@/api/hooks';
 import { useCountStep, useSaveCountLines } from '@/api/mutations';
 import { Button, Chip, Dialog, Icon, Input, SearchField, Select } from '@/components/ui';
@@ -97,7 +98,7 @@ export function CountDialog({ id, onClose }: { id: string; onClose: () => void }
         ? t('adminInventory.counts.errors.notes', { names: names?.join(', ') ?? '' })
         : isApiError(error, 'count_closed')
           ? t('adminInventory.counts.errors.closed')
-          : t('adminInventory.errors.failed'),
+          : failedMessage(t, error, t('adminInventory.errors.failed')),
       { tone: 'error' },
     );
   };

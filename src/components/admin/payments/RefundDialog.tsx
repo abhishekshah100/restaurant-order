@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { cx } from '@/lib/cx';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useRefundOrder } from '@/api/mutations';
 import { Button, Dialog, QuantityStepper, Textarea } from '@/components/ui';
@@ -38,6 +39,8 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
   const [note, setNote] = useState('');
   /** How many of each line it's for, by round and position. */
   const [counts, setCounts] = useState<Record<string, number>>({});
+  // Refund was tried: an empty amount or missing dishes say so.
+  const [tried, setTried] = useState(false);
 
   const ledger = ledgerOf(order);
   const paid = ledger.filter((e) => e.kind === 'payment').reduce((s, e) => s + e.amount, 0);
@@ -57,7 +60,7 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
   const customAmount = parseAmount(custom);
   const customError =
     mode === 'custom' &&
-    custom !== '' &&
+    (custom !== '' || tried) &&
     (customAmount === null || customAmount <= 0 || customAmount > cap)
       ? t('adminPayments.refund.customError', { amount: format(cap) })
       : undefined;
@@ -68,6 +71,7 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
     amount !== null && amount > 0 && amount <= cap && (!needsDishes || picks.length > 0);
 
   const submit = () => {
+    setTried(true);
     if (!ready || amount === null) return;
     refund.mutate(
       {
@@ -92,7 +96,7 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
           showToast(
             isApiError(error, 'register_closed')
               ? t('adminCash.errors.closed')
-              : t('adminPayments.failed'),
+              : failedMessage(t, error, t('adminPayments.failed')),
             { tone: 'error' },
           ),
       },
@@ -116,7 +120,7 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
           iconStart="refresh"
           className={styles.danger}
           loading={refund.isPending}
-          disabled={!ready}
+          disabled={available <= 0}
           onClick={submit}
         >
           {t('adminPayments.refund.confirm', { amount: format(amount ?? 0) })}
@@ -170,6 +174,7 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
                 styles.dishesHint,
                 needsDishes && picks.length === 0 && styles.dishesNeeded,
               )}
+              role={tried && needsDishes && picks.length === 0 ? 'alert' : undefined}
             >
               {lines.length === 0
                 ? t('adminPayments.refund.dishesNone')

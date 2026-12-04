@@ -24,6 +24,29 @@ export function formatMobile(digits: string, rules: MobileRules): string {
 /** Longest the formatted number gets: the digits plus a separator between groups. */
 export const mobileInputLength = (rules: MobileRules) => rules.length + rules.groups.length - 1;
 
+/**
+ * A phone as the backend keeps it ("+9779867452311") from what was typed: spaces, dashes,
+ * brackets and dots go, and a leading "00" is "+". A number without its country code gets the
+ * branch's (`dialCode`, "+977"), a leading 0 dropped, and needs 7 digits at least (a mobile, or a
+ * landline with its area code); a long one starting with the code's digits already has it
+ * ("9779867452311"). '' when empty; null when it isn't a phone (6–15 digits after the "+").
+ */
+export function internationalPhone(typed: string, dialCode: string): string | null {
+  const clean = typed.trim().replace(/[\s().-]/g, '');
+  if (!clean) return '';
+  const code = dialCode.replace(/\D/g, '');
+  let full: string;
+  if (clean.startsWith('+')) full = clean;
+  else if (clean.startsWith('00')) full = `+${clean.slice(2)}`;
+  else if (code && clean.startsWith(code) && clean.length > 10) full = `+${clean}`;
+  else {
+    const local = clean.replace(/^0+/, '');
+    if (!/^\d{7,}$/.test(local)) return null;
+    full = `${dialCode}${local}`;
+  }
+  return /^\+\d{6,15}$/.test(full) ? full : null;
+}
+
 /** Null when the digits are a valid mobile number for the branch. */
 export function mobileError(digits: string, rules: MobileRules): PhoneError | null {
   if (digits.length !== rules.length) return 'phoneLength';

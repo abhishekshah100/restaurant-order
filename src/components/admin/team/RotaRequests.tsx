@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useRotaRequests } from '@/api/hooks';
 import { useShiftSwap, useTimeOff } from '@/api/mutations';
 import { Button, Icon, Input, Tag } from '@/components/ui';
@@ -83,7 +84,8 @@ export function RotaRequests() {
   const data = query.data;
 
   const days = (from: string, to: string) => daysLabel(clock.date, from, to);
-  const failed = () => showToast(t('adminSettings.rota.toast.failed'), { tone: 'error' });
+  const failed = (error?: unknown) =>
+    showToast(failedMessage(t, error, t('adminSettings.rota.toast.failed')), { tone: 'error' });
   const decided = (approve: boolean) =>
     showToast(
       approve

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useSetTableNote } from '@/api/mutations';
 import { Button, Chip, Dialog, Icon, Textarea } from '@/components/ui';
@@ -42,7 +43,8 @@ export function TableNoteCard({ detail }: { detail: AdminTableDetail }) {
           );
           onDone?.();
         },
-        onError: () => showToast(t('adminTables.notes.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminTables.notes.failed')), { tone: 'error' }),
       },
     );
 

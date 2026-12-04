@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import type { KitchenMessageRequest } from '@/api/contracts';
 import { useSendKitchenMessage } from '@/api/mutations';
@@ -30,6 +31,7 @@ export function KitchenMessageDialog({
   onClose: () => void;
 }) {
   const t = useContent('kitchen');
+  const common = useContent('common');
   const { branch } = useAdminWorkspace();
   const themeClass = useKitchenThemeClass();
   const whereOf = useTicketWhere();
@@ -50,7 +52,8 @@ export function KitchenMessageDialog({
           showToast(t('message.sent', { reason: t(`message.reasons.${reason}`) }));
           onClose();
         },
-        onError: () => showToast(t('message.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(common, error, t('message.failed')), { tone: 'error' }),
       },
     );
   };

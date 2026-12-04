@@ -532,6 +532,7 @@ export const updateCategories: Handler = async (ctx, { params, body, headers }) 
     const { shortName: _was, ...rest } = known;
     return {
       ...rest,
+      ...(typeof c.drinks === 'boolean' ? { unit: c.drinks ? 'drinks' : 'dishes' } : {}),
       name: text(c.name, LIMITS.label),
       description: text(c.description ?? '', LIMITS.description, false),
       ...(shortName ? { shortName } : {}),

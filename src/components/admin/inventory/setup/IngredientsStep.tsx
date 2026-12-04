@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
 import { api } from '@/api/endpoints';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { refreshAfter } from '@/api/refreshAfter';
 import { Button, Icon, Input, Select } from '@/components/ui';
@@ -67,7 +68,10 @@ export function IngredientsStep({
     );
   const addOwn = () => {
     const trimmed = name.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      setOwnError(t('adminInventory.setup.ingredients.ownNameError'));
+      return;
+    }
     // Already on a list: tick it there instead (unless it's already tracked here).
     const starter = STARTER_INGREDIENTS.flatMap((g) =>
       g.items.map((i) => ({ ...i, category: g.category })),
@@ -130,9 +134,14 @@ export function IngredientsStep({
         } catch (error) {
           // Already there (another device, or a name typed twice): nothing to add.
           if (!isApiError(error, 'name_taken')) {
-            showToast(t('adminInventory.setup.ingredients.failed', { name: pick.name }), {
-              tone: 'error',
-            });
+            showToast(
+              failedMessage(
+                t,
+                error,
+                t('adminInventory.setup.ingredients.failed', { name: pick.name }),
+              ),
+              { tone: 'error' },
+            );
             return;
           }
         }
@@ -239,7 +248,7 @@ export function IngredientsStep({
               </option>
             ))}
           </Select>
-          <Button variant="secondary" iconStart="plus" onClick={addOwn} disabled={!name.trim()}>
+          <Button variant="secondary" iconStart="plus" onClick={addOwn}>
             {t('adminInventory.setup.ingredients.ownAdd')}
           </Button>
         </div>
@@ -260,13 +269,8 @@ export function IngredientsStep({
             </Button>
           )}
           {!(tracked > 0 && toAdd === 0) && (
-            <Button
-              iconStart="plus"
-              loading={progress !== null}
-              disabled={toAdd === 0}
-              onClick={() => void save()}
-            >
-              {t.plural('adminInventory.setup.ingredients.save', toAdd)}
+            <Button iconStart="plus" loading={progress !== null} onClick={() => void save()}>
+              {t.plural('adminInventory.setup.ingredients.save', Math.max(toAdd, 1))}
             </Button>
           )}
         </div>

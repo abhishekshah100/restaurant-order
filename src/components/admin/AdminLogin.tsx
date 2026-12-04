@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useAdminBranches, useContent, useDemoAdminAccount } from '@/api/hooks';
 import { useBrandName, useBrandTitle } from '@/hooks/useBrandName';
 import { useAdminLogin } from '@/api/mutations';
@@ -129,7 +130,7 @@ export function AdminLogin() {
                       : // Switched off for being over the package's staff logins (ADR-056).
                         isApiError(login.error, 'plan_locked')
                         ? t('adminLogin.errors.planLocked')
-                        : t('adminLogin.errors.requestFailed')}
+                        : failedMessage(t, login.error, t('adminLogin.errors.requestFailed'))}
                 </Banner>
               )}
 

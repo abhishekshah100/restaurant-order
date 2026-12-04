@@ -1,6 +1,7 @@
 'use client';
 
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useRemoveBranch } from '@/api/mutations';
 import { Button, Dialog } from '@/components/ui';
@@ -30,7 +31,7 @@ export function RemoveBranchDialog({
     : isApiError(remove.error, 'branch_in_use')
       ? t('adminSettings.errors.branchInUse')
       : remove.isError
-        ? t('adminSettings.branches.removeFailed')
+        ? failedMessage(t, remove.error, t('adminSettings.branches.removeFailed'))
         : undefined;
 
   return (

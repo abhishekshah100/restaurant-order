@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { DrawerCount } from '@/api/contracts';
+import { failedMessage } from '@/api/formErrors';
 import { useCashSession, useContent } from '@/api/hooks';
 import { useCheckCashSession } from '@/api/mutations';
 import { Button, Dialog, Icon, Textarea } from '@/components/ui';
@@ -68,7 +69,10 @@ export function CashSessionDialog({ id, onClose }: { id: string; onClose: () => 
           showToast(t('adminCash.session.checkedToast', { when: name.when(session) }), {
             tone: 'success',
           }),
-        onError: () => showToast(t('adminCash.session.checkFailed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminCash.session.checkFailed')), {
+            tone: 'error',
+          }),
       },
     );
   };

@@ -1,5 +1,5 @@
 /*
- * Categories: a simple menu's note, or a card per category (number, name, move; its dishes,
+ * Categories: a card per category (number, name, move; its dishes,
  * Details and Delete; Delete asks where its dishes go), then Add category.
  */
 
@@ -10,40 +10,6 @@
 .body {
   display: grid;
   gap: 16px;
-}
-
-/* ---------- A simple menu ---------- */
-
-.simple {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 22px 18px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--r-card);
-  background: var(--bg);
-  text-align: center;
-}
-
-.simpleIcon {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-round);
-  background: var(--surface);
-  color: var(--brand-600);
-}
-
-.simpleTitle {
-  color: var(--ink);
-  font: var(--font-label);
-}
-
-.simpleBody {
-  max-width: 40ch;
-  color: var(--ink-2);
-  font: var(--font-small);
 }
 
 /* ---------- The categories ---------- */

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useRecordDeposit } from '@/api/mutations';
 import { Button, Dialog } from '@/components/ui';
@@ -48,9 +49,13 @@ export function DepositDialog({
   );
   const amount = parseAmount(amountText);
   const photos = method === 'cash' ? [] : proofs.keysOf(PROOF_ROW);
-  const ready = amount !== null && amount > 0 && !proofs.unsettled([PROOF_ROW]);
+  const amountWrong = amount === null || amount <= 0;
+  const ready = !amountWrong && !proofs.unsettled([PROOF_ROW]);
+  // Confirm was tapped: a missing amount says so under its box.
+  const [tried, setTried] = useState(false);
 
   const submit = () => {
+    setTried(true);
     if (!ready || amount === null) return;
     record.mutate(
       {
@@ -71,7 +76,7 @@ export function DepositDialog({
               ? t('adminReservations.deposit.registerClosed')
               : isApiError(error, 'deposit_exists')
                 ? t('adminReservations.deposit.exists')
-                : t('adminReservations.deposit.failed'),
+                : failedMessage(t, error, t('adminReservations.deposit.failed')),
             { tone: 'error' },
           ),
       },
@@ -88,7 +93,7 @@ export function DepositDialog({
         <Button
           block
           iconStart="check"
-          disabled={!ready}
+          disabled={proofs.unsettled([PROOF_ROW])}
           loading={record.isPending}
           onClick={submit}
         >
@@ -102,6 +107,7 @@ export function DepositDialog({
           label={t('adminReservations.deposit.amount')}
           symbol={region.currency.symbol}
           value={amountText}
+          error={tried && amountWrong ? t('adminReservations.deposit.amountError') : undefined}
           onChange={setAmount}
           hint={
             asked > 0 && rules

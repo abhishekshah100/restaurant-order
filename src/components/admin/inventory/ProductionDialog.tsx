@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients } from '@/api/hooks';
 import { useProduceStock } from '@/api/mutations';
 import { Button, Dialog, Input, Select, Textarea } from '@/components/ui';
@@ -39,6 +40,8 @@ export function ProductionDialog({
   const [unit, setUnit] = useState<InventoryUnit | ''>('');
   const [note, setNote] = useState('');
   const [expires, setExpires] = useState<string | null>(null);
+  // Confirm was tapped: what's missing says so under its box.
+  const [tried, setTried] = useState(false);
   const now = useNow();
   const item = prepared.find((p) => p.id === id);
   const made = parseQuantity(quantity);
@@ -49,8 +52,12 @@ export function ProductionDialog({
         ? shiftDay(clock.dayKey(now), item.expiry.shelfLifeDays)
         : ''))
     : undefined;
-  const ready =
-    Boolean(item) && made !== null && made > 0 && (expiresOn === undefined || isDayKey(expiresOn));
+  const wrong = {
+    item: !item,
+    made: made === null || made <= 0,
+    expires: expiresOn !== undefined && !isDayKey(expiresOn),
+  };
+  const ready = !wrong.item && !wrong.made && !wrong.expires;
   // How many batches that is, in the item's own unit.
   const batches =
     item?.prep && made
@@ -58,6 +65,7 @@ export function ProductionDialog({
       : 0;
 
   const submit = () => {
+    setTried(true);
     if (!ready || !item) return;
     produce.mutate(
       {
@@ -82,7 +90,7 @@ export function ProductionDialog({
           showToast(
             isApiError(error, 'not_tracked')
               ? t('adminInventory.errors.notTracked', { names: item.name })
-              : t('adminInventory.errors.failed'),
+              : failedMessage(t, error, t('adminInventory.errors.failed')),
             { tone: 'error' },
           ),
       },
@@ -100,7 +108,7 @@ export function ProductionDialog({
         <Button
           block
           iconStart="check"
-          disabled={!ready}
+          disabled={prepared.length === 0}
           loading={produce.isPending}
           onClick={submit}
         >
@@ -117,6 +125,7 @@ export function ProductionDialog({
               id="production-item"
               label={t('adminInventory.production.item')}
               value={id}
+              error={tried && wrong.item ? t('adminInventory.entry.pick') : undefined}
               onChange={(event) => {
                 setId(event.target.value);
                 setUnit('');
@@ -146,6 +155,7 @@ export function ProductionDialog({
                   }
                   inputMode="decimal"
                   value={quantity}
+                  error={tried && wrong.made ? t('adminInventory.production.madeError') : undefined}
                   onChange={(event) => setQuantity(event.target.value)}
                 />
                 <Select
@@ -186,7 +196,7 @@ export function ProductionDialog({
                 label={t('adminInventory.expiry.expires')}
                 value={expiresOn}
                 error={
-                  expires !== null && !isDayKey(expiresOn)
+                  (expires !== null || tried) && wrong.expires
                     ? t('adminInventory.expiry.dateError')
                     : undefined
                 }

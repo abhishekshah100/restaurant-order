@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useMyRota, useRotaColleagues } from '@/api/hooks';
 import { useShiftSwap, useTimeOff } from '@/api/mutations';
 import { Button, Dialog, Input, Select, Tag } from '@/components/ui';
@@ -34,7 +35,8 @@ export function MyRotaRequests({ rota, today }: { rota: MyRotaResponse; today: s
   const { showToast } = useToast();
   const timeOff = useTimeOff();
   const swap = useShiftSwap();
-  const failed = () => showToast(t('adminHome.rota.toast.failed'), { tone: 'error' });
+  const failed = (error?: unknown) =>
+    showToast(failedMessage(t, error, t('adminHome.rota.toast.failed')), { tone: 'error' });
   const day = (key: string) => clock.date(atNoon(key));
   const days = (r: TimeOffView) => daysLabel(clock.date, r.from, r.to);
   const when = (s: SwapView) => ({
@@ -96,7 +98,7 @@ export function MyRotaRequests({ rota, today }: { rota: MyRotaResponse; today: s
                     onError: (error) =>
                       isApiError(error, 'colleague_busy')
                         ? showToast(t('adminHome.rota.toast.colleagueBusy'), { tone: 'error' })
-                        : failed(),
+                        : failed(error),
                   },
                 )
               }
@@ -268,7 +270,7 @@ function TimeOffDialog({ onClose }: { onClose: () => void }) {
           showToast(
             isApiError(error, 'time_off_overlap')
               ? t('adminHome.rota.toast.timeOffOverlap')
-              : t('adminHome.rota.toast.failed'),
+              : failedMessage(t, error, t('adminHome.rota.toast.failed')),
             { tone: 'error' },
           ),
       },
@@ -355,7 +357,7 @@ function SwapDialog({ shift, onClose }: { shift: RotaShift; onClose: () => void 
               ? t('adminHome.rota.toast.colleagueBusy')
               : isApiError(error, 'swap_open')
                 ? t('adminHome.rota.toast.swapOpen')
-                : t('adminHome.rota.toast.failed'),
+                : failedMessage(t, error, t('adminHome.rota.toast.failed')),
             { tone: 'error' },
           ),
       },

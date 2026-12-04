@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useRotaWeek } from '@/api/hooks';
 import { useRotaWeekAction, useSaveRotaShift } from '@/api/mutations';
 import { Button, Chip, Dialog, Icon, IconButton } from '@/components/ui';
@@ -67,7 +68,7 @@ export function RotaPlanner() {
     showToast(
       isApiError(error, 'shift_type_exists')
         ? t('adminSettings.rota.toast.typeExists')
-        : t('adminSettings.rota.toast.failed'),
+        : failedMessage(t, error, t('adminSettings.rota.toast.failed')),
       { tone: 'error' },
     );
   const hours = useDuration();

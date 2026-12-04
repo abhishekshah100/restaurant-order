@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatMobile, mobileDigits, mobileError, mobileInputLength } from '@/lib/phone';
+import {
+  formatMobile,
+  internationalPhone,
+  mobileDigits,
+  mobileError,
+  mobileInputLength,
+} from '@/lib/phone';
 import { testBranch } from '../apiState';
 
 const india = testBranch().mobile;
@@ -36,5 +42,26 @@ describe('Nepal mobile numbers (+977)', () => {
     expect(mobileError('9741234567', nepal)).toBeNull();
     expect(mobileError('9641234567', nepal)).toBe('phonePrefix');
     expect(mobileError('984123456', nepal)).toBe('phoneLength');
+  });
+});
+
+describe('a phone with its country code (suppliers)', () => {
+  it('adds the branch code to a local number, a leading 0 dropped', () => {
+    expect(internationalPhone('9867452311', '+977')).toBe('+9779867452311');
+    expect(internationalPhone('986-745 2311', '+977')).toBe('+9779867452311');
+    expect(internationalPhone('09876543210', '+91')).toBe('+919876543210');
+  });
+  it('keeps a number that has its code (with +, 00, or the digits only)', () => {
+    expect(internationalPhone('+977 9867452311', '+977')).toBe('+9779867452311');
+    expect(internationalPhone('00977 9867452311', '+977')).toBe('+9779867452311');
+    expect(internationalPhone('9779867452311', '+977')).toBe('+9779867452311');
+    expect(internationalPhone('+91 98765 43210', '+977')).toBe('+919876543210');
+  });
+  it('is empty for nothing typed, and null when it is not a phone', () => {
+    expect(internationalPhone('  ', '+977')).toBe('');
+    expect(internationalPhone('12', '+977')).toBeNull();
+    expect(internationalPhone('98674', '+977')).toBeNull();
+    expect(internationalPhone('98674abc', '+977')).toBeNull();
+    expect(internationalPhone('+1234567890123456', '+977')).toBeNull();
   });
 });

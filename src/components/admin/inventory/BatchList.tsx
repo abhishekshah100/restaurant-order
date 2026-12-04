@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useStockBatches } from '@/api/hooks';
 import { useUpdateBatch, useWriteOffBatches } from '@/api/mutations';
 import { Button, Input } from '@/components/ui';
@@ -196,7 +197,8 @@ function BatchForm({ batch, onDone }: { batch: StockBatch; onDone: () => void })
           showToast(t('adminInventory.expiry.saved'), { tone: 'success' });
           onDone();
         },
-        onError: () => showToast(t('adminInventory.errors.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminInventory.errors.failed')), { tone: 'error' }),
       },
     );
   };

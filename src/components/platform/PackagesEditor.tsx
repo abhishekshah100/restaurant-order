@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
 import type { FeatureInfo, PackagePlan, UpdatePackageRequest } from '@/api/contracts';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import {
   useCreatePlatformPackage,
@@ -49,6 +50,8 @@ export function PackagesEditor({
   const order = useOrderPlatformPackages(platformKey);
   const [name, setName] = useState('');
   const [copyFrom, setCopyFrom] = useState(packages[0]?.code ?? '');
+  // Create was tapped without a name: the box says so.
+  const [tried, setTried] = useState(false);
 
   const move = (code: string, by1: -1 | 1) => {
     const codes = packages.map((p) => p.code);
@@ -66,17 +69,21 @@ export function PackagesEditor({
         className={styles.addRow}
         onSubmit={(event) => {
           event.preventDefault();
+          setTried(true);
           if (!name.trim()) return;
           create.mutate(
             { by, name: name.trim(), copyFrom },
             {
               onSuccess: (made) => {
                 setName('');
+                setTried(false);
                 showToast(t('platform.packages.created', { name: made.name }));
               },
               onError: (error) =>
                 showToast(
-                  t(nameTaken(error) ? 'platform.catalog.nameTaken' : 'platform.packages.failed'),
+                  nameTaken(error)
+                    ? t('platform.catalog.nameTaken')
+                    : failedMessage(t, error, t('platform.packages.failed')),
                   { tone: 'error' },
                 ),
             },
@@ -88,6 +95,7 @@ export function PackagesEditor({
           label={t('platform.packages.newName')}
           maxLength={40}
           value={name}
+          error={tried && !name.trim() ? t('platform.catalog.errors.name') : undefined}
           onChange={(e) => setName(e.target.value)}
         />
         <Select
@@ -102,7 +110,7 @@ export function PackagesEditor({
             </option>
           ))}
         </Select>
-        <Button type="submit" iconStart="plus" disabled={!name.trim()} loading={create.isPending}>
+        <Button type="submit" iconStart="plus" loading={create.isPending}>
           {t('platform.packages.create')}
         </Button>
       </form>
@@ -153,6 +161,8 @@ function PackageForm({
               name: pkg.name,
             }),
           ),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('platform.packages.failed')), { tone: 'error' }),
       },
     );
   const del = () =>
@@ -166,7 +176,7 @@ function PackageForm({
               ? t('platform.packages.isTrial')
               : isApiError(error, 'conflict')
                 ? t('platform.packages.inUse')
-                : t('platform.packages.failed'),
+                : failedMessage(t, error, t('platform.packages.failed')),
             { tone: 'error' },
           ),
       },
@@ -179,7 +189,8 @@ function PackageForm({
   });
   const [limits, setLimits] = useState(pkg.limits);
   const [features, setFeatures] = useState(pkg.features);
-  const [failed, setFailed] = useState(false);
+  // The last save's error (its words under the form), or null.
+  const [failed, setFailed] = useState<unknown>(null);
 
   const body: UpdatePackageRequest = { by };
   if (name.trim() !== pkg.name) body.name = name.trim();
@@ -195,12 +206,14 @@ function PackageForm({
   const invalid = PRICES.some((k) => Number.isNaN(priceOf(prices[k]))) || !name.trim();
 
   const save = () => {
-    setFailed(false);
+    setFailed(null);
+    // A wrong price or an empty name already says so under its box.
+    if (invalid) return;
     update.mutate(
       { code: pkg.code, body },
       {
         onSuccess: (saved) => showToast(t('platform.packages.saved', { name: saved.name })),
-        onError: () => setFailed(true),
+        onError: (error) => setFailed(error),
       },
     );
   };
@@ -225,7 +238,7 @@ function PackageForm({
             disabled={last}
             onClick={() => onMove(1)}
           />
-          <Button size="sm" disabled={!dirty || invalid} loading={update.isPending} onClick={save}>
+          <Button size="sm" disabled={!dirty} loading={update.isPending} onClick={save}>
             {t('platform.packages.save', { name: pkg.name })}
           </Button>
         </div>
@@ -237,6 +250,7 @@ function PackageForm({
           label={t('platform.packages.name')}
           maxLength={40}
           value={name}
+          error={name.trim() ? undefined : t('platform.catalog.errors.name')}
           onChange={(event) => setName(event.target.value)}
         />
         {PRICES.map((key) => (
@@ -287,9 +301,9 @@ function PackageForm({
           {t('platform.packages.delete')}
         </Button>
       </div>
-      {failed && (
+      {failed !== null && (
         <Banner tone="err" icon="alert" live="assertive">
-          {t('platform.packages.failed')}
+          {failedMessage(t, failed, t('platform.packages.failed'))}
         </Banner>
       )}
     </SettingsCard>

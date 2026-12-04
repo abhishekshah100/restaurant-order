@@ -54,6 +54,8 @@ export function PlatformConsole({ initialTab = 'overview' }: { initialTab?: Tab 
   const by = name ?? savedName;
   const [draft, setDraft] = useState('');
   const [nameDraft, setNameDraft] = useState('');
+  // Continue was tapped with no name: the box says so.
+  const [nameTried, setNameTried] = useState(false);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [filter, setFilter] = useState<ClientFilter>('all');
   const [clientId, setClientId] = useState<string | null>(null);
@@ -86,6 +88,7 @@ export function PlatformConsole({ initialTab = 'overview' }: { initialTab?: Tab 
 
   const keepName = () => {
     const typed = nameDraft.trim().slice(0, 40);
+    setNameTried(true);
     if (!typed) return;
     savePlatformName(typed);
     setName(typed);
@@ -167,11 +170,10 @@ export function PlatformConsole({ initialTab = 'overview' }: { initialTab?: Tab 
             label={t('platform.name.label')}
             hint={t('platform.name.hint')}
             value={nameDraft}
+            error={nameTried && !nameDraft.trim() ? t('platform.name.required') : undefined}
             onChange={(event) => setNameDraft(event.target.value)}
           />
-          <Button type="submit" disabled={!nameDraft.trim()}>
-            {t('platform.name.save')}
-          </Button>
+          <Button type="submit">{t('platform.name.save')}</Button>
         </form>
       ) : clientId ? (
         <ClientEditor

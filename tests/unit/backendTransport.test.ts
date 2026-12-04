@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiDelete, apiGet, apiPatch, apiPost, ApiError } from '@/api/client';
+import { apiDelete, apiGet, apiPatch, apiPost, ApiError, invalidFields } from '@/api/client';
 import { isBackendRequest } from '@/api/backend';
 import { makeQueryClient } from '@/api/queryClient';
 import { adminSession, signInAdmin } from '@/lib/adminAuth';
@@ -115,14 +115,17 @@ describe('the backend transport', () => {
       body: { error: 'table_in_use', tables },
     });
 
-    // Validation issues come as a list: the code is kept, the list isn't an extra.
+    // Validation issues come as a list: kept as `fields`, the body's paths read by invalidFields.
+    const fields = [
+      { in: 'body', path: 'phone', message: 'a phone number with its country code' },
+      { in: 'params', path: 'branchId', message: 'Invalid' },
+    ];
     fetchMock.mockResolvedValueOnce(
-      json({ success: false, error: { code: 'invalid_request', details: [{ path: 'x' }] } }, 400),
+      json({ success: false, error: { code: 'invalid_request', details: fields } }, 400),
     );
-    await expect(apiPost('admin/sessions', {})).rejects.toMatchObject({
-      status: 400,
-      body: { error: 'invalid_request' },
-    });
+    const invalid = await apiPost('admin/sessions', {}).catch((e: unknown) => e);
+    expect(invalid).toMatchObject({ status: 400, body: { error: 'invalid_request', fields } });
+    expect(invalidFields(invalid)).toEqual(['phone']);
   });
 
   it('turns no answer, a timeout or a proxy error page into an ApiError', async () => {

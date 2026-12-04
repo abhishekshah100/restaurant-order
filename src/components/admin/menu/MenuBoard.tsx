@@ -210,7 +210,13 @@ export function MenuBoard() {
                   size="sm"
                   iconStart="plus"
                   disabled={!dishRoom}
-                  onClick={() => setOpen({ kind: 'edit' })}
+                  onClick={() => {
+                    // A new branch has no categories yet: a dish needs one, so add it first.
+                    if (menu.categories.length === 0) {
+                      showToast(t('adminMenu.categoryFirst'), { tone: 'info' });
+                      setOpen({ kind: 'categories' });
+                    } else setOpen({ kind: 'edit' });
+                  }}
                 >
                   {t('adminMenu.addDish')}
                 </Button>
@@ -306,7 +312,9 @@ export function MenuBoard() {
               <p className={styles.emptyBody}>
                 {query.trim()
                   ? t('adminMenu.empty.search', { query: query.trim() })
-                  : t('adminMenu.empty.filter')}
+                  : menu.dishes.length === 0
+                    ? t('adminMenu.empty.none')
+                    : t('adminMenu.empty.filter')}
               </p>
             </div>
           )}

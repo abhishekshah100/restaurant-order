@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useOrderBuyer } from '@/api/mutations';
 import { Button, Icon } from '@/components/ui';
@@ -100,7 +101,7 @@ function BuyerForm({
       showToast(
         isApiError(error, 'invoice_issued')
           ? t('adminPayments.business.errors.issued')
-          : t('adminPayments.business.errors.failed'),
+          : failedMessage(t, error, t('adminPayments.business.errors.failed')),
         { tone: 'error' },
       );
     }

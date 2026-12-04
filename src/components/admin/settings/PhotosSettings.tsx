@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useBranchSettings, useContent } from '@/api/hooks';
 import { useUpdateBranchSettings } from '@/api/mutations';
 import { Button, Dialog } from '@/components/ui';
@@ -39,7 +40,8 @@ export function PhotosSettings() {
             tone: 'success',
           });
         },
-        onError: () => showToast(t('adminSettings.photos.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminSettings.photos.failed')), { tone: 'error' }),
       },
     );
 

@@ -197,6 +197,8 @@ export interface ApiErrorBody {
   issues?: SetupIssue[];
   /** invalid_request from the developer setup: what will look odd. */
   warnings?: string[];
+  /** invalid_request from the backend's request checks: each wrong field ("phone"), and why. */
+  fields?: { in: string; path: string; message: string }[];
   /** otp_wrong_code / otp_locked: tries left on the current code. */
   attemptsLeft?: number;
   /** otp_resend_too_soon: epoch ms when a new code can be sent. */

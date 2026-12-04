@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients } from '@/api/hooks';
 import {
   useCreateIngredientCategory,
@@ -32,11 +33,13 @@ function CategoriesDialog({
   const remove = useDeleteIngredientCategory();
   const [name, setName] = useState('');
   const [names, setNames] = useState<Record<string, string>>({});
+  // Add was tapped with no name: the box says so.
+  const [tried, setTried] = useState(false);
   const failed = (error: unknown) =>
     showToast(
       isApiError(error, 'name_taken')
         ? t('adminInventory.errors.nameTaken')
-        : t('adminInventory.errors.failed'),
+        : failedMessage(t, error, t('adminInventory.errors.failed')),
       { tone: 'error' },
     );
 
@@ -86,19 +89,27 @@ function CategoriesDialog({
             placeholder={t('adminInventory.categories.placeholder')}
             maxLength={60}
             value={name}
+            error={tried && !name.trim() ? t('adminInventory.categories.nameError') : undefined}
             onChange={(event) => setName(event.target.value)}
           />
           <Button
             variant="secondary"
             iconStart="plus"
-            disabled={!name.trim()}
             loading={create.isPending}
-            onClick={() =>
+            onClick={() => {
+              setTried(true);
+              if (!name.trim()) return;
               create.mutate(
                 { branchId: branch.id, name: name.trim() },
-                { onSuccess: () => setName(''), onError: failed },
-              )
-            }
+                {
+                  onSuccess: () => {
+                    setName('');
+                    setTried(false);
+                  },
+                  onError: failed,
+                },
+              );
+            }}
           >
             {t('adminInventory.categories.add')}
           </Button>

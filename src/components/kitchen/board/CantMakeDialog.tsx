@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useMarkUnavailable, useSetDishAvailability } from '@/api/mutations';
 import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
@@ -31,6 +32,7 @@ export function CantMakeDialog({
   onClose: () => void;
 }) {
   const t = useContent('kitchen');
+  const common = useContent('common');
   const { branch, can } = useAdminWorkspace();
   // Taking the dish off the menu too: for those who may mark dishes sold out.
   const offMenuDish = can('menu.availability.update') ? dish : undefined;
@@ -56,7 +58,8 @@ export function CantMakeDialog({
     showToast(message);
     onClose();
   };
-  const failed = () => showToast(t('cantMake.failed'), { tone: 'error' });
+  const failed = (error: unknown) =>
+    showToast(failedMessage(common, error, t('cantMake.failed')), { tone: 'error' });
 
   const removeItem = () =>
     mark.mutate(

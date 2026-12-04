@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { AdminCartSuggestions, CartSuggestion } from '@/api/contracts';
+import { failedMessage } from '@/api/formErrors';
 import { useAdminCartSuggestions, useContent } from '@/api/hooks';
 import { useSaveCartSuggestions } from '@/api/mutations';
 import { Button, Chip, IconButton, Select, Skeleton } from '@/components/ui';
@@ -85,6 +86,8 @@ function Editor({
   const save = useSaveCartSuggestions();
   const [draft, setDraft] = useState<Draft>(() => draftOf(saved));
   const [pick, setPick] = useState('');
+  // Pin was tapped with no dish chosen: the picker says so.
+  const [pinTried, setPinTried] = useState(false);
   const savedDraft = draftOf(saved);
   const dirty = JSON.stringify(draft) !== JSON.stringify(savedDraft);
   const set = (fields: Partial<Draft>) => setDraft({ ...draft, ...fields });
@@ -100,9 +103,11 @@ function Editor({
     });
 
   const pin = () => {
+    setPinTried(true);
     if (!pick || draft.pins.length >= MAX_PINS) return;
     set({ pins: [...draft.pins, pick] });
     setPick('');
+    setPinTried(false);
   };
 
   const submit = () =>
@@ -113,7 +118,8 @@ function Editor({
           setDraft(draftOf(next));
           showToast(t('adminMenu.suggestions.saved'), { tone: 'success' });
         },
-        onError: () => showToast(t('adminMenu.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminMenu.failed')), { tone: 'error' }),
       },
     );
 
@@ -203,9 +209,12 @@ function Editor({
                 menu={menu}
                 exclude={draft.pins}
                 value={pick}
+                error={
+                  pinTried && !pick ? t('adminMenu.suggestions.trending.pickError') : undefined
+                }
                 onChange={setPick}
               />
-              <Button variant="secondary" iconStart="pin" disabled={!pick} onClick={pin}>
+              <Button variant="secondary" iconStart="pin" onClick={pin}>
                 {t('adminMenu.suggestions.trending.pin')}
               </Button>
             </div>
@@ -271,6 +280,7 @@ function DishSelect({
   menu,
   exclude = [],
   value,
+  error,
   onChange,
 }: {
   id: string;
@@ -279,6 +289,7 @@ function DishSelect({
   menu: MenuCatalog;
   exclude?: readonly string[];
   value: string;
+  error?: string;
   onChange: (slug: string) => void;
 }) {
   return (
@@ -287,6 +298,7 @@ function DishSelect({
       label={label}
       hideLabel={placeholder !== undefined}
       value={value}
+      error={error}
       onChange={(event) => onChange(event.target.value)}
     >
       {placeholder !== undefined && <option value="">{placeholder}</option>}

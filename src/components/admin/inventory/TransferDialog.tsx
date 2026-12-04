@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useTransferStep } from '@/api/mutations';
 import { Button, Dialog, Input } from '@/components/ui';
@@ -71,7 +72,7 @@ export function TransferDialog({
           showToast(
             isApiError(error, 'transfer_closed')
               ? t('adminInventory.transfers.closed')
-              : t('adminInventory.errors.failed'),
+              : failedMessage(t, error, t('adminInventory.errors.failed')),
             { tone: 'error' },
           ),
       },

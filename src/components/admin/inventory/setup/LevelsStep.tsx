@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/api/endpoints';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { refreshAfter } from '@/api/refreshAfter';
 import { Button } from '@/components/ui';
@@ -48,13 +49,24 @@ export function LevelsStep({
     return level === i.reorderLevel ? [] : [{ item: i, level }];
   });
   const withLevel = items.filter((i) => i.reorderLevel > 0).length;
+  // Typed, but not a number of 0 or more: named when Save is tapped.
+  const badNames = items
+    .filter((i) => {
+      const level = amount(levels[i.ingredientId] ?? '');
+      return level !== undefined && !(Number.isFinite(level) && level >= 0);
+    })
+    .map((i) => i.name);
 
   const save = async () => {
-    if (!token) return;
+    if (badNames.length > 0) {
+      setError(t('adminInventory.setup.badNumber', { names: badNames.join(', ') }));
+      return;
+    }
     if (changes.length === 0) {
       setError(t('adminInventory.setup.levels.nothing'));
       return;
     }
+    if (!token) return;
     setSaving(true);
     setError('');
     let saved = 0;
@@ -65,8 +77,10 @@ export function LevelsStep({
             reorderLevel: level,
           });
           saved += 1;
-        } catch {
-          setError(t('adminInventory.setup.levels.failed', { name: item.name }));
+        } catch (error) {
+          setError(
+            failedMessage(t, error, t('adminInventory.setup.levels.failed', { name: item.name })),
+          );
           return;
         }
       }
@@ -117,12 +131,7 @@ export function LevelsStep({
           <Button variant="ghost" onClick={onSkip}>
             {t('adminInventory.setup.skip')}
           </Button>
-          <Button
-            iconStart="check"
-            loading={saving}
-            disabled={changes.length === 0}
-            onClick={() => void save()}
-          >
+          <Button iconStart="check" loading={saving} onClick={() => void save()}>
             {t('adminInventory.setup.levels.save')}
           </Button>
         </div>

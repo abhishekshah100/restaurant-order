@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { CashReport, CashSessionSummary } from '@/api/contracts';
+import { failedMessage } from '@/api/formErrors';
 import { useCashReport, useContent } from '@/api/hooks';
 import { useSetCashLimit } from '@/api/mutations';
 import { Button, Chip, Dialog, Icon, Select } from '@/components/ui';
@@ -28,6 +29,8 @@ function DifferenceLimit({ limit, onClose }: { limit: number; onClose: () => voi
   const { showToast } = useToast();
   const save = useSetCashLimit();
   const [text, setText] = useState(String(limit));
+  // Save was tried with the box empty: it says so.
+  const [tried, setTried] = useState(false);
   const value = parseAmount(text);
   return (
     <Dialog
@@ -44,14 +47,16 @@ function DifferenceLimit({ limit, onClose }: { limit: number; onClose: () => voi
           symbol={region.currency.symbol}
           value={text}
           onChange={setText}
+          error={tried && value === null ? t('adminCash.errors.limit') : undefined}
           compact
         />
         <Button
           variant="secondary"
-          disabled={value === null || value === limit}
+          disabled={value === limit}
           loading={save.isPending}
-          onClick={() =>
-            value !== null &&
+          onClick={() => {
+            setTried(true);
+            if (value === null) return;
             save.mutate(
               { branchId: branch.id, differenceLimit: value },
               {
@@ -61,10 +66,13 @@ function DifferenceLimit({ limit, onClose }: { limit: number; onClose: () => voi
                   });
                   onClose();
                 },
-                onError: () => showToast(t('adminCash.limit.failed'), { tone: 'error' }),
+                onError: (error) =>
+                  showToast(failedMessage(t, error, t('adminCash.limit.failed')), {
+                    tone: 'error',
+                  }),
               },
-            )
-          }
+            );
+          }}
         >
           {t('adminCash.limit.save')}
         </Button>

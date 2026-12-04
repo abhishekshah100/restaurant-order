@@ -2,6 +2,7 @@
 
 import { useContent } from '@/api/hooks';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useCollectPayment, useCollectTablePayment } from '@/api/mutations';
 import { Button, Dialog, IconButton } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
@@ -62,7 +63,7 @@ function CollectForm({
         ? t('adminPayments.nothingToPay')
         : isApiError(error, 'register_closed')
           ? t('adminCash.errors.closed')
-          : t('adminPayments.failed'),
+          : failedMessage(t, error, t('adminPayments.failed')),
       { tone: 'error' },
     );
   const done = (message: string) => {

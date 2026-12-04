@@ -82,9 +82,29 @@ test('a waiter call and a ready order, from the guest to Done and Mark served', 
   await expect(ready).toBeVisible();
   await expect(ready).toContainText('Ananya Rao');
   await expect(counter(page, 1, 'Ready to serve')).toBeVisible();
+  // Mark served leaves the queue at once, before it's saved: wait for the save before leaving
+  // the page (the mock server runs in this page, so a page load would cut it off).
+  const saved = againstBackend
+    ? page.waitForResponse(
+        (r) => r.request().method() === 'POST' && r.url().includes(`/orders/${orderId}/served`),
+      )
+    : undefined;
   await ready.getByRole('button', { name: /^Mark served/ }).click();
   await expect(ready).toHaveCount(0);
   await expect(counter(page, 0, 'Ready to serve')).toBeVisible();
+  if (saved) expect((await saved).ok()).toBe(true);
+  else {
+    await expect
+      .poll(() =>
+        page.evaluate((id) => {
+          const orders: { id: string; servedAt?: string; rounds?: { servedAt?: string }[] }[] =
+            JSON.parse(localStorage.getItem('olive.orders.v1') ?? '[]');
+          const order = orders.find((o) => o.id === id);
+          return Boolean(order?.servedAt || order?.rounds?.some((r) => r.servedAt));
+        }, orderId),
+      )
+      .toBe(true);
+  }
 
   // The guest's side: the request is done, and the order is served.
   await page.goto('/help/waiter-requested/');

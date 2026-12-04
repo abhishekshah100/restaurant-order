@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import type { SetupCheckResponse, SetupIssue } from '@/api/contracts';
 import { useContent } from '@/api/hooks';
 import { useCheckSetup, useImportSetup } from '@/api/mutations';
@@ -22,6 +23,8 @@ export function SetupImport({ devKey }: { devKey: string }) {
   const [checked, setChecked] = useState<{ text: string; answer: SetupCheckResponse } | null>(null);
   const [replace, setReplace] = useState(false);
   const [confirmName, setConfirmName] = useState('');
+  // Check was tapped with nothing pasted: the box says so.
+  const [emptyTried, setEmptyTried] = useState(false);
 
   const answer = checked?.answer;
   const stale = checked !== null && checked.text !== text;
@@ -36,6 +39,8 @@ export function SetupImport({ devKey }: { devKey: string }) {
   };
 
   const onCheck = () => {
+    setEmptyTried(true);
+    if (!text.trim()) return;
     const data = parse();
     if (data === undefined) return;
     run.reset();
@@ -79,7 +84,13 @@ export function SetupImport({ devKey }: { devKey: string }) {
         label={t('devSetup.json.label')}
         hideLabel
         hint={t('devSetup.json.hint')}
-        error={notJson ? t('devSetup.json.invalid', { message: notJson }) : undefined}
+        error={
+          notJson
+            ? t('devSetup.json.invalid', { message: notJson })
+            : emptyTried && !text.trim()
+              ? t('devSetup.json.empty')
+              : undefined
+        }
         spellCheck={false}
         autoComplete="off"
         value={text}
@@ -106,19 +117,14 @@ export function SetupImport({ devKey }: { devKey: string }) {
           autoComplete="off"
           label={t('devSetup.json.confirmLabel')}
           hint={t('devSetup.json.confirmHint', { name })}
+          error={confirmName.trim() && !confirmed ? t('devSetup.json.confirmWrong') : undefined}
           value={confirmName}
           onChange={(event) => setConfirmName(event.target.value)}
         />
       )}
 
       <div className={styles.actions}>
-        <Button
-          variant="secondary"
-          iconStart="check"
-          loading={check.isPending}
-          disabled={!text.trim()}
-          onClick={onCheck}
-        >
+        <Button variant="secondary" iconStart="check" loading={check.isPending} onClick={onCheck}>
           {t('devSetup.json.check')}
         </Button>
         <Button
@@ -135,7 +141,7 @@ export function SetupImport({ devKey }: { devKey: string }) {
 
       {check.isError && (
         <Banner tone="err" icon="alert" live="assertive">
-          {t('devSetup.import.failed')}
+          {failedMessage(t, check.error, t('devSetup.import.failed'))}
         </Banner>
       )}
       {answer && !stale && <CheckAnswer answer={answer} />}
@@ -146,7 +152,7 @@ export function SetupImport({ devKey }: { devKey: string }) {
             ? t('devSetup.import.exists')
             : importIssues.length
               ? t('devSetup.check.invalid')
-              : t('devSetup.import.failed')}
+              : failedMessage(t, run.error, t('devSetup.import.failed'))}
         </Banner>
       )}
       {importIssues.length > 0 && <IssueList issues={importIssues} />}

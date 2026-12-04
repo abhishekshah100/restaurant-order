@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useInventoryStock, useSuppliers } from '@/api/hooks';
 import { useSavePurchaseOrder } from '@/api/mutations';
 import { Button, Icon, IconButton, Input, SearchField, Select, Textarea } from '@/components/ui';
@@ -215,7 +216,7 @@ export function OrderEditor({
           showToast(
             isApiError(error, 'po_not_editable')
               ? t('adminPurchasing.errors.notEditable')
-              : t('adminInventory.errors.failed'),
+              : failedMessage(t, error, t('adminInventory.errors.failed')),
             { tone: 'error' },
           );
         },

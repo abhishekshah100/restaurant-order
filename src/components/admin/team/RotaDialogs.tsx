@@ -134,7 +134,7 @@ export function RotaShiftDialog({
               {t('adminSettings.rota.shift.remove')}
             </Button>
           )}
-          <Button iconStart="check" loading={saving} disabled={Boolean(problem)} onClick={submit}>
+          <Button iconStart="check" loading={saving} onClick={submit}>
             {t('adminSettings.rota.shift.save')}
           </Button>
         </div>

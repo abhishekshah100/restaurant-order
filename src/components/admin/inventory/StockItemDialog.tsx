@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage, useRefusedFields } from '@/api/formErrors';
 import { useContent, useInventoryItem } from '@/api/hooks';
 import { useUpdateStockItem } from '@/api/mutations';
 import { Button, Dialog, Input } from '@/components/ui';
@@ -38,6 +39,8 @@ function SettingsForm({ item, onStopped }: { item: StockItem; onStopped: () => v
   const [par, setPar] = useState(quantityText(item.parLevel));
   const [cost, setCost] = useState(item.cost ? String(item.cost) : '');
   const [stopping, setStopping] = useState(false);
+  // What the server refused on the last save (its box says so until edited).
+  const refused = useRefusedFields();
   const reorderValue = reorder.trim() ? parseQuantity(reorder) : 0;
   const parValue = par.trim() ? parseQuantity(par) : 0;
   const costValue = cost.trim() ? parseCost(cost) : null;
@@ -63,8 +66,15 @@ function SettingsForm({ item, onStopped }: { item: StockItem; onStopped: () => v
             hint={t('adminInventory.item.reorderHint')}
             inputMode="decimal"
             value={reorder}
-            error={reorderValue === null ? t('adminInventory.entry.quantityError') : undefined}
-            onChange={(event) => setReorder(event.target.value)}
+            error={
+              reorderValue === null || refused.has('reorderLevel')
+                ? t('adminInventory.entry.quantityError')
+                : undefined
+            }
+            onChange={(event) => {
+              setReorder(event.target.value);
+              refused.clear('reorderLevel');
+            }}
           />
           <Input
             id="stock-par"
@@ -72,8 +82,15 @@ function SettingsForm({ item, onStopped }: { item: StockItem; onStopped: () => v
             hint={t('adminInventory.item.parHint')}
             inputMode="decimal"
             value={par}
-            error={parValue === null ? t('adminInventory.entry.quantityError') : undefined}
-            onChange={(event) => setPar(event.target.value)}
+            error={
+              parValue === null || refused.has('parLevel')
+                ? t('adminInventory.entry.quantityError')
+                : undefined
+            }
+            onChange={(event) => {
+              setPar(event.target.value);
+              refused.clear('parLevel');
+            }}
           />
           <Input
             id="stock-cost"
@@ -82,9 +99,14 @@ function SettingsForm({ item, onStopped }: { item: StockItem; onStopped: () => v
             inputMode="decimal"
             value={cost}
             error={
-              cost.trim() && costValue === null ? t('adminInventory.entry.costError') : undefined
+              (cost.trim() && costValue === null) || refused.has('cost')
+                ? t('adminInventory.entry.costError')
+                : undefined
             }
-            onChange={(event) => setCost(event.target.value)}
+            onChange={(event) => {
+              setCost(event.target.value);
+              refused.clear('cost');
+            }}
           />
         </div>
         {priceChanges && (
@@ -98,17 +120,25 @@ function SettingsForm({ item, onStopped }: { item: StockItem; onStopped: () => v
         )}
         <Button
           iconStart="check"
-          disabled={Boolean(invalid) || Object.keys(body).length === 0}
+          // A wrong box already says why under it; with nothing changed there's nothing to save.
+          disabled={!invalid && Object.keys(body).length === 0}
           loading={save.isPending}
-          onClick={() =>
+          onClick={() => {
+            if (invalid) return;
             save.mutate(
               { branchId: branch.id, ingredientId: item.ingredientId, body },
               {
                 onSuccess: () => showToast(t('adminInventory.item.saved'), { tone: 'success' }),
-                onError: () => showToast(t('adminInventory.errors.failed'), { tone: 'error' }),
+                onError: (error) => {
+                  const fields = refused.take(error);
+                  showToast(
+                    failedMessage(t, error, t('adminInventory.errors.failed'), fields.length > 0),
+                    { tone: 'error' },
+                  );
+                },
               },
-            )
-          }
+            );
+          }}
         >
           {t('adminInventory.item.save')}
         </Button>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useRemoveDish, useSaveDish } from '@/api/mutations';
 import { Button, Dialog } from '@/components/ui';
@@ -75,7 +76,10 @@ export function DishEditor({
           );
           onClose();
         },
-        onError: (error) => showToast(refusal(error) ?? t('adminMenu.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(refusal(error) ?? failedMessage(t, error, t('adminMenu.failed')), {
+            tone: 'error',
+          }),
       },
     );
   };

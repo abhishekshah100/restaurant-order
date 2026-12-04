@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { isApiError } from '@/api/client';
+import { invalidFields, isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useAdminStaff, useContent } from '@/api/hooks';
 import {
   useRemoveStaff,
@@ -97,9 +98,10 @@ export function StaffManager() {
               ? t('adminSettings.staff.errors.lastAdmin')
               : isApiError(error, 'forbidden')
                 ? t('adminSettings.staff.errors.forbidden')
-                : isApiError(error, 'invalid_request') && error.body?.field === 'phone'
+                : isApiError(error, 'invalid_request') &&
+                    (error.body?.field === 'phone' || invalidFields(error).includes('phone'))
                   ? t('adminSettings.staff.errors.phone')
-                  : t('adminSettings.staff.errors.failed')),
+                  : failedMessage(t, error, t('adminSettings.staff.errors.failed'))),
       { tone: 'error' },
     );
   type ToastKey = 'added' | 'saved' | 'reset' | 'off' | 'on' | 'removed' | 'restored' | 'signedOut';

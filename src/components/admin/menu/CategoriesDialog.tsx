@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useCategoryChange, useUpdateCategories } from '@/api/mutations';
 import { Button, Dialog, Icon, Input, Select } from '@/components/ui';
@@ -12,20 +13,20 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { RowButtons } from './editor/parts';
 import styles from './CategoriesDialog.module.css';
 
-type Row = Pick<Category, 'id' | 'name' | 'description'> & { shortName: string };
+type Row = Pick<Category, 'id' | 'name' | 'description'> & { shortName: string; drinks: boolean };
 
 const rowOf = (c: Category): Row => ({
   id: c.id,
   name: c.name,
   shortName: c.shortName ?? '',
   description: c.description,
+  drinks: c.unit === 'drinks',
 });
 
 /**
- * Categories, the sections guests see. One category is a simple menu: guests see one list, and
- * here it says so, with Add category to split it up. With more: each one's name, order and how
- * many dishes it holds; Details (short name for phone tabs, description); Delete (its dishes
- * moved to another first; the last one stays). Add and Delete are saved at once; names and order
+ * Categories, the sections guests see (one category is a simple menu: guests see one list). Each
+ * one's name, order and how many dishes it holds; Details (short name for phone tabs,
+ * description); Delete (its dishes moved to another first; the last one stays, so it has none). Add and Delete are saved at once; names and order
  * with Save. Edits not saved yet are kept while categories come and go.
  */
 export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose: () => void }) {
@@ -57,14 +58,18 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
       c.id !== r.id ||
       c.name !== r.name ||
       (c.shortName ?? '') !== r.shortName ||
-      c.description !== r.description
+      c.description !== r.description ||
+      (c.unit === 'drinks') !== r.drinks
     );
   });
   const setRow = (id: string, fields: Partial<Row>) =>
     setEdits(rows.map((r) => (r.id === id ? { ...r, ...fields } : r)));
   const count = (id: string) => menu.dishesIn(id).length;
   const taken = names.includes(newName.trim().toLowerCase());
-  const failed = () => showToast(t('adminMenu.failed'), { tone: 'error' });
+  const failed = (error: unknown) =>
+    showToast(failedMessage(t, error, t('adminMenu.failed')), { tone: 'error' });
+  // Add was tapped with no name: the box says so.
+  const [addTried, setAddTried] = useState(false);
 
   const save = () => {
     setTried(true);
@@ -77,6 +82,7 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
             id: r.id,
             name: r.name.trim(),
             description: r.description.trim(),
+            drinks: r.drinks,
             ...(r.shortName.trim() ? { shortName: r.shortName.trim() } : {}),
           })),
         },
@@ -86,13 +92,14 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
           showToast(t('adminMenu.categoriesDialog.saved'), { tone: 'success' });
           onClose();
         },
-        onError: failed,
+        onError: (error) => failed(error),
       },
     );
   };
 
   const add = () => {
     const name = newName.trim();
+    setAddTried(true);
     if (!name || taken) return;
     change.mutate(
       { branchId: branch.id, add: { name, ...(drinks ? { drinks: true } : {}) } },
@@ -100,9 +107,10 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
         onSuccess: () => {
           setNewName('');
           setDrinks(false);
+          setAddTried(false);
           showToast(t('adminMenu.categoriesDialog.added', { name }), { tone: 'success' });
         },
-        onError: failed,
+        onError: (error) => failed(error),
       },
     );
   };
@@ -120,7 +128,7 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
             tone: 'success',
           });
         },
-        onError: failed,
+        onError: (error) => failed(error),
       },
     );
   };
@@ -138,7 +146,7 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
           : t('adminMenu.categoriesDialog.subtitle')
       }
       footer={
-        !simple && changed ? (
+        changed ? (
           <Button block iconStart="check" loading={update.isPending} onClick={save}>
             {t('adminMenu.categoriesDialog.save')}
           </Button>
@@ -146,59 +154,55 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
       }
     >
       <div className={styles.body}>
-        {simple ? (
-          <div className={styles.simple}>
-            <span className={styles.simpleIcon} aria-hidden="true">
-              <Icon name="list" size="md" />
-            </span>
-            <p className={styles.simpleTitle}>{t('adminMenu.categoriesDialog.simpleTitle')}</p>
-            <p className={styles.simpleBody}>
-              {t('adminMenu.categoriesDialog.simpleBody', { count: count(rows[0]?.id ?? '') })}
-            </p>
-          </div>
-        ) : (
-          <ol className={styles.list}>
-            {rows.map((row, index) => {
-              const dishes = count(row.id);
-              const deleting = removing?.id === row.id;
-              const others = rows.filter((r) => r.id !== row.id);
-              return (
-                <li key={row.id} className={styles.row} data-removing={deleting || undefined}>
-                  <div className={styles.head}>
-                    <span className={styles.position}>{index + 1}</span>
-                    <Input
-                      id={`category-${row.id}-name`}
-                      label={t('adminMenu.categoriesDialog.name')}
-                      hideLabel
-                      value={row.name}
-                      maxLength={40}
-                      error={
-                        tried && !row.name.trim()
-                          ? t('adminMenu.categoriesDialog.errors')
-                          : undefined
-                      }
-                      onChange={(event) => setRow(row.id, { name: event.target.value })}
-                    />
-                    <RowButtons
-                      name={row.name || row.id}
-                      first={index === 0}
-                      last={index === rows.length - 1}
-                      onMove={(by) => setEdits(moveItem(rows, index, by))}
-                    />
-                  </div>
-                  <div className={styles.meta}>
-                    <span className={styles.count}>
-                      {t.plural('adminMenu.categoriesDialog.dishes', dishes)}
-                    </span>
-                    <span className={styles.rowActions}>
-                      <button
-                        type="button"
-                        className={styles.link}
-                        aria-expanded={open === row.id}
-                        onClick={() => setOpen(open === row.id ? null : row.id)}
-                      >
-                        {t('adminMenu.categoriesDialog.details')}
-                      </button>
+        <ol className={styles.list}>
+          {rows.map((row, index) => {
+            const dishes = count(row.id);
+            const deleting = removing?.id === row.id;
+            const others = rows.filter((r) => r.id !== row.id);
+            return (
+              <li key={row.id} className={styles.row} data-removing={deleting || undefined}>
+                <div className={styles.head}>
+                  <span className={styles.position}>{index + 1}</span>
+                  <Input
+                    id={`category-${row.id}-name`}
+                    label={t('adminMenu.categoriesDialog.name')}
+                    hideLabel
+                    value={row.name}
+                    maxLength={40}
+                    error={
+                      tried && !row.name.trim() ? t('adminMenu.categoriesDialog.errors') : undefined
+                    }
+                    onChange={(event) => setRow(row.id, { name: event.target.value })}
+                  />
+                  <RowButtons
+                    name={row.name || row.id}
+                    first={index === 0}
+                    last={index === rows.length - 1}
+                    onMove={(by) => setEdits(moveItem(rows, index, by))}
+                  />
+                </div>
+                <label className={styles.check}>
+                  <input
+                    type="checkbox"
+                    checked={row.drinks}
+                    onChange={(event) => setRow(row.id, { drinks: event.target.checked })}
+                  />
+                  {t('adminMenu.categoriesDialog.drinks')}
+                </label>
+                <div className={styles.meta}>
+                  <span className={styles.count}>
+                    {t.plural('adminMenu.categoriesDialog.dishes', dishes)}
+                  </span>
+                  <span className={styles.rowActions}>
+                    <button
+                      type="button"
+                      className={styles.link}
+                      aria-expanded={open === row.id}
+                      onClick={() => setOpen(open === row.id ? null : row.id)}
+                    >
+                      {t('adminMenu.categoriesDialog.details')}
+                    </button>
+                    {others.length > 0 && (
                       <button
                         type="button"
                         className={styles.danger}
@@ -209,81 +213,81 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
                         <Icon name="trash" size="xs" />
                         {t('adminMenu.categoriesDialog.delete')}
                       </button>
-                    </span>
+                    )}
+                  </span>
+                </div>
+
+                {open === row.id && (
+                  <div className={styles.more}>
+                    <Input
+                      id={`category-${row.id}-short`}
+                      label={t('adminMenu.categoriesDialog.shortName')}
+                      hint={t('adminMenu.categoriesDialog.shortNameHint')}
+                      optional
+                      value={row.shortName}
+                      maxLength={40}
+                      onChange={(event) => setRow(row.id, { shortName: event.target.value })}
+                    />
+                    <Input
+                      id={`category-${row.id}-description`}
+                      label={t('adminMenu.categoriesDialog.description')}
+                      optional
+                      value={row.description}
+                      maxLength={200}
+                      onChange={(event) => setRow(row.id, { description: event.target.value })}
+                    />
                   </div>
+                )}
 
-                  {open === row.id && (
-                    <div className={styles.more}>
-                      <Input
-                        id={`category-${row.id}-short`}
-                        label={t('adminMenu.categoriesDialog.shortName')}
-                        hint={t('adminMenu.categoriesDialog.shortNameHint')}
-                        optional
-                        value={row.shortName}
-                        maxLength={40}
-                        onChange={(event) => setRow(row.id, { shortName: event.target.value })}
-                      />
-                      <Input
-                        id={`category-${row.id}-description`}
-                        label={t('adminMenu.categoriesDialog.description')}
-                        optional
-                        value={row.description}
-                        maxLength={200}
-                        onChange={(event) => setRow(row.id, { description: event.target.value })}
-                      />
-                    </div>
-                  )}
-
-                  {deleting && (
-                    <div className={styles.confirm} role="group" aria-label={row.name}>
-                      {dishes > 0 ? (
-                        <>
-                          <p className={styles.confirmText}>
-                            {t.plural('adminMenu.categoriesDialog.moveFirst', dishes)}
-                          </p>
-                          <Select
-                            id={`category-${row.id}-move`}
-                            label={t('adminMenu.categoriesDialog.moveTo')}
-                            value={removing.moveTo}
-                            onChange={(event) =>
-                              setRemoving({ id: row.id, moveTo: event.target.value })
-                            }
-                          >
-                            {others.map((o) => (
-                              <option key={o.id} value={o.id}>
-                                {o.name}
-                              </option>
-                            ))}
-                          </Select>
-                        </>
-                      ) : (
+                {deleting && (
+                  <div className={styles.confirm} role="group" aria-label={row.name}>
+                    {dishes > 0 ? (
+                      <>
                         <p className={styles.confirmText}>
-                          {t('adminMenu.categoriesDialog.deleteEmpty', { name: row.name })}
+                          {t.plural('adminMenu.categoriesDialog.moveFirst', dishes)}
                         </p>
-                      )}
-                      <div className={styles.confirmButtons}>
-                        <Button size="sm" variant="secondary" onClick={() => setRemoving(null)}>
-                          {t('adminMenu.categoriesDialog.cancel')}
-                        </Button>
-                        <Button
-                          size="sm"
-                          iconStart="trash"
-                          className={styles.dangerButton}
-                          loading={change.isPending}
-                          onClick={() => remove(row)}
+                        <Select
+                          id={`category-${row.id}-move`}
+                          label={t('adminMenu.categoriesDialog.moveTo')}
+                          value={removing.moveTo}
+                          onChange={(event) =>
+                            setRemoving({ id: row.id, moveTo: event.target.value })
+                          }
                         >
-                          {dishes > 0
-                            ? t('adminMenu.categoriesDialog.moveAndDelete')
-                            : t('adminMenu.categoriesDialog.delete')}
-                        </Button>
-                      </div>
+                          {others.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </>
+                    ) : (
+                      <p className={styles.confirmText}>
+                        {t('adminMenu.categoriesDialog.deleteEmpty', { name: row.name })}
+                      </p>
+                    )}
+                    <div className={styles.confirmButtons}>
+                      <Button size="sm" variant="secondary" onClick={() => setRemoving(null)}>
+                        {t('adminMenu.categoriesDialog.cancel')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        iconStart="trash"
+                        className={styles.dangerButton}
+                        loading={change.isPending}
+                        onClick={() => remove(row)}
+                      >
+                        {dishes > 0
+                          ? t('adminMenu.categoriesDialog.moveAndDelete')
+                          : t('adminMenu.categoriesDialog.delete')}
+                      </Button>
                     </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
 
         {tried && invalid && (
           <p className={styles.error} role="alert">
@@ -303,18 +307,19 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
               placeholder={t('adminMenu.categoriesDialog.addPlaceholder')}
               value={newName}
               maxLength={40}
-              error={taken ? t('adminMenu.categoriesDialog.taken') : undefined}
+              error={
+                taken
+                  ? t('adminMenu.categoriesDialog.taken')
+                  : addTried && !newName.trim()
+                    ? t('adminMenu.categoriesDialog.nameError')
+                    : undefined
+              }
               onChange={(event) => setNewName(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') add();
               }}
             />
-            <Button
-              iconStart="plus"
-              disabled={!newName.trim() || taken}
-              loading={change.isPending && !removing}
-              onClick={add}
-            >
+            <Button iconStart="plus" loading={change.isPending && !removing} onClick={add}>
               {t('adminMenu.categoriesDialog.add')}
             </Button>
           </div>
@@ -326,8 +331,11 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
             />
             {t('adminMenu.categoriesDialog.drinks')}
           </label>
-          {simple ? (
-            <p className={styles.note}>{t('adminMenu.categoriesDialog.simpleNote')}</p>
+          {/* No categories yet (a new branch): nothing to keep or delete, so no note. */}
+          {rows.length === 0 ? null : simple ? (
+            <p className={styles.note}>
+              {t('adminMenu.categoriesDialog.simpleNote', { name: rows[0].name })}
+            </p>
           ) : (
             <p className={styles.note}>{t('adminMenu.categoriesDialog.toSimple')}</p>
           )}

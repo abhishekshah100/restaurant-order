@@ -1,6 +1,7 @@
 'use client';
 
 import { isBackendEnabled } from '@/api/backend';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useFeatures } from '@/api/hooks';
 import { useSetFeatures } from '@/api/mutations';
 import { useToast } from '@/context/ToastContext';
@@ -52,7 +53,10 @@ export function ModulesSettings() {
                     ),
                     { tone: 'success' },
                   ),
-                onError: () => showToast(t('adminSettings.features.failed'), { tone: 'error' }),
+                onError: (error) =>
+                  showToast(failedMessage(t, error, t('adminSettings.features.failed')), {
+                    tone: 'error',
+                  }),
               },
             )
           }

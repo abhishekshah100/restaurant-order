@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useBranchMenu } from '@/api/adminDashboard';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useAdminOffers, useContent } from '@/api/hooks';
 import { useRemoveOffer, useSaveOffer } from '@/api/mutations';
 import { Button, Dialog, Icon, IconButton, Tag, type TagVariant } from '@/components/ui';
@@ -68,7 +69,7 @@ export function OffersManager() {
     showToast(
       isApiError(error, 'offer_scope_unknown')
         ? t('adminSettings.offers.scopeUnknown')
-        : t('adminSettings.offers.saveFailed'),
+        : failedMessage(t, error, t('adminSettings.offers.saveFailed')),
       { tone: 'error' },
     );
 

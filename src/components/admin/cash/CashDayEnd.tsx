@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useCashDay, useContent } from '@/api/hooks';
 import { useSignOffCashDay } from '@/api/mutations';
 import { Button, Icon, Textarea } from '@/components/ui';
@@ -77,7 +78,7 @@ export function CashDayEnd({
           showToast(
             isApiError(error, 'day_open')
               ? t('adminCash.day.status.open')
-              : t('adminCash.day.signFailed'),
+              : failedMessage(t, error, t('adminCash.day.signFailed')),
             { tone: 'error' },
           ),
       },

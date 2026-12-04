@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { api } from '@/api/endpoints';
 import type { ClientDetail, ClientPayment, ClientPaymentMethod } from '@/api/contracts';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, usePlatformSettings } from '@/api/hooks';
 import { useRecordPlatformPayment, useRemovePlatformPayment } from '@/api/mutations';
 import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
@@ -167,6 +168,8 @@ function RecordDialog({
   const rupeesTyped = priceOf(amount);
   const newEnd = paidOn ? nextTermEnd(client.paidUntil, paidOn, client.billingCycle) : null;
   const valid = rupeesTyped !== null && !Number.isNaN(rupeesTyped) && paidOn !== '';
+  // Save was tapped with the amount or the date missing: the box says so.
+  const [tried, setTried] = useState(false);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -183,6 +186,7 @@ function RecordDialog({
   };
 
   const save = async () => {
+    setTried(true);
     if (!valid || rupeesTyped === null) return;
     setProblem(null);
     try {
@@ -201,8 +205,8 @@ function RecordDialog({
       });
       showToast(t('platform.payments.recorded', { name: client.name }));
       onClose();
-    } catch {
-      setProblem(t('platform.payments.failed'));
+    } catch (error) {
+      setProblem(failedMessage(t, error, t('platform.payments.failed')));
     }
   };
 
@@ -217,11 +221,7 @@ function RecordDialog({
           <Button variant="secondary" disabled={record.isPending} onClick={onClose}>
             {t('platform.suspend.cancel')}
           </Button>
-          <Button
-            disabled={!valid || preparing}
-            loading={record.isPending}
-            onClick={() => void save()}
-          >
+          <Button disabled={preparing} loading={record.isPending} onClick={() => void save()}>
             {t('platform.payments.save')}
           </Button>
         </div>
@@ -236,7 +236,9 @@ function RecordDialog({
             error={
               rupeesTyped !== null && Number.isNaN(rupeesTyped)
                 ? t('platform.price.invalid')
-                : undefined
+                : tried && rupeesTyped === null
+                  ? t('platform.payments.errors.amount')
+                  : undefined
             }
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
@@ -247,6 +249,7 @@ function RecordDialog({
             label={t('platform.payments.date')}
             max={today}
             value={paidOn}
+            error={tried && paidOn === '' ? t('platform.payments.errors.date') : undefined}
             onChange={(event) => setPaidOn(event.target.value)}
           />
         </div>
@@ -317,7 +320,11 @@ function RemoveDialog({
   const { showToast } = useToast();
   const remove = useRemovePlatformPayment(platformKey);
   const [reason, setReason] = useState('');
+  // Remove was tapped without a reason: the box says so.
+  const [tried, setTried] = useState(false);
   const confirm = async () => {
+    setTried(true);
+    if (!reason.trim()) return;
     try {
       await remove.mutateAsync({
         id: client.id,
@@ -326,8 +333,8 @@ function RemoveDialog({
       });
       showToast(t('platform.payments.removed'));
       onClose();
-    } catch {
-      showToast(t('platform.payments.failed'), { tone: 'error' });
+    } catch (error) {
+      showToast(failedMessage(t, error, t('platform.payments.failed')), { tone: 'error' });
     }
   };
   return (
@@ -341,12 +348,7 @@ function RemoveDialog({
           <Button variant="secondary" disabled={remove.isPending} onClick={onClose}>
             {t('platform.suspend.cancel')}
           </Button>
-          <Button
-            variant="dark"
-            disabled={!reason.trim()}
-            loading={remove.isPending}
-            onClick={() => void confirm()}
-          >
+          <Button variant="dark" loading={remove.isPending} onClick={() => void confirm()}>
             {t('platform.payments.remove')}
           </Button>
         </div>
@@ -358,6 +360,7 @@ function RemoveDialog({
           id="payment-remove-reason"
           label={t('platform.payments.removeReason')}
           maxLength={200}
+          error={tried && !reason.trim() ? t('platform.payments.errors.reason') : undefined}
           rows={2}
           value={reason}
           onChange={(event) => setReason(event.target.value)}

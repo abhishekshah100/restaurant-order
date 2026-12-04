@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import type { CashMovement, CashSession } from '@/api/contracts';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useCashRegister, useContent } from '@/api/hooks';
 import { useOpenRegister } from '@/api/mutations';
 import { useNow } from '@/hooks/useNow';
@@ -141,7 +142,10 @@ function OpenRegister({ lastCounted }: { lastCounted?: number }) {
   const { showToast } = useToast();
   const open = useOpenRegister();
   const cash = useCashAmount();
+  // Open was tried with no amount: the box says so.
+  const [tried, setTried] = useState(false);
   const submit = () => {
+    setTried(true);
     if (cash.amount === null) return;
     open.mutate(
       {
@@ -157,7 +161,7 @@ function OpenRegister({ lastCounted }: { lastCounted?: number }) {
           showToast(
             isApiError(error, 'register_open')
               ? t('adminCash.open.exists')
-              : t('adminCash.errors.failed'),
+              : failedMessage(t, error, t('adminCash.errors.failed')),
             { tone: 'error' },
           ),
       },
@@ -180,6 +184,7 @@ function OpenRegister({ lastCounted }: { lastCounted?: number }) {
         id="cash-open"
         label={t('adminCash.open.float')}
         cash={cash}
+        error={tried && cash.amount === null ? t('adminCash.errors.drawer') : undefined}
         suggestion={
           lastCounted !== undefined
             ? {
@@ -189,13 +194,7 @@ function OpenRegister({ lastCounted }: { lastCounted?: number }) {
             : undefined
         }
       />
-      <Button
-        block
-        iconStart="check"
-        disabled={cash.amount === null}
-        loading={open.isPending}
-        onClick={submit}
-      >
+      <Button block iconStart="check" loading={open.isPending} onClick={submit}>
         {cash.amount !== null
           ? t('adminCash.open.confirmAmount', { amount: money.format(cash.amount) })
           : t('adminCash.open.confirm')}

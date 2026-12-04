@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { api } from '@/api/endpoints';
 import { isApiError, isRemovedProof } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useReceipt } from '@/api/hooks';
 import { useConfirmPrices, useCreatePurchaseReturn } from '@/api/mutations';
 import { Button, Dialog, Icon, Input, Textarea } from '@/components/ui';
@@ -68,7 +69,7 @@ function ReturnForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void 
           showToast(
             isApiError(error, 'return_exceeds')
               ? t('adminPurchasing.errors.returnExceeds')
-              : t('adminInventory.errors.failed'),
+              : failedMessage(t, error, t('adminInventory.errors.failed')),
             { tone: 'error' },
           ),
       },
@@ -143,6 +144,11 @@ function ReturnForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void 
         value={note}
         onChange={(event) => setNote(event.target.value)}
       />
+      {tried && chosen.length === 0 && (
+        <p className={styles.error} role="alert">
+          {t('adminPurchasing.returns.nothingChosen')}
+        </p>
+      )}
       <div className={styles.footButtons}>
         <Button variant="secondary" onClick={onDone}>
           {t('adminPurchasing.returns.cancel')}
@@ -173,7 +179,13 @@ function PricesForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void 
   const changed = receipt.lines.filter(
     (l) => l.pricePending || (parseCost(prices[l.id] ?? '') ?? l.price) !== l.price,
   );
-  const valid = changed.every((l) => parseCost(prices[l.id] ?? '') !== null);
+  // Not a price: one still to confirm, or anything typed that isn't an amount.
+  const priceBad = (l: Receipt['lines'][number]) =>
+    parseCost(prices[l.id] ?? '') === null &&
+    (l.pricePending || (prices[l.id] ?? '').trim() !== '');
+  const valid = receipt.lines.every((l) => !priceBad(l));
+  // Confirm was tapped: a wrong price says so under it.
+  const [tried, setTried] = useState(false);
   return (
     <section className={styles.billBox} aria-labelledby="prices-title">
       <span id="prices-title" className={styles.blockTitle}>
@@ -209,6 +221,7 @@ function PricesForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void 
               inputMode="decimal"
               className={styles.priceInput}
               value={prices[l.id] ?? ''}
+              error={tried && priceBad(l) ? t('adminPurchasing.suppliers.priceError') : undefined}
               onChange={(event) => setPrices((all) => ({ ...all, [l.id]: event.target.value }))}
             />
           </li>
@@ -220,9 +233,11 @@ function PricesForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void 
         </Button>
         <Button
           iconStart="check"
-          disabled={changed.length === 0 || !valid}
+          disabled={changed.length === 0 && valid}
           loading={confirm.isPending}
-          onClick={() =>
+          onClick={() => {
+            setTried(true);
+            if (!valid) return;
             confirm.mutate(
               {
                 branchId: branch.id,
@@ -237,10 +252,13 @@ function PricesForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void 
                   showToast(t('adminPurchasing.receipts.pricesSaved'), { tone: 'success' });
                   onDone();
                 },
-                onError: () => showToast(t('adminInventory.errors.failed'), { tone: 'error' }),
+                onError: (error) =>
+                  showToast(failedMessage(t, error, t('adminInventory.errors.failed')), {
+                    tone: 'error',
+                  }),
               },
-            )
-          }
+            );
+          }}
         >
           {t('adminPurchasing.receipts.confirmPrices')}
         </Button>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useInventoryMovements, useInventoryStock } from '@/api/hooks';
 import { useWasteStock } from '@/api/mutations';
 import {
@@ -157,7 +158,8 @@ export function QuickWasteDialog({
           });
           onClose();
         },
-        onError: () => showToast(t('adminInventory.errors.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminInventory.errors.failed')), { tone: 'error' }),
       },
     );
   };
@@ -180,7 +182,7 @@ export function QuickWasteDialog({
             block
             iconStart="trash"
             loading={waste.isPending}
-            disabled={lines.length === 0 || photosBusy}
+            disabled={photosBusy}
             onClick={save}
           >
             {t.plural('adminInventory.waste.save', Math.max(lines.length, 1))}
@@ -195,6 +197,11 @@ export function QuickWasteDialog({
               ? t('adminInventory.waste.pick')
               : t('adminInventory.waste.often')}
           </h3>
+          {tried && lines.length === 0 && (
+            <p className={styles.error} role="alert">
+              {t('adminInventory.entry.pick')}
+            </p>
+          )}
           <SearchField
             value={search}
             onChange={setSearch}

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ApiError, isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useFixAttendance } from '@/api/mutations';
 import { Button, Chip, Dialog, Icon, Input, Select, Textarea } from '@/components/ui';
@@ -99,7 +100,7 @@ export function FixShiftDialog({
     const hit = known.find((k) => k === why);
     return hit
       ? t(`adminTeam.attendance.fix.errors.${hit}`)
-      : t('adminTeam.attendance.fix.errors.failed');
+      : failedMessage(t, error, t('adminTeam.attendance.fix.errors.failed'));
   };
 
   const submit = () => {
