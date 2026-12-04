@@ -128,6 +128,19 @@ describe('openTab', () => {
     expect(openTab(orders, 'guest-2')).toBeNull();
     expect(openTab(orders, undefined)).toBeNull();
   });
+
+  it('closes a bill paid in full where the bill is paid at the end of the meal', () => {
+    const paid = order({ id: 'A105', payment: { method: 'counter', status: 'paid' } });
+    // Paid at the end: what's ordered next is a new order.
+    expect(openTab([paid], 'guest-1', true)).toBeNull();
+    // A newer unpaid order is the tab.
+    expect(openTab([order({ id: 'A106' }), paid], 'guest-1', true)?.id).toBe('A106');
+    // Paid in part: still the tab.
+    const part = order({ id: 'A107', payment: { method: 'counter', status: 'unpaid', paid: 100 } });
+    expect(openTab([part], 'guest-1', true)?.id).toBe('A107');
+    // Paid round by round: the tab stays open.
+    expect(openTab([paid], 'guest-1', false)?.id).toBe('A105');
+  });
 });
 
 describe('reorderLines', () => {

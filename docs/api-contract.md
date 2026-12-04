@@ -577,10 +577,12 @@ Sends another round to the kitchen on the guest's running dine-in order (their t
 - **Response:** `201` `Order` (the new round last in `rounds`).
 - **Errors:** `400 invalid_request`, `402 payment_required` (`amountDue`),
   `403 phone_not_verified`, `404 not_found`, `404 session_not_found`, `409 mode_unavailable`,
-  `409 order_closed`, `409 payment_conflict`, `409 ordering_unavailable`, `409 table_disabled`,
-  `422 empty_order`, `422 item_unavailable`.
+  `409 order_closed`, `409 bill_paid`, `409 payment_conflict`, `409 ordering_unavailable`,
+  `409 table_disabled`, `422 empty_order`, `422 item_unavailable`.
 - **Rules:**
   - Only the session that placed the order, at its table, with its number verified.
+  - `endOfMeal` branches: a bill paid in full (nothing left to pay) takes no more rounds,
+    `409 bill_paid`; the guest places a new order (`POST /orders`) with its own bill.
   - The round is priced from the menu and the tab re-priced as one bill (taxes over every round,
     rounded once); the order's promo code is re-priced over every round.
   - Payment follows the branch's `ordering.dineInPayment`: `endOfMeal` puts it on the bill and

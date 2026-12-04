@@ -558,7 +558,10 @@ configures them; both demo branches use `endOfMeal` and 120 s.
 
 - After a guest's first dine-in order, `useOpenTab()`
   ([`src/hooks/useRunningOrder.ts`](../src/hooks/useRunningOrder.ts)) finds their running order:
-  their newest non-cancelled dine-in order in this session.
+  their newest non-cancelled dine-in order in this session. On `endOfMeal` branches a bill paid in
+  full (by a waiter, at the counter or online) is closed: what the guest orders next checks out
+  as a new order with its own bill, never added to the paid one (`openTab(…, payAtEnd)`). If it
+  was paid while the cart was open, the server's `409 bill_paid` says so and the cart refreshes.
 - The cart then says "Adding to order #UDY-001" (`cart/CartModeBanner`) and its action is **Add to my
   order** (`useCartAction`): `POST /orders/:id/rounds`, no checkout again.
 - Every round has its own `status`, `items`, `kitchenNote` and `changeableUntil`. The order's

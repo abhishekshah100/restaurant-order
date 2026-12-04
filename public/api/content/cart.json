@@ -145,7 +145,8 @@
     "perRound": "No need to check out again: pay for round {round} and it goes straight to the kitchen.",
     "add": "Add to my order",
     "added": "Round {round} is on its way to the kitchen",
-    "closed": "Your earlier order was cancelled, so please check out this one as a new order."
+    "closed": "Your earlier order was cancelled, so please check out this one as a new order.",
+    "paid": "Your earlier bill is already paid, so this goes as a new order with its own bill. Please check out."
   },
   "editing": {
     "title": "Editing order #{id}",

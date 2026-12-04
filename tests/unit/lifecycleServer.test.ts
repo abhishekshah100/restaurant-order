@@ -177,22 +177,21 @@ describe('POST /orders/:id/rounds', () => {
     expect(order.placedAt).toBe(first.placedAt);
   });
 
-  it('keeps an online payment: the new round is due at the counter or with Pay my bill', async () => {
+  it('closes a bill paid in full: more is a new order, with its own bill', async () => {
     const session = await guest();
     const first = await place(session, 'dahi-kebab', 'online');
     expect(first.payment).toMatchObject({ method: 'online', status: 'paid' });
-    const tab = (await addRound(session, first, 'hara-bhara-kebab')).body as Order;
-    // ₹289 + ₹259 = ₹548 → ₹575.40 → ₹575, of which ₹303 is paid.
-    expect(tab.total).toBe(575);
-    expect(tab.payment).toMatchObject({ method: 'counter', status: 'unpaid', paid: 303 });
-    expect(amountDue(tab)).toBe(272);
-
-    // Pay my bill charges what's still due, and the whole tab is then paid.
-    const payment = await paid(session, { purpose: 'bill', method: 'upi', orderIds: [tab.id] });
+    // Paid at the end of the meal, and paid: no round goes on it (never its total again)…
+    expect(error(await addRound(session, first, 'hara-bhara-kebab'))).toBe('bill_paid');
+    const kept = (await call('GET', `orders/${first.id}`)).body as Order;
+    expect(kept.total).toBe(303);
+    // …it's a new order, and Pay my bill charges that one alone: ₹259 + 5% GST → ₹272.
+    const next = await place(session, 'hara-bhara-kebab');
+    expect(next.id).not.toBe(first.id);
+    expect(amountDue(next)).toBe(272);
+    const payment = await paid(session, { purpose: 'bill', method: 'upi', orderIds: [next.id] });
     expect(payment.amount).toBe(272);
-    const settled = (await call('GET', `orders/${tab.id}`)).body as Order;
-    expect(settled.payment).toMatchObject({ method: 'online', status: 'paid' });
-    expect(paidAmount(settled)).toBe(575);
+    expect(paidAmount(kept)).toBe(303);
   });
 
   it("refuses another guest's order, an empty round and a cancelled order", async () => {

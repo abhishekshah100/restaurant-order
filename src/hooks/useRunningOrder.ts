@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 import { isApiError } from '@/api/client';
-import { useContent, useSessionOrders } from '@/api/hooks';
+import { useBranch, useContent, useSessionOrders } from '@/api/hooks';
 import { useAddRound } from '@/api/mutations';
 import { useGuestSession } from '@/context/GuestSessionContext';
 import { useToast } from '@/context/ToastContext';
@@ -18,18 +18,20 @@ import { useRequestFailed } from './useRequestFailed';
 /**
  * The guest's running dine-in order in this session (GET /sessions/:id/orders): once they've
  * ordered at the table, the cart adds rounds to it instead of checking out again. Null when
- * there's none (or the guest isn't dining in); undefined until their orders have been read.
+ * there's none (or the guest isn't dining in, or, paying at the end of the meal, their bill is
+ * paid: then it's a new order); undefined until their orders have been read.
  * Read only once the cart has a dish: it decides what the cart's button does, so a guest who
  * only browses never asks.
  */
 export function useOpenTab(): Order | null | undefined {
   const session = useGuestSession();
   const { count } = useCart();
+  const payAtEnd = useBranch().ordering.dineInPayment === 'endOfMeal';
   const dineIn = session?.mode === 'dineIn';
   const { data } = useSessionOrders(dineIn && count > 0 ? session.id : undefined);
   if (session && !dineIn) return null;
   if (!session || !data) return undefined;
-  return openTab(data.orders, session.id);
+  return openTab(data.orders, session.id, payAtEnd);
 }
 
 /** How a round is paid on a `perRound` branch: the method, and the succeeded payment for an online one. */
@@ -75,6 +77,9 @@ export function useAddRoundAction(tab: Order | null | undefined) {
         // The order was cancelled meanwhile: the cart checks out as a new order instead.
         if (isApiError(error, 'order_closed')) {
           showToast(t('tab.closed'), { tone: 'error' });
+        } else if (isApiError(error, 'bill_paid')) {
+          // Its bill was paid meanwhile: likewise, a new order with its own bill.
+          showToast(t('tab.paid'));
         } else requestFailed();
       } finally {
         inFlight.current = false;

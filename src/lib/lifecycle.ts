@@ -29,14 +29,21 @@ export const hasRounds = (order: Pick<Order, 'rounds'>) => (order.rounds?.length
 
 /**
  * The guest's running dine-in order in this session (the newest), which their next round
- * goes on without a new checkout; null when they haven't ordered at this table yet.
+ * goes on without a new checkout; null when they haven't ordered at this table yet. Where the
+ * bill is paid at the end of the meal (`payAtEnd`), a bill already paid in full is closed: what
+ * they order next is a new order with its own bill, as staff's New order (never the paid
+ * bill's total again). Paid round by round, the tab stays open.
  */
-export function openTab(orders: readonly Order[], sessionId: string | undefined): Order | null {
-  return (
-    orders.find(
-      (o) => isOwnOrder(o, sessionId) && o.mode === 'dineIn' && o.status !== 'cancelled',
-    ) ?? null
+export function openTab(
+  orders: readonly Order[],
+  sessionId: string | undefined,
+  payAtEnd = false,
+): Order | null {
+  const newest = orders.find(
+    (o) => isOwnOrder(o, sessionId) && o.mode === 'dineIn' && o.status !== 'cancelled',
   );
+  if (!newest || (payAtEnd && amountDue(newest) <= 0)) return null;
+  return newest;
 }
 
 /* ---------- Change / cancel window ---------- */

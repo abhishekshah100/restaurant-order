@@ -20,9 +20,13 @@ import { orderQuery, promoQuoteQuery, serviceRequestsQuery } from '../queries';
 
 /* ---------- Guests: sessions, orders, payments, requests ---------- */
 
-/** The order changed on the server meanwhile (too late, or cancelled): read it again. */
+/** The order changed on the server meanwhile (too late, cancelled or paid): read it again. */
 function refreshIfStale(client: QueryClient, error: unknown) {
-  if (isApiError(error, 'window_closed') || isApiError(error, 'order_closed')) {
+  if (
+    isApiError(error, 'window_closed') ||
+    isApiError(error, 'order_closed') ||
+    isApiError(error, 'bill_paid')
+  ) {
     return refreshAfter(client, 'guestOrder');
   }
 }

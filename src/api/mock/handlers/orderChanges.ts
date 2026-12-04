@@ -6,7 +6,7 @@ import {
   quoteDelivery,
   type DeliveryQuote,
 } from '@/lib/fulfilment';
-import { changeWindow, paidAmount, type ChangeWindow } from '@/lib/lifecycle';
+import { amountDue, changeWindow, paidAmount, type ChangeWindow } from '@/lib/lifecycle';
 import { isOnlineMethod, isPaymentMethodId } from '@/lib/payments';
 import { itemTotal } from '@/lib/pricing';
 import { findPromo } from '@/lib/promotions';
@@ -250,6 +250,8 @@ export const addRound: Handler = async (ctx, { params, body: raw }) => {
   await assertTableInService(ctx, branch.id, order.table);
   if (!ctx.db.otp.read()[session.id]?.verified) fail(403, 'phone_not_verified');
   const perRound = branch.ordering.dineInPayment === 'perRound';
+  // Paid at the end of the meal, and paid: more goes on a new order (its own bill).
+  if (!perRound && order.status !== 'cancelled' && amountDue(order) <= 0) fail(409, 'bill_paid');
   const { method, paymentId } = body;
   if (
     perRound &&
