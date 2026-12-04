@@ -1,0 +1,76 @@
+.loading {
+  min-height: min(420px, 55dvh);
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+
+.heading {
+  display: grid;
+  gap: 8px;
+}
+
+.title {
+  width: min(360px, 58%);
+}
+
+.description {
+  width: min(620px, 78%);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stat {
+  height: 80px;
+  border-radius: var(--r-card);
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+
+.panelTitle {
+  width: min(240px, 48%);
+}
+
+.filters {
+  display: flex;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.filter {
+  width: 88px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--r-pill);
+}
+
+.row {
+  height: 64px;
+  border-radius: var(--r-lg);
+}
+
+@media (min-width: 768px) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .stat {
+    height: 104px;
+  }
+
+  .panel {
+    padding: 20px;
+  }
+}

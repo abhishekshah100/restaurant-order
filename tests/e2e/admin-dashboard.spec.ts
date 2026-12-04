@@ -28,18 +28,15 @@ const counter = (page: Page, count: number, label: string) =>
     .getByRole('region', { name: 'Right now' })
     .getByRole('link', { name: new RegExp(`^${count} ${label}`) });
 
-test.beforeEach(async ({ page }) => {
+test('a waiter call and a ready order, from the guest to Done and Mark served', async ({
+  page,
+}) => {
+  test.slow();
   await scan(page, 'table=12');
   await page.evaluate(() => {
     localStorage.clear();
     sessionStorage.clear();
   });
-});
-
-test('a waiter call and a ready order, from the guest to Done and Mark served', async ({
-  page,
-}) => {
-  test.slow();
   // 7:30 PM in India: inside the session, before last orders at 8:30.
   await installClock(page, new Date('2026-10-08T14:00:00Z'));
   await scan(page, 'table=12');

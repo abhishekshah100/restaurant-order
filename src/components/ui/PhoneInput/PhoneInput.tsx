@@ -17,6 +17,7 @@ export interface PhoneInputProps {
   rules: MobileRules;
   /** Raw digits, at most `rules.length`. */
   value: string;
+  required?: boolean;
   onChange: (digits: string) => void;
   onBlur?: () => void;
   hint?: ReactNode;
@@ -33,6 +34,7 @@ export function PhoneInput({
   label,
   rules,
   value,
+  required = false,
   onChange,
   onBlur,
   hint,
@@ -57,6 +59,7 @@ export function PhoneInput({
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
+            required={required}
             placeholder={t(showCountryCode ? 'phone.placeholder' : 'phone.placeholderNoCode', {
               length: rules.length,
             })}

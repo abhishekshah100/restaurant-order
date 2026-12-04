@@ -457,11 +457,25 @@ export function RefundsPage() {
               size="sm"
               variant="secondary"
               iconStart="sliders"
+              className={styles.moreButton}
               aria-expanded={moreFilters}
               onClick={() => setMoreFilters(!moreFilters)}
             >
               {t('adminRefunds.filters.more')}
             </Button>
+            {filtered && (
+              <Button
+                size="sm"
+                variant="ghost"
+                iconStart="x"
+                className={styles.clear}
+                onClick={() =>
+                  setFilters({ kind: 'all', part: 'all', reason: 'all', staff: 'all', query: '' })
+                }
+              >
+                {t('adminRefunds.filters.clear')}
+              </Button>
+            )}
           </div>
           {moreFilters && (
             <div className={styles.filters}>
@@ -495,17 +509,6 @@ export function RefundsPage() {
                 ))}
               </Select>
             </div>
-          )}
-          {filtered && (
-            <button
-              type="button"
-              className={styles.clear}
-              onClick={() =>
-                setFilters({ kind: 'all', part: 'all', reason: 'all', staff: 'all', query: '' })
-              }
-            >
-              {t('adminRefunds.filters.clear')}
-            </button>
           )}
 
           {entries.length === 0 ? (

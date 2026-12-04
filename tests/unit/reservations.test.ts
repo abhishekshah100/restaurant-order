@@ -220,15 +220,19 @@ describe('the booking form and table picker', () => {
 
   it('checks the name, mobile, time and table, and builds the request', () => {
     const empty = reservationForm(clock, new Date(NOW));
-    expect(reservationErrors({ ...empty, phone: '12345' }, branch.mobile, 0)).toEqual({
+    expect(reservationErrors(empty, branch.mobile, 0)).toEqual({
       guestName: 'name',
       phone: 'phoneLength',
       at: 'time',
       table: 'table',
     });
+    expect(reservationErrors({ ...empty, phone: '12345' }, branch.mobile, 0).phone).toBe(
+      'phoneLength',
+    );
     const filled = {
       ...empty,
       guestName: '  Rahul  ',
+      phone: '9876501234',
       at: '2026-10-15T19:00:00+05:30',
       tables: [6, 7],
       note: '  ',
@@ -242,6 +246,7 @@ describe('the booking form and table picker', () => {
       table: 6,
       tables: [6, 7],
       guestName: 'Rahul',
+      phone: '9876501234',
       partySize: 2,
       at: '2026-10-15T19:00:00+05:30',
       minutes: 90,

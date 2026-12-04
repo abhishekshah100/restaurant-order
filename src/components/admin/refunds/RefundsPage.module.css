@@ -186,13 +186,24 @@
 
 .searchRow {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--bg);
 }
 
 .searchRow > :first-child {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 440px;
+  min-width: 220px;
+  max-width: 560px;
+}
+
+.moreButton[aria-expanded='true'] {
+  border-color: var(--brand-600);
+  background: var(--brand-tint-2);
+  color: var(--brand-600);
 }
 
 .filters {
@@ -202,14 +213,18 @@
 }
 
 .clear {
-  justify-self: start;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: var(--gold-ink);
-  font: var(--font-small-strong);
-  text-decoration: underline;
-  cursor: pointer;
+  color: var(--ink-2);
+}
+
+.clear:hover {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.clear:focus-visible,
+.moreButton:focus-visible {
+  box-shadow: var(--focus);
 }
 
 .empty {
@@ -475,7 +490,12 @@
   }
 
   .searchRow > :first-child {
-    flex-basis: 100%;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .clear {
+    margin-left: auto;
   }
 
   /* Two totals side by side; the third under them, full width. */

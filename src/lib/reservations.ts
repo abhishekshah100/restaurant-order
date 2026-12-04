@@ -351,7 +351,7 @@ export function reservationErrors(
 ): ReservationErrors {
   const errors: ReservationErrors = {};
   if (!form.guestName.trim()) errors.guestName = 'name';
-  const phone = form.phone ? mobileError(form.phone, rules) : null;
+  const phone = mobileError(form.phone, rules);
   if (phone) errors.phone = phone;
   if (!form.at) errors.at = 'time';
   if (form.tables.length === 0) errors.table = 'table';

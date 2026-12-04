@@ -20,6 +20,7 @@ test('book a table, see it reserved, seat the guests and cancel another booking'
   let form = page.getByRole('dialog', { name: 'New reservation' });
   await form.getByRole('button', { name: 'Book table' }).click();
   await expect(form.getByText("Enter the guest's name")).toBeVisible();
+  await expect(form.getByText('Enter the full mobile number')).toBeVisible();
   await expect(form.getByText('Pick a time', { exact: true }).last()).toBeVisible();
 
   await form.getByLabel('Name').fill('Rahul Mehta');
