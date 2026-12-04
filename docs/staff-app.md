@@ -689,7 +689,7 @@ on or off, the categories its dishes come from, staff's pins, and a preview for 
   days on `reservations/history/`.
 - **Components:** [`src/components/admin/reservations/`](../src/components/admin/reservations/):
   `ReservationsBoard`, `DayStrip`, `DayCalendar`, `ReservationRow`, `ReservationDialog`,
-  `ReservationEditor`, `TablePicker`, `BookingRulesDialog`, `DepositDialog`, `RemindersPanel`,
+  `ReservationEditor`, `AdvanceFields`, `TablePicker`, `BookingRulesDialog`, `DepositDialog`, `RemindersPanel`,
   `RemindActions`, `ReservationHistory`, `useReservationStatus`, `useReservationText`. Rules in
   [`src/lib/reservations.ts`](../src/lib/reservations.ts), shared with the mock server.
 - **Endpoints:** `GET`, `POST /admin/branches/:branchId/reservations`;
@@ -702,6 +702,18 @@ Behaviour:
 - Filters: upcoming, seated, closed (cancelled and no-show), all; plus search.
 - The booking form takes guest name, mobile, party size (1–20), day, time (15-minute steps),
   duration (60, 90, 120, 150 or 180 minutes; default 90) and a note (≤ 200 chars).
+- The booking form (`ReservationEditor`, also Home's New booking) is a wide popup on desktop
+  (about 980px, from 1024px): guest, when, advance and note on the left, the table picker on the
+  right; one column (a sheet) below that. A summary line (name · party · day and time · tables ·
+  advance) sits beside Save. Name and mobile sit one under the other (full width); the seats
+  bar with "Use T…" (the suggested tables) sits above the tables, not under them.
+  Like every form popup, a tap outside or a swipe down doesn't close it; only the close button
+  (or Esc) does (see `Dialog` in architecture.md).
+- **Advance** (`AdvanceFields`, optional, new bookings only, backend only like Record deposit):
+  amount, method chips (the branch's at-table methods, cash by default), a "Use {amount}" tap
+  when the booking rules ask for one (never filled in by itself), Show QR, and proof photos for
+  anything but cash. Saved after the booking (`POST …/reservations/:id/deposit`); if that fails
+  the booking stays and a toast says to record the advance from the booking.
 - `TablePicker` blocks tables already booked at that time, fades tables that are too small (still
   allowed) and marks the smallest free table that fits as Best fit. For a booking within the
   hour, tables with guests at them now (eating, waiting, needing a waiter, or paid and still
@@ -787,8 +799,9 @@ tiles — Discount, Leave unpaid, Business invoice — each opening its form und
 time. Print bill is the receipt icon beside Collect. Every dialog shows a "More below" pill
 while there's more under the fold and it hasn't been scrolled (tap: scrolls down).
 
-- **How it was paid:** the branch's ways to pay staff, cash first. For cash, staff type what the
-  guest handed over (or tap Exact) and see the change; the change can be kept as a tip ("Keep ₹20
+- **How it was paid:** the branch's ways to pay staff, cash first. For cash, Cash received starts
+  at the exact amount (following the bill until staff type; a guest paying exactly is one tap on
+  Collect); staff type what the guest handed over (or tap a round note) and see the change; the change can be kept as a tip ("Keep ₹20
   as tip"). UPI and card take optional proof photos (`ProofPicker`).
 - **Show QR** (`ShowQrButton`): a way paid by scanning (eSewa, Khalti, Fonepay, UPI) with a QR in
   Settings › Payment QR codes shows "Show eSewa QR"; it opens the QR full screen on white with the

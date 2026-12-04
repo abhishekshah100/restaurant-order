@@ -1,6 +1,8 @@
 [
   {
     "id": "blr-indiranagar",
+    "restaurantId": "olive-table",
+    "tagline": "Fresh seasonal flavours from kitchens, prepared just for you.",
     "name": "The Olive Table",
     "shortName": "Udyog Vihar",
     "city": "Gurgaon",
@@ -227,6 +229,8 @@
   },
   {
     "id": "ktm-thamel",
+    "restaurantId": "olive-table",
+    "tagline": "Fresh seasonal flavours from kitchens, prepared just for you.",
     "name": "The Olive Table — Thamel",
     "shortName": "Thamel",
     "city": "Kathmandu",

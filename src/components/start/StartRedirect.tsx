@@ -2,10 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { useVisit } from '@/context/GuestSessionContext';
-
-/** Pages that work without an ordering session (staff pages, the kitchen's included, are under /admin/). */
-const OPEN_PATHS = ['/start', '/styleguide', '/admin/'];
+import { useVisit, worksWithoutSession } from '@/context/GuestSessionContext';
 
 /**
  * A guest without a session (no QR code, nothing saved) who lands on an ordering page is sent
@@ -15,7 +12,7 @@ export function StartRedirect() {
   const { needsStart } = useVisit();
   const pathname = usePathname();
   const router = useRouter();
-  const open = pathname === '/' || OPEN_PATHS.some((p) => pathname.startsWith(p));
+  const open = worksWithoutSession(pathname);
 
   useEffect(() => {
     if (!needsStart || open) return;

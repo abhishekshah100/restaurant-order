@@ -49,6 +49,8 @@ describe('useBranchStatusKnown', () => {
 
 describe('useCartItemTotal', () => {
   it('is 0 for an empty cart, without reading the menu', () => {
+    // A guest at an outlet: with no restaurant known the guest pages ask for the QR code instead.
+    seedGuestSession();
     const { result } = renderHook(() => useCartItemTotal(), { wrapper: TestProviders });
     expect(result.current).toBe(0);
   });

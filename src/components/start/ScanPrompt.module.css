@@ -1,0 +1,7 @@
+/* No restaurant to show: the message alone, in the middle of the screen. */
+.page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+}

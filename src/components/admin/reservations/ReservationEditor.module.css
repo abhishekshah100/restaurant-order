@@ -1,15 +1,50 @@
 /*
- * The booking form: a side panel (the whole screen on a phone) of three short sections — the
- * guest, when, the table — then a note. Days scroll sideways as small two-line tiles.
+ * The booking form: short sections — the guest, when, the tables, the advance — then a note.
+ * One column on a phone or tablet (a sheet); from 1024px a wide popup with the form on the left
+ * and the tables on the right, so nothing needs scrolling to. Days scroll sideways as small
+ * two-line tiles. The footer sums the booking up by Save.
  */
 
 .editor {
   width: min(620px, 100vw);
 }
 
+/* Doubled so it outranks the Dialog's own 600px (`.adaptive`) whichever stylesheet loads last. */
+@media (min-width: 1024px) {
+  .editor.editor {
+    width: min(980px, calc(100vw - 48px));
+  }
+}
+
 .form {
   display: grid;
   gap: 18px;
+  grid-template-areas:
+    'guest'
+    'when'
+    'tables'
+    'advance'
+    'note';
+}
+
+.guest {
+  grid-area: guest;
+}
+
+.when {
+  grid-area: when;
+}
+
+.tables {
+  grid-area: tables;
+}
+
+.advance {
+  grid-area: advance;
+}
+
+.note {
+  grid-area: note;
 }
 
 .section {
@@ -39,7 +74,20 @@
   font: var(--font-label);
 }
 
+/* "Optional", beside a heading. */
+.optional {
+  margin-left: 8px;
+  color: var(--ink-3);
+  font: var(--font-meta);
+}
+
 .twoUp {
+  display: grid;
+  gap: 14px;
+}
+
+/* Fields one under the other, each full width (a mobile number needs the room). */
+.fields {
   display: grid;
   gap: 14px;
 }
@@ -164,9 +212,79 @@
   cursor: pointer;
 }
 
+/* The booking rules' asked advance, in a tap. */
+.useAsked {
+  justify-self: start;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--brand-600);
+  font: var(--font-small-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* ---------- Footer: the booking so far, then Save ---------- */
+
+.footer {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.summary {
+  min-height: 1.4em;
+  color: var(--ink-2);
+  font: var(--font-small);
+  overflow-wrap: anywhere;
+}
+
+.saveButton {
+  width: 100%;
+}
+
 @media (min-width: 600px) {
   .twoUp {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'guest tables'
+      'when tables'
+      'advance tables'
+      'note tables';
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  /* The tables beside the form, staying in view while the left side scrolls. */
+  .tables {
+    position: sticky;
+    top: 0;
+    padding: 0 0 0 32px;
+    border-bottom: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .summary {
+    flex: 1 1 auto;
+  }
+
+  .saveButton {
+    width: auto;
+    min-width: 200px;
   }
 }

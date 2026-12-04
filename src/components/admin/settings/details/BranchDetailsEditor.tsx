@@ -47,6 +47,7 @@ const FIELD_OF: Partial<Record<SettingsError, keyof BranchDetails>> = {
   phoneInvalid: 'phone',
   phoneRegion: 'phone',
   wifiLong: 'wifiName',
+  taglineLong: 'tagline',
   orderPrefix: 'orderPrefix',
   orderStart: 'orderStart',
   image: 'image',
@@ -58,7 +59,7 @@ const FIELD_OF: Partial<Record<SettingsError, keyof BranchDetails>> = {
 
 /**
  * Settings › Branch details: the branch's name, the short name staff and guests tell it apart
- * by, its city, address and phone, its photo, and what guests at the table are told (the Wi-Fi, where the
+ * by, its city, address and phone, the restaurant's tagline (shared by its branches), its photo, and what guests at the table are told (the Wi-Fi, where the
  * tables are); how its orders are numbered (prefix and starting number, "BLR-001"); and its
  * region — country, time zone, locale and currency. Another country brings its phone rules,
  * taxes and payment methods on saving.
@@ -133,6 +134,16 @@ export function BranchDetailsEditor() {
                 rows={2}
                 maxLength={LIMITS.address + 20}
                 autoComplete="street-address"
+              />
+              <Input
+                id="branch-tagline"
+                value={value.tagline ?? ''}
+                error={errorFor('tagline')}
+                onChange={(event) => set({ ...value, tagline: event.target.value })}
+                label={t('adminSettings.details.tagline')}
+                hint={t('adminSettings.details.taglineHint')}
+                maxLength={LIMITS.tagline + 10}
+                autoComplete="off"
               />
             </SettingsCard>
 

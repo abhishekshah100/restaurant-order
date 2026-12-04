@@ -94,7 +94,9 @@ each response.
 
 What each file holds:
 
-- **`restaurant.json`**: the brand: name, tagline, `defaultBranchId` and social links.
+- **`restaurant.json`**: the brand: name, `defaultBranchId` and social links (the mock's; guest
+  screens show the branch's own name, tagline and links). Built-in page titles say "Restova" until
+  the guest's outlet loads (`useBrandTitle` then puts the outlet's name in).
 - **`branches.json`**: every location: name, address, contact, image, opening hours and weekly
   `schedule`, status, prep time, order modes, ordering rules, and the region rules
   (locale, currency, time zone, mobile rules, tax, payment methods, dietary marks). See
@@ -219,7 +221,8 @@ These use `useSuspenseQuery`, so `data` is never undefined. The cache is filled 
   mark dishes sold out during service, and guests see it within a minute.
 - Derived hooks: `useBranch()` (the active branch: the session's, else the brand default),
   `useRegion()` (`{ money, clock, mobile }` for the active branch) and `useBranchDataLoaded(id)`
-  (true once a branch's menu and promotions are cached, so switching branch never suspends).
+  (true once a branch's config, menu and promotions have been read in this visit, so switching
+  branch never suspends; the copy built into the page doesn't count).
 - `useMenu()` returns a `MenuCatalog` (`lib/menu.ts › createMenuCatalog`) with lookups such as
   `getDish`, `dishesIn` and `searchDishes`; it is the same object until the menu data changes.
 
@@ -385,12 +388,15 @@ same JSON from disk at build time (`readApiFile(endpoint)` reads `public/api/<en
 - `prefetchAppData(client)` runs in `app/layout.tsx` and fills the cache with every content
   namespace, the restaurant and the branches. The root layout dehydrates it into every page, so
   it stays small.
-- `prefetchGuestData(client)` runs in `app/(guest)/layout.tsx` and adds the **default** branch's
-  menu and promotions to the guest pages only.
-- The branches and the menu are stored with `updatedAt: 0`: already stale in the page, so the
-  browser reads the live status and staff menu changes once the page opens.
-- Another branch's menu and promotions are read in the browser; `GuestSessionProvider` waits for
-  them (`useBranchDataLoaded`) before switching the active branch.
+- No branch's menu or promotions are built into the guest pages: with several restaurants on
+  one site, the guest's outlet is known only in the browser (their saved session or QR link).
+- The branches are stored with `updatedAt: 0`: already stale in the page, so the browser reads
+  the live list and status once the page opens.
+- The guest pages wait behind a loader (`OutletGate` in `context/GuestProviders.tsx`) until
+  `GuestSessionProvider` has the guest's outlet: the server's branch list read, and the outlet's
+  config, menu (on pages that show it) and promotions read in this visit
+  (`useBranchDataLoaded`). A reload never shows another outlet's dishes or the dummy JSON. A
+  guest who switches outlet sees the loader again until the new one is read.
 - `prefetchHelp(client)` is used by the help layout only.
 - `getContent(ns)` gives server code (metadata) a translator.
 - `getDishSlugsServer()` and `getCategoryIdsServer()` return the union over every branch's menu for

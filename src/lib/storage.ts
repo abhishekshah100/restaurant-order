@@ -69,6 +69,11 @@ export const STORAGE_KEYS = {
   session: 'olive.session.v1',
   /** A session (QR scan or chosen outlet) still being opened (survives a reload meanwhile). */
   pendingScan: 'olive.pending-scan.v1',
+  /**
+   * The outlet this device last had a session at: once that session ends, the start screen
+   * still shows its restaurant's outlets (one site serves every restaurant).
+   */
+  lastOutlet: 'olive.last-outlet.v1',
   checkout: 'olive.checkout.v1',
   justPlaced: 'olive.just-placed.v1',
   /** Delivery addresses remembered on this device, per branch. */

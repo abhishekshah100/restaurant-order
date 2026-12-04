@@ -75,6 +75,7 @@ export function detailsErrors(
         ? (['phoneRegion'] as const)
         : []),
     ...textErrors(d.wifiName, LIMITS.wifiName, null, 'wifiLong'),
+    ...textErrors(d.tagline ?? '', LIMITS.tagline, null, 'taglineLong'),
     ...(!dialCode ? (['country'] as const) : []),
     ...(!isTimeZone(d.timezone) ? (['timezone'] as const) : []),
     ...(!isMasterValue('locales', d.locale) ? (['locale'] as const) : []),

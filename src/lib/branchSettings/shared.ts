@@ -5,6 +5,8 @@ export const LIMITS = {
   shortName: 30,
   city: 40,
   address: 160,
+  /** The restaurant's tagline (one line under its brand). */
+  tagline: 120,
   wifiName: 40,
   orderStart: 999_999,
   sessionLabel: 30,
@@ -46,6 +48,7 @@ export type SettingsError =
   | 'phoneInvalid'
   | 'phoneRegion'
   | 'wifiLong'
+  | 'taglineLong'
   | 'orderPrefix'
   | 'orderStart'
   | 'image'

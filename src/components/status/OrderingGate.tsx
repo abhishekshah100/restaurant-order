@@ -19,14 +19,17 @@ export function OrderingGate({ children }: { children: ReactNode }) {
   const t = useContent('status');
   // Offline: say so at once (the status can't be read until the connection is back).
   if (state === 'offline') return <StatusScreen state={state} />;
-  if (!known) {
-    return (
-      <div className={styles.checking} role="status" aria-busy="true">
-        <Spinner tone="brand" size="lg" />
-        <span className="visually-hidden">{t('checking')}</span>
-      </div>
-    );
-  }
+  if (!known) return <LoadingScreen label={t('checking')} />;
   if (state === 'open') return children;
   return <StatusScreen state={state} />;
+}
+
+/** A spinner in the middle of the screen, nothing else, while what the page shows is read. */
+export function LoadingScreen({ label }: { label: string }) {
+  return (
+    <div className={styles.checking} role="status" aria-busy="true">
+      <Spinner tone="brand" size="lg" />
+      <span className="visually-hidden">{label}</span>
+    </div>
+  );
 }

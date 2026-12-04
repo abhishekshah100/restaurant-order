@@ -1,7 +1,7 @@
 {
   "meta": {
     "menuDescription": "Chef's picks, starters, mains, pizza, breads, desserts and drinks — order from your table.",
-    "searchDescription": "Search dishes and drinks at The Olive Table.",
+    "searchDescription": "Search the menu's dishes and drinks.",
     "categoryDescription": "{name} — {description}."
   },
   "nav": {

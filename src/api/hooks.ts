@@ -118,10 +118,10 @@ import {
 import { createTranslator, type Translator } from './translator';
 
 /*
- * The root layout prefetches the reference data at build time (the default branch's menu and
- * promotions; the help layout adds the Help topics), and GuestSessionProvider switches to
- * another branch only once its menu and promotions are loaded (useBranchDataLoaded), so the
- * suspense hooks never wait on the network in practice: they read the TanStack Query cache,
+ * The root layout prefetches the reference data at build time (the copy, the brand, the branch
+ * list; the help layout adds the Help topics), and the guest pages show only once the guest's
+ * outlet has its config, menu and promotions read (useBranchDataLoaded; a loader until then), so
+ * the suspense hooks never wait on the network in practice: they read the TanStack Query cache,
  * and `data` is never undefined. Server-owned reads (orders, service requests) load on the client and
  * return the TanStack result (pending until the first response).
  */
@@ -132,7 +132,7 @@ export function useContent<N extends ContentNamespace>(ns: N): Translator<Conten
   return useMemo(() => createTranslator(data), [data]);
 }
 
-/** The brand: name, tagline, social links and the default branch. */
+/** The brand: name, social links and the default branch. */
 export function useRestaurant(): Restaurant {
   return useSuspenseQuery(restaurantQuery()).data;
 }
@@ -248,21 +248,29 @@ export function useMenuIfNeeded(needed: boolean): MenuCatalog | null {
   return useMemo(() => (data ? createMenuCatalog(forGuests(data)) : null), [data]);
 }
 
+/** Built into the page (mock data): read again. Read in this visit: good enough here. */
+const readThisVisit = (query: { state: { dataUpdatedAt: number } }) =>
+  query.state.dataUpdatedAt > 0 ? Infinity : 0;
+
 /**
- * Whether a branch's config, menu (when `withMenu`) and promotions are in the cache (or failed to load,
- * for the suspense hooks to throw to the error page), so it can become the active branch without
- * suspending. Only the default branch's are built into the page; another's are read here first.
+ * Whether a branch's config, menu (when `withMenu`) and promotions have been read from the server
+ * in this visit (or failed to load, for the suspense hooks to throw to the error page), so it
+ * can become the guest's outlet without suspending. The copy built into the page doesn't count.
+ * False without a branch (nothing is read then).
  */
-export function useBranchDataLoaded(branchId: string, withMenu: boolean): boolean {
+export function useBranchDataLoaded(branchId: string | null, withMenu: boolean): boolean {
+  const id = branchId ?? '';
+  const read = { staleTime: readThisVisit, enabled: branchId !== null };
   return useQueries({
-    // Any copy will do (the one built into the page too): this only waits for one to exist.
-    // Pages that show the menu read it again when they open; others never download it.
+    // Any copy read in this visit will do: this only waits for one to exist. Pages that show
+    // the menu read it again when they open; others never download it.
     queries: [
-      { ...branchConfigQuery(branchId), staleTime: Infinity },
-      ...(withMenu ? [{ ...branchMenuQuery(branchId), staleTime: Infinity }] : []),
-      { ...branchPromotionsQuery(branchId), staleTime: Infinity },
+      { ...branchConfigQuery(id), ...read },
+      ...(withMenu ? [{ ...branchMenuQuery(id), ...read }] : []),
+      { ...branchPromotionsQuery(id), ...read },
     ],
-    combine: (results) => results.every((r) => r.data !== undefined || r.isError),
+    // Not read (no branch): never loaded.
+    combine: (results) => results.every((r) => r.dataUpdatedAt > 0 || r.isError),
   });
 }
 

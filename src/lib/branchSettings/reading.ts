@@ -35,6 +35,7 @@ export function detailsOf(branch: Branch): BranchDetails {
     locale,
     currency: branch.currency.code,
     image: branch.image ?? null,
+    tagline: branch.tagline ?? '',
   };
 }
 

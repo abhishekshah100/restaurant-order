@@ -86,7 +86,8 @@ export function useCollectChoice(orders: readonly Order[]) {
     if (!takesProof(next)) proofs.drop(SINGLE);
     chooseMethod(next);
   };
-  const [received, setReceived] = useState('');
+  // Cash handed over as typed; null until staff type, when it's the exact amount (below).
+  const [typedReceived, setReceived] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [leave, setLeave] = useState('');
   const [leaveReason, setLeaveReason] = useState<WaiveReason | null>(null);
@@ -104,6 +105,9 @@ export function useCollectChoice(orders: readonly Order[]) {
     booking?.deposit && useDeposit ? Math.min(booking.deposit.amount, Math.max(0, due - left)) : 0;
   const toCollect = Math.max(0, Math.round((due - left - depositUsed) * 100) / 100);
 
+  // Untouched, the cash box shows the exact amount (as the Exact tap), following the bill as
+  // the deposit, a discount or a part left change it.
+  const received = typedReceived ?? String(Math.ceil(toCollect));
   const receivedAmount = method === 'cash' ? parseAmount(received) : null;
   const change =
     receivedAmount !== null ? changeDue(receivedAmount, toCollect, money.minorUnit) : null;
@@ -187,13 +191,18 @@ export function useCollectChoice(orders: readonly Order[]) {
 
   /**
    * One tap to leave `amount` (with `reason` unless one's chosen): for cash, what's handed over
-   * becomes the rest exactly, unless the waiter already typed something else.
+   * becomes the rest exactly (untouched, it follows by itself), unless the waiter already typed
+   * something else.
    */
   const leaveOf = (amount: number, reason?: WaiveReason) => {
     setLeaving(true);
     setLeave(String(amount));
     if (reason && leaveReason === null) setLeaveReason(reason);
-    if (method === 'cash' && (receivedAmount === null || receivedAmount === toCollect)) {
+    if (
+      method === 'cash' &&
+      typedReceived !== null &&
+      (receivedAmount === null || receivedAmount === toCollect)
+    ) {
       setReceived(String(Math.ceil(Math.max(0, due - amount))));
     }
   };

@@ -93,8 +93,9 @@ For either pattern:
 - Add the page's title and description to the namespace's `meta` object in content (for
   example `orders › meta.tracking`).
 - Shared data (content, branches) is already in the query cache: the root layout calls
-  `prefetchAppData`; guest pages also get the default branch's menu (`prefetchGuestData`, in
-  `app/(guest)/layout.tsx`). A guest page goes under `src/app/(guest)/`.
+  `prefetchAppData`. No branch's menu is built in: guest pages show a loader until the guest's
+  own outlet is read in the browser (`OutletGate` in `context/GuestProviders.tsx`). A guest page
+  goes under `src/app/(guest)/`.
 - `trailingSlash: true` is set, so link to paths ending in `/`.
 - Add an end-to-end test under `tests/e2e/`.
 

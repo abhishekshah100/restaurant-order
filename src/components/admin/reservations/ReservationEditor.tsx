@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { isBackendEnabled } from '@/api/backend';
 import { isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import { useContent, useFloorPlan, useReservations } from '@/api/hooks';
-import { useSaveReservation } from '@/api/mutations';
+import { useRecordDeposit, useSaveReservation } from '@/api/mutations';
 import {
   Button,
   Chip,
@@ -24,6 +26,7 @@ import {
   bookingDays,
   bookingRange,
   dayOffset,
+  depositAsked,
   reservationErrors,
   reservationForm,
   reservationInput,
@@ -33,7 +36,9 @@ import {
   type ReservationForm,
 } from '@/lib/reservations';
 import type { Reservation } from '@/types/admin';
+import { useProofPhotos } from '../payments/useProofPhotos';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { ADVANCE_PROOFS, AdvanceFields, advanceAmount, type AdvanceInput } from './AdvanceFields';
 import { DayStrip } from './DayStrip';
 import { GuestNote } from './GuestNote';
 import { TablePicker } from './TablePicker';
@@ -47,8 +52,11 @@ export type EditorTarget =
 /**
  * New reservation / Change booking: the guest (name, mobile, party size), when (a day up to
  * 60 days ahead, a time the branch is open, how long to hold the table), the table (free ones
- * for the party then, the best fit marked) and a note. Checks before sending; a table taken
- * meanwhile says by whom.
+ * for the party then, the best fit marked), an optional advance (deposit) and a note. Wide on a
+ * desktop: the form on the left, the tables on the right, so nothing needs scrolling to; a
+ * summary of the booking sits by Save. Checks before sending; a table taken meanwhile says by
+ * whom. The advance is recorded once the booking is saved; if that fails the booking stays and
+ * the toast says to record it from the booking.
  */
 export function ReservationEditor({
   target,
@@ -65,12 +73,16 @@ export function ReservationEditor({
 
 function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => void }) {
   const t = useContent('common');
-  const { branch, region, clock } = useAdminWorkspace();
+  const { branch, region, clock, money } = useAdminWorkspace();
   const { showToast } = useToast();
   const text = useReservationText();
   const floors = useFloorPlan(branch.id).data?.floors ?? [];
-  const reservations = useReservations(branch.id).data?.reservations ?? [];
+  const reservationsData = useReservations(branch.id).data;
+  const reservations = reservationsData?.reservations ?? [];
+  const rules = reservationsData?.rules;
   const save = useSaveReservation();
+  const record = useRecordDeposit();
+  const proofs = useProofPhotos(branch.id);
   const editing = target.kind === 'edit' ? target.reservation : undefined;
   // The form's "now": times on offer and the days are from when it opened.
   const [now] = useState(() => new Date());
@@ -79,6 +91,15 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
   );
   const [tried, setTried] = useState(false);
   const [taken, setTaken] = useState<string | null>(null);
+  // The advance (deposit): with the server only (as Record deposit), and once per booking.
+  const methods = region.payments.atTable;
+  const canAdvance = isBackendEnabled() && !editing?.deposit && methods.length > 0;
+  const [advance, setAdvance] = useState<AdvanceInput>(() => ({
+    amountText: '',
+    method: methods.includes('cash') ? 'cash' : methods[0],
+  }));
+  const advanceDue = canAdvance ? advanceAmount(advance) : 0;
+  const saving = save.isPending || record.isPending;
   const set = (fields: Partial<ReservationForm>) => {
     setTaken(null);
     setForm((f) => ({ ...f, ...fields }));
@@ -117,34 +138,78 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
   const pickDay = (day: string) =>
     set({ day, at: form.at && clock.dayKey(form.at) === day ? form.at : '' });
 
-  const submit = () => {
+  const submit = async () => {
     setTried(true);
     if (Object.keys(reservationErrors(form, region.mobile, seats)).length > 0) return;
-    if (picked.some((c) => c.clash)) return;
-    save.mutate(
-      { branchId: branch.id, id: editing?.id, body: reservationInput(form) },
-      {
-        onSuccess: (saved) => {
-          showToast(
-            editing
-              ? t('adminReservations.toast.updated', { id: saved.id })
-              : t('adminReservations.toast.created', {
-                  tables: text.tables(saved.tables ?? [saved.table]),
-                  name: saved.guestName,
-                  time: clock.dateTime(saved.at),
-                }),
-            { tone: 'success' },
-          );
-          onClose();
-        },
-        onError: (error) => {
-          const message = text.error(error, form.tables);
-          if (isApiError(error, 'table_taken')) setTaken(message);
-          else showToast(message, { tone: 'error' });
-        },
-      },
+    if (advanceDue === null || picked.some((c) => c.clash)) return;
+    let saved: Reservation;
+    try {
+      saved = await save.mutateAsync({
+        branchId: branch.id,
+        id: editing?.id,
+        body: reservationInput(form),
+      });
+    } catch (error) {
+      const message = text.error(error, form.tables);
+      if (isApiError(error, 'table_taken')) setTaken(message);
+      else showToast(message, { tone: 'error' });
+      return;
+    }
+    const booked = editing
+      ? t('adminReservations.toast.updated', { id: saved.id })
+      : t('adminReservations.toast.created', {
+          tables: text.tables(saved.tables ?? [saved.table]),
+          name: saved.guestName,
+          time: clock.dateTime(saved.at),
+        });
+    if (advanceDue > 0) {
+      const photos = advance.method === 'cash' ? [] : proofs.keysOf(ADVANCE_PROOFS);
+      try {
+        await record.mutateAsync({
+          branchId: branch.id,
+          id: saved.id,
+          body: {
+            amount: advanceDue,
+            method: advance.method,
+            ...(photos.length > 0 ? { proofs: photos } : {}),
+          },
+        });
+      } catch (error) {
+        // The booking is made: only the advance is missing, to record from the booking.
+        const reason = isApiError(error, 'register_closed')
+          ? t('adminReservations.deposit.registerClosed')
+          : failedMessage(t, error, t('adminReservations.deposit.failed'));
+        showToast(t('adminReservations.editor.advance.notRecorded', { id: saved.id, reason }), {
+          tone: 'error',
+        });
+        onClose();
+        return;
+      }
+    }
+    showToast(
+      advanceDue > 0
+        ? t('adminReservations.editor.advance.recorded', {
+            booking: booked,
+            amount: money.format(advanceDue),
+          })
+        : booked,
+      { tone: 'success' },
     );
+    onClose();
   };
+
+  // The booking so far, by Save: who, how many, when, where, the advance.
+  const summary = [
+    form.guestName.trim(),
+    t.plural('adminReservations.editor.partyValue', form.partySize),
+    form.at ? clock.dateTime(form.at) : '',
+    form.tables.length > 0 ? text.tables(form.tables) : '',
+    advanceDue
+      ? t('adminReservations.editor.advance.summary', { amount: money.format(advanceDue) })
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Dialog
@@ -158,17 +223,30 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
       }
       className={styles.editor}
       footer={
-        <Button block iconStart="check" loading={save.isPending} onClick={submit}>
-          {editing ? t('adminReservations.editor.saveChanges') : t('adminReservations.editor.save')}
-        </Button>
+        <div className={styles.footer}>
+          <p className={styles.summary} aria-live="polite">
+            {summary}
+          </p>
+          <Button
+            className={styles.saveButton}
+            iconStart="check"
+            loading={saving}
+            disabled={proofs.unsettled([ADVANCE_PROOFS])}
+            onClick={() => void submit()}
+          >
+            {editing
+              ? t('adminReservations.editor.saveChanges')
+              : t('adminReservations.editor.save')}
+          </Button>
+        </div>
       }
     >
       <div className={styles.form}>
-        <section className={styles.section} aria-labelledby="res-guest">
+        <section className={`${styles.section} ${styles.guest}`} aria-labelledby="res-guest">
           <h3 id="res-guest" className={styles.heading}>
             {t('adminReservations.editor.guest')}
           </h3>
-          <div className={styles.twoUp}>
+          <div className={styles.fields}>
             <Input
               id="res-name"
               label={t('adminReservations.editor.name')}
@@ -210,7 +288,7 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
           <GuestNote phone={form.phone} partySize={form.partySize} />
         </section>
 
-        <section className={styles.section} aria-labelledby="res-when">
+        <section className={`${styles.section} ${styles.when}`} aria-labelledby="res-when">
           <h3 id="res-when" className={styles.heading}>
             {t('adminReservations.editor.when')}
           </h3>
@@ -264,7 +342,10 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
           </div>
         </section>
 
-        <section className={styles.section} aria-labelledby="table-picker-label">
+        <section
+          className={`${styles.section} ${styles.tables}`}
+          aria-labelledby="table-picker-label"
+        >
           <div className={styles.headingRow}>
             <h3 id="table-picker-label" className={styles.heading}>
               {t('adminReservations.editor.table')}
@@ -275,18 +356,6 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
                 : t('adminReservations.editor.pickTimeFirst')}
             </p>
           </div>
-          <TablePicker
-            areas={areas}
-            value={form.tables}
-            disabled={!form.at}
-            error={
-              taken ??
-              (errors.table === 'seats'
-                ? t('adminReservations.editor.errors.seats', { count: short })
-                : errors.table && t('adminReservations.editor.errors.table'))
-            }
-            onToggle={toggleTable}
-          />
           {form.at && (
             <div className={styles.seatsBar} data-short={short > 0 || undefined}>
               <div className={styles.seatsText}>
@@ -339,18 +408,44 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
               </div>
             </div>
           )}
+          <TablePicker
+            areas={areas}
+            value={form.tables}
+            disabled={!form.at}
+            error={
+              taken ??
+              (errors.table === 'seats'
+                ? t('adminReservations.editor.errors.seats', { count: short })
+                : errors.table && t('adminReservations.editor.errors.table'))
+            }
+            onToggle={toggleTable}
+          />
         </section>
 
-        <Textarea
-          id="res-note"
-          label={t('adminReservations.editor.note')}
-          optional
-          rows={2}
-          maxLength={MAX_NOTE}
-          placeholder={t('adminReservations.editor.notePlaceholder')}
-          value={form.note}
-          onChange={(event) => set({ note: event.target.value })}
-        />
+        {canAdvance && (
+          <AdvanceFields
+            value={advance}
+            onChange={setAdvance}
+            asked={depositAsked(rules, form.partySize, 0)}
+            partySize={form.partySize}
+            rules={rules}
+            error={tried && advanceDue === null}
+            proofs={proofs}
+          />
+        )}
+
+        <div className={styles.note}>
+          <Textarea
+            id="res-note"
+            label={t('adminReservations.editor.note')}
+            optional
+            rows={2}
+            maxLength={MAX_NOTE}
+            placeholder={t('adminReservations.editor.notePlaceholder')}
+            value={form.note}
+            onChange={(event) => set({ note: event.target.value })}
+          />
+        </div>
       </div>
     </Dialog>
   );

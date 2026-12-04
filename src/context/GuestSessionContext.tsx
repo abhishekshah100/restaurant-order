@@ -129,14 +129,33 @@ function loadOutcome(
   defaultBranchId: string,
 ): ScanOutcome {
   const linked = parseScan(search, branches, defaultBranchId);
-  if (linked) return resolveScan(saved, linked, branches, defaultBranchId);
+  if (linked) return atLastOutlet(resolveScan(saved, linked, branches, defaultBranchId), branches);
   const pending = readJSON(STORAGE_KEYS.pendingScan, isSessionStart, 'session');
   if (pending && branches.some((b) => b.id === pending.branchId)) return { start: pending };
-  return resolveScan(saved, null, branches, defaultBranchId);
+  return atLastOutlet(resolveScan(saved, null, branches, defaultBranchId), branches);
+}
+
+const isString = (v: unknown): v is string => typeof v === 'string';
+
+/** The outlet this device last had a session at, if any. */
+const lastOutlet = (): string | null => readJSON(STORAGE_KEYS.lastOutlet, isString);
+
+/**
+ * The start screen with no outlet named: at the one this device last had a session at, while
+ * the branches still list it, so it shows that restaurant's outlets. Without one there's no
+ * restaurant to show (OutletGate asks for the table's QR code).
+ */
+function atLastOutlet(outcome: ScanOutcome, branches: readonly BranchSummary[]): ScanOutcome {
+  if (!('choose' in outcome) || outcome.choose.branchId) return outcome;
+  const last = lastOutlet();
+  return last && branches.some((b) => b.id === last)
+    ? { choose: { ...outcome.choose, branchId: last } }
+    : outcome;
 }
 
 function saveSession(session: GuestSession) {
   writeJSON(STORAGE_KEYS.session, session);
+  writeJSON(STORAGE_KEYS.lastOutlet, session.branchId);
   removeKey(STORAGE_KEYS.pendingScan, 'session');
   setState({ session, opening: null, choosing: null });
 }
@@ -261,9 +280,10 @@ export function GuestSessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => onGuestSessionEnded(recheck), [recheck]);
 
   useEffect(() => {
-    // A branch opened since this page was built: the visit waits for the server's list.
+    // A branch opened since this page was built (the session's, or the outlet last visited): the
+    // visit waits for the server's list.
     const stored = readJSON(STORAGE_KEYS.session, isSavedSession);
-    const storedBranch = stored ? fromSaved(stored, defaultBranchId).branchId : null;
+    const storedBranch = stored ? fromSaved(stored, defaultBranchId).branchId : lastOutlet();
     if (!live && namesUnknownBranch(window.location.search, storedBranch, branches)) return;
     const saved = liveSavedSession(Date.now(), branches, defaultBranchId);
     const outcome = loadOutcome(window.location.search, saved, branches, defaultBranchId);
@@ -287,7 +307,10 @@ export function GuestSessionProvider({ children }: { children: ReactNode }) {
     // once, and a new visit starts if so. The mock keeps sessions on the device only.
     const kept =
       'change' in outcome ? outcome.change.session : 'keep' in outcome ? outcome.keep : null;
-    if (kept) recheck();
+    if (kept) {
+      writeJSON(STORAGE_KEYS.lastOutlet, kept.branchId);
+      recheck();
+    }
   }, [branches, live, defaultBranchId, open, recheck, update]);
 
   // Another tab opened or changed a session: this device now has that guest session.
@@ -339,33 +362,63 @@ export function GuestSessionProvider({ children }: { children: ReactNode }) {
       actions,
     };
   }, [session, request, choosing, actions]);
+  const pathname = usePathname() ?? '';
   const branchId = session?.branchId ?? request?.branchId ?? choosing?.branchId ?? null;
-  const activeBranchId = useLoadedBranchId(
-    branchId,
-    resolveBranch(branches, branchId ?? defaultBranchId).id,
-  );
+  // The guest's outlet, once the server's branch list has it (the list built into the page is
+  // mock data). On the start screen without a session: the one the link names or this device
+  // last visited (atLastOutlet); neither: no restaurant to show. Any other page without a
+  // session is on its way to the start screen (StartRedirect) and waits. The style guide
+  // stands on the default branch.
+  const onStart = choosing !== null && worksWithoutSession(pathname);
+  let outletId: string | null = null;
+  if (live && (choosing === null || onStart)) {
+    if (branchId !== null) outletId = branches.some((b) => b.id === branchId) ? branchId : null;
+    else if (pathname.startsWith('/styleguide')) {
+      outletId = resolveBranch(branches, defaultBranchId).id;
+    }
+  }
+  const noRestaurant = live && onStart && outletId === null;
+  const activeBranchId = useOutletId(outletId, pathname);
   return (
     <ActiveBranchContext.Provider value={activeBranchId}>
-      <GuestSessionContext.Provider value={value}>{children}</GuestSessionContext.Provider>
+      <NoRestaurantContext.Provider value={noRestaurant}>
+        <GuestSessionContext.Provider value={value}>{children}</GuestSessionContext.Provider>
+      </NoRestaurantContext.Provider>
     </ActiveBranchContext.Provider>
   );
 }
 
+const NoRestaurantContext = createContext(false);
+
+/**
+ * No restaurant to show: a guest without a session, a link naming an outlet, or an earlier
+ * visit on this device. One site serves every restaurant, so the start screen can't list
+ * anyone's outlets; it asks for the table's QR code instead (OutletGate).
+ */
+export const useNoRestaurant = (): boolean => useContext(NoRestaurantContext);
+
 /** Pages that never show the menu: the welcome (`/`) and the start screen. */
 const PAGES_WITHOUT_MENU = /^\/(start\/?)?$/;
 
+/** Pages that work without an ordering session (staff pages, the kitchen's included, are under /admin/). */
+const OPEN_PATHS = ['/start', '/styleguide', '/admin/'];
+
+/** Whether a page works without an ordering session: the welcome (`/`), the start screen… */
+export const worksWithoutSession = (pathname: string): boolean =>
+  pathname === '/' || OPEN_PATHS.some((p) => pathname.startsWith(p));
+
 /**
- * The session's branch id once its menu and promotions are loaded (`resolvedId` is the branch
- * it stands for); until then the branch shown before (the default one at first), so screens
- * keep their content instead of suspending while another branch's menu is read. Pages without
- * the menu don't download it; the menu page reads it when the guest opens it.
+ * The guest's outlet once its config, menu (on pages that show it) and promotions have been
+ * read from the server in this visit; null until then, and the guest pages show a loader
+ * (GuestProviders' OutletGate): never another outlet's dishes, nor the mock data the pages are
+ * built with. Once shown, the outlet stays while a page that needs its menu reads it (that page
+ * waits as it opens); another outlet (the guest switched) waits behind the loader again.
  */
-function useLoadedBranchId(branchId: string | null, resolvedId: string): string | null {
-  const withMenu = !PAGES_WITHOUT_MENU.test(usePathname() ?? '');
-  const loaded = useBranchDataLoaded(resolvedId, withMenu);
+function useOutletId(outletId: string | null, pathname: string): string | null {
+  const loaded = useBranchDataLoaded(outletId, !PAGES_WITHOUT_MENU.test(pathname));
   const [shown, setShown] = useState<string | null>(null);
-  if (loaded && shown !== branchId) setShown(branchId);
-  return loaded ? branchId : shown;
+  if (loaded && shown !== outletId) setShown(outletId);
+  return loaded || shown === outletId ? outletId : null;
 }
 
 function useGuestSessionContext(): GuestSessionValue {

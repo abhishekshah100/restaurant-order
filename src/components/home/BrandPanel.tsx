@@ -2,17 +2,17 @@
 
 import Image from 'next/image';
 import { Icon } from '@/components/ui';
-import { useRestaurant } from '@/api/hooks';
+import { useBranch } from '@/api/hooks';
 import type { BranchImage } from '@/types/branch';
 import { cx } from '@/lib/cx';
 import styles from './Welcome.module.css';
 
 /**
- * The desktop welcome's dark panel (w01): brand, the branch's photo and the tagline. Hidden below
- * 1024px.
+ * The desktop welcome's dark panel (w01): brand, the branch's photo and the restaurant's tagline
+ * (Settings › Branch details; none set: no line). Hidden below 1024px.
  */
 export function BrandPanel({ caption, photo }: { caption: string; photo?: BranchImage | null }) {
-  const restaurant = useRestaurant();
+  const { tagline } = useBranch();
   return (
     <div className={cx(styles.panel, 'hide-mobile')}>
       <div className={styles.panelBrand}>
@@ -37,7 +37,7 @@ export function BrandPanel({ caption, photo }: { caption: string; photo?: Branch
           <Icon name="olive" />
         </div>
       )}
-      <p className={styles.tagline}>{restaurant.tagline}</p>
+      {tagline && <p className={styles.tagline}>{tagline}</p>}
     </div>
   );
 }

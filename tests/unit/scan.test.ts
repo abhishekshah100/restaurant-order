@@ -41,8 +41,9 @@ describe('parseScan', () => {
     });
   });
 
-  it('falls back to the default branch for an unknown one', () => {
-    expect(parse('?branch=nowhere&table=5')).toEqual({ branchId: india.id, table: 5, mode: null });
+  it("ignores a link to a branch the list doesn't have (never another restaurant's in its place)", () => {
+    expect(parse('?branch=nowhere&table=5')).toBeNull();
+    expect(parse('?branch=nowhere&mode=takeaway')).toBeNull();
   });
 
   it("passes any table number on for the server to check, and ignores what isn't one", () => {

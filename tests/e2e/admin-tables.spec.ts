@@ -174,9 +174,12 @@ test('changing the order, paying first, adding more and paying the rest', async 
   await page.getByRole('button', { name: /^Collect ₹/ }).click();
   await expect(dialog).toContainText('1 order to pay');
   await dialog.getByRole('radio', { name: 'Cash' }).click();
-  // Cash needs what was handed over before it can be collected.
-  await expect(dialog.getByRole('button', { name: /^Collect ₹/ })).toBeDisabled();
-  await dialog.getByRole('button', { name: 'Exact' }).click();
+  // Cash received starts at the exact amount: a guest paying exactly is one tap.
+  await expect(dialog.getByRole('textbox', { name: 'Cash received' })).not.toHaveValue('');
+  await expect(dialog.getByRole('button', { name: 'Exact' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await dialog.getByRole('button', { name: /^Collect ₹/ }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Table 7 paid' })).toBeVisible();
 });

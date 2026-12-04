@@ -66,7 +66,7 @@ export const contentQuery = <N extends ContentNamespace>(ns: N) =>
 
 /* ---------- Domain data ---------- */
 
-/** GET /restaurant: the brand (name, tagline, social links, default branch). */
+/** GET /restaurant: the brand (name, social links, default branch). */
 export const restaurantQuery = () =>
   queryOptions({
     queryKey: ['restaurant'] as const,

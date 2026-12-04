@@ -1,9 +1,9 @@
 {
   "meta": {
-    "title": "The Olive Table — Order from your table",
-    "titleTemplate": "%s · The Olive Table",
-    "description": "Browse the menu and order directly from your table at The Olive Table. Seasonal Food plates, cooked to order.",
-    "applicationName": "The Olive Table"
+    "title": "Restova — Order from your table",
+    "titleTemplate": "%s · Restova",
+    "description": "Browse the menu and order directly from your table.",
+    "applicationName": "Restova"
   },
   "skipLink": "Skip to content",
   "itemCount": {
@@ -142,7 +142,7 @@
     "placeholderNoCode": "{length}-digit mobile number"
   },
   "error": {
-    "documentTitle": "Something went wrong · The Olive Table",
+    "documentTitle": "Something went wrong · Restova",
     "title": "Something went wrong",
     "body": "Your cart is safe. Try again, or head back to the menu.",
     "retry": "Try again",
@@ -4165,7 +4165,20 @@
       "seatsShort": "{seats} seats picked · needs {count} more for {party} guests",
       "seatsEnough": "{seats} seats for {party} guests",
       "useSuggested": "Use {tables}",
-      "clearTables": "Clear"
+      "clearTables": "Clear",
+      "advance": {
+        "title": "Advance",
+        "optional": "Optional",
+        "hint": "Money the guest pays now to hold the table. Leave it empty if there's none.",
+        "amount": "Amount",
+        "asked": "Your booking rules ask {amount} for this party ({people} × {each})",
+        "useAsked": "Use {amount}",
+        "method": "Paid by",
+        "error": "Enter an amount more than 0, or leave it empty",
+        "summary": "{amount} advance",
+        "recorded": "{booking}. Advance of {amount} recorded.",
+        "notRecorded": "Booking {id} is saved, but the advance wasn't recorded. {reason} Record it from the booking."
+      }
     },
     "deposit": {
       "title": "Deposit",
@@ -5098,6 +5111,7 @@
       "cityLong": "Keep the city to 40 characters",
       "addressRequired": "Enter the address",
       "addressLong": "Keep the address to 160 characters",
+      "taglineLong": "Keep the tagline to 120 characters",
       "phoneInvalid": "Enter the number with its country code, e.g. {dialCode} and the number",
       "phoneRegion": "Use a number starting {dialCode}, this branch's country code",
       "wifiLong": "Keep the Wi-Fi name to 40 characters",
@@ -5216,6 +5230,8 @@
       "city": "City",
       "address": "Address",
       "addressHint": "The map link guests open is made from it.",
+      "tagline": "Tagline (optional)",
+      "taglineHint": "One line under your name on the guest welcome and start screens. Shared by all your outlets.",
       "photo": "Restaurant image",
       "photoHint": "Shown on the branch picker and to guests choosing an outlet. Without one, the short name's first letter is shown.",
       "photoUpload": "Upload image",
@@ -6901,24 +6917,8 @@
         "close": "Got it"
       }
     },
-    "weekdays": [
-      "Mon",
-      "Tue",
-      "Wed",
-      "Thu",
-      "Fri",
-      "Sat",
-      "Sun"
-    ],
-    "weekdaysLong": [
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-      "Sunday"
-    ],
+    "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "weekdaysLong": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
     "staff": {
       "title": "Staff performance",
       "hint": "Who took orders, collected money, gave discounts and refunds, and cancelled, on these days.",

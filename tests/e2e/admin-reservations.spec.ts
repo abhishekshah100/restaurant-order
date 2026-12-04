@@ -27,7 +27,7 @@ test('book a table, see it reserved, seat the guests and cancel another booking'
   await form.getByLabel('Mobile').fill('9876501234');
   await form.getByRole('button', { name: 'Add one guest' }).click();
   await form.getByRole('button', { name: 'Add one guest' }).click();
-  await expect(form.getByText('4 guests')).toBeVisible();
+  await expect(form.getByText('4 guests', { exact: true })).toBeVisible();
   await pickOption(form.getByLabel('Time'), '7:00 PM');
   // The smallest free table for four is suggested.
   await expect(form.getByRole('button', { name: /^Table 2, 4 seats, Best fit$/ })).toBeVisible();

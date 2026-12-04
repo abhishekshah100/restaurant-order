@@ -42,17 +42,28 @@ export interface DialogProps {
   page?: string;
   children: ReactNode;
   className?: string;
+  /**
+   * Whether a tap outside or a swipe down closes it. Left out: not while it holds a field to type
+   * in (a form: a stray tap would lose the typing), else yes. The close button and Esc always do.
+   */
+  closeOnOutside?: boolean;
 }
 
 /** Drag distance (px) or flick speed (px/ms) that closes a sheet. */
 const CLOSE_DISTANCE = 110;
 const CLOSE_VELOCITY = 0.6;
+/** Fields typed in, which make a dialog a form (search boxes, ticks and choices don't). */
+const TYPING_FIELDS =
+  'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=search])' +
+  ':not([type=range]):not([type=file]):not([type=button]):not([type=submit]), textarea, ' +
+  '[contenteditable="true"]';
+
 /** Lets the swipe-away transition finish before closing. */
 const SWIPE_CLOSE_MS = 180;
 
 /**
- * Accessible dialog: portal, focus trap, Esc and scrim to close, body scroll lock,
- * focus restored to the trigger on close.
+ * Accessible dialog: portal, focus trap, Esc and scrim to close (not the scrim while it holds a
+ * form's fields), body scroll lock, focus restored to the trigger on close.
  *
  * The header and footer stay put while only the middle scrolls. Scroll hints
  * (a hairline under the header, a fade and lifted footer when there's more
@@ -72,6 +83,7 @@ export function Dialog({
   page,
   children,
   className,
+  closeOnOutside,
 }: DialogProps) {
   const t = useContent('common');
   const ref = useRef<HTMLDivElement>(null);
@@ -145,13 +157,19 @@ export function Dialog({
     updateScrollHints();
   };
 
+  /** A tap outside or a swipe down leaves it open (a form, unless told otherwise). */
+  const keepsOpen = () =>
+    closeOnOutside === undefined
+      ? ref.current?.querySelector(TYPING_FIELDS) != null
+      : !closeOnOutside;
+
   /* ---------- Swipe down to close (bottom sheets only) ---------- */
   const isSheetNow = () =>
     presentation === 'sheet' ||
     (presentation === 'adaptive' && !window.matchMedia(DESKTOP_QUERY).matches);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || !isSheetNow()) return;
+    if (event.button !== 0 || keepsOpen() || !isSheetNow()) return;
     if ((event.target as HTMLElement).closest('button, a, input, textarea, select')) return;
     drag.current = {
       id: event.pointerId,
@@ -202,7 +220,14 @@ export function Dialog({
 
   return createPortal(
     <>
-      <div ref={scrimRef} className={styles.scrim} onClick={onClose} aria-hidden="true" />
+      <div
+        ref={scrimRef}
+        className={styles.scrim}
+        onClick={() => {
+          if (!keepsOpen()) onClose();
+        }}
+        aria-hidden="true"
+      />
       <div
         ref={ref}
         className={cx(styles.dialog, styles[presentation], className)}

@@ -13,7 +13,7 @@ import type { GuestSession, SessionStart, StartChoice } from '@/types/session';
 
 /** What a link asks for. */
 export interface ScanRequest {
-  /** The branch it names (an unknown id means the default branch); null when it names none. */
+  /** The branch it names (one the list has); null when it names none. */
   branchId: string | null;
   /** The table number the link carries: a QR scan (the server checks it's the branch's). */
   table: number | null;
@@ -35,10 +35,11 @@ const TABLE = /^[1-9]\d{0,3}$/;
 const LINK_MODES = new Set<string>(['takeaway', 'delivery']);
 
 /**
- * Reads `?branch=<id>&table=<n>&qr=<token>&mode=<mode>`. An unknown branch falls back to the
- * default one; a table that isn't a number, or a mode the branch doesn't offer, is ignored. The
- * table itself (the branch's, in service, the QR code its own) is the server's to check when the
- * session opens. Null when the link names none of branch, table and mode.
+ * Reads `?branch=<id>&table=<n>&qr=<token>&mode=<mode>`. A table that isn't a number, or a mode
+ * the branch doesn't offer, is ignored. The table itself (the branch's, in service, the QR code
+ * its own) is the server's to check when the session opens. Null when the link names none of
+ * branch, table and mode, or names a branch the list doesn't have (closed since, or mistyped):
+ * one site serves every restaurant, so another restaurant's outlet never stands in for it.
  */
 export function parseScan(
   search: string,
@@ -48,6 +49,7 @@ export function parseScan(
   const params = new URLSearchParams(search);
   const named = params.get('branch');
   const branch = branches.find((b) => b.id === named) ?? resolveBranch(branches, defaultBranchId);
+  if (named && branch.id !== named) return null;
   const raw = params.get('table');
   const table = raw && TABLE.test(raw) ? Number(raw) : null;
   const rawMode = params.get('mode') ?? '';

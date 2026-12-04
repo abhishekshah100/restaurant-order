@@ -268,13 +268,15 @@ The static pages are rendered with real data, so they show content before any Ja
    calls `prefetchAppData` from [`src/api/server.ts`](../src/api/server.ts). That reads
    `public/api` from disk (`readApiFile`) and fills the cache with what every page needs: every
    content namespace, the restaurant and the branches (staff pages use their region rules too).
-   The guest pages' layout, [`src/app/(guest)/layout.tsx`](<../src/app/(guest)/layout.tsx>),
-   adds the default branch's menu and promotions (`prefetchGuestData`).
+   No branch's menu or promotions are built in: a guest's outlet is known only in the browser
+   (their saved session), so the guest pages show a loader until it is read (step 3).
 2. The layout passes `dehydrate(queryClient)` to `AppProviders`, which hands it to `QueryProvider`
    ([`src/api/QueryProvider.tsx`](../src/api/QueryProvider.tsx)). `HydrationBoundary` puts it in
    the browser's single query client.
-3. The branches and the menu are stored with `updatedAt: 0`, so the browser refetches them once
-   after the page opens. Staff change the menu and branch status during service.
+3. The branches are stored with `updatedAt: 0`, so the browser refetches them once after the
+   page opens (staff change branch status during service). The guest pages wait behind a loader
+   (`OutletGate`) until `GuestSessionProvider` has the guest's outlet with its config, menu and
+   promotions read in this visit, so a reload never shows another outlet's dishes.
 4. Data needed by only one area is prefetched by that area's layout. For example
    [`src/app/(guest)/help/layout.tsx`](<../src/app/(guest)/help/layout.tsx>) calls `prefetchHelp`.
 5. Dynamic routes list their pages at build time: `/menu/[category]` uses `getCategoryIdsServer`
@@ -344,6 +346,7 @@ The app's own device state is listed in `STORAGE_KEYS`
 | `olive.cart.v2`           | local   | Cart lines, kitchen note, promo code, edit state |
 | `olive.session.v1`        | local   | The guest session `POST /sessions` returned      |
 | `olive.pending-scan.v1`   | session | A QR scan or outlet choice still being opened    |
+| `olive.last-outlet.v1`    | local   | Outlet last visited: start screen's restaurant   |
 | `olive.checkout.v1`       | session | Checkout details and the server's OTP state      |
 | `olive.just-placed.v1`    | session | The order id just placed (confirmation page)     |
 | `olive.addresses.v1`      | local   | Saved delivery addresses, per branch             |
@@ -420,6 +423,10 @@ layout from 1024px. There are no separate mobile and desktop pages.
 - Dialogs use one component, `Dialog` in `components/ui/Dialog`, with a `presentation` prop:
   `sheet`, `modal`, `adaptive` (sheet below 1024px, modal from 1024px; the default) or `panel`
   (slide-over). It handles the focus trap, Escape, scrim click, scroll lock and focus return.
+  A dialog holding a field to type in (a form) isn't closed by a tap outside or a swipe down,
+  so typing isn't lost; only its close button or Escape close it. Search boxes, ticks, choices
+  and dropdowns don't count, so pickers and confirmations still close on a tap outside.
+  `closeOnOutside` overrides either way.
 - The staff shell shows a sidebar from 1024px and an app bar with a bottom tab bar below it.
 
 ## Routes

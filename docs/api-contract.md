@@ -345,7 +345,9 @@ contents.
 
 ### GET /restaurant
 
-The brand: name, tagline, `defaultBranchId` and social links.
+The brand: name, `defaultBranchId` and social links. Static, from the build: one site serves
+every restaurant, so guest screens show the branch's own name (`brandName`), tagline
+(`BranchConfig.tagline`) and social links (`help.social`) instead.
 
 - **Auth:** none.
 - **Request:** none.
@@ -356,7 +358,8 @@ The brand: name, tagline, `defaultBranchId` and social links.
 
 ### GET /branches
 
-Every branch in brief: where it is, its week and status, and which ways it takes orders.
+Every branch in brief: its restaurant, where it is, its week and status, and which ways it
+takes orders.
 
 - **Auth:** none.
 - **Request:** none.
@@ -368,6 +371,8 @@ Every branch in brief: where it is, its week and status, and which ways it takes
     `statusUntil` (ISO, only while staff have it paused or closed) and `modeStatus` for takeaway
     and delivery. The screens word every time from these (`lib/branchHours › branchTimes`).
   - `modes` says only which modes are on; their rules are in `GET /branches/:id/config`.
+  - `restaurantId`: the restaurant (client) the branch belongs to. One site serves every
+    restaurant, so the start screen lists only the outlets of the guest's restaurant.
   - Reflects staff settings at once: details, hours, services, added and removed branches.
   - The app reads it once per visit (again after 10 minutes or on window focus); the status
     alone is polled with `GET /branches/:id/status`.
@@ -383,6 +388,8 @@ there).
   `{ id, currency, mobile, tax, payments, dietary, modes, ordering, prepMinutes }`.
 - **Errors:** `404 not_found` (unknown or removed branch).
 - **Rules:**
+  - `tagline` (absent when blank): the restaurant's one line under its brand on the welcome and
+    start screens (Settings › Branch details), the same for every branch of the restaurant.
   - `tax` carries the bill's rules: service charge, tax lines (none while the branch does not
     charge tax), rounding, `invoiceKey` (what the bill is called: `gst`, `vat`, or
     `billOfSupply` / `bill` with tax off), and `taxId` / `taxIdKey` (GSTIN, PAN).

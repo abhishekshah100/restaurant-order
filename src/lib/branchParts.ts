@@ -9,6 +9,7 @@ import type { Branch, BranchConfig, BranchSummary } from '@/types/branch';
 export function toBranchSummary(b: Branch): BranchSummary {
   return {
     id: b.id,
+    restaurantId: b.restaurantId,
     name: b.name,
     shortName: b.shortName,
     city: b.city,
@@ -49,6 +50,7 @@ export const toBranchConfig = (b: Branch): BranchConfig => ({
   prepMinutes: b.prepMinutes,
   // Never the Wi-Fi password: seated guests read it from their session.
   ...(b.help ? { help: b.help } : {}),
+  ...(b.tagline ? { tagline: b.tagline } : {}),
 });
 
 /** The whole branch from its two parts (the config's modes carry their rules too). */

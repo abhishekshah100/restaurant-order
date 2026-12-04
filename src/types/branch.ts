@@ -263,10 +263,16 @@ export type BranchModeFlags = Record<OrderMode, { enabled: boolean }>;
 
 /**
  * GET /branches: one restaurant location in brief, for the outlet picker and the guest's own
- * branch: where it is, how to reach it, its week and status, and which ways it takes orders.
+ * branch: its restaurant, where it is, how to reach it, its week and status, and which ways it
+ * takes orders.
  */
 export interface BranchSummary {
   id: string;
+  /**
+   * The restaurant (client) it belongs to. One site serves every restaurant, so the start screen
+   * lists only the outlets of the guest's restaurant.
+   */
+  restaurantId: string;
   name: string;
   /** "Indiranagar", "Thamel". */
   shortName: string;
@@ -361,6 +367,11 @@ export interface BranchConfig {
    * answers and restaurant.json links stand in.
    */
   help?: BranchHelp;
+  /**
+   * The restaurant's tagline (Settings › Branch details), one line under its brand on the
+   * welcome and start screens; shared by every branch. Absent: none shown.
+   */
+  tagline?: string;
   /** MOCK ONLY: where the mock keeps the Wi-Fi password (the server never sends it here). */
   wifiPassword?: string;
   /** MOCK ONLY: how long proof photos are kept (Settings › Proof photos); absent: 90 days. */

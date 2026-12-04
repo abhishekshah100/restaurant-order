@@ -323,6 +323,19 @@ describe('branch details', () => {
       'https://www.google.com/maps/search/?api=1&query=MG%20Road%2C%20Bengaluru',
     );
   });
+
+  it("keeps the restaurant's tagline to one short line, optional, and left out keeps it", () => {
+    const details = detailsOf(india);
+    expect(detailsErrors({ ...details, tagline: '' })).toEqual([]);
+    expect(detailsErrors({ ...details, tagline: 'x'.repeat(121) })).toEqual(['taglineLong']);
+    const set = withDetails(india, { ...details, tagline: '  Momo by the hills ' });
+    expect(set.tagline).toBe('Momo by the hills');
+    expect(detailsOf(set).tagline).toBe('Momo by the hills');
+    const { tagline: _left, ...withoutTagline } = detailsOf(set);
+    expect(withDetails(set, withoutTagline).tagline).toBe('Momo by the hills');
+    // Blank: none shown to guests.
+    expect(withDetails(set, { ...details, tagline: ' ' }).tagline).toBeUndefined();
+  });
 });
 
 describe('tax and service charge', () => {

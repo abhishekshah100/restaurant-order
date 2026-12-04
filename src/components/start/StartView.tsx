@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Suspense, useState, type FormEvent, type ReactNode } from 'react';
-import { useBranchConfig, useBranches, useContent } from '@/api/hooks';
+import { useBranchConfig, useBranchSummary, useBranches, useContent } from '@/api/hooks';
 import { useBrandName } from '@/hooks/useBrandName';
 import { BrandPanel } from '@/components/home/BrandPanel';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
@@ -51,7 +51,9 @@ const safeNext = (next: string | null) =>
  * if that would empty the cart; another mode at the same outlet keeps the cart.
  */
 export function StartView() {
-  const branches = useBranches();
+  // Only the guest's restaurant's outlets (the active outlet's): one site serves every restaurant.
+  const { restaurantId } = useBranchSummary();
+  const branches = useBranches().filter((b) => b.restaurantId === restaurantId);
   const brand = useBrandName();
   const session = useGuestSession();
   const visit = useVisit();

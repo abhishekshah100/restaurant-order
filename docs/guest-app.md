@@ -121,8 +121,10 @@ Where it lives:
 
 A table QR link is `/?branch=ktm-thamel&table=12&qr=<token>`.
 
-- `branch` is optional. Without it, or with an unknown id, the link is for the brand's
-  `defaultBranchId` (`GET /restaurant`; `blr-indiranagar`, shown as "Udyog Vihar", Gurgaon).
+- `branch` is optional. Without it, the link is for the brand's `defaultBranchId`
+  (`GET /restaurant`; `blr-indiranagar`, shown as "Udyog Vihar", Gurgaon). A link naming a
+  branch the server doesn't list (closed since, or mistyped) is ignored: one site serves every
+  restaurant, so another restaurant's outlet never stands in for it.
 - `table` counts only when it is a table on the branch's floor plan.
 - `qr` is a token (`[\w.~-]{1,512}`) sent with the session. The backend signs it per table and
   refuses a dine-in session with a wrong one (403 `qr_invalid`); the start screen then says the
@@ -144,7 +146,7 @@ A table QR link is `/?branch=ktm-thamel&table=12&qr=<token>`.
 | Only `branch`                  | At that branch        | `keep`                                        |
 | Only `branch`                  | None, or elsewhere    | `choose` with that outlet preselected         |
 | Nothing                        | Any live session      | `keep`                                        |
-| Nothing                        | None                  | `choose` (start screen)                       |
+| Nothing                        | None                  | `choose` (start screen; see below)            |
 
 ### Rules
 
@@ -201,7 +203,11 @@ Where it lives:
 - A table QR code is dine-in at that table. Dine-in is offered on the start screen only when a
   table was scanned at that outlet ("Scan the QR code on your table" otherwise).
 - Without a session the start screen lists outlets (address, open or closed, hours, local time,
-  modes), then the modes, then a delivery area for delivery.
+  modes), then the modes, then a delivery area for delivery. It lists only the outlets of the
+  guest's restaurant (`restaurantId` in `GET /branches`): the one the link names, else the
+  session's, else the outlet this device last had a session at (`lastOutlet` in storage). With
+  none of these there's no restaurant to show: it asks to scan the table's QR code or open the
+  restaurant's link (`ScanPrompt`), and names no brand.
 - The header pill shows the table for dine-in and "Takeaway · Thamel" style text otherwise. It
   opens `ModeSwitchDialog`: switching mode is immediate and keeps the cart; "Change outlet" goes to
   the start screen, which asks before emptying the cart (`SwitchOutletDialog`).

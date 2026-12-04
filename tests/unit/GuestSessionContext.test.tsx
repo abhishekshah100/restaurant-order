@@ -169,9 +169,22 @@ describe('GuestSessionProvider', () => {
     expect((await openPage('/?branch=ktm-thamel')).session.id).toBe(session.id);
   });
 
-  it('falls back to the default branch for an unknown branch', async () => {
+  it("ignores a link to a branch the list doesn't have: never the default branch in its place", async () => {
+    const saved = seedGuestSession({ table: 9 });
     const { session } = await openPage('/?branch=nowhere&table=7');
-    expect(session).toMatchObject({ branchId: defaultBranchId, table: 7 });
+    expect(session).toEqual(saved);
+    window.localStorage.clear();
+    const visit = await openStart('/?branch=nowhere&table=7');
+    expect(visit.choice).toEqual({});
+  });
+
+  it('opens the start screen at the outlet this device last visited once its session is gone', async () => {
+    seedGuestSession({ branchId: 'ktm-thamel', table: 9 });
+    await openPage('/menu/');
+    // Staff freed the table (or it expired): the session is gone, the outlet remembered.
+    window.localStorage.removeItem(STORAGE_KEYS.session);
+    const visit = await openStart('/');
+    expect(visit.choice).toEqual({ branchId: 'ktm-thamel' });
   });
 
   it("says the QR code couldn't be checked for a table the branch doesn't have", async () => {

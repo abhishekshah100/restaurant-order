@@ -6,7 +6,6 @@ export type OrderingState = BranchStatus | 'offline';
 /** GET /restaurant: the brand, shared by every branch. Branch details are in GET /branches. */
 export interface Restaurant {
   name: string;
-  tagline: string;
   /** Branch a QR link without `?branch=` belongs to (and the one pages are prerendered for). */
   defaultBranchId: string;
   /** Social profiles shown under "Follow us" on the Help page. */

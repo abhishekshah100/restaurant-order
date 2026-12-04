@@ -78,6 +78,7 @@ function detailsBody(v: unknown): BranchDetails {
     locale: str(d.locale),
     currency: str(d.currency),
     ...(d.image === undefined ? {} : { image: d.image === null ? null : imageBody(d.image) }),
+    ...(d.tagline === undefined ? {} : { tagline: str(d.tagline) }),
   };
 }
 

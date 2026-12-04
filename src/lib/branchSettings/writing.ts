@@ -102,6 +102,8 @@ export function withDetails(branch: Branch, d: BranchDetails): Branch {
     wifiName: trimmed(d.wifiName),
     // Left out: the branch keeps its photo; null removes it.
     image: d.image === undefined ? branch.image : (d.image ?? undefined),
+    // Left out (a new branch): kept. The mock keeps it per branch; the server, per restaurant.
+    tagline: d.tagline === undefined ? branch.tagline : trimmed(d.tagline) || undefined,
   };
 }
 

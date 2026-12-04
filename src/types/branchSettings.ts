@@ -58,6 +58,11 @@ export interface BranchDetails {
    * out (a new branch, an older client): the branch keeps the one it has.
    */
   image?: BranchImage | null;
+  /**
+   * The restaurant's tagline, one line under its brand on the guest welcome and start screens:
+   * shared by every branch; empty: none shown. Left out (a new branch): kept as it is.
+   */
+  tagline?: string;
 }
 
 /**

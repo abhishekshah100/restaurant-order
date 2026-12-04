@@ -263,6 +263,10 @@ Fields:
 - Name, short name (how staff and guests tell branches apart), city, address and phone. Where a
   table is comes from the floor plan: the welcome screen shows the table's area (`floor` from
   `POST /sessions`).
+- **Tagline** (optional, up to 120 characters): one line under the brand on the guest welcome
+  and start screens (desktop). It is the restaurant's, so every branch shows the same one; the
+  server stores it on the restaurant. Left out of a save (a new branch), it is kept. Empty: no
+  line is shown. (The mock keeps it per branch.)
 - **Restaurant image:** JPEG, PNG or WebP, resized in the browser, then uploaded
   (`POST /admin/branches/:branchId/settings/image`). It shows on the staff branch picker; without
   one, the short name's first letter.

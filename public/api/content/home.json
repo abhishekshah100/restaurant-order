@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "The Olive Table — Welcome",
+    "title": "Restova — Welcome",
     "description": "Browse the menu and order directly from your table."
   },
   "welcome": {
@@ -83,7 +83,11 @@
       "ok": "OK"
     },
     "invalidTable": "We couldn't check the QR code for table {table}. Please scan the code on your table again, or ask a member of staff.",
-    "openNow": "Open now"
+    "openNow": "Open now",
+    "scan": {
+      "title": "Scan the QR code on your table",
+      "body": "Or open the ordering link your restaurant shared with you."
+    }
   },
   "modeSwitch": {
     "title": "How would you like to order?",

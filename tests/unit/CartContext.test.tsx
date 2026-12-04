@@ -18,6 +18,13 @@ import {
   testMenu,
 } from '../apiState';
 
+/** The page the providers run on (null: none, as outside the app router). */
+const nav = vi.hoisted(() => ({ pathname: null as string | null }));
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  usePathname: () => nav.pathname,
+}));
+
 const menu = testMenu();
 const kebab = menu.getDish('dahi-kebab') as Dish;
 const paneer = menu.getDish('paneer-tikka') as Dish;
@@ -204,14 +211,20 @@ describe('CartProvider', () => {
     }
 
     it('is not downloaded for an empty cart (a fresh scan)', async () => {
-      seedGuestSession();
-      const { client, Wrapper } = freshPage();
-      const { result } = renderHook(() => useCart(), { wrapper: Wrapper });
-      await waitFor(() => expect(result.current.hydrated).toBe(true));
-      expect(client.getQueryState(menuKey)).toMatchObject({
-        dataUpdatedAt: 0,
-        fetchStatus: 'idle',
-      });
+      // A scan lands on the welcome page, which doesn't show the menu (menu pages read it).
+      nav.pathname = '/';
+      try {
+        seedGuestSession();
+        const { client, Wrapper } = freshPage();
+        const { result } = renderHook(() => useCart(), { wrapper: Wrapper });
+        await waitFor(() => expect(result.current.hydrated).toBe(true));
+        expect(client.getQueryState(menuKey)).toMatchObject({
+          dataUpdatedAt: 0,
+          fetchStatus: 'idle',
+        });
+      } finally {
+        nav.pathname = null;
+      }
     });
 
     it('is read again to re-price a saved cart with dishes', async () => {
