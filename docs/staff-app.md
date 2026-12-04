@@ -907,10 +907,16 @@ day and Reports merged into History):
   note-by-note counter; **Same as last close** in one tap). Open, who opened it and when (warned
   when left open from an earlier day), what should be in the drawer (reviewers only: the close
   count is blind for the rest) with **How it adds up** folded under it, **Add cash** and **Take
-  cash out** (with a reason) side by side, one wide **Close drawer**, and the cash added or taken
-  out (folded). Each entry but a booking's deposit has **Reverse** (`cash.manage`, the open drawer
+  cash out** (with a reason) side by side, one wide **Close drawer**, and **Cash in and out**, open
+  (2026-12-04): one list, newest first, of orders paid or refunded in cash ("Order #A105 · Table 5",
+  with any tip; reviewers only, a cashier counting blind sees "3 orders paid or refunded in
+  cash") and the cash added or taken out by hand. The **Cash at start** row shows the opening
+  balance with **Edit** (`EditFloatDialog`: the right amount, why required; then "Changed by
+  Asha · was ₹200 · typo"). Each hand entry but a booking's deposit has **Edit** (the add dialog
+  prefilled; then "Edited by Asha · was ₹500") and **Reverse** (`cash.manage`, the open drawer
   only): a dialog asks why (required); the entry stays, struck through with who reversed it and
-  why, and no longer counts (`ReverseMoveDialog`, loaded on first use). Under it, **Today so far** (`CashDayEnd` without `onBack`) once a drawer has closed
+  why, and no longer counts (`ReverseMoveDialog`, loaded on first use). The printed close report
+  lists the same entries. Under it, **Today so far** (`CashDayEnd` without `onBack`) once a drawer has closed
   today: did the cash match, the cash during the day, card and the other ways, today's drawers
   (all folded) and **Sign off today** (`cash.review`, once every drawer is closed).
 - **Closing** (`CloseRegisterDialog`), one screen: the cash in the drawer (an amount, or notes),

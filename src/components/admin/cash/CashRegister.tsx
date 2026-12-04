@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
-import type { CashMovement, CashSession } from '@/api/contracts';
+import type { CashMovement, CashOrderEntry, CashSession } from '@/api/contracts';
 import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useCashRegister, useContent } from '@/api/hooks';
@@ -29,99 +29,175 @@ const ReverseMoveDialog = dynamic(
   () => import('./ReverseMoveDialog').then((m) => m.ReverseMoveDialog),
   { ssr: false },
 );
+const EditFloatDialog = dynamic(() => import('./EditFloatDialog').then((m) => m.EditFloatDialog), {
+  ssr: false,
+});
 const CashSessionDialog = dynamic(
   () => import('./CashSessionDialog').then((m) => m.CashSessionDialog),
   { ssr: false },
 );
 
 /**
- * What was paid in and out of a session, oldest first: under a heading, or `folded` behind one
- * line with how many ("Cash added or taken out (2)", for the drawer now). Reversed entries are
- * struck through with who reversed them and why; with `onReverse` (the open drawer, for staff
- * who run it) each other entry but a booking's deposit has Reverse.
+ * The cash in and out of a session, newest first, in one list: what orders paid in cash (each
+ * with its order) and gave back, and the cash added or taken out by hand. Orders' amounts only
+ * come with the drawer's sums (`orderCash`): a cashier counting blind sees how many there were.
+ * Entries added by hand show a correction ("Edited by Asha · was ₹500") and a reversal (struck
+ * through, who and why); with `onEdit` / `onReverse` (the open drawer, for staff who run it)
+ * each one but a booking's deposit has Edit and Reverse.
  */
 export function MovementList({
   session,
-  folded,
+  onEdit,
   onReverse,
 }: {
   session: CashSession;
-  folded?: boolean;
+  onEdit?: (movement: CashMovement) => void;
   onReverse?: (movement: CashMovement) => void;
 }) {
   const t = useContent('common');
-  if (folded) {
-    return session.movements.length === 0 ? (
-      <p className={styles.muted}>{t('adminCash.movements.none')}</p>
-    ) : (
-      <details className={styles.fold}>
-        <summary>
-          {t('adminCash.movements.titleCount', { count: session.movements.length })}
-        </summary>
-        <Moves session={session} onReverse={onReverse} />
-      </details>
-    );
-  }
+  const entries: ({ at: string; move: CashMovement } | { at: string; order: CashOrderEntry })[] = [
+    ...session.movements.map((m) => ({ at: m.at, move: m })),
+    ...(session.orderCash ?? []).map((o) => ({ at: o.at, order: o })),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  // Orders paid in cash while the list doesn't show them (counting blind): how many.
+  const hidden = session.orderCash ? 0 : (session.orderCashCount ?? 0);
   return (
     <section className={styles.block} aria-labelledby={`moves-${session.id}`}>
       <h3 id={`moves-${session.id}`} className={styles.blockTitle}>
-        {t('adminCash.movements.title')}
+        {entries.length > 0
+          ? t('adminCash.movements.titleCount', { count: entries.length })
+          : t('adminCash.movements.title')}
       </h3>
-      {session.movements.length === 0 ? (
-        <p className={styles.muted}>{t('adminCash.movements.none')}</p>
+      {hidden > 0 && (
+        <p className={styles.muted}>{t.plural('adminCash.movements.hiddenOrders', hidden)}</p>
+      )}
+      {entries.length === 0 ? (
+        hidden === 0 && <p className={styles.muted}>{t('adminCash.movements.none')}</p>
       ) : (
-        <Moves session={session} onReverse={onReverse} />
+        <ul className={styles.moves}>
+          {entries.map((e) =>
+            'move' in e ? (
+              <MoveRow key={e.move.id} m={e.move} onEdit={onEdit} onReverse={onReverse} />
+            ) : (
+              <OrderCashRow key={e.order.id} o={e.order} />
+            ),
+          )}
+        </ul>
       )}
     </section>
   );
 }
 
-function Moves({
-  session,
+/** Cash an order paid in (its tip in it) or was given back. */
+function OrderCashRow({ o }: { o: CashOrderEntry }) {
+  const t = useContent('common');
+  const { money, clock } = useAdminWorkspace();
+  const refund = o.kind === 'refund';
+  const where =
+    o.table !== undefined
+      ? t('adminCash.movements.orderTable', { order: o.order, table: o.table })
+      : t('adminCash.movements.orderMode', { order: o.order, mode: t(`modes.${o.mode}`) });
+  return (
+    <li className={styles.move}>
+      <span className={cx(styles.moveIcon, refund && styles.out)} aria-hidden="true">
+        <Icon name={refund ? 'minus' : 'receipt'} size="xs" />
+      </span>
+      <span className={styles.moveBody}>
+        <span className={styles.moveTitle}>{where}</span>
+        <span className={styles.muted}>
+          {[
+            t(refund ? 'adminCash.movements.refund' : 'adminCash.movements.payment'),
+            clock.time(o.at),
+            o.by && t('adminCash.movements.by', { name: o.by }),
+            o.tip && t('adminCash.movements.tip', { amount: money.format(o.tip) }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+      </span>
+      <span className={styles.moveEnd}>
+        <span className={styles.moveAmount}>{money.format(refund ? -o.amount : o.amount)}</span>
+      </span>
+    </li>
+  );
+}
+
+/** Cash added or taken out by hand, with its correction and reversal, and Edit · Reverse. */
+function MoveRow({
+  m,
+  onEdit,
   onReverse,
 }: {
-  session: CashSession;
+  m: CashMovement;
+  onEdit?: (movement: CashMovement) => void;
   onReverse?: (movement: CashMovement) => void;
 }) {
   const t = useContent('common');
   const { money, clock } = useAdminWorkspace();
+  const reason = t(`adminCash.reasons.${m.reason}`);
+  const changeable = !m.reversed && m.reason !== 'deposit';
+  let edited: string | null = null;
+  if (m.edited) {
+    const was = m.edited.wasReason
+      ? t('adminCash.edit.wasReason', {
+          amount: money.format(m.edited.was),
+          reason: t(`adminCash.reasons.${m.edited.wasReason}`),
+        })
+      : t('adminCash.edit.was', { amount: money.format(m.edited.was) });
+    edited = [
+      m.edited.by ? t('adminCash.edit.byName', { name: m.edited.by }) : t('adminCash.edit.edited'),
+      clock.time(m.edited.at),
+      was,
+    ].join(' · ');
+  }
   return (
-    <ul className={styles.moves}>
-      {session.movements.map((m) => (
-        <li key={m.id} className={cx(styles.move, m.reversed && styles.moveReversed)}>
-          <span className={cx(styles.moveIcon, m.kind === 'out' && styles.out)} aria-hidden="true">
-            <Icon name={m.kind === 'in' ? 'plus' : 'minus'} size="xs" />
+    <li className={cx(styles.move, m.reversed && styles.moveReversed)}>
+      <span className={cx(styles.moveIcon, m.kind === 'out' && styles.out)} aria-hidden="true">
+        <Icon name={m.kind === 'in' ? 'plus' : 'minus'} size="xs" />
+      </span>
+      <span className={styles.moveBody}>
+        <span className={styles.moveTitle}>{reason}</span>
+        <span className={styles.muted}>
+          {[clock.time(m.at), m.by && t('adminCash.movements.by', { name: m.by }), m.note]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+        {edited && <span className={styles.editedLine}>{edited}</span>}
+        {m.reversed && (
+          <span className={styles.reversedLine}>
+            {[
+              m.reversed.by
+                ? t('adminCash.reverse.byName', { name: m.reversed.by })
+                : t('adminCash.reverse.reversed'),
+              clock.time(m.reversed.at),
+              m.reversed.note,
+            ].join(' · ')}
           </span>
-          <span className={styles.moveBody}>
-            <span className={styles.moveTitle}>{t(`adminCash.reasons.${m.reason}`)}</span>
-            <span className={styles.muted}>
-              {[clock.time(m.at), m.by && t('adminCash.movements.by', { name: m.by }), m.note]
-                .filter(Boolean)
-                .join(' · ')}
-            </span>
-            {m.reversed && (
-              <span className={styles.reversedLine}>
-                {[
-                  m.reversed.by
-                    ? t('adminCash.reverse.byName', { name: m.reversed.by })
-                    : t('adminCash.reverse.reversed'),
-                  clock.time(m.reversed.at),
-                  m.reversed.note,
-                ].join(' · ')}
-              </span>
+        )}
+      </span>
+      <span className={styles.moveEnd}>
+        <span className={styles.moveAmount}>
+          {money.format(m.kind === 'in' ? m.amount : -m.amount)}
+        </span>
+        {changeable && (onEdit || onReverse) && (
+          <span className={styles.moveActions}>
+            {onEdit && (
+              <button
+                type="button"
+                className={styles.linkButton}
+                aria-label={t('adminCash.edit.label', { amount: money.format(m.amount), reason })}
+                onClick={() => onEdit(m)}
+              >
+                {t('adminCash.edit.action')}
+              </button>
             )}
-          </span>
-          <span className={styles.moveEnd}>
-            <span className={styles.moveAmount}>
-              {money.format(m.kind === 'in' ? m.amount : -m.amount)}
-            </span>
-            {onReverse && !m.reversed && m.reason !== 'deposit' && (
+            {onReverse && (
               <button
                 type="button"
                 className={styles.linkButton}
                 aria-label={t('adminCash.reverse.label', {
                   amount: money.format(m.amount),
-                  reason: t(`adminCash.reasons.${m.reason}`),
+                  reason,
                 })}
                 onClick={() => onReverse(m)}
               >
@@ -129,9 +205,47 @@ function Moves({
               </button>
             )}
           </span>
-        </li>
-      ))}
-    </ul>
+        )}
+      </span>
+    </li>
+  );
+}
+
+/**
+ * The drawer's opening balance, with its correction ("Changed by Asha · was ₹200 · typo") and,
+ * for staff who run the open drawer, Edit.
+ */
+function OpeningBalance({ session, onEdit }: { session: CashSession; onEdit?: () => void }) {
+  const t = useContent('common');
+  const { money, clock } = useAdminWorkspace();
+  const e = session.floatEdited;
+  return (
+    <div className={styles.floatRow}>
+      <span className={styles.floatText}>
+        <span className={styles.muted}>{t('adminCash.float.label')}</span>
+        <strong className={styles.moveAmount}>{money.format(session.float)}</strong>
+        {e && (
+          <span className={styles.editedLine}>
+            {[
+              e.by ? t('adminCash.float.byName', { name: e.by }) : t('adminCash.float.changed'),
+              clock.time(e.at),
+              t('adminCash.edit.was', { amount: money.format(e.was) }),
+              e.note,
+            ].join(' · ')}
+          </span>
+        )}
+      </span>
+      {onEdit && (
+        <button
+          type="button"
+          className={styles.linkButton}
+          aria-label={t('adminCash.float.editLabel', { amount: money.format(session.float) })}
+          onClick={onEdit}
+        >
+          {t('adminCash.edit.action')}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -242,8 +356,9 @@ export function CashEquation({ session }: { session: CashSession }) {
  * - Today. Closed: Open the drawer (type the cash in it, count notes on a tap, or the last count
  *   in one tap). Open: who opened it and when (and a warning when it was left open from an
  *   earlier day), what should be in it with how that adds up folded under it (for staff who see
- *   reports: the close count is blind for the rest), Add cash / Take cash out and one wide Close
- *   drawer, and the cash added or taken out, folded. Under it, Today so far once a drawer has
+ *   reports: the close count is blind for the rest), the opening balance (Edit), Add cash / Take
+ *   cash out and one wide Close drawer, and the cash in and out (orders' cash with the sums;
+ *   Edit and Reverse on what was added by hand), open. Under it, Today so far once a drawer has
  *   closed today (did the cash match, card and the other ways, the drawers, Sign off).
  * - History: the days (pick a range, tap a day for it in full), who closed the drawers, the latest
  *   drawers and the allowed difference.
@@ -257,6 +372,9 @@ export function CashRegister() {
   const runs = can('cash.manage');
   const [tab, setTab] = useState<'today' | 'history'>('today');
   const [moving, setMoving] = useState<'in' | 'out' | null>(null);
+  // A cash in or out, or the opening balance, being corrected (its dialog open).
+  const [editing, setEditing] = useState<CashMovement | null>(null);
+  const [editingFloat, setEditingFloat] = useState(false);
   // Closing the drawer: its dialog stays for the "closed" screen (the drawer no longer current).
   const [closing, setClosing] = useState(false);
   const [viewing, setViewing] = useState<string | null>(null);
@@ -316,6 +434,11 @@ export function CashRegister() {
               </div>
             </div>
 
+            <OpeningBalance
+              session={current}
+              onEdit={runs ? () => setEditingFloat(true) : undefined}
+            />
+
             {stale && (
               <p className={styles.stale} role="alert">
                 <Icon name="alert" size="sm" />
@@ -374,7 +497,11 @@ export function CashRegister() {
                 </button>
               </div>
             )}
-            <MovementList session={current} folded onReverse={runs ? setReversing : undefined} />
+            <MovementList
+              session={current}
+              onEdit={runs ? setEditing : undefined}
+              onReverse={runs ? setReversing : undefined}
+            />
           </section>
         ) : runs ? (
           <OpenRegister lastCounted={lastCounted} />
@@ -385,6 +512,12 @@ export function CashRegister() {
         <CashDayEnd day={today} onOpenSession={setViewing} />
 
         {moving && <CashMoveDialog kind={moving} onClose={() => setMoving(null)} />}
+        {editing && (
+          <CashMoveDialog kind={editing.kind} editing={editing} onClose={() => setEditing(null)} />
+        )}
+        {editingFloat && current && (
+          <EditFloatDialog session={current} onClose={() => setEditingFloat(false)} />
+        )}
         {closing && <CloseRegisterDialog onClose={() => setClosing(false)} />}
         {reversing && <ReverseMoveDialog movement={reversing} onClose={() => setReversing(null)} />}
       </>

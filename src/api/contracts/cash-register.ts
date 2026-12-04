@@ -1,3 +1,4 @@
+import type { OrderMode } from '@/types/branch';
 import type { Price } from '@/types/menu';
 
 /* ---------- The cash register ---------- */
@@ -18,6 +19,32 @@ export interface CashMovement {
   by?: string;
   /** Reversed (a mistake) while the drawer was open: when, by whom, why; left out of the sums. */
   reversed?: { at: string; by?: string; note: string };
+  /**
+   * Corrected while the drawer was open (amount, reason or note): the latest correction's time
+   * and who, and what it was first: its amount, and its reason when that changed too.
+   */
+  edited?: { at: string; by?: string; was: Price; wasReason?: CashMovementReason };
+}
+
+/**
+ * Cash an order put into the drawer (a payment, its tip in it) or took out (a refund). Listed
+ * for staff who see the drawer's sums, and once it's closed; cashiers counting blind get only
+ * how many (`orderCashCount`).
+ */
+export interface CashOrderEntry {
+  /** The transaction ("A105-T2"). */
+  id: string;
+  /** The order's id ("A105"). */
+  order: string;
+  mode: OrderMode;
+  table?: number;
+  name?: string;
+  kind: 'payment' | 'refund';
+  /** With any tip. */
+  amount: Price;
+  tip?: Price;
+  at: string;
+  by?: string;
 }
 
 /** What the drawer took and gave back since it opened, besides the float. */
@@ -41,7 +68,13 @@ export interface CashSession {
   openedBy?: string;
   float: Price;
   openingCount?: DrawerCount;
+  /** The opening balance corrected while open: the latest time, who, why, and what it was first. */
+  floatEdited?: { at: string; by?: string; note: string; was: Price };
   movements: CashMovement[];
+  /** The cash orders put in and took out, oldest first (with `totals`: not while counting blind). */
+  orderCash?: CashOrderEntry[];
+  /** How many of them (cash payments and refunds), for everyone. Missing from older servers. */
+  orderCashCount?: number;
   /** While open only for staff who see reports (the close count is blind); always once closed. */
   totals?: CashTotals;
   closedAt?: string;
@@ -165,6 +198,14 @@ export interface CashMovementRequest {
   amount: Price;
   reason: CashMovementReason;
   note?: string;
+}
+/** PATCH …/cash-register/movements/:id: a cash in or out corrected (it stays in or out). */
+export type EditCashMoveRequest = Omit<CashMovementRequest, 'kind'>;
+/** PATCH …/cash-register/float: the open drawer's opening balance corrected, and why. */
+export interface EditFloatRequest {
+  float: Price;
+  count?: DrawerCount;
+  note: string;
 }
 export interface CloseRegisterRequest {
   counted: Price;

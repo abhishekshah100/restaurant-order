@@ -253,7 +253,7 @@ function CashSessionDoc({ session: s }: { session: CashSession }) {
       )}
 
       <h2 className={print.section}>{t('adminCash.movements.title')}</h2>
-      {s.movements.length === 0 ? (
+      {s.movements.length === 0 && !s.orderCash?.length ? (
         <p className={print.muted}>{t('adminCash.movements.none')}</p>
       ) : (
         <table className={print.table}>
@@ -266,30 +266,79 @@ function CashSessionDoc({ session: s }: { session: CashSession }) {
             </tr>
           </thead>
           <tbody>
-            {s.movements.map((m) => (
-              <tr key={m.id}>
-                <td>{clock.time(m.at)}</td>
-                <td>
-                  {t(`adminCash.reasons.${m.reason}`)}
-                  {m.note ? ` — ${m.note}` : ''}
-                  {m.reversed && (
-                    <span className={own.reversed}>
-                      {' '}
-                      {m.reversed.by
-                        ? t('adminCash.print.reversedNote', {
-                            name: m.reversed.by,
-                            note: m.reversed.note,
-                          })
-                        : t('adminCash.print.reversedNoName', { note: m.reversed.note })}
-                    </span>
-                  )}
-                </td>
-                <td>{m.by ?? ''}</td>
-                <td className={cx(print.num, m.reversed && own.struck)}>
-                  {money.format(m.kind === 'in' ? m.amount : -m.amount)}
-                </td>
-              </tr>
-            ))}
+            {[
+              ...s.movements.map((m) => ({
+                key: m.id,
+                at: m.at,
+                row: (
+                  <>
+                    <td>
+                      {t(`adminCash.reasons.${m.reason}`)}
+                      {m.note ? ` — ${m.note}` : ''}
+                      {m.edited && (
+                        <span className={own.reversed}>
+                          {' '}
+                          {[
+                            m.edited.by
+                              ? t('adminCash.edit.byName', { name: m.edited.by })
+                              : t('adminCash.edit.edited'),
+                            t('adminCash.edit.was', { amount: money.format(m.edited.was) }),
+                          ].join(' · ')}
+                        </span>
+                      )}
+                      {m.reversed && (
+                        <span className={own.reversed}>
+                          {' '}
+                          {m.reversed.by
+                            ? t('adminCash.print.reversedNote', {
+                                name: m.reversed.by,
+                                note: m.reversed.note,
+                              })
+                            : t('adminCash.print.reversedNoName', { note: m.reversed.note })}
+                        </span>
+                      )}
+                    </td>
+                    <td>{m.by ?? ''}</td>
+                    <td className={cx(print.num, m.reversed && own.struck)}>
+                      {money.format(m.kind === 'in' ? m.amount : -m.amount)}
+                    </td>
+                  </>
+                ),
+              })),
+              ...(s.orderCash ?? []).map((o) => ({
+                key: o.id,
+                at: o.at,
+                row: (
+                  <>
+                    <td>
+                      {o.table !== undefined
+                        ? t('adminCash.movements.orderTable', { order: o.order, table: o.table })
+                        : t('adminCash.movements.orderMode', {
+                            order: o.order,
+                            mode: t(`modes.${o.mode}`),
+                          })}
+                      {' — '}
+                      {t(
+                        o.kind === 'refund'
+                          ? 'adminCash.movements.refund'
+                          : 'adminCash.movements.payment',
+                      )}
+                    </td>
+                    <td>{o.by ?? ''}</td>
+                    <td className={print.num}>
+                      {money.format(o.kind === 'refund' ? -o.amount : o.amount)}
+                    </td>
+                  </>
+                ),
+              })),
+            ]
+              .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+              .map((e) => (
+                <tr key={e.key}>
+                  <td>{clock.time(e.at)}</td>
+                  {e.row}
+                </tr>
+              ))}
           </tbody>
         </table>
       )}

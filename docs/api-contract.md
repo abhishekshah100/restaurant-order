@@ -1607,25 +1607,36 @@ One drawer per branch. Backend only. Types in
 [`contracts/cash-register.ts`](../src/api/contracts/cash-register.ts). `…` stands for
 `/admin/branches/:branchId/cash-register`.
 
-| Method | Path                      | What it does                                                           |
-| ------ | ------------------------- | ---------------------------------------------------------------------- |
-| GET    | `…`                       | The open session (or none), recent sessions, the limit                 |
-| GET    | `…/sessions/:id`          | One session in full                                                    |
-| POST   | `…/open`                  | Open the drawer with a float (`{ float, count? }`)                     |
-| POST   | `…/movements`             | Cash in or out (`{ kind, amount, reason, note? }`)                     |
-| POST   | `…/movements/:id/reverse` | A wrong cash in or out undone on the open drawer (`{ note }`)          |
-| POST   | `…/close`                 | Blind close: what was counted (`{ counted, count?, methods?, note? }`) |
-| GET    | `…/days/:day`             | The day at the register: cash, card and other ways, the sign-off       |
-| POST   | `…/days/:day/sign-off`    | A manager signs the day off (`{ note? }`)                              |
-| POST   | `…/sessions/:id/check`    | A drawer that needed review, checked (`{ note? }`)                     |
-| GET    | `…/report?from&to`        | Closed sessions day by day, each closer's record, and the sessions     |
-| PATCH  | `…/limit`                 | How big a difference can be before review                              |
+| Method | Path                      | What it does                                                            |
+| ------ | ------------------------- | ----------------------------------------------------------------------- |
+| GET    | `…`                       | The open session (or none), recent sessions, the limit                  |
+| GET    | `…/sessions/:id`          | One session in full                                                     |
+| POST   | `…/open`                  | Open the drawer with a float (`{ float, count? }`)                      |
+| POST   | `…/movements`             | Cash in or out (`{ kind, amount, reason, note? }`)                      |
+| POST   | `…/movements/:id/reverse` | A wrong cash in or out undone on the open drawer (`{ note }`)           |
+| PATCH  | `…/movements/:id`         | A cash in or out corrected (`{ amount, reason, note? }`)                |
+| PATCH  | `…/float`                 | The open drawer's opening balance corrected (`{ float, count?, note }`) |
+| POST   | `…/close`                 | Blind close: what was counted (`{ counted, count?, methods?, note? }`)  |
+| GET    | `…/days/:day`             | The day at the register: cash, card and other ways, the sign-off        |
+| POST   | `…/days/:day/sign-off`    | A manager signs the day off (`{ note? }`)                               |
+| POST   | `…/sessions/:id/check`    | A drawer that needed review, checked (`{ note? }`)                      |
+| GET    | `…/report?from&to`        | Closed sessions day by day, each closer's record, and the sessions      |
+| PATCH  | `…/limit`                 | How big a difference can be before review                               |
 
-- Open, movements, reverse and close need `cash.manage`; sign-off, check and the limit need
+- Open, movements, reverse, edits and close need `cash.manage`; sign-off, check and the limit need
   `cash.review`. A `count` (notes and coins) must add up to its amount (`400 count`).
 - A reversed movement stays in `movements` with `reversed: { at, by?, note }` and is left out of
   the sums; reversing answers the session (`409 register_closed` once its drawer is closed,
   `409 already_reversed`, `409 deposit_movement` for a booking's deposit).
+- An edited movement keeps `edited: { at, by?, was, wasReason? }` (what it was first; the audit
+  log `cash.edited` has each edit; same `409`s as reversing). The opening balance's edit needs a
+  `note` and keeps `floatEdited: { at, by?, note, was }`; without a `count` the opening count goes
+  (`409 register_closed` when no drawer is open; audit `cash.floatEdited`). The same values
+  again change nothing.
+- Each session has `orderCashCount` (cash payments and refunds tied to it) and, with `totals`
+  (staff who see the sums, and once closed), `orderCash`: each one (`id` "A105-T2", `order`,
+  `mode`, `table?`, `name?`, `kind` payment/refund, `amount` with any `tip`, `at`, `by?`), oldest
+  first. A cashier counting blind gets only the count.
 - Errors: `409 register_open`, `409 register_closed` (cash payments and refunds are refused too
   while the drawer is closed), `409 count_differs` (`expected`, `difference`, `methods`) until
   a differing count comes with a `note`, `409 day_open`, `409 day_signed_off`.

@@ -269,6 +269,41 @@
   font: var(--font-meta-strong);
 }
 
+/* Edit and Reverse, side by side under the amount. */
+.moveActions {
+  display: flex;
+  gap: 4px;
+}
+
+/* A corrected entry or opening balance: who changed it, when, and what it was first. */
+.editedLine {
+  color: var(--gold-ink);
+  font: var(--font-meta-strong);
+}
+
+/* The drawer's opening balance, with Edit. */
+.floatRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+
+.floatText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.floatText .editedLine {
+  flex-basis: 100%;
+}
+
 /* A reversed entry: kept, struck through, with who reversed it and why. */
 .moveReversed .moveTitle,
 .moveReversed .moveAmount {

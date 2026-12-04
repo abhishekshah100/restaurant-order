@@ -216,6 +216,20 @@ export function useAuditText() {
           detail: join(str('note')),
           reason,
         };
+      case 'cash.edited':
+        return {
+          title: say(str('kind') === 'out' ? 'cash_editedOut' : 'cash_editedIn', {
+            amount: cash('amount'),
+            was: cash('was'),
+          }),
+          detail: join(str('note')),
+          reason,
+        };
+      case 'cash.floatEdited':
+        return {
+          title: say('cash_floatEdited', { float: cash('float'), was: cash('was') }),
+          detail: join(str('note')),
+        };
       case 'cash.closed':
         return {
           title: say('cash_closed'),

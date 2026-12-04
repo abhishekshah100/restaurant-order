@@ -6,6 +6,8 @@ import type {
   CashReport,
   CashSession,
   CloseRegisterRequest,
+  EditCashMoveRequest,
+  EditFloatRequest,
   OpenRegisterRequest,
 } from '../contracts';
 import { bearer, searchOf, seg } from './shared';
@@ -31,6 +33,18 @@ export const cashApi = {
     apiPost<CashSession>(
       `admin/branches/${seg(branchId)}/cash-register/movements/${seg(movementId)}/reverse`,
       { note },
+      bearer(token),
+    ),
+  editCashMove: (token: string, branchId: string, movementId: string, body: EditCashMoveRequest) =>
+    apiPatch<CashSession>(
+      `admin/branches/${seg(branchId)}/cash-register/movements/${seg(movementId)}`,
+      body,
+      bearer(token),
+    ),
+  editFloat: (token: string, branchId: string, body: EditFloatRequest) =>
+    apiPatch<CashSession>(
+      `admin/branches/${seg(branchId)}/cash-register/float`,
+      body,
       bearer(token),
     ),
   closeRegister: (token: string, branchId: string, body: CloseRegisterRequest) =>

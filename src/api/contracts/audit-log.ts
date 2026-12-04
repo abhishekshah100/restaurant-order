@@ -22,6 +22,8 @@ export type AuditAction =
   | 'cash.opened'
   | 'cash.moved'
   | 'cash.reversed'
+  | 'cash.edited'
+  | 'cash.floatEdited'
   | 'cash.closed'
   | 'cash.checked'
   | 'cash.signedOff'

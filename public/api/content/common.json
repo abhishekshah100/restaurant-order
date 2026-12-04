@@ -329,6 +329,9 @@
       "cash_movedOut": "Took {amount} out of the cash drawer",
       "cash_reversedIn": "Reversed {amount} put into the cash drawer",
       "cash_reversedOut": "Reversed {amount} taken out of the cash drawer",
+      "cash_editedIn": "Changed cash added from {was} to {amount}",
+      "cash_editedOut": "Changed cash taken out from {was} to {amount}",
+      "cash_floatEdited": "Changed the cash at start from {was} to {float}",
       "cash_closed": "Closed the cash drawer",
       "cash_checked": "Checked a closed drawer that needed review",
       "cash_signedOff": "Signed off the day {day}",
@@ -1779,10 +1782,19 @@
       "closeHint": "Count the cash when your shift ends"
     },
     "movements": {
-      "title": "Cash added or taken out",
-      "none": "No cash added or taken out yet.",
+      "title": "Cash in and out",
+      "none": "No cash in or out yet.",
       "by": "by {name}",
-      "titleCount": "Cash added or taken out ({count})"
+      "titleCount": "Cash in and out ({count})",
+      "orderTable": "Order #{order} · Table {table}",
+      "orderMode": "Order #{order} · {mode}",
+      "payment": "Paid in cash",
+      "refund": "Cash given back",
+      "tip": "{amount} tip in it",
+      "hiddenOrders": {
+        "one": "{count} order paid or refunded in cash. Its amount shows once the drawer is closed and counted.",
+        "other": "{count} orders paid or refunded in cash. Their amounts show once the drawer is closed and counted."
+      }
     },
     "reasons": {
       "float": "More change for the drawer",
@@ -2013,6 +2025,31 @@
     },
     "name": {
       "stillOpen": "still open"
+    },
+    "edit": {
+      "action": "Edit",
+      "label": "Edit {amount} · {reason}",
+      "titleIn": "Edit cash added",
+      "titleOut": "Edit cash taken out",
+      "confirm": "Save {amount}",
+      "done": "Entry saved: {amount}",
+      "edited": "Edited",
+      "byName": "Edited by {name}",
+      "was": "was {amount}",
+      "wasReason": "was {amount}, {reason}"
+    },
+    "float": {
+      "label": "Cash at start",
+      "editLabel": "Edit the cash at start, {amount}",
+      "title": "Change the cash at start",
+      "body": "Use this when the cash in the drawer at opening was typed wrong. It's {amount} now; the old amount stays on record.",
+      "amount": "Cash in the drawer at opening",
+      "why": "Why change it?",
+      "whyPlaceholder": "For example: typed 200 instead of 2000",
+      "confirm": "Save {amount}",
+      "done": "Cash at start is now {amount}",
+      "changed": "Changed",
+      "byName": "Changed by {name}"
     }
   },
   "adminRefunds": {

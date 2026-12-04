@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import type { CashMovementReason } from '@/api/contracts';
+import type { CashMovement, CashMovementReason } from '@/api/contracts';
 import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
-import { useMoveCash } from '@/api/mutations';
+import { useEditCashMove, useMoveCash } from '@/api/mutations';
 import { Button, Dialog, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { MOVEMENT_REASONS } from '@/lib/cashRegister';
@@ -15,15 +15,29 @@ import payments from '../payments/PaymentDialogs.module.css';
 import fields from '../payments/PaymentFields.module.css';
 import styles from './CashRegister.module.css';
 
-/** Cash put into the drawer or taken out that isn't an order's: how much, why, a note. */
-export function CashMoveDialog({ kind, onClose }: { kind: 'in' | 'out'; onClose: () => void }) {
+/**
+ * Cash put into the drawer or taken out that isn't an order's: how much, why, a note. With
+ * `editing`, that entry corrected on the open drawer (it stays in or out; it then shows what it
+ * was first).
+ */
+export function CashMoveDialog({
+  kind,
+  editing,
+  onClose,
+}: {
+  kind: 'in' | 'out';
+  editing?: CashMovement;
+  onClose: () => void;
+}) {
   const t = useContent('common');
   const { branch, region, money } = useAdminWorkspace();
   const { showToast } = useToast();
-  const move = useMoveCash();
-  const [amountText, setAmount] = useState('');
-  const [reason, setReason] = useState<CashMovementReason | null>(null);
-  const [note, setNote] = useState('');
+  const add = useMoveCash();
+  const edit = useEditCashMove();
+  const move = editing ? edit : add;
+  const [amountText, setAmount] = useState(editing ? String(editing.amount) : '');
+  const [reason, setReason] = useState<CashMovementReason | null>(editing?.reason ?? null);
+  const [note, setNote] = useState(editing?.note ?? '');
   // Save was tried: what's missing says so.
   const [tried, setTried] = useState(false);
   const amount = parseAmount(amountText);
@@ -34,30 +48,31 @@ export function CashMoveDialog({ kind, onClose }: { kind: 'in' | 'out'; onClose:
   const submit = () => {
     setTried(true);
     if (!ready) return;
-    move.mutate(
-      {
-        branchId: branch.id,
-        body: { kind, amount, reason, ...(note.trim() ? { note: note.trim() } : {}) },
+    const body = { amount, reason, ...(note.trim() ? { note: note.trim() } : {}) };
+    const handlers = {
+      onSuccess: () => {
+        showToast(
+          editing
+            ? t('adminCash.edit.done', { amount: formatted })
+            : t(kind === 'in' ? 'adminCash.move.doneIn' : 'adminCash.move.doneOut', {
+                amount: formatted,
+              }),
+          { tone: 'success' },
+        );
+        onClose();
       },
-      {
-        onSuccess: () => {
-          showToast(
-            t(kind === 'in' ? 'adminCash.move.doneIn' : 'adminCash.move.doneOut', {
-              amount: formatted,
-            }),
-            { tone: 'success' },
-          );
-          onClose();
-        },
-        onError: (error) =>
-          showToast(
-            isApiError(error, 'register_closed')
-              ? t('adminCash.errors.closed')
+      onError: (error: unknown) =>
+        showToast(
+          isApiError(error, 'register_closed')
+            ? t(editing ? 'adminCash.reverse.closed' : 'adminCash.errors.closed')
+            : isApiError(error, 'already_reversed')
+              ? t('adminCash.reverse.already')
               : failedMessage(t, error, t('adminCash.errors.failed')),
-            { tone: 'error' },
-          ),
-      },
-    );
+          { tone: 'error' },
+        ),
+    };
+    if (editing) edit.mutate({ branchId: branch.id, id: editing.id, body }, handlers);
+    else add.mutate({ branchId: branch.id, body: { kind, ...body } }, handlers);
   };
 
   return (
@@ -65,17 +80,23 @@ export function CashMoveDialog({ kind, onClose }: { kind: 'in' | 'out'; onClose:
       open
       onClose={onClose}
       presentation="adaptive"
-      title={t(kind === 'in' ? 'adminCash.move.titleIn' : 'adminCash.move.titleOut')}
+      title={
+        editing
+          ? t(kind === 'in' ? 'adminCash.edit.titleIn' : 'adminCash.edit.titleOut')
+          : t(kind === 'in' ? 'adminCash.move.titleIn' : 'adminCash.move.titleOut')
+      }
       footer={
         <Button
           block
-          iconStart={kind === 'in' ? 'plus' : 'minus'}
+          iconStart={editing ? 'check' : kind === 'in' ? 'plus' : 'minus'}
           loading={move.isPending}
           onClick={submit}
         >
-          {t(kind === 'in' ? 'adminCash.move.confirmIn' : 'adminCash.move.confirmOut', {
-            amount: formatted,
-          })}
+          {editing
+            ? t('adminCash.edit.confirm', { amount: formatted })
+            : t(kind === 'in' ? 'adminCash.move.confirmIn' : 'adminCash.move.confirmOut', {
+                amount: formatted,
+              })}
         </Button>
       }
     >
