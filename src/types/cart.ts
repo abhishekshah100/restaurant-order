@@ -41,7 +41,14 @@ export interface CartState {
 }
 
 export type CartAction =
-  | { type: 'add'; config: LineConfig; unitPrice: Price; quantity: number }
+  | {
+      type: 'add';
+      config: LineConfig;
+      unitPrice: Price;
+      quantity: number;
+      /** Brings the line up to `quantity` (never down) instead of adding it on: Order again. */
+      atLeast?: boolean;
+    }
   | { type: 'setQuantity'; key: string; quantity: number }
   | { type: 'remove'; key: string }
   | { type: 'restore'; line: CartLine; index: number }

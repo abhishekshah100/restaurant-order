@@ -20,7 +20,12 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
     case 'add': {
       const key = lineKey(action.config);
       const existing = state.lines.find((l) => l.key === key);
-      if (existing) return withQuantity(state, key, existing.quantity + action.quantity);
+      if (existing) {
+        const quantity = action.atLeast
+          ? Math.max(existing.quantity, action.quantity)
+          : existing.quantity + action.quantity;
+        return withQuantity(state, key, quantity);
+      }
       const quantity = clampQty(action.quantity);
       if (quantity === 0) return state;
       const line: CartLine = { ...action.config, key, quantity, unitPrice: action.unitPrice };

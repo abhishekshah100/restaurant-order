@@ -38,7 +38,8 @@ export interface CartActions {
     dish: Dish,
     config: LineConfig,
     quantity?: number,
-    options?: { toast?: boolean },
+    /** `atLeast`: bring an identical line up to `quantity` instead of adding it on. */
+    options?: { toast?: boolean; atLeast?: boolean },
   ) => void;
   setQuantity: (key: string, quantity: number) => void;
   removeLine: (key: string) => void;
@@ -251,7 +252,13 @@ function createActions(
       else dispatch({ type: 'setQuantity', key, quantity });
     },
     addItem(dish, config, quantity = 1, options = {}) {
-      dispatch({ type: 'add', config, unitPrice: unitPrice(dish, config), quantity });
+      dispatch({
+        type: 'add',
+        config,
+        unitPrice: unitPrice(dish, config),
+        quantity,
+        ...(options.atLeast ? { atLeast: true } : {}),
+      });
       // The cart bar says it (and stays out of the way); the stepper that replaced ADD takes it
       // back. Without a bar on screen (desktop, the cart page), a short toast says it instead.
       store.announceAdded(dish.name);

@@ -590,6 +590,9 @@ My orders and order details offer **Order again** (`order/OrderAgainButton`,
 [`src/hooks/useOrderAgain.ts`](../src/hooks/useOrderAgain.ts)). `reorderLines` puts the items into
 the cart for the guest's current branch and mode at today's prices, from the recorded
 `OrderItem.config`. Dishes that cannot be ordered now are skipped and named in a toast.
+Each dish is brought up to the quantity ordered (`addItem(…, { atLeast: true })`), never added on:
+tapping **Order again** twice leaves the cart as it is, and a quantity the guest already raised in
+the cart stays. To order more, the guest uses the cart's + as usual.
 
 ### Separate bills and Pay my bill
 

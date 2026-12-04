@@ -55,6 +55,19 @@ describe('cartReducer', () => {
     expect(s.lines[0].quantity).toBe(3);
   });
 
+  it('"at least" brings a line up to the quantity, never adds on or lowers it (Order again)', () => {
+    const atLeast = (state: CartState, quantity: number) =>
+      cartReducer(state, { type: 'add', config: pasta(), unitPrice: 409, quantity, atLeast: true });
+    let s = atLeast(EMPTY_CART, 2);
+    expect(s.lines[0].quantity).toBe(2);
+    s = atLeast(s, 2);
+    s = atLeast(s, 2);
+    expect(s.lines[0].quantity).toBe(2);
+    s = add(s, pasta(), 3);
+    s = atLeast(s, 2);
+    expect(s.lines[0].quantity).toBe(5);
+  });
+
   it('a different configuration is a separate line', () => {
     let s = add(EMPTY_CART, pasta());
     s = add(s, pasta({ variantId: 'large' }), 1, 509);
