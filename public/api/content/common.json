@@ -1197,7 +1197,7 @@
       "free": {
         "action": "Free table",
         "title": "Free Table {table}?",
-        "body": "Use this when the guests have left. The table shows as available until the next order, and the next scan of its QR code starts a new visit.",
+        "body": "End this visit and make the table available. The next order or QR scan starts a new visit.",
         "blockedTitle": "Table {table} has an open bill",
         "blocked": "{amount} is still unpaid. Collect the bill first, then free the table.",
         "collect": "Collect {amount}",
