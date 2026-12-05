@@ -30,7 +30,8 @@ export interface ReservationsFilter {
  * overlapping it is refused. Authorised like GET /admin/branches. 201 / 200 → `Reservation`.
  * Errors: 400 invalid_request (no name, party not 1–20, a mobile number the branch's rules
  * refuse, a time in the past or over 60 days ahead, `minutes` not one of 60, 90, 120, 150, 180,
- * a note over 200 characters), 401, 403, 404 not_found (no such table, or booking), 409
+ * a note over 200 characters). On PATCH, an unchanged existing time may remain in the past; a
+ * changed time must still be bookable. 401, 403, 404 not_found (no such table, or booking), 409
  * table_taken (with `reservation`: the booking in the way), 409 reservation_closed (edit only:
  * no longer booked).
  */

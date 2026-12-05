@@ -81,7 +81,7 @@ const isText = (v: unknown, max: number): v is string =>
  * A booking's details from the body, checked (400 invalid_request): its tables the branch's
  * (404 not_found) and in service, in one area and seating the party between them.
  */
-async function bookingFields(ctx: MockContext, branch: Branch, body: unknown) {
+async function bookingFields(ctx: MockContext, branch: Branch, body: unknown, existingAt?: string) {
   const raw = objectBody(body);
   const now = ctx.now();
   const at = typeof raw.at === 'string' ? Date.parse(raw.at) : NaN;
@@ -99,7 +99,8 @@ async function bookingFields(ctx: MockContext, branch: Branch, body: unknown) {
     Number.isInteger(raw.partySize) &&
     Number(raw.partySize) >= 1 &&
     Number(raw.partySize) <= MAX_PARTY &&
-    at >= now - PAST_GRACE_MINUTES * MINUTE &&
+    (at >= now - PAST_GRACE_MINUTES * MINUTE ||
+      (existingAt !== undefined && at === Date.parse(existingAt))) &&
     at <= now + MAX_DAYS_AHEAD * 24 * 60 * MINUTE &&
     DURATIONS.some((d) => d === minutes) &&
     (raw.note === undefined || (typeof raw.note === 'string' && raw.note.length <= MAX_NOTE));
@@ -184,7 +185,7 @@ export const updateReservation: Handler = async (ctx, { params, body, headers })
   const branch = await adminBranch(ctx, headers, params.branchId);
   const list = branchReservations(ctx, branch);
   const current = findReservation(list, params.id);
-  const fields = await bookingFields(ctx, branch, body);
+  const fields = await bookingFields(ctx, branch, body, current.at);
   if (current.status !== 'booked') fail(409, 'reservation_closed');
   // A field left out of the body is cleared (the form sends the booking whole).
   const { phone: _phone, note: _note, ...kept } = current;

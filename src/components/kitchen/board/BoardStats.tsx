@@ -6,9 +6,8 @@ import type { BoardStats as Stats } from '@/lib/kitchenBoard';
 import styles from './KitchenBoard.module.css';
 
 /**
- * The kitchen now, in one line beside the filters: late tickets (red while there are any), the
- * dishes still to cook and the average ticket; then whatever the board adds (how current it
- * is). The lanes count their own tickets.
+ * The kitchen now, in one line beside the filters: late tickets (red while there are any) and
+ * the dishes still to cook. The lanes count their own tickets.
  */
 export function BoardStats({ stats, children }: { stats: Stats; children?: ReactNode }) {
   const t = useContent('kitchen');
@@ -28,6 +27,7 @@ export function BoardStats({ stats, children }: { stats: Stats; children?: React
         </dt>
         <dd>{stats.itemsToCook}</dd>
       </div>
+      {/*
       <div className={styles.stat}>
         <dt>
           <Icon name="clock" size="xs" />
@@ -39,6 +39,7 @@ export function BoardStats({ stats, children }: { stats: Stats; children?: React
             : t('board.stats.minutes', { count: stats.averageMinutes })}
         </dd>
       </div>
+      */}
       {children}
     </dl>
   );

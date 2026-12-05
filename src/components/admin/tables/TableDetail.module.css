@@ -162,6 +162,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
   gap: 6px;
+  max-width: 620px;
 }
 
 .stat {
@@ -318,13 +319,6 @@
   .orders {
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 12px;
-  }
-}
-
-@media (min-width: 960px) {
-  .hero {
-    grid-template-columns: auto minmax(160px, 1fr) minmax(180px, 0.8fr) auto auto;
-    grid-template-areas: 'badge heading stats collect action';
   }
 }
 

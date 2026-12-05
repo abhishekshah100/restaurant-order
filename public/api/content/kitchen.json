@@ -55,10 +55,18 @@
     "filters": {
       "search": "Search order, table, guest or dish",
       "modes": "Order type",
-      "allModes": "All types",
+      "allModes": "All",
       "stations": "Station",
       "allStations": "All stations",
+      "searchPlaceholder": "Search",
       "pass": "Pass"
+    },
+    "stationAlert": {
+      "message": {
+        "one": "{count} new ticket has no dishes for {station}, so it's hidden by this station filter.",
+        "other": "{count} new tickets have no dishes for {station}, so they're hidden by this station filter."
+      },
+      "showAll": "Show all stations"
     },
     "lanes": {
       "label": "Tickets by stage",

@@ -1,7 +1,6 @@
 /*
- * An order row. From 900px one line: where, the order, its states, total and action. Below,
- * the states and total share a line under the order, and the action (if any) a line of its
- * own. The order's button stretches over the row (it opens the order); the action sits above.
+ * The order's button stretches over the row (it opens the order); the action sits above.
+ * Identity, items and timing stay grouped; status, payment and total remain easy to scan.
  */
 
 .row {
@@ -42,7 +41,7 @@
 .main {
   grid-area: main;
   display: grid;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -74,26 +73,51 @@
 }
 
 .id {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   font: var(--font-h3);
 }
 
 .guest {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--ink-2);
   font: var(--font-small-strong);
 }
 
 .items {
-  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
   color: var(--ink-2);
   font: var(--font-small);
-  white-space: nowrap;
+}
+
+.itemsLabel {
+  color: var(--ink-3);
+  font: var(--font-meta-strong);
+}
+
+.item {
+  max-width: 100%;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .more {
-  margin-left: 6px;
   color: var(--ink-3);
   font: var(--font-meta-strong);
+}
+
+.timing {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 
 .when {
@@ -101,13 +125,23 @@
   font: var(--font-meta);
 }
 
+.fulfilment {
+  color: var(--ink-2);
+  font: var(--font-meta-strong);
+}
+
+.mobileOnly {
+  display: none;
+}
+
 /* ---------- State, total, action ---------- */
 
 .state {
   grid-area: state;
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   flex-wrap: wrap;
-  align-items: center;
   gap: 6px;
 }
 
@@ -176,7 +210,7 @@
 
 @media (min-width: 900px) {
   .row {
-    grid-template-columns: auto minmax(0, 1fr) 190px 96px 140px;
+    grid-template-columns: auto minmax(0, 1fr) minmax(130px, 180px) 96px minmax(100px, 140px);
     grid-template-areas: 'where main state total end';
     gap: 16px;
     padding: 14px 20px;
@@ -189,11 +223,14 @@
   .end:has(> .chev) {
     display: block;
   }
+
+  .state {
+    align-self: center;
+  }
 }
 
 /* The day's token ("Token 12"): what staff call out. */
 .token {
-  margin-left: 8px;
   padding: 1px 8px;
   border-radius: var(--r-pill);
   background: var(--ink-a06);
@@ -203,9 +240,17 @@
   vertical-align: middle;
 }
 
+.source {
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  color: var(--ink-2);
+  font: var(--font-meta-strong);
+  white-space: nowrap;
+}
+
 /* Rush: the kitchen takes it first. */
 .rush {
-  margin-left: 8px;
   padding: 1px 8px;
   border-radius: var(--r-pill);
   background: var(--brand-600);
@@ -214,4 +259,62 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   vertical-align: middle;
+}
+
+@media (max-width: 599px) {
+  .desktopOnly {
+    display: none;
+  }
+
+  .mobileOnly {
+    display: block;
+  }
+
+  .row {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'where total'
+      'main main'
+      'state end';
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--sh-1);
+  }
+
+  .row + .row {
+    border-top: 1px solid var(--line);
+  }
+
+  .row > :first-child {
+    align-self: center;
+  }
+
+  .main {
+    gap: 6px;
+  }
+
+  .open {
+    display: grid;
+    justify-items: start;
+    gap: 2px;
+  }
+
+  .items {
+    gap: 3px 8px;
+  }
+
+  .timing {
+    gap: 3px;
+  }
+
+  .state {
+    flex-direction: row;
+    align-items: center;
+    min-width: 0;
+  }
 }

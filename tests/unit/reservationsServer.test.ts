@@ -200,6 +200,35 @@ describe('PATCH /admin/branches/:branchId/reservations/:id (mock)', () => {
     const closed = await call('PATCH', `${BASE}/reservations/R1001`, booking(), admin);
     expect((closed.body as ApiErrorBody).error).toBe('reservation_closed');
   });
+
+  it('allows editing a booked reservation after its time when the time is unchanged', async () => {
+    const original = booking();
+    await book(original);
+    now = Date.parse('2026-10-15T13:50:00.000Z');
+
+    const differentPastTime = await call(
+      'PATCH',
+      `${BASE}/reservations/R1001`,
+      { ...original, at: '2026-10-15T12:30:00.000Z' },
+      admin,
+    );
+    expect(differentPastTime.body as ApiErrorBody).toMatchObject({
+      error: 'invalid_request',
+    });
+
+    const updated = await call(
+      'PATCH',
+      `${BASE}/reservations/R1001`,
+      { ...original, guestName: 'Babli', note: 'Anniversary party' },
+      admin,
+    );
+    expect(updated.status).toBe(200);
+    expect(updated.body).toMatchObject({
+      guestName: 'Babli',
+      at: original.at,
+      note: 'Anniversary party',
+    });
+  });
 });
 
 describe('a party on several tables (mock)', () => {

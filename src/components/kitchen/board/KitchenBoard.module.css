@@ -93,6 +93,11 @@
   max-width: 210px;
 }
 
+.stationAll :global([role='combobox']) {
+  border-color: color-mix(in srgb, var(--brand-700) 60%, var(--line-strong));
+  background: color-mix(in srgb, var(--brand-700) 6%, var(--surface));
+}
+
 .search {
   flex: 2 1 160px;
   min-width: 0;
@@ -163,6 +168,43 @@
 .allDayButton {
   margin-left: auto;
   min-height: 46px;
+}
+
+@media (min-width: 1200px) {
+  .toolbar {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .modes {
+    flex: none;
+  }
+
+  .mode {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+
+  .station {
+    flex: 0 0 220px;
+    min-width: 0;
+    max-width: 220px;
+  }
+
+  .search {
+    flex: 1 1 200px;
+    min-width: 180px;
+    max-width: 320px;
+  }
+
+  .stats {
+    flex: 0 0 auto;
+  }
+
+  .stat {
+    padding-inline: 12px;
+  }
 }
 
 /* ---------- Lanes ---------- */
@@ -434,7 +476,7 @@
   }
 }
 
-/* ---------- How current the board is, banners, a ticket opened large ---------- */
+/* ---------- Connection banners, a ticket opened large ---------- */
 
 .connection {
   align-self: stretch;
@@ -508,6 +550,15 @@
 
 .banner[data-tone='info'] > :first-child {
   color: var(--info);
+}
+
+.stationWarning {
+  flex-wrap: wrap;
+}
+
+.stationWarningMessage {
+  flex: 1 1 280px;
+  min-width: 0;
 }
 
 /* A ticket opened large: wide enough for the bigger type. */

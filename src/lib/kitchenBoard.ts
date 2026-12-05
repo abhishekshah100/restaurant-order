@@ -312,6 +312,21 @@ export const stationItems = (
     ? ticket.items
     : ticket.items.filter((item) => categoryOf(item.dishSlug) === station);
 
+/**
+ * New tickets completely hidden by a station filter, regardless of the order-type or search
+ * filters. Mixed-station tickets remain visible and show their other-station items on the card.
+ */
+export function newTicketsOutsideStation(
+  tickets: readonly KitchenTicket[],
+  station: StationFilter,
+  categoryOf: CategoryOf,
+): number {
+  if (station === 'all' || station === PASS_STATION) return 0;
+  return tickets.filter(
+    (ticket) => ticket.stage === 'new' && stationItems(ticket, station, categoryOf).length === 0,
+  ).length;
+}
+
 /** The order number ("A105" or "105"), the guest's name, the table number or a dish. */
 function matchesQuery(ticket: KitchenTicket, query: string): boolean {
   const q = query.trim().toLowerCase();

@@ -163,12 +163,12 @@
         "desktopSub": "Visa, Mastercard or UnionPay"
       },
       "pickup": {
-        "title": "Pay on collection",
+        "title": "Pay when you pick up",
         "mobileSub": "Cash, card or UPI when you collect",
         "desktopSub": "Cash, card or UPI at the counter when you collect"
       },
       "pickupNoUpi": {
-        "title": "Pay on collection",
+        "title": "Pay when you pick up",
         "mobileSub": "Cash or card when you collect",
         "desktopSub": "Cash or card at the counter when you collect"
       },

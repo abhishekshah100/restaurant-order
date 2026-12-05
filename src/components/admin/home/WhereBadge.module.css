@@ -30,9 +30,43 @@
   color: var(--ink-2);
 }
 
+@media (max-width: 767px) {
+  .away {
+    width: 60px;
+  }
+}
+
 @media (min-width: 768px) {
   .badge {
     width: 56px;
     height: 56px;
+  }
+
+  .away {
+    width: 68px;
+  }
+}
+
+@media (max-width: 599px) {
+  .compact {
+    width: auto;
+    height: 30px;
+    flex-direction: row;
+    gap: 6px;
+    padding: 0 9px;
+    border-radius: var(--r-pill);
+  }
+
+  .compact.away {
+    width: auto;
+  }
+
+  .compact .caption {
+    font: 800 10px/12px var(--f-ui);
+    letter-spacing: 0.06em;
+  }
+
+  .compact .number {
+    font: var(--font-small-strong);
   }
 }

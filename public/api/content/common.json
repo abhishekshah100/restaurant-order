@@ -39,7 +39,7 @@
     "khalti": "Khalti",
     "fonepay": "Fonepay",
     "counter": "Counter",
-    "pickup": "Pay on collection",
+    "pickup": "Pay when you pick up",
     "cod": "Cash on delivery",
     "cash": "Cash",
     "deposit": "Booking deposit"
@@ -110,7 +110,7 @@
   "prepTime": "{min}–{max} min",
   "dialog": {
     "close": "Close",
-    "moreBelow": "More below"
+    "moreBelow": "Scroll for more"
   },
   "toast": {
     "dismiss": "Dismiss"
@@ -1318,7 +1318,7 @@
     "rushOff": "Order {order} is no longer rush",
     "rushBadge": "Rush",
     "token": "Token {token}",
-    "subtitle": "{name} · {where} · {time}",
+    "subtitle": "{name} · {where} · Placed {time}",
     "items": "Items",
     "itemCount": {
       "one": "{count} item",
@@ -1339,11 +1339,12 @@
     "handOver": "Handed over",
     "close": "Close",
     "failed": "Couldn't update that. Try again.",
-    "pickupTitle": "Takeaway",
-    "pickupAsap": "As soon as it's ready · {time}",
-    "pickupAt": "{time}",
-    "deliveryTitle": "Delivery",
-    "landmark": "Near {landmark}",
+    "pickupTitle": "Pickup details",
+    "pickupAsap": "Ready around {time}",
+    "pickupAt": "Pickup scheduled for {time}",
+    "deliveryTitle": "Delivery details",
+    "landmark": "Landmark: {landmark}",
+    "deliveryInstructions": "Delivery instructions: {instructions}",
     "rider": "Rider: {name} · {phone}",
     "addItems": "Add round",
     "collectPayment": "Collect payment",
@@ -1391,7 +1392,7 @@
       "confirm": "Cancel round {round}",
       "done": "Round {round} of #{order} cancelled"
     },
-    "customerPhone": "Call {phone}",
+    "customerPhone": "Call guest · {phone}",
     "editDetails": "Edit details",
     "details": {
       "title": "Edit details · {order}",
@@ -1610,9 +1611,11 @@
     "row": {
       "title": "Order {order}",
       "open": "Open order {order}",
-      "pickupAt": "Takeaway at {time}",
-      "deliveryTo": "To {area}",
-      "more": "+{count}",
+      "items": "Items:",
+      "placedAt": "Placed {time}",
+      "pickupAt": "Pickup at {time}",
+      "deliveryTo": "Deliver to {area}",
+      "more": "+{count} more",
       "roundChip": "Round {round} · {status}"
     },
     "actions": {
@@ -4014,8 +4017,8 @@
     "open": "QR codes",
     "floors": "Floors",
     "allFloors": "All floors",
-    "selectAll": "Select all",
-    "clear": "Clear",
+    "selectAll": "Select all shown",
+    "clear": "Clear selection",
     "selected": {
       "one": "{count} selected",
       "other": "{count} selected"
@@ -4040,7 +4043,7 @@
     },
     "tableButton": "QR code",
     "dialogTitle": "QR code for Table {table}",
-    "dialogHint": "Print it, or download it for your print shop.",
+    "dialogHint": "Print or download this QR code.",
     "linkLabel": "Link",
     "tip": "Tip: print on card and laminate it, or use a stand. Reprints show the same code.",
     "loading": "Loading the QR codes",

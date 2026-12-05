@@ -9,16 +9,14 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { PaymentBadge } from './PaymentBadge';
 import styles from './OrderListItem.module.css';
 
-/** Dishes named in a row before "+2". */
+/** Dishes named in a row before the remaining count. */
 const PREVIEW_ITEMS = 2;
 
 const ACTION_ICONS = { serve: 'check', handOver: 'bag', collect: 'cash' } as const;
 
 /**
- * One order in the list: where it goes (table, pickup, delivery), its number and guest, the
- * first dishes, when it was placed (and how long ago while it's open), its kitchen and payment
- * state (each round's, for an order of more than one: "Round 1 · Ready", "Round 2 · Preparing"),
- * its total, and the one action it needs next ("Serve round 1"). The row opens the order.
+ * One order in the list: destination, identity, guest and item preview, clearly labelled
+ * timing, order and payment state, total, and the one action it needs next. The row opens it.
  */
 export function OrderListItem({
   order,
@@ -55,24 +53,41 @@ export function OrderListItem({
       ? minutesSince(order.placedAt, now)
       : null;
 
-  const when = [clock.dateTime(order.placedAt)];
+  const mobileDateTime = (at: string) =>
+    now && clock.isSameDay(at, now) ? clock.time(at) : clock.dateTime(at);
+  const placedDesktop = [t('adminOrders.row.placedAt', { time: clock.dateTime(order.placedAt) })];
+  const placedMobile = [t('adminOrders.row.placedAt', { time: mobileDateTime(order.placedAt) })];
   if (minutes !== null) {
-    when.push(
+    const age =
       minutes < 1
         ? t('adminHome.queue.age.now')
-        : t('adminHome.queue.age.minutes', { count: minutes }),
+        : t('adminHome.queue.age.minutes', { count: minutes });
+    placedDesktop.push(age);
+    placedMobile.push(
+      minutes < 1
+        ? t('adminHome.queue.age.now')
+        : minutes < 60
+          ? t('adminHome.queue.age.minutes', { count: minutes })
+          : t('adminHome.queue.age.hours', {
+              hours: Math.floor(minutes / 60),
+              minutes: minutes % 60,
+            }),
     );
   }
-  if (order.mode === 'takeaway' && order.pickup) {
-    when.push(t('adminOrders.row.pickupAt', { time: clock.dateTime(order.pickup.at) }));
-  }
-  if (order.mode === 'delivery' && order.delivery) {
-    when.push(t('adminOrders.row.deliveryTo', { area: order.delivery.address.area }));
-  }
+  const fulfilmentDesktop =
+    order.mode === 'takeaway' && order.pickup
+      ? t('adminOrders.row.pickupAt', { time: clock.dateTime(order.pickup.at) })
+      : order.mode === 'delivery' && order.delivery
+        ? t('adminOrders.row.deliveryTo', { area: order.delivery.address.area })
+        : null;
+  const fulfilmentMobile =
+    order.mode === 'takeaway' && order.pickup
+      ? t('adminOrders.row.pickupAt', { time: mobileDateTime(order.pickup.at) })
+      : fulfilmentDesktop;
 
   return (
     <li className={styles.row} data-cancelled={order.status === 'cancelled' || undefined}>
-      <WhereBadge table={order.table} mode={order.mode} />
+      <WhereBadge table={order.table} mode={order.mode} compact />
 
       <div className={styles.main}>
         {/* Covers the row (see .open::after), so a tap anywhere opens the order. */}
@@ -88,17 +103,31 @@ export function OrderListItem({
               <span className={styles.token}>{t('adminOrder.token', { token: order.token })}</span>
             )}
             {order.rush && <span className={styles.rush}>{t('adminOrder.rushBadge')}</span>}
-            {order.byPhone && <span className={styles.token}>{t('adminOrderPad.phone.tag')}</span>}
+            {order.byPhone && <span className={styles.source}>{t('adminOrderPad.phone.tag')}</span>}
           </span>
           <span className={styles.guest}>{order.customerName}</span>
         </button>
         <p className={styles.items}>
-          {shown.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
+          <span className={styles.itemsLabel}>{t('adminOrders.row.items')}</span>
+          {shown.map((item, index) => (
+            <span className={styles.item} key={`${item.dishSlug}-${index}`}>
+              {item.quantity} × {item.name}
+            </span>
+          ))}
           {hidden > 0 && (
             <span className={styles.more}>{t('adminOrders.row.more', { count: hidden })}</span>
           )}
         </p>
-        <p className={styles.when}>{when.join(' · ')}</p>
+        <div className={styles.timing}>
+          <p className={`${styles.when} ${styles.desktopOnly}`}>{placedDesktop.join(' · ')}</p>
+          <p className={`${styles.when} ${styles.mobileOnly}`}>{placedMobile.join(' · ')}</p>
+          {fulfilmentDesktop && (
+            <>
+              <p className={`${styles.fulfilment} ${styles.desktopOnly}`}>{fulfilmentDesktop}</p>
+              <p className={`${styles.fulfilment} ${styles.mobileOnly}`}>{fulfilmentMobile}</p>
+            </>
+          )}
+        </div>
       </div>
 
       <div className={styles.state}>

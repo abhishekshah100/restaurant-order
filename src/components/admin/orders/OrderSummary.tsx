@@ -139,7 +139,7 @@ export function OrderSummary({
         </p>
       )}
 
-      <section className={styles.section} aria-labelledby="order-bill">
+      <section className={cx(styles.section, styles.billSection)} aria-labelledby="order-bill">
         <h3 id="order-bill" className={styles.heading}>
           {t('adminOrder.bill')}
         </h3>
@@ -200,7 +200,10 @@ function Fulfilment({ order }: { order: Order }) {
   const { clock, region } = useAdminWorkspace();
   // The customer's number (staff only), to call them or give the rider.
   const call = order.customerPhone && (
-    <a className={styles.whereNote} href={`tel:${region.mobile.dialCode}${order.customerPhone}`}>
+    <a
+      className={cx(styles.whereNote, styles.callLink)}
+      href={`tel:${region.mobile.dialCode}${order.customerPhone}`}
+    >
       {t('adminOrder.customerPhone', {
         phone: formatMobile(order.customerPhone, region.mobile),
       })}
@@ -234,7 +237,7 @@ function Fulfilment({ order }: { order: Order }) {
         )}
         {address.instructions && (
           <span className={styles.whereNote}>
-            {t('adminOrder.itemNote', { note: address.instructions })}
+            {t('adminOrder.deliveryInstructions', { instructions: address.instructions })}
           </span>
         )}
         {rider && (

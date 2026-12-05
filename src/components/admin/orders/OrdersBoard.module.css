@@ -53,6 +53,20 @@
   color: var(--gold-ink);
 }
 
+@media (max-width: 380px) {
+  .totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .total {
+    padding: 10px 12px;
+  }
+
+  .total:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 /* ---------- Views and tools ---------- */
 
 .viewsRow {
@@ -193,6 +207,15 @@
 
   .modes {
     justify-content: flex-end;
+  }
+}
+
+@media (max-width: 599px) {
+  .list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px;
   }
 }
 

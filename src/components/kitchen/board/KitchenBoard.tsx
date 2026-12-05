@@ -18,6 +18,7 @@ import {
   boardTickets,
   laneTickets,
   modeCounts,
+  newTicketsOutsideStation,
   nextKitchenStep,
   type KitchenLane,
   type KitchenTicket,
@@ -61,15 +62,15 @@ const LANE_ICONS = { new: 'bell', cooking: 'flame', ready: 'cloche' } as const;
 /**
  * /admin/kitchen-dashboard/: the kitchen display, dark like a kitchen screen. Every round guests
  * and waiters send is a ticket, oldest first, in three lanes — New, Cooking, Ready — under one
- * row of tools: order type, station (a menu category), search, the kitchen's numbers (late in
- * red, dishes to cook, the average ticket) and All day (a side panel). From 1024px the lanes
- * sit side by side in three equal columns, each scrolling on its own. Below
+ * row of tools: order type, station (a menu category), search, the late and to-cook counts, and
+ * All day (a side panel). From 1024px the lanes sit side by side in three equal columns, each
+ * scrolling on its own. Below
  * 1024px one lane at a time, picked from tabs. Start cooking and Mark ready move a ticket on at
  * once; guests' tracking and the waiters' Ready to serve follow. New tickets chime (and print,
  * if this screen prints them), and a ticket left in New reminds; a ticket opens large from its
  * place; a keyboard or bump bar picks and moves tickets; the screen's text size, station and
- * the rest are its own (Screen settings). How current it is shows beside the tools. Read from
- * GET /admin/branches/:branchId/orders, polled every 15 s.
+ * the rest are its own (Screen settings). Connection warnings appear above the board. Read
+ * from GET /admin/branches/:branchId/orders, polled every 15 s.
  */
 export function KitchenBoard() {
   const t = useContent('kitchen');
@@ -162,6 +163,12 @@ export function KitchenBoard() {
     };
   }, [categories, categoryOf, mode, now, query, station, tickets]);
   const stats = useMemo(() => (tickets && now ? boardStats(tickets, now) : null), [now, tickets]);
+  const hiddenNewTickets = useMemo(
+    () => newTicketsOutsideStation(tickets ?? [], station, categoryOf),
+    [categoryOf, station, tickets],
+  );
+  const selectedStation = categories.find((category) => category.id === station);
+  const selectedStationName = selectedStation?.shortName ?? selectedStation?.name ?? '';
 
   // The keyboard picks tickets in the order they're shown: New, then Cooking, then Ready.
   const shownInOrder = useMemo(
@@ -240,7 +247,7 @@ export function KitchenBoard() {
             label={t('board.filters.stations')}
             hideLabel
             icon="flame"
-            className={styles.station}
+            className={cx(styles.station, station === 'all' && styles.stationAll)}
             value={station}
             onChange={(event) => setStation(event.target.value as StationFilter)}
           >
@@ -256,11 +263,12 @@ export function KitchenBoard() {
             value={query}
             onChange={setQuery}
             label={t('board.filters.search')}
-            placeholder={t('board.filters.search')}
+            placeholder={t('board.filters.searchPlaceholder')}
             className={styles.search}
           />
           {stats && (
             <BoardStats stats={stats}>
+              {/*
               <div
                 className={cx(styles.stat, styles.connection)}
                 data-state={connection}
@@ -276,6 +284,7 @@ export function KitchenBoard() {
                   {connection === 'offline' ? t('connection.offline') : t('connection.live')}
                 </dd>
               </div>
+              */}
             </BoardStats>
           )}
           <Button
@@ -290,6 +299,25 @@ export function KitchenBoard() {
             {t('board.allDay.open')}
           </Button>
         </div>
+
+        {station !== 'all' && station !== PASS_STATION && hiddenNewTickets > 0 && (
+          <div className={cx(styles.banner, styles.stationWarning)} data-tone="warn" role="status">
+            <Icon name="alert" size="sm" />
+            <span className={styles.stationWarningMessage}>
+              {t.plural('board.stationAlert.message', hiddenNewTickets, {
+                station: selectedStationName,
+              })}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              iconStart="list"
+              onClick={() => setStation('all')}
+            >
+              {t('board.stationAlert.showAll')}
+            </Button>
+          </div>
+        )}
 
         {connection !== 'live' && kitchen.updatedAt > 0 && (
           <p className={styles.banner} data-tone="warn" role="status">

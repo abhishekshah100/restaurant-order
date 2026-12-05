@@ -19,6 +19,7 @@ import {
   justCancelled,
   justChanged,
   laneTickets,
+  newTicketsOutsideStation,
   ticketUrgency,
   withKitchenStep,
   withDismissed,
@@ -191,6 +192,22 @@ describe('kitchen tickets', () => {
     expect(keys({ mode: 'all', station: 'starters', query: '' })).toEqual(['A1']);
     expect(keys({ mode: 'all', station: 'all', query: 'meera' })).toEqual(['A2']);
     expect(keys({ mode: 'all', station: 'all', query: '4' })).toEqual(['A1']);
+  });
+
+  it('counts new tickets hidden by a station but not tickets that include that station', () => {
+    const tickets = kitchenTickets(
+      [
+        order('A1', [round(1, 5, 'received', [item('kebab')])]),
+        order('A2', [round(1, 5, 'received', [item('naan')])]),
+        order('A3', [round(1, 5, 'received', [item('kebab'), item('curry')])]),
+        order('A4', [round(1, 10, 'preparing', [item('naan')])]),
+      ],
+      branch,
+    );
+
+    expect(newTicketsOutsideStation(tickets, 'starters', categoryOf)).toBe(1);
+    expect(newTicketsOutsideStation(tickets, 'all', categoryOf)).toBe(0);
+    expect(newTicketsOutsideStation(tickets, 'pass', categoryOf)).toBe(0);
   });
 
   it('adds up what is still to cook by dish and size, station by station', () => {

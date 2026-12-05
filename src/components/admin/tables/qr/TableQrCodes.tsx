@@ -32,6 +32,7 @@ export function TableQrCodes() {
   const floors = [...new Map(all.map((c) => [c.floor.id, c.floor])).values()];
   const shown = floor === 'all' ? all : all.filter((c) => c.floor.id === floor);
   const picked = all.filter((c) => selected.has(c.table));
+  const allShownSelected = shown.length > 0 && shown.every((c) => selected.has(c.table));
   const toggle = (table: number) => {
     const next = new Set(selected);
     if (next.has(table)) next.delete(table);
@@ -50,11 +51,16 @@ export function TableQrCodes() {
           <h1 className={styles.title}>{t('adminQr.title')}</h1>
           <p className={styles.subtitle}>{t('adminQr.subtitle')}</p>
         </div>
-        <Button iconStart="check" disabled={picked.length === 0} onClick={() => print(picked)}>
-          {picked.length > 0
-            ? t.plural('adminQr.printSelected', picked.length)
-            : t('adminQr.print')}
-        </Button>
+        {picked.length > 0 && (
+          <Button
+            size="sm"
+            className={styles.print}
+            iconStart="check"
+            onClick={() => print(picked)}
+          >
+            {t.plural('adminQr.printSelected', picked.length)}
+          </Button>
+        )}
       </header>
 
       <div className={styles.tools}>
@@ -72,14 +78,18 @@ export function TableQrCodes() {
           </div>
         )}
         <div className={styles.selection}>
-          <span className={styles.count}>{t.plural('adminQr.selected', picked.length)}</span>
-          <button
-            type="button"
-            className={styles.link}
-            onClick={() => setSelected(new Set([...selected, ...shown.map((c) => c.table)]))}
-          >
-            {t('adminQr.selectAll')}
-          </button>
+          <span className={styles.count} aria-live="polite">
+            {t.plural('adminQr.selected', picked.length)}
+          </span>
+          {shown.length > 0 && !allShownSelected && (
+            <button
+              type="button"
+              className={styles.link}
+              onClick={() => setSelected(new Set([...selected, ...shown.map((c) => c.table)]))}
+            >
+              {t('adminQr.selectAll')}
+            </button>
+          )}
           {picked.length > 0 && (
             <button type="button" className={styles.link} onClick={() => setSelected(new Set())}>
               {t('adminQr.clear')}
