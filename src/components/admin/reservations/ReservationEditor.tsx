@@ -265,7 +265,7 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
               required
               //hint={t('adminReservations.editor.phoneHint')}
               error={errors.phone && t(`adminReservations.editor.errors.${errors.phone}`)}
-              showCountryCode={region.mobile.showDialCode}
+              showCountryCode={false}
               onChange={(phone) => set({ phone })}
             />
           </div>

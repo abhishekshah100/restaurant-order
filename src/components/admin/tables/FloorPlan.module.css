@@ -16,7 +16,14 @@
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
+}
+
+@media (max-width: 559.98px) {
+  .links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Side by side only where the area tabs keep their room (four links take ~680px). */

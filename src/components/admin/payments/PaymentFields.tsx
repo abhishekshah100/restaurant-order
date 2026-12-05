@@ -24,6 +24,7 @@ export function RadioTiles<T extends string>({
   onChange,
   columns = 3,
   compact = false,
+  singleLine = false,
 }: {
   name: string;
   legend: ReactNode;
@@ -33,11 +34,20 @@ export function RadioTiles<T extends string>({
   columns?: 2 | 3 | 4;
   /** One short row: icon beside the label. */
   compact?: boolean;
+  /** Keep choices on one row, scrolling horizontally when they do not fit. */
+  singleLine?: boolean;
 }) {
   return (
     <fieldset className={styles.fieldset}>
       <legend className={styles.legend}>{legend}</legend>
-      <div className={cx(styles.tiles, styles[`cols${columns}`], compact && styles.compact)}>
+      <div
+        className={cx(
+          styles.tiles,
+          styles[`cols${columns}`],
+          compact && styles.compact,
+          singleLine && styles.singleLine,
+        )}
+      >
         {choices.map((choice) => (
           <label key={choice.id} className={styles.tile}>
             <input

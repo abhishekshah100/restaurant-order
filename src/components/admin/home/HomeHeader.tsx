@@ -34,7 +34,7 @@ const ReservationEditor = dynamic(
 /**
  * The top of the waiter home: today's date, "Good evening, Abhishek", when it opens again while
  * closed, and the quick actions this person may use: New order (pick a table, then the
- * order pad), Phone order (takeaway or delivery for a customer who called), New booking, and
+ * order pad), Phone order (takeaway or delivery for a customer who called), New reservation, and
  * Mark sold out (the menu's switches).
  */
 export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: string }) {
@@ -92,7 +92,7 @@ export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: s
               iconStart="calendar"
               onClick={() => setBooking({ kind: 'new' })}
             >
-              {t('adminHome.header.newBooking')}
+              {t('adminHome.header.newReservation')}
             </Button>
           )}
           {canSoldOut && (

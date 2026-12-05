@@ -111,6 +111,11 @@
 
 .table:disabled .tag {
   background: var(--surface);
+  color: var(--ink-2);
+}
+
+.table:disabled .seats {
+  color: var(--ink-3);
 }
 
 .table:focus-visible {

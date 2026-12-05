@@ -46,6 +46,7 @@ export function PhoneDetails({
         <Input
           id="phone-name"
           label={t('adminOrderPad.phone.name')}
+          placeholder={t('adminOrderPad.phone.namePlaceholder')}
           autoComplete="off"
           maxLength={60}
           value={value.name}
@@ -57,7 +58,7 @@ export function PhoneDetails({
           label={t('adminOrderPad.phone.number')}
           rules={region.mobile}
           value={value.phone}
-          showCountryCode={region.mobile.showDialCode}
+          showCountryCode={false}
           error={
             errors.phone === 'phoneLength'
               ? checkout('details.errors.phoneLength', { length: region.mobile.length })

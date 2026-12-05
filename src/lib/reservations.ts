@@ -432,7 +432,7 @@ export function tableChoices(
         bestFit: false,
       })),
   }));
-  const suggested = suggestTables(choices, slot.partySize);
+  const suggested = slot.at ? suggestTables(choices, slot.partySize) : [];
   for (const c of choices.flatMap((floor) => floor.tables)) {
     c.bestFit = suggested.includes(c.table);
   }

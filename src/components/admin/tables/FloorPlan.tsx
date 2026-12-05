@@ -65,21 +65,31 @@ export function FloorPlan() {
           )}
           <div className={styles.links}>
             {canAssign && (
-              <Button variant="secondary" iconStart="user" onClick={() => setAssigning(true)}>
+              <Button
+                size="sm"
+                variant="secondary"
+                iconStart="user"
+                onClick={() => setAssigning(true)}
+              >
                 {t('adminTables.sections.open')}
               </Button>
             )}
             {!isOff('reservations') && (
-              <Button href={reservationsPath()} variant="secondary" iconStart="calendar">
+              <Button href={reservationsPath()} size="sm" variant="secondary" iconStart="calendar">
                 {t('adminTables.openReservations')}
               </Button>
             )}
             {can('tables.manage') && (
               <>
-                <Button href={qrCodesPath()} variant="secondary" iconStart="qr">
+                <Button href={qrCodesPath()} size="sm" variant="secondary" iconStart="qr">
                   {t('adminTables.openQr')}
                 </Button>
-                <Button href={settingsPath('floor-plan')} variant="secondary" iconStart="sliders">
+                <Button
+                  href={settingsPath('floor-plan')}
+                  size="sm"
+                  variant="secondary"
+                  iconStart="sliders"
+                >
                   {t('adminTables.editFloor')}
                 </Button>
               </>

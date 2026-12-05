@@ -877,7 +877,7 @@
       "closed": "Closed now · opens {when}",
       "actions": "Quick actions",
       "newOrder": "New order",
-      "newBooking": "New booking",
+      "newReservation": "New reservation",
       "soldOut": "Mark sold out"
     },
     "pickTable": {
@@ -1253,7 +1253,7 @@
     "booking": "{time} · {name}",
     "nextBooking": "Booked {time}",
     "late": "{count} min late",
-    "openReservations": "Reservations",
+    "openReservations": "New reservation",
     "outOfService": "Not in use",
     "sections": {
       "open": "Assign waiters",
@@ -1479,18 +1479,19 @@
         "delivery": "Phone order · Delivery"
       },
       "name": "Customer's name",
+      "namePlaceholder": "Enter customer name",
       "number": "Mobile number",
       "payment": "Payment",
       "later": {
-        "takeaway": "Pay on collection",
+        "takeaway": "Pay at the counter",
         "delivery": "Cash on delivery"
       },
       "laterSub": {
-        "takeaway": "They pay when they collect it.",
+        "takeaway": "Collect payment at pickup.",
         "delivery": "The rider collects the payment."
       },
       "now": "Paid now",
-      "nowSub": "Take the payment next: cash, QR or card.",
+      "nowSub": "Collect payment now using cash, QR or card.",
       "shortBy": "Add {amount} more: the minimum order is {minimum}.",
       "errors": {
         "nameRequired": "Enter the customer's name.",
@@ -4205,8 +4206,8 @@
       "clearTables": "Clear",
       "advance": {
         "title": "Advance",
-        "optional": "Optional",
-        "hint": "Money the guest pays now to hold the table. Leave it empty if there's none.",
+        "optional": "(optional)",
+        "hint": "Advance payment to hold the table. Leave blank if none.",
         "amount": "Amount",
         "asked": "Your booking rules ask {amount} for this party ({people} × {each})",
         "useAsked": "Use {amount}",

@@ -380,7 +380,7 @@ export function CollectFields({
             value={method}
             onChange={setMethod}
             compact
-            columns={methods.length >= 4 ? 4 : (Math.max(2, methods.length) as 2 | 3)}
+            singleLine
             choices={methods.map((m) => ({ id: m, label: methodName(m), icon: methodIcon(m) }))}
           />
           <ShowQrButton method={method} amount={toCollect} />

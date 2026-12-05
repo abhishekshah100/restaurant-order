@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ChangeEvent, type ReactNode } from 'react';
 import { useContent } from '@/api/hooks';
 import { cx } from '@/lib/cx';
 import { formatMobile, mobileDigits, mobileInputLength } from '@/lib/phone';
@@ -43,6 +43,35 @@ export function PhoneInput({
   withIcon,
 }: PhoneInputProps) {
   const t = useContent('common');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const caretRef = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const caret = caretRef.current;
+    caretRef.current = null;
+
+    const input = inputRef.current;
+    if (caret !== null && input && document.activeElement === input) {
+      input.setSelectionRange(caret, caret);
+    }
+  }, [value]);
+
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const typed = event.currentTarget.value;
+    const cursor = event.currentTarget.selectionStart ?? typed.length;
+    const digits = mobileDigits(typed, rules);
+    const digitsBeforeCursor = mobileDigits(typed.slice(0, cursor), rules).length;
+    const formatted = formatMobile(digits, rules);
+    let caret = formatMobile(digits.slice(0, digitsBeforeCursor), rules).length;
+
+    if (digitsBeforeCursor < digits.length && formatted.startsWith(rules.separator, caret)) {
+      caret += rules.separator.length;
+    }
+
+    caretRef.current = caret;
+    onChange(digits);
+  };
+
   return (
     <Field id={id} label={label ?? t('phone.label')} hint={hint} error={error}>
       <div className={styles.phone}>
@@ -56,6 +85,7 @@ export function PhoneInput({
           {withIcon && <Icon name="mobile" size="sm" />}
           <input
             id={id}
+            ref={inputRef}
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
@@ -65,7 +95,7 @@ export function PhoneInput({
             })}
             maxLength={mobileInputLength(rules)}
             value={formatMobile(value, rules)}
-            onChange={(event) => onChange(mobileDigits(event.target.value, rules))}
+            onChange={handleChange}
             onBlur={onBlur}
             className={cx(inputStyles.input, Boolean(error) && inputStyles.error)}
             aria-invalid={error ? true : undefined}

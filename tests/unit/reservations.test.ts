@@ -218,6 +218,21 @@ describe('the booking form and table picker', () => {
     });
   });
 
+  it('waits for a reservation time before marking best-fit tables', () => {
+    const floors = [
+      { id: 'ground', name: 'Ground floor', tables: [{ table: 1, seats: 4 }] },
+    ] as Pick<AdminFloor, 'id' | 'name' | 'tables'>[];
+    const [withoutTime] = tableChoices(floors, [], { at: '', minutes: 90, partySize: 2 });
+    const [withTime] = tableChoices(floors, [], {
+      at: '2026-10-15T14:00:00.000Z',
+      minutes: 90,
+      partySize: 2,
+    });
+
+    expect(withoutTime.tables[0]?.bestFit).toBe(false);
+    expect(withTime.tables[0]?.bestFit).toBe(true);
+  });
+
   it('checks the name, mobile, time and table, and builds the request', () => {
     const empty = reservationForm(clock, new Date(NOW));
     expect(reservationErrors(empty, branch.mobile, 0)).toEqual({

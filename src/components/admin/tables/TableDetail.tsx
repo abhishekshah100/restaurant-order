@@ -250,6 +250,7 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
         </div>
         {!detail.disabled && can('orders.take') && (
           <Button
+            size="sm"
             iconStart="plus"
             className={styles.takeOrder}
             onClick={() => setPad({ kind: 'new', table: detail.table })}
@@ -262,6 +263,7 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
         )}
         {detail.due > 0 && can('payments.collect') && (
           <Button
+            size="sm"
             variant="secondary"
             iconStart="cash"
             className={styles.collectTable}
