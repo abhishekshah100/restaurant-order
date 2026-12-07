@@ -34,4 +34,15 @@ describe('staff copy split', () => {
       .filter((file) => !STAFF_CODE.test(file) && mention.test(readFileSync(file, 'utf8')));
     expect(offenders).toEqual([]);
   });
+
+  it('reads the kitchen copy only under the kitchen board, whose layout adds it', () => {
+    const kitchenCode = /^src\/(components\/kitchen|app\/admin\/kitchen-dashboard)\//;
+    const offenders = sourceFiles('src')
+      .map((file) => file.split(path.sep).join('/'))
+      .filter(
+        (file) =>
+          !kitchenCode.test(file) && readFileSync(file, 'utf8').includes("useContent('kitchen')"),
+      );
+    expect(offenders).toEqual([]);
+  });
 });

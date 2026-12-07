@@ -47,14 +47,18 @@ export function ExpandableText({ text, itemName, className, multiline }: Expanda
       const has = el.getBoundingClientRect().width;
       setTruncated(needs - has > 0.01 || el.scrollWidth > el.clientWidth);
     };
-    measure();
+    // The observer's first report comes after the browser's own layout: measuring here instead
+    // would lay the whole menu out inside hydration. `fonts.ready` too is asked in a frame.
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     if (el.parentElement) observer.observe(el.parentElement);
     let live = true;
-    void document.fonts?.ready.then(() => live && measure());
+    const frame = requestAnimationFrame(() => {
+      void document.fonts?.ready.then(() => live && measure());
+    });
     return () => {
       live = false;
+      cancelAnimationFrame(frame);
       observer.disconnect();
     };
   }, [expanded, text, multiline]);

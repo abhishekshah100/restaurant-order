@@ -307,6 +307,19 @@ Providers come in two layers, so staff pages never load the guest's session or m
   whether guests can order (`canAdd`). Cards read it with `useDishCardShared()` instead of calling
   `useBranch()` and the offer hooks each, so a menu of many dishes doesn't hold hundreds of
   subscriptions or redraw every card on each status poll. New per-dish UI reads it too.
+- **No measuring during hydration.** Reading a size (`offsetWidth`, `getBoundingClientRect`,
+  even `document.fonts.ready`) in a mount effect makes the browser lay out the whole page inside
+  React's hydration task, which on the menu is every dish. `Tabs` and `ExpandableText` measure in
+  the next animation frame or in a ResizeObserver callback (it first reports after the browser's
+  own layout), and read every size before writing any style. New components that measure do the
+  same.
+- **The menu home draws in two steps** (`MenuHome › useAllSections`): the chef's picks and the
+  first two categories at once, the rest as a transition React splits into short pieces. It
+  draws everything at once when the guest comes back in the same visit (so Back from a dish
+  lands where they were), opens a `#section` link, or touches the screen or a key first (a tab
+  tap jumps to a section that must exist). `tests/e2e/menu-sections.spec.ts` covers these.
+  `content-visibility: auto` on the sections was tried and dropped: Back landed off by the
+  guessed heights, and blocking time rose.
 
 A new guest page goes under `src/app/(guest)/`; a new staff page under `src/app/admin/`.
 

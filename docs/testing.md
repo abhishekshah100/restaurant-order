@@ -61,6 +61,9 @@ delete the stale `tsconfig.tsbuildinfo` and run the typecheck again.
 Configuration is in [`vitest.config.mts`](../vitest.config.mts):
 
 - `environment: 'jsdom'`, `globals: true`, and the `@/` alias pointing at `src`.
+- `pool: 'vmThreads'`: each worker keeps one jsdom, and each test file still runs in its own
+  context. The full run takes about 45–60 s instead of about 275 s with a new jsdom per file.
+  If a test ever fails only in the full run, check it for state shared through globals.
 - Only `tests/unit/**/*.test.{ts,tsx}` is collected.
 - `NEXT_PUBLIC_API_MOCK_LATENCY_MS` is `0`, so the mock server answers at once.
 

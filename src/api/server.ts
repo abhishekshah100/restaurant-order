@@ -57,7 +57,8 @@ export async function prefetchAppData(client: QueryClient): Promise<void> {
     updatedAt: 0,
   });
   await Promise.all(
-    CONTENT_NAMESPACES.map((ns) =>
+    // The kitchen board's copy is added by its own layout (prefetchKitchenCopy).
+    CONTENT_NAMESPACES.filter((ns) => ns !== 'kitchen').map((ns) =>
       client.prefetchQuery({
         ...contentQuery(ns),
         queryFn: async () => {
@@ -68,6 +69,14 @@ export async function prefetchAppData(client: QueryClient): Promise<void> {
       }),
     ),
   );
+}
+
+/** Fills the query cache with the kitchen board's copy, for its layout to dehydrate. */
+export async function prefetchKitchenCopy(client: QueryClient): Promise<void> {
+  await client.prefetchQuery({
+    ...contentQuery('kitchen'),
+    queryFn: () => readApiFile<ContentMap['kitchen']>('content/kitchen'),
+  });
 }
 
 /** The whole `common` copy, staff screens' keys included, for the staff layouts. */

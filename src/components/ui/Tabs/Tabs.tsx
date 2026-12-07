@@ -39,7 +39,7 @@ const INDICATOR_INSET = 2;
 export function Tabs({ items, value, onChange, label, flush, className }: TabsProps) {
   const scrollRef = useRef<HTMLElement | null>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
-  const mounted = useRef(false);
+  const placed = useRef(false);
   const isNav = items.every((item) => item.href !== undefined);
 
   /** Edge fades: only where there is more to scroll to. */
@@ -52,33 +52,45 @@ export function Tabs({ items, value, onChange, label, flush, className }: TabsPr
   }, []);
 
   /** Moves the indicator under the active tab and keeps that tab in view. */
-  const place = useCallback(
-    (behavior: ScrollBehavior) => {
-      const el = scrollRef.current;
-      const bar = indicatorRef.current;
-      const active = el?.querySelector<HTMLElement>('[data-active="true"]');
-      if (!el || !bar || !active) return;
-      bar.style.width = `${Math.max(0, active.offsetWidth - INDICATOR_INSET * 2)}px`;
-      bar.style.transform = `translateX(${active.offsetLeft + INDICATOR_INSET}px)`;
-      el.dataset.ready = 'true';
+  const place = useCallback((behavior: ScrollBehavior) => {
+    const el = scrollRef.current;
+    const bar = indicatorRef.current;
+    const active = el?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!el || !bar || !active) return;
+    // Every size first, then every write: a read after a write lays the whole page out again.
+    const left = active.offsetLeft;
+    const width = active.offsetWidth;
+    const viewLeft = el.scrollLeft;
+    const viewWidth = el.clientWidth;
+    const max = el.scrollWidth - viewWidth;
 
-      const left = active.offsetLeft;
-      const right = left + active.offsetWidth;
-      const viewLeft = el.scrollLeft;
-      const viewRight = viewLeft + el.clientWidth;
-      if (left < viewLeft + 24 || right > viewRight - 40) {
-        const target = left - (el.clientWidth - active.offsetWidth) / 2;
-        el.scrollTo({ left: Math.max(0, target), behavior });
-      }
-      updateFades();
-    },
-    [updateFades],
-  );
+    bar.style.width = `${Math.max(0, width - INDICATOR_INSET * 2)}px`;
+    bar.style.transform = `translateX(${left + INDICATOR_INSET}px)`;
+    el.dataset.ready = 'true';
+    let scrollLeft = viewLeft;
+    if (left < viewLeft + 24 || left + width > viewLeft + viewWidth - 40) {
+      scrollLeft = Math.min(max, Math.max(0, left - (viewWidth - width) / 2));
+      el.scrollTo({ left: scrollLeft, behavior });
+    }
+    el.dataset.moreLeft = String(scrollLeft > 2);
+    el.dataset.moreRight = String(scrollLeft < max - 2);
+  }, []);
 
+  // What the indicator depends on: a parent's new but equal `items` array doesn't move it.
+  const itemsKey = items.map((item) => `${item.id}:${item.label}:${item.count ?? ''}`).join('|');
   useLayoutEffect(() => {
-    place(mounted.current ? 'smooth' : 'auto');
-    mounted.current = true;
-  }, [value, items, place]);
+    if (placed.current) {
+      place('smooth');
+      return;
+    }
+    // First placement in the next frame, with the browser's own layout, not inside hydration
+    // (it forced a layout of the whole page there). Until then `.on::after` underlines the tab.
+    const frame = requestAnimationFrame(() => {
+      placed.current = true;
+      place('auto');
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [value, itemsKey, place]);
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -86,9 +98,19 @@ export function Tabs({ items, value, onChange, label, flush, className }: TabsPr
     const reflow = () => place('auto');
     const observer = new ResizeObserver(reflow);
     observer.observe(el);
-    // Web fonts change label widths once they load.
-    document.fonts?.ready.then(reflow).catch(() => {});
-    return () => observer.disconnect();
+    // Web fonts change label widths once they load. Asked in a frame: reading `fonts.ready`
+    // lays the page out, and right after hydration that is the whole menu.
+    let frame = requestAnimationFrame(() => {
+      document.fonts?.ready
+        .then(() => {
+          frame = requestAnimationFrame(reflow);
+        })
+        .catch(() => {});
+    });
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [place]);
 
   const indicator = <span ref={indicatorRef} className={styles.indicator} aria-hidden="true" />;
