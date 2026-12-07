@@ -7,9 +7,9 @@ import type { FulfilmentRequest, OrderLineRequest } from './orders';
 /* ---------- Payments ---------- */
 
 /** A new order, the guest's bill, a round on a running order, or the difference after a change. */
-export type PaymentPurpose = PaymentPurposeCode;
+type PaymentPurpose = PaymentPurposeCode;
 
-export type PaymentStatus = PaymentRequestStatus;
+type PaymentStatus = PaymentRequestStatus;
 
 /**
  * `POST /payments` — open an online payment request with the payment partner. The server

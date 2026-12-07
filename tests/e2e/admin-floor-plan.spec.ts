@@ -135,9 +135,8 @@ test('a table out of service: marked on the floor plan, and a guest scanning it 
   await expect(page.getByRole('button', { name: /Take order/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Reserve' })).toHaveCount(0);
 
-  // A guest scanning its QR code gets the start screen (takeaway still works), told to ask staff.
+  // A guest scanning its QR code gets the start screen, told to ask staff.
   await page.goto('/?branch=ktm-thamel&table=3');
-  await expect(page.getByRole('heading', { name: 'How would you like to order?' })).toBeVisible();
   await expect(page.getByText("Table 3 isn't taking orders right now.")).toBeVisible();
 
   // Back in service.

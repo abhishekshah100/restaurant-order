@@ -18,6 +18,7 @@ import {
   type ContentMap,
   type ContentNamespace,
 } from './queries';
+import { guestCommon } from './staffCopy';
 import { createTranslator, type Translator } from './translator';
 
 /*
@@ -38,7 +39,8 @@ const readMenu = (branchId: string) => readApiFile<MenuData>(`branches/${branchI
 /**
  * Fills the query cache with what every page needs, for the root layout to dehydrate: the copy,
  * the brand, every branch in brief and the default branch's rules (guests and staff both start
- * there). It's built into every page, so it stays small: another branch's rules are read in the
+ * there). It's built into every page, so it stays small: `common` without the staff screens' keys
+ * (their layouts add them), and another branch's rules are read in the
  * browser when they're needed. No branch's menu or offers are built in: a guest's outlet is
  * known only in the browser, and the guest pages wait for its own (GuestSessionProvider).
  */
@@ -58,11 +60,18 @@ export async function prefetchAppData(client: QueryClient): Promise<void> {
     CONTENT_NAMESPACES.map((ns) =>
       client.prefetchQuery({
         ...contentQuery(ns),
-        queryFn: () => readApiFile<ContentMap[typeof ns]>(`content/${ns}`),
+        queryFn: async () => {
+          const dict = await readApiFile<ContentMap[typeof ns]>(`content/${ns}`);
+          // The staff screens' copy is added by their own layouts (getStaffCopy).
+          return ns === 'common' ? guestCommon(dict) : dict;
+        },
       }),
     ),
   );
 }
+
+/** The whole `common` copy, staff screens' keys included, for the staff layouts. */
+export const getStaffCopy = () => readApiFile<ContentMap['common']>('content/common');
 
 /** Fills the query cache with the Help topics, for the help pages' layout to dehydrate. */
 export async function prefetchHelp(client: QueryClient): Promise<void> {

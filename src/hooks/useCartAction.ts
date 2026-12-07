@@ -24,7 +24,7 @@ export interface PaymentPrompt {
 }
 
 /** How it was paid: an online payment that succeeded, or an in-person method (a round at the counter). */
-export interface PaidWith {
+interface PaidWith {
   method: PaymentMethodId;
   paymentId?: string;
 }

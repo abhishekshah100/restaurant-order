@@ -7,7 +7,7 @@
 /** Who receives a notification. */
 export type NotificationAudience = 'kitchen' | 'floor' | 'cashier' | 'guest';
 
-export type NotificationPriority = 'low' | 'normal' | 'high';
+type NotificationPriority = 'low' | 'normal' | 'high';
 
 export interface NotificationTypeMaster {
   /** What it's about. */

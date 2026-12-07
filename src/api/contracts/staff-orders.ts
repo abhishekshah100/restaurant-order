@@ -151,7 +151,7 @@ export interface CollectTableRequest {
 }
 
 /** Part of a bill staff leave when they take the rest in person, and why. */
-export interface Waiver {
+interface Waiver {
   /** Major units, more than 0, at most what's due. */
   amount: Price;
   reason: WaiveReason;

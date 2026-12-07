@@ -29,7 +29,7 @@ export type AdjustmentReason = 'correction' | 'found' | 'missing' | 'other';
 export type WastageReason =
   'expired' | 'spoiled' | 'damaged' | 'kitchen_mistake' | 'spilled' | 'guest_return' | 'other';
 /** Also an order item's stock given back (`returned`), or taken then cancelled (`cancelled`). */
-export type StockReason =
+type StockReason =
   AdjustmentReason | WastageReason | 'returned' | 'cancelled' | 'wrong_item' | 'excess';
 
 export interface IngredientCategory {
@@ -38,7 +38,7 @@ export interface IngredientCategory {
   rank: number;
 }
 
-export interface IngredientPack {
+interface IngredientPack {
   id: string;
   name: string;
   /** How much one holds, in the ingredient's unit. */
@@ -60,13 +60,13 @@ export interface Ingredient {
   expiry?: ExpirySettings;
 }
 
-export interface ExpirySettings {
+interface ExpirySettings {
   /** Days it keeps once received or made (prefills a batch's date); none: entered each time. */
   shelfLifeDays?: number;
   warnDays: number;
 }
 
-export interface PrepRecipe {
+interface PrepRecipe {
   batchQuantity: number;
   lines: { ingredientId: string; name: string; unit: InventoryUnit; quantity: number }[];
 }
@@ -99,7 +99,7 @@ export interface StockItem {
 
 export type ExpiryState = 'ok' | 'expiring' | 'expired' | 'unknown';
 
-export interface StockExpiry {
+interface StockExpiry {
   next?: string;
   expiring: number;
   expired: number;
@@ -162,7 +162,7 @@ export interface StockEntryResponse {
   items: StockItem[];
 }
 
-export interface StockAlert {
+interface StockAlert {
   ingredientId: string;
   name: string;
   unit: InventoryUnit;
@@ -181,7 +181,7 @@ export interface StockAlertsResponse {
   useFirst: ExpiryAlert[];
 }
 
-export interface ExpiryAlert {
+interface ExpiryAlert {
   batchId: string;
   ingredientId: string;
   name: string;
@@ -227,19 +227,19 @@ export interface WriteOffRequest {
 }
 
 /** Tracks expiry with these (an update's null: stops). */
-export interface ExpiryInput {
+interface ExpiryInput {
   shelfLifeDays?: number | null;
   warnDays?: number;
 }
 
 /* ---------- Requests ---------- */
 
-export interface PackInput {
+interface PackInput {
   name: string;
   quantity: number;
 }
 
-export interface PrepInput {
+interface PrepInput {
   batchQuantity: number;
   lines: { ingredientId: string; quantity: number; unit?: InventoryUnit }[];
 }
@@ -319,7 +319,7 @@ export interface MovementsQuery {
 export type RecipePart = 'dish' | 'size' | 'addon' | 'choice' | 'removal';
 
 /** A portion's price (before tax), cost and cost as a percentage of the price. */
-export interface PortionCost {
+interface PortionCost {
   price: number;
   cost: number;
   foodCost?: number;
@@ -341,7 +341,7 @@ export interface RecipesResponse {
   dishes: RecipeSummary[];
 }
 
-export interface RecipeLineView {
+interface RecipeLineView {
   part: RecipePart;
   code?: string;
   choice?: string;
@@ -462,7 +462,7 @@ export interface TransfersResponse {
   branches: { id: string; name: string }[];
 }
 
-export interface UsageFigures {
+interface UsageFigures {
   opening: number;
   cameIn: number;
   closing: number;

@@ -4,7 +4,7 @@
  * (`X-Dev-Key`), never a staff token.
  */
 
-export type SetupStaffRole = 'admin' | 'manager' | 'waiter' | 'kitchen';
+type SetupStaffRole = 'admin' | 'manager' | 'waiter' | 'kitchen';
 
 /** Where the JSON is wrong ("menu.dishes[4].categoryId") and what's wrong there. */
 export interface SetupIssue {
@@ -12,7 +12,7 @@ export interface SetupIssue {
   message: string;
 }
 
-export interface SetupSummary {
+interface SetupSummary {
   restaurant: string;
   branch: string;
   country: string;
@@ -102,7 +102,7 @@ export interface SetupClient {
   branches: SetupClientBranch[];
 }
 
-export interface SetupClientBranch {
+interface SetupClientBranch {
   id: string;
   name: string;
   shortName: string;
@@ -115,7 +115,7 @@ export interface SetupClientBranch {
 }
 
 /** The branch now: what it has, and what a replace would take with its menu. */
-export interface MenuBranchState {
+interface MenuBranchState {
   id: string;
   name: string;
   restaurant: string;
@@ -128,7 +128,7 @@ export interface MenuBranchState {
   offers: number;
 }
 
-export interface MenuSummary {
+interface MenuSummary {
   categories: number;
   dishes: number;
   chefsPicks: number;

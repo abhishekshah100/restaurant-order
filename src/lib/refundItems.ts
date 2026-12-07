@@ -13,7 +13,7 @@ export const refundedDishes = (items: readonly RefundedItem[]) =>
   items.map((i) => `${i.quantity}× ${i.name}${i.variant ? ` (${i.variant})` : ''}`).join(', ');
 
 /** Refunds for these reasons name their dishes; the rest may ("₹50 off" names none). */
-export const REFUND_NEEDS_ITEMS: readonly RefundReason[] = ['complaint', 'wrongItem'];
+const REFUND_NEEDS_ITEMS: readonly RefundReason[] = ['complaint', 'wrongItem'];
 
 export const refundNeedsItems = (reason: RefundReason) => REFUND_NEEDS_ITEMS.includes(reason);
 

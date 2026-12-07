@@ -12,9 +12,9 @@ export interface Restaurant {
   social: SocialLink[];
 }
 
-export type SocialNetwork = 'instagram' | 'facebook' | 'youtube' | 'tiktok' | 'x';
+type SocialNetwork = 'instagram' | 'facebook' | 'youtube' | 'tiktok' | 'x';
 
-export interface SocialLink {
+interface SocialLink {
   network: SocialNetwork;
   /** Platform name shown under the icon, e.g. "Instagram". */
   label: string;

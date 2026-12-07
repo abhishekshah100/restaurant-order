@@ -13,7 +13,7 @@ import { addOnsFor, choicesFor, groupsFor } from './options';
  * One choice. A meal's slots and a protein read on their own ("Paneer Lababdar", "Garlic Naan");
  * other choices keep their group, since "Hot" alone could mean anything ("Spice level", "Hot").
  */
-export interface KitchenChoice {
+interface KitchenChoice {
   group?: string;
   choice: string;
 }

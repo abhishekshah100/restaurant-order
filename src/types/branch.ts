@@ -72,7 +72,7 @@ export interface ModeStatus {
 }
 
 /** The branch's currency. Prices in the menu are in major units (rupees); bills work in minor units. */
-export interface CurrencyConfig {
+interface CurrencyConfig {
   /** ISO 4217 code, e.g. "INR", "NPR". */
   code: string;
   /** Symbol shown instead of the one Intl picks, e.g. "₹", "रू". */
@@ -102,7 +102,7 @@ export interface MobileRules {
 /** Content key of a bill line label (cart › priceSummary.lines). */
 export type BillLineKey = keyof (typeof cart)['priceSummary']['lines'];
 /** Content key of the one-line "taxes + round off" label (cart › priceSummary.compact). */
-export type BillCompactKey = keyof (typeof cart)['priceSummary']['compact'];
+type BillCompactKey = keyof (typeof cart)['priceSummary']['compact'];
 
 /** A tax applied on top of the menu prices. Rates are in basis points: 250 = 2.5%. */
 export interface TaxLine {
@@ -215,7 +215,7 @@ export interface DeliveryMode {
 }
 
 /** Which order modes a branch takes, and the rules of each. */
-export interface BranchModes {
+interface BranchModes {
   dineIn: { enabled: boolean };
   takeaway: TakeawayMode;
   delivery: DeliveryMode;
@@ -226,10 +226,10 @@ export interface BranchModes {
  * counter), or once at the end of the meal (rounds go straight to the kitchen; the tab is paid
  * with Pay my bill or at the counter).
  */
-export type DineInPayment = 'perRound' | 'endOfMeal';
+type DineInPayment = 'perRound' | 'endOfMeal';
 
 /** How orders work once placed. */
-export interface OrderingRules {
+interface OrderingRules {
   dineInPayment: DineInPayment;
   /** Seconds after placing an order (or round) during which the guest can change or cancel it… */
   cancelWindowSeconds: number;
@@ -396,7 +396,7 @@ export interface HelpFaq {
   answer: string;
 }
 
-export interface BranchHelp {
+interface BranchHelp {
   social: SocialLinks;
   faqs: HelpFaq[];
 }

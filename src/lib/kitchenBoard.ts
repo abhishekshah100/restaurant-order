@@ -409,7 +409,7 @@ export function modeCounts(
 /* ---------- All day: what's still to cook ---------- */
 
 /** One dish (and size) still to cook across the new and cooking tickets. */
-export interface AllDayLine {
+interface AllDayLine {
   key: string;
   dishSlug: string;
   name: string;

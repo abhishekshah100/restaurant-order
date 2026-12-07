@@ -12,11 +12,11 @@ interface Common {
   className?: string;
 }
 
-export interface RestaurantHeaderProps extends Common {
+interface RestaurantHeaderProps extends Common {
   variant: 'restaurant';
 }
 
-export interface TopbarHeaderProps extends Common {
+interface TopbarHeaderProps extends Common {
   variant: 'topbar';
   title?: string;
   /** Visible title is an <h1> unless the page has its own. */
@@ -31,7 +31,7 @@ export interface TopbarHeaderProps extends Common {
   hideTable?: boolean;
 }
 
-export interface PillHeaderProps extends Common {
+interface PillHeaderProps extends Common {
   /** Only the table pill: centered (payment processing) or right-aligned (results). */
   variant: 'pill-center' | 'pill-end';
 }

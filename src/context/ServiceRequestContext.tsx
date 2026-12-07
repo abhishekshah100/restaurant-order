@@ -30,7 +30,7 @@ import type {
   WaiterRequest,
 } from '@/types/service';
 
-export type { ServiceKind, ServiceRequest } from '@/types/service';
+export type { ServiceKind } from '@/types/service';
 
 interface ServiceRequestContextValue {
   /** The package has waiter requests: Call a waiter and Ask for the bill are offered. */

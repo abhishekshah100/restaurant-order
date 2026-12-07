@@ -11,10 +11,10 @@ import { settingsPath } from './adminNav';
  * (common › adminSettings.groups / topics / tabs / sections).
  */
 
-export type SettingsGroupId = 'branch' | 'money' | 'restaurant';
+type SettingsGroupId = 'branch' | 'money' | 'restaurant';
 
 /** A section of the menu. */
-export type SettingsTopicId =
+type SettingsTopicId =
   'info' | 'hours' | 'tables' | 'ordering' | 'billing' | 'offers' | 'team' | 'branches' | 'plan';
 
 /** A page (a tab of its section). */
@@ -48,14 +48,14 @@ export interface SettingsSection {
   feature?: PlanFeature;
 }
 
-export interface SettingsTopic {
+interface SettingsTopic {
   id: SettingsTopicId;
   icon: IconName;
   /** Its pages, in tab order; the first one staff may open is where the section opens. */
   pages: readonly SettingsSection[];
 }
 
-export interface SettingsGroup {
+interface SettingsGroup {
   id: SettingsGroupId;
   topics: readonly SettingsTopic[];
 }

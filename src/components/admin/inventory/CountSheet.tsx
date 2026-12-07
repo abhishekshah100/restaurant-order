@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useContent, useIngredients, useInventoryStock } from '@/api/hooks';
 import { useNow } from '@/hooks/useNow';
+import { usePrintWhile } from '@/hooks/usePrintWhile';
 import type { StockItem } from '@/types/inventory';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useInventoryText } from './useInventoryText';
@@ -26,22 +27,7 @@ export function useCountSheet() {
   const categories = useIngredients(branch.id).data?.categories ?? [];
   const [printing, setPrinting] = useState(false);
 
-  useEffect(() => {
-    if (!printing) return;
-    const root = document.documentElement;
-    const done = () => {
-      root.classList.remove(PRINTING);
-      setPrinting(false);
-    };
-    root.classList.add(PRINTING);
-    window.addEventListener('afterprint', done, { once: true });
-    const id = window.setTimeout(() => window.print(), 50);
-    return () => {
-      window.clearTimeout(id);
-      window.removeEventListener('afterprint', done);
-      root.classList.remove(PRINTING);
-    };
-  }, [printing]);
+  usePrintWhile(printing, PRINTING, () => setPrinting(false));
 
   const items = stock?.items ?? [];
   const groups = [

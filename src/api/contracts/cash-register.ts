@@ -48,7 +48,7 @@ export interface CashOrderEntry {
 }
 
 /** What the drawer took and gave back since it opened, besides the float. */
-export interface CashTotals {
+interface CashTotals {
   /** Cash payments, tips included. */
   taken: Price;
   tips: Price;
@@ -93,14 +93,14 @@ export interface CashSession {
 }
 
 /** A manager's check of a drawer that needed one: when, who, what they found. */
-export interface CashCheck {
+interface CashCheck {
   at: string;
   by?: string;
   note?: string;
 }
 
 /** A way taken in person during a session, and what was counted (when checked). */
-export interface CashMethodCheck {
+interface CashMethodCheck {
   method: string;
   expected: Price;
   counted?: Price;

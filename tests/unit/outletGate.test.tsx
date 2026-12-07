@@ -1,15 +1,8 @@
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { DehydratedState } from '@tanstack/react-query';
-import type { ContentMap } from '@/api/queries';
-import {
-  createApiState,
-  readApiJson,
-  seedGuestSession,
-  testBranches,
-  testRestaurant,
-} from '../apiState';
+import { createApiState, seedGuestSession, testBranches, testRestaurant } from '../apiState';
 
 /** The page open (a menu page unless a test says otherwise). */
 const nav = vi.hoisted(() => ({ pathname: '/menu/' }));
@@ -26,12 +19,11 @@ afterEach(() => {
 /*
  * A reload of a guest page shows a loader until the guest's own outlet is read in this visit:
  * never another outlet's dishes (the default branch's) nor the mock data built into the page.
- * One site serves every restaurant: the start screen lists only the guest's restaurant's
- * outlets, and with no restaurant known it asks for the table's QR code.
+ * One site serves every restaurant: the start screen shows only the guest's restaurant, and
+ * with no restaurant known it asks for the table's QR code.
  */
 
 const { defaultBranchId } = testRestaurant();
-const home = readApiJson<ContentMap['home']>('content/home');
 const otherBranch = testBranches().find((b) => b.id !== defaultBranchId);
 if (!otherBranch) throw new Error('expected a second branch in the dummy JSON');
 
@@ -141,17 +133,14 @@ describe('OutletGate', () => {
     expect(await screen.findByText(new RegExp(`dishes at ${defaultBranchId}$`))).toBeVisible();
   });
 
-  it("lists only the guest's restaurant's outlets on the start screen", async () => {
+  // The outlet list is parked for now (the start screen shows the brand alone).
+  it("shows only the guest's restaurant on the start screen", async () => {
     seedGuestSession();
     await openStartScreen(twoRestaurants(otherBranch.id));
     const own = testBranches().find((b) => b.id === defaultBranchId);
-    const list = await screen.findByRole('radiogroup', { name: home.start.outletsLabel });
-    const outlets = within(list).getAllByRole('radio');
-    expect(outlets).toHaveLength(1);
-    expect(outlets[0]).toHaveTextContent(own?.name ?? '');
-    expect(screen.queryByText(otherBranch.name)).toBeNull();
     // Its restaurant's tagline under the brand (from the branch, not the mock brand).
-    expect(screen.getByText(own?.tagline ?? '-')).toBeInTheDocument();
+    expect(await screen.findByText(own?.tagline ?? '-')).toBeInTheDocument();
+    expect(screen.queryByText(otherBranch.name)).toBeNull();
   });
 
   it('asks for the QR code, naming no restaurant, when none is known', async () => {

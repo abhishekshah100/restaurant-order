@@ -268,6 +268,13 @@ The static pages are rendered with real data, so they show content before any Ja
    calls `prefetchAppData` from [`src/api/server.ts`](../src/api/server.ts). That reads
    `public/api` from disk (`readApiFile`) and fills the cache with what every page needs: every
    content namespace, the restaurant and the branches (staff pages use their region rules too).
+   `common` goes in without the staff screens' keys (`admin*`, `platform`, `devSetup`: about 95%
+   of the file; [`src/api/staffCopy.ts`](../src/api/staffCopy.ts)). The admin, platform and
+   dev-setup layouts pass the whole file to `StaffCopyProvider`
+   ([`src/context/StaffCopyContext.tsx`](../src/context/StaffCopyContext.tsx)), and
+   `useContent('common')` reads that one inside them. `tests/unit/staffCopy.test.ts` fails if code
+   outside the staff areas names a staff key. New staff copy in common needs one of those
+   prefixes, and staff screens must render under one of those layouts.
    No branch's menu or promotions are built in: a guest's outlet is known only in the browser
    (their saved session), so the guest pages show a loader until it is read (step 3).
 2. The layout passes `dehydrate(queryClient)` to `AppProviders`, which hands it to `QueryProvider`
@@ -389,7 +396,9 @@ A few details that matter when you change these stores:
   report) renders its sheet into `document.body` through a React portal marked
   `data-print-sheet`, adds a class such as `html.printing-sales` to `<html>`, and calls
   `window.print()`. That class's print rules hide every other child of `body`
-  (`body > :not([data-print-sheet])`), and the class is removed on `afterprint`.
+  (`body > :not([data-print-sheet])`), and the class is removed on `afterprint`. The class,
+  the print dialog and the clean-up come from one hook, `hooks/usePrintWhile` (the bill print,
+  with its own print queue, does it in `PaymentPrint.tsx`; its sheets are in `PaymentDocs.tsx`).
 - **PDFs.** Downloads such as the Sales report (`components/admin/sales/useSalesPdf.ts`) and
   payment prints load `html2canvas` and `jsPDF` with `import()` only when asked, draw each
   section to an image and lay them on A4 pages with `lib/pdfPages › layoutPages`. Phones get the

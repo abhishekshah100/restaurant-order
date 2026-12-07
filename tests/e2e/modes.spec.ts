@@ -6,6 +6,7 @@ import {
   adminSignIn,
   againstBackend,
   fastForward,
+  hideTrackStatus,
   installClock,
   markReadyInKitchen,
   pickOption,
@@ -36,7 +37,8 @@ async function verify(page: Page, name: string, phone: string) {
   await expect(page).toHaveURL(/\/checkout\/payment\/$/);
 }
 
-test('India takeaway, as soon as possible, paid at pickup', async ({ page }) => {
+// Skipped while the start screen's outlet and mode chooser is parked (a placeholder since 2026-12-05).
+test.skip('India takeaway, as soon as possible, paid at pickup', async ({ page }) => {
   // A takeaway link without an outlet: the start screen, with takeaway chosen.
   await page.goto('/?mode=takeaway');
   await expect(
@@ -75,7 +77,7 @@ test('India takeaway, as soon as possible, paid at pickup', async ({ page }) => 
 
   // Takeaway's methods: online or at pickup (no "pay at the counter" at a table).
   await expect(page.getByRole('radio', { name: /Pay at the counter/ })).toHaveCount(0);
-  await page.getByRole('radio', { name: /Pay on collection/ }).click();
+  await page.getByRole('radio', { name: /Pay when you pick up/ }).click();
   await visible(page, /^Place order · ₹303$/).click();
 
   await expect(page).toHaveURL(/\/order\/confirmed\/\?id=[A-Z]+-?\d+$/);
@@ -149,8 +151,12 @@ test('Nepal delivery: zone fee, minimum order, eSewa and tracking to out for del
     await markReadyInKitchen(page, orderId);
   }
   await page.goto(`/order/track/?id=${orderId}`);
-  await expect(page.getByText('Out for delivery').filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByText('Arriving in about')).toBeVisible();
+  if (!hideTrackStatus) {
+    await expect(
+      page.getByText('Out for delivery').filter({ visible: true }).first(),
+    ).toBeVisible();
+    await expect(page.getByText('Arriving in about')).toBeVisible();
+  }
   // MOCK ONLY: the mock assigns a rider; the backend has no riders yet.
   if (!againstBackend) {
     await expect(page.getByRole('link', { name: /Call .*, your rider/ })).toHaveAttribute(
@@ -167,7 +173,8 @@ test('Nepal delivery: zone fee, minimum order, eSewa and tracking to out for del
   ).toBeVisible();
 });
 
-test('switching mode at the same outlet keeps the cart', async ({ page }) => {
+// Skipped while the start screen's outlet and mode chooser is parked (a placeholder since 2026-12-05).
+test.skip('switching mode at the same outlet keeps the cart', async ({ page }) => {
   await scan(page, 'table=12');
   await addDish(page, 'starters', 'Dahi Kebab');
 
@@ -194,7 +201,8 @@ test('switching mode at the same outlet keeps the cart', async ({ page }) => {
   await expect(page.getByText('Dahi Kebab').filter({ visible: true }).first()).toBeVisible();
 });
 
-test('switching outlet empties the cart, after asking', async ({ page }) => {
+// Skipped while the start screen's outlet and mode chooser is parked (a placeholder since 2026-12-05).
+test.skip('switching outlet empties the cart, after asking', async ({ page }) => {
   await page.goto('/?branch=blr-indiranagar&mode=takeaway');
   await expect(page.getByText('Takeaway', { exact: true }).first()).toBeVisible();
   await addDish(page, 'starters', 'Dahi Kebab');

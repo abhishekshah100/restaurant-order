@@ -43,7 +43,7 @@ export interface SuppliersResponse {
   suppliers: Supplier[];
 }
 
-export interface OrderLineView {
+interface OrderLineView {
   id: string;
   ingredientId: string;
   name: string;
@@ -87,7 +87,7 @@ export interface PurchaseOrdersResponse extends PurchasingSettings {
   orders: PurchaseOrder[];
 }
 
-export interface ReceiptLineView {
+interface ReceiptLineView {
   id: string;
   orderLineId?: string;
   ingredientId: string;

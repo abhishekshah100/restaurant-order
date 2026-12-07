@@ -165,7 +165,7 @@ export interface Dish {
 }
 
 /** A labelled dish shortcut, e.g. the empty-cart suggestions. */
-export interface DishLink {
+interface DishLink {
   slug: string;
   label: string;
 }

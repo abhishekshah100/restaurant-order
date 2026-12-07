@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { ClientDetail, ClientPayment, PlatformSettings } from '@/api/contracts';
 import { useContent } from '@/api/hooks';
+import { usePrintWhile } from '@/hooks/usePrintWhile';
 import { rupees } from '@/lib/platform';
 import styles from './Receipt.module.css';
 
@@ -33,21 +33,7 @@ export function ReceiptSheet({
 }) {
   const t = useContent('common');
 
-  useEffect(() => {
-    const root = document.documentElement;
-    const done = () => {
-      root.classList.remove(PRINTING);
-      onDone();
-    };
-    root.classList.add(PRINTING);
-    window.addEventListener('afterprint', done, { once: true });
-    const id = window.setTimeout(() => window.print(), 300);
-    return () => {
-      window.clearTimeout(id);
-      window.removeEventListener('afterprint', done);
-      root.classList.remove(PRINTING);
-    };
-  }, [onDone]);
+  usePrintWhile(true, PRINTING, onDone, 300);
 
   const what = [
     t('platform.receipt.package', { plan: client.plan.name }),

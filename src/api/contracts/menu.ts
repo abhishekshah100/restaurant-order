@@ -172,9 +172,9 @@ export interface SearchSuggestions {
   popular: string[];
 }
 
-export type TrendingSource = 'pinned' | 'today' | 'week';
+type TrendingSource = 'pinned' | 'today' | 'week';
 
-export type PopularSource = 'word' | 'orders';
+type PopularSource = 'word' | 'orders';
 
 /**
  * `GET /admin/branches/:branchId/menu/suggestions` (`menu.manage`) — the same, with where each
@@ -213,7 +213,7 @@ export interface SessionWifiResponse {
 }
 
 /** Why a dish is suggested in the cart: pinned by staff, ordered together, popular, or the menu. */
-export type CartSuggestionSource = 'pinned' | 'together' | 'popular' | 'menu';
+type CartSuggestionSource = 'pinned' | 'together' | 'popular' | 'menu';
 
 export interface CartSuggestion {
   slug: string;

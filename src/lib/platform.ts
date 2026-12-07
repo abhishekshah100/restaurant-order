@@ -141,7 +141,7 @@ export function endOfDay(field: string): string | null {
 }
 
 /** A date field's day as its start on this device (a term starts that morning). */
-export function startOfDay(field: string): string | null {
+function startOfDay(field: string): string | null {
   if (!field) return null;
   const [y, m, d] = field.split('-').map(Number);
   return new Date(y ?? 0, (m ?? 1) - 1, d ?? 1).toISOString();

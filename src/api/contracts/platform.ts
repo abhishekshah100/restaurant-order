@@ -92,7 +92,7 @@ export interface AddonInfo {
 }
 
 /** An add-on a client has (ClientDetail › addons). */
-export interface ClientAddon {
+interface ClientAddon {
   id: string;
   code: string | null;
   name: string;
@@ -117,7 +117,7 @@ export interface AddonRequest {
 }
 
 /** What a client has now: floors, tables and dishes at its fullest branch. */
-export interface ClientUsage {
+interface ClientUsage {
   staff: number;
   branches: number;
   floors: number;
@@ -126,7 +126,7 @@ export interface ClientUsage {
 }
 
 /** One of a client's branches, with what it has. */
-export interface ClientBranch {
+interface ClientBranch {
   id: string;
   /** Its own name ("Rooftop Cafe"), set in its Settings › Restaurant info. */
   name: string;
@@ -144,7 +144,7 @@ export interface ClientBranch {
 
 /** GET /platform/clients: one client in the list. */
 /** What's locked (never deleted) while a client is over its package's limits. */
-export interface LockedCounts {
+interface LockedCounts {
   branches: number;
   staff: number;
   tables: number;

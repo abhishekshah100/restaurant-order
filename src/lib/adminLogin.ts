@@ -1,4 +1,5 @@
-import { z } from 'zod';
+// zod/mini: the same rules without the full library's every-language messages (~80 KB gz).
+import * as z from 'zod/mini';
 
 // No eval: the site's Content-Security-Policy forbids it (scripts/add-csp.mjs), so zod doesn't
 // even try (trying is reported as a policy violation).
@@ -25,10 +26,12 @@ export const adminLoginSchema = (messages: AdminLoginMessages) =>
   z.object({
     identity: z
       .string()
-      .trim()
-      .min(1, { message: messages.identityRequired, abort: true })
-      .refine(isAdminIdentity, messages.identityInvalid),
-    password: z.string().min(1, messages.passwordRequired),
+      .check(
+        z.trim(),
+        z.minLength(1, { message: messages.identityRequired, abort: true }),
+        z.refine(isAdminIdentity, messages.identityInvalid),
+      ),
+    password: z.string().check(z.minLength(1, messages.passwordRequired)),
   });
 
 export type AdminLoginValues = z.infer<ReturnType<typeof adminLoginSchema>>;

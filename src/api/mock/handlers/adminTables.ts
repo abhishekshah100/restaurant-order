@@ -34,7 +34,7 @@ const MINUTE = 60_000;
 
 /* ---------- Deriving the floor plan (pure) ---------- */
 
-export interface FloorPlanInput {
+interface FloorPlanInput {
   layout: FloorPlanLayout;
   /** The branch's orders, as for GET /admin/branches/:branchId/service. */
   orders: readonly Order[];

@@ -67,7 +67,7 @@ export const MOCK_KEYS = {
   branchSetup: 'olive.mock.branches.v1',
 } as const;
 
-export interface Table<T> {
+interface Table<T> {
   read(): T;
   write(value: T): void;
 }
@@ -260,7 +260,7 @@ export function isServiceRequest(v: unknown): v is ServiceRequest {
 /* ---------- Admin sessions ---------- */
 
 /** A staff sign-in the server issued: the bearer token, whose account it is, and when it ends. */
-export interface AdminSessionRecord {
+interface AdminSessionRecord {
   token: string;
   /** The account's email (its id in the mock). */
   email: string;
@@ -354,7 +354,7 @@ const isFloorLayoutTable = (v: unknown): v is Record<string, FloorPlanLayout> =>
 /* ---------- Branch setup ---------- */
 
 /** What staff changed about the branches themselves (Settings › Branches and each branch's settings). */
-export interface BranchSetup {
+interface BranchSetup {
   /** Branches as staff last saved them, in full, by id (else as in branches.json). */
   saved: Record<string, Branch>;
   /**

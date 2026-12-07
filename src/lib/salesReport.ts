@@ -9,7 +9,7 @@ import { shiftDay, type DayRange } from './dayRange';
 /** How far back the report reaches and how long a span can be (the server's limits). */
 export const SALES_LIMITS = { historyDays: 730, rangeDays: 366 };
 
-export type SalesPresetKey =
+type SalesPresetKey =
   'today' | 'yesterday' | 'week' | 'month' | 'thisMonth' | 'lastMonth' | 'thisFy' | 'lastFy';
 
 export interface SalesPreset {
@@ -167,7 +167,7 @@ export const peakHours = (hours: readonly SalesHour[], count = 2): SalesHour[] =
     .slice(0, count);
 
 /** The parts of a restaurant's day, by the hour each starts (late night runs past midnight). */
-export const DAY_PARTS = [
+const DAY_PARTS = [
   { key: 'morning', from: 6, to: 11 },
   { key: 'lunch', from: 11, to: 15 },
   { key: 'afternoon', from: 15, to: 18 },
@@ -175,7 +175,7 @@ export const DAY_PARTS = [
   { key: 'late', from: 22, to: 6 },
 ] as const;
 
-export type DayPartKey = (typeof DAY_PARTS)[number]['key'];
+type DayPartKey = (typeof DAY_PARTS)[number]['key'];
 
 export interface DayPart {
   key: DayPartKey;

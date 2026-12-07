@@ -158,7 +158,7 @@ export interface HelpSettings {
  * days after they were taken (the app offers 90), or kept (null). The restaurant's, shared by its
  * branches; only the owner (`branches.manage`) changes it.
  */
-export interface PhotoSettings {
+interface PhotoSettings {
   deleteProofsAfterDays: number | null;
 }
 

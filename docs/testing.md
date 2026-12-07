@@ -215,7 +215,12 @@ Configuration is in [`playwright.config.ts`](../playwright.config.ts):
 
 - The web server is `npx serve out -l 4173`, so the tests run against the **static export**. Run
   `npm run build` first; a stale `out/` tests stale code. A running server on port 4173 is reused
-  outside CI.
+  outside CI. `.env` and `.env.local` set `NEXT_PUBLIC_BACKEND_URL`, so for the mock build
+  run `NEXT_PUBLIC_BACKEND_URL= npm run build`; otherwise guest pages call a backend that isn't
+  there and show "Something went wrong".
+- Checks of something switched off in `src/config/featureFlags.ts` (guests' order tracking
+  status: `hideTrackStatus`) are wrapped in `if (!hideTrackStatus)`, so they run again once it's
+  back on. The start screen's outlet and mode chooser is parked; its tests are `test.skip`.
 - Two projects run every spec: `mobile` (Pixel 7, 390 x 844) and `desktop` (Desktop Chrome,
   1280 x 900).
 - The browser channel is the installed Google Chrome. Set `PW_CHANNEL=chromium` on CI.

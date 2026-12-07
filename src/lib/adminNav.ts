@@ -66,10 +66,10 @@ const PURCHASING_READERS: readonly StaffPermission[] = [
  * Where a page sits in the nav, by the work it's for: the floor during service, money, running
  * the place, reports; Home above them and Settings at the foot.
  */
-export type AdminNavGroup = 'home' | 'service' | 'money' | 'manage' | 'reports' | 'settings';
+type AdminNavGroup = 'home' | 'service' | 'money' | 'manage' | 'reports' | 'settings';
 
 /** The groups with a heading, in order (Home and Settings stand alone). */
-export const NAV_GROUPS = ['service', 'money', 'manage', 'reports'] as const;
+const NAV_GROUPS = ['service', 'money', 'manage', 'reports'] as const;
 
 /** How many pages the phone's bottom bar holds before More. */
 const TABS = 4;

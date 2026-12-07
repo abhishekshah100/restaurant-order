@@ -12,7 +12,7 @@ import type { AdminBranch, StaffPermission } from '@/types/admin';
 import type { Branch } from '@/types/branch';
 
 /** What the shell shows of the branch (GET /admin/branches; GET /branches has it too). */
-export type WorkspaceBranch = Pick<
+type WorkspaceBranch = Pick<
   AdminBranch,
   | 'id'
   | 'name'

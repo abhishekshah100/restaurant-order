@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { useAdminToken } from '@/hooks/useAdminSession';
+import { useStaffCopy } from '@/context/StaffCopyContext';
 import { api } from './endpoints';
 import { createClock, type Clock } from '@/lib/clock';
 import { createMenuCatalog, forGuests, type MenuCatalog } from '@/lib/menu';
@@ -129,7 +130,10 @@ import { createTranslator, type Translator } from './translator';
 /** Screen copy for one area: `const t = useContent('checkout'); t('verify.title')`. */
 export function useContent<N extends ContentNamespace>(ns: N): Translator<ContentMap[N]> {
   const { data } = useSuspenseQuery(contentQuery(ns));
-  return useMemo(() => createTranslator(data), [data]);
+  // Pages embed `common` without the staff screens' keys; a staff layout gives all of it.
+  const staffCopy = useStaffCopy();
+  const dict = ns === 'common' && staffCopy ? (staffCopy as ContentMap[N]) : data;
+  return useMemo(() => createTranslator(dict), [dict]);
 }
 
 /** The brand: name, social links and the default branch. */

@@ -4,7 +4,7 @@ import { Fragment, createElement, type ReactNode } from 'react';
 export type Vars = Record<string, string | number>;
 
 /** Dot paths to the string leaves of a content object: "verify.title". */
-export type TextKey<T, P extends string = ''> = {
+type TextKey<T, P extends string = ''> = {
   [K in keyof T & string]: T[K] extends string
     ? `${P}${K}`
     : T[K] extends readonly unknown[]
@@ -15,7 +15,7 @@ export type TextKey<T, P extends string = ''> = {
 }[keyof T & string];
 
 /** Dot paths to `{ one, other }` objects: "cart.items". */
-export type PluralKey<T, P extends string = ''> = {
+type PluralKey<T, P extends string = ''> = {
   [K in keyof T & string]: T[K] extends { one: string; other: string }
     ? `${P}${K}`
     : T[K] extends readonly unknown[]
@@ -26,7 +26,7 @@ export type PluralKey<T, P extends string = ''> = {
 }[keyof T & string];
 
 /** Dot paths to any value (lists and groups too): "faqs.items". */
-export type AnyKey<T, P extends string = ''> = {
+type AnyKey<T, P extends string = ''> = {
   [K in keyof T & string]:
     | `${P}${K}`
     | (T[K] extends readonly unknown[]
@@ -37,7 +37,7 @@ export type AnyKey<T, P extends string = ''> = {
 }[keyof T & string];
 
 /** The value at a dot path. */
-export type ValueAt<T, K extends string> = K extends `${infer H}.${infer R}`
+type ValueAt<T, K extends string> = K extends `${infer H}.${infer R}`
   ? H extends keyof T
     ? ValueAt<T[H], R>
     : never
@@ -46,7 +46,7 @@ export type ValueAt<T, K extends string> = K extends `${infer H}.${infer R}`
     : never;
 
 /** Builds a JSX element for a `<tag>…</tag>` span in a rich string. */
-export type TagRenderer = (chunks: ReactNode) => ReactNode;
+type TagRenderer = (chunks: ReactNode) => ReactNode;
 
 export interface Translator<T> {
   /** The string at `key`, with `{placeholders}` filled in. */

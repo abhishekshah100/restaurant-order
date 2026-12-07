@@ -67,6 +67,7 @@ test('book a table, see it reserved, seat the guests and cancel another booking'
   await page.getByRole('button', { name: 'Reserve' }).click();
   form = page.getByRole('dialog', { name: 'New reservation' });
   await form.getByLabel('Name').fill('Isha Verma');
+  await form.getByLabel('Mobile').fill('9876505678');
   await form.getByRole('button', { name: /^Tomorrow/ }).click();
   await pickOption(form.getByLabel('Time'), '8:00 PM');
   await expect(form.getByRole('button', { name: /^Table 6, 4 seats/ })).toHaveAttribute(
@@ -153,6 +154,7 @@ test('today and tomorrow as tiles, any later day from the calendar', async ({ pa
     'true',
   );
   await form.getByLabel('Name').fill('Asha Rao');
+  await form.getByLabel('Mobile').fill('9876509012');
   await pickOption(form.getByLabel('Time'), '8:00 PM');
   await form.getByRole('button', { name: /^Table 2, 4 seats/ }).click();
   await form.getByRole('button', { name: 'Book table' }).click();

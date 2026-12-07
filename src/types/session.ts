@@ -25,7 +25,7 @@ export interface GuestSession {
 }
 
 /** What a QR scan carries: `/?branch=ktm-thamel&table=12&qr=<token>`. */
-export interface TableScan {
+interface TableScan {
   branchId: string;
   table: number;
   qrToken?: string;

@@ -1,7 +1,7 @@
 /* ---------- The audit log (Admin › Audit log, `audit.view`; the server's only) ---------- */
 
 /** Everything the log records (restaurant-backend › audit.types.ts › AUDIT_ACTIONS). */
-export type AuditAction =
+type AuditAction =
   | 'order.cancelled'
   | 'order.roundCancelled'
   | 'order.roundChanged'

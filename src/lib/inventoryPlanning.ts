@@ -62,7 +62,7 @@ export function packsToOrder(
   return Math.max(1, Math.ceil((target - level.onHand) / packSize - 1e-9));
 }
 
-export interface ReadyLine {
+interface ReadyLine {
   item: StockItem;
   packs: number;
   pack: SupplierItemView['pack'];
@@ -70,7 +70,7 @@ export interface ReadyLine {
   price?: number;
 }
 
-export interface ReadyOrder {
+interface ReadyOrder {
   supplier: Supplier;
   lines: ReadyLine[];
   /** What the known prices come to. */

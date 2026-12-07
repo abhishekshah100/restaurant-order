@@ -174,7 +174,10 @@ permissions (the mock) lets everything show; the server checks every action anyw
 Every `/admin/dashboard/` route renders inside
 [`AdminShell`](../src/components/admin/shell/AdminShell.tsx), mounted once by
 [`src/app/admin/dashboard/layout.tsx`](../src/app/admin/dashboard/layout.tsx) so it persists
-across page changes.
+across page changes. Above it, [`src/app/admin/layout.tsx`](../src/app/admin/layout.tsx) (and
+the platform and dev-setup layouts) give the staff screens' copy: guest pages embed `common`
+without the `admin*`, `platform` and `devSetup` keys, so staff copy in `common` uses one of those
+prefixes (see architecture.md › Build-time prefetch).
 
 ### Structure
 
@@ -767,7 +770,8 @@ Staff shift in and out from Home (My shift) or the kitchen bar's shift button.
   `PaymentsBoard`, `TodayStrip`, `MethodBreakdown`, `DueCard`, `LedgerRow`, `CollectDialog`,
   `CollectFields`, `PaymentPartsFields`, `DiscountPanel`, `BusinessBuyer`, `ProofPicker`,
   `RefundDialog`, `PaymentOrderDialog`, `PaymentHistory`, `InvoiceList`, `InvoiceDoc`,
-  `PaymentPrint`, `paymentsExport`. Logic in
+  `PaymentPrint` (print hooks), `PaymentDocs` (the printed bill and day report, `PrintHead`),
+  `paymentsExport`. Logic in
   [`src/lib/adminPayments.ts`](../src/lib/adminPayments.ts) and
   [`src/lib/refundItems.ts`](../src/lib/refundItems.ts).
 - **Endpoints:** `GET /admin/branches/:branchId/orders`, `…/payments/history` for today (today's money) and the
@@ -951,7 +955,7 @@ The manager's report: sidebar **Sales** (`reports.view`). Backend only.
 - **Route:** `/admin/dashboard/sales/` with `?from=&to=` (the last 7 days without) and
   `?view=branches` for every branch side by side (`salesPath`).
 - **Components:** [`src/components/admin/sales/`](../src/components/admin/sales/):
-  `SalesReportPage`, `KpiTiles`, `ColumnChart`, `MeterList`, `DishRanking`, `MoneyStatement`,
+  `SalesReportPage`, `ReportSections` (the report's body), `KpiTiles`, `ColumnChart`, `MeterList`, `DishRanking`, `MoneyStatement`,
   `BranchComparison`, `useSalesExport`, `useSalesPdf`. Logic in
   [`src/lib/salesReport.ts`](../src/lib/salesReport.ts) (presets, buckets, day parts, ticks) and
   [`src/lib/salesExport.ts`](../src/lib/salesExport.ts) (the workbook). Wording in
@@ -1053,7 +1057,7 @@ batches are written off with one tap, never automatically.
   `.receive`). Backend only, and only while inventory is on.
 - **Components:** [`src/components/admin/purchasing/`](../src/components/admin/purchasing/):
   `Purchasing`, `TodayTab`, `OrdersTab`, `OrderEditor`, `OrderDialog`, `ReceiptsTab`,
-  `ReceiveDialog`, `ReceiptDialog`, `SuppliersTab`, `SettingsDialog`, `OrderPrint`,
+  `ReceiveDialog`, `ReceiptDialog`, `SuppliersTab`, `SupplierDialog`, `SettingsDialog`, `OrderPrint`,
   `useSendOrder`. Logic in [`src/lib/purchasingFlow.ts`](../src/lib/purchasingFlow.ts) and
   [`src/lib/purchasingToday.ts`](../src/lib/purchasingToday.ts).
 

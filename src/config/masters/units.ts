@@ -4,7 +4,7 @@
  * base unit. Words: common › masters.units (name and short form).
  */
 
-export type UnitDimension = 'count' | 'volume' | 'weight';
+type UnitDimension = 'count' | 'volume' | 'weight';
 
 export interface UnitMaster {
   dimension: UnitDimension;

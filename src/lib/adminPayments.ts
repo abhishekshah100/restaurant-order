@@ -87,7 +87,7 @@ export type LedgerLine = PaymentTransaction & {
 
 /* ---------- The day's money ---------- */
 
-export interface MethodTotal {
+interface MethodTotal {
   /** The method's id ("cash", "upi", "online"…). */
   method: string;
   channel: PaymentTransaction['channel'];

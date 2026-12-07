@@ -6,7 +6,7 @@
 
 /** What the guest pays with. "Online provider" covers wallets and gateways (eSewa, Khalti…). */
 export const PAYMENT_INSTRUMENTS = ['cash', 'upi', 'card', 'onlineProvider'] as const;
-export type PaymentInstrument = (typeof PAYMENT_INSTRUMENTS)[number];
+type PaymentInstrument = (typeof PAYMENT_INSTRUMENTS)[number];
 
 /**
  * How an order is settled: in the app now (`online`), or in person later — at the counter, when

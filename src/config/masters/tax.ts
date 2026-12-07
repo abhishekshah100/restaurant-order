@@ -9,9 +9,9 @@ import type { CountryCodeMaster } from './regions';
 
 /** What a tax or charge is worked out on. */
 export const TAX_BASES = ['items', 'itemsPlusService', 'deliveryFee'] as const;
-export type TaxBase = (typeof TAX_BASES)[number];
+type TaxBase = (typeof TAX_BASES)[number];
 
-export interface TaxRatePeriod {
+interface TaxRatePeriod {
   /** Basis points: 500 = 5%. */
   rateBp: number;
   /** First day it applies, "YYYY-MM-DD" (branch's calendar). */

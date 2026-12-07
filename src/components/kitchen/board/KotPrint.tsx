@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useContent } from '@/api/hooks';
 import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
+import { usePrintWhile } from '@/hooks/usePrintWhile';
 import type { KitchenTicket } from '@/lib/kitchenBoard';
 import { allergensIn, kitchenItem } from '@/lib/kitchenItems';
 import type { Dish } from '@/types/menu';
@@ -22,22 +23,7 @@ const PRINTING = 'printing-kot';
 export function useKotPrint(dishOf: (slug: string) => Dish | undefined) {
   const [tickets, setTickets] = useState<readonly KitchenTicket[] | null>(null);
 
-  useEffect(() => {
-    if (!tickets) return;
-    const root = document.documentElement;
-    const done = () => {
-      root.classList.remove(PRINTING);
-      setTickets(null);
-    };
-    root.classList.add(PRINTING);
-    window.addEventListener('afterprint', done, { once: true });
-    const id = window.setTimeout(() => window.print(), 50);
-    return () => {
-      window.clearTimeout(id);
-      window.removeEventListener('afterprint', done);
-      root.classList.remove(PRINTING);
-    };
-  }, [tickets]);
+  usePrintWhile(tickets !== null, PRINTING, () => setTickets(null));
 
   const sheet =
     tickets &&

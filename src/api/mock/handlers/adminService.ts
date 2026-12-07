@@ -145,7 +145,7 @@ function tableStates(
     });
 }
 
-export interface FloorInput {
+interface FloorInput {
   /** The branch's orders, live (placed ones moved along by the kitchen) plus the drawn history. */
   orders: readonly Order[];
   /** The branch's open requests. */

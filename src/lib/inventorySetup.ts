@@ -20,7 +20,7 @@ import type {
 
 export const SETUP_STEPS = ['ingredients', 'opening', 'levels', 'recipes'] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
-export type StepState = 'done' | 'skipped' | 'todo';
+type StepState = 'done' | 'skipped' | 'todo';
 
 export interface SetupState {
   steps: Record<SetupStep, StepState>;
@@ -78,7 +78,7 @@ export const sameName = (a: string, b: string) =>
 
 /* ---------- Today: what needs someone ---------- */
 
-export type AttentionId =
+type AttentionId =
   | 'out'
   | 'expired'
   | 'low'

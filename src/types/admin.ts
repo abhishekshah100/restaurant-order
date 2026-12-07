@@ -33,7 +33,7 @@ export interface AdminSession {
  * shows, not the guest-facing region rules (those stay on `GET /branches`).
  */
 /** A financial year: its label ("26-27", "2083-84", as on invoice numbers) and its days. */
-export interface FiscalYear {
+interface FiscalYear {
   label: string;
   from: string;
   to: string;
@@ -160,7 +160,7 @@ export interface AdminReadyRound {
 }
 
 /** A round of an order (cancelled ones left out) and where it is. */
-export interface AdminRoundState {
+interface AdminRoundState {
   number: number;
   status: OrderStatus;
 }
@@ -317,7 +317,7 @@ export const SHIFT_FIX_REASONS = ['forgot_in', 'forgot_out', 'wrong_time', 'othe
 export type ShiftFixReason = (typeof SHIFT_FIX_REASONS)[number];
 
 /** A hand fix to a shift (no `before`: the shift was added by hand). Times ISO. */
-export interface ShiftFix {
+interface ShiftFix {
   at: string;
   by?: string;
   reason: ShiftFixReason;
@@ -438,7 +438,7 @@ export interface RotaWeekResponse {
   timeOff: TimeOffView[];
 }
 
-export type TimeOffStatus = 'pending' | 'approved' | 'declined' | 'cancelled';
+type TimeOffStatus = 'pending' | 'approved' | 'declined' | 'cancelled';
 
 /** Days off someone asked for. Days "YYYY-MM-DD", inclusive. */
 export interface TimeOffView {
@@ -454,8 +454,7 @@ export interface TimeOffView {
   decisionNote?: string;
 }
 
-export type SwapStatus =
-  'awaitingColleague' | 'awaitingManager' | 'approved' | 'declined' | 'cancelled';
+type SwapStatus = 'awaitingColleague' | 'awaitingManager' | 'approved' | 'declined' | 'cancelled';
 
 /** Someone asking a colleague to take one of their shifts. */
 export interface SwapView {
@@ -513,7 +512,7 @@ export const NOTE_TAGS = ['vip', 'allergy', 'birthday', 'regular', 'highChair'] 
 export type NoteTag = (typeof NOTE_TAGS)[number];
 
 /** The guests' note at a table for the visit: a line, quick tags, when and by whom. */
-export interface TableNote {
+interface TableNote {
   text?: string;
   tags: NoteTag[];
   at?: string;
@@ -666,7 +665,7 @@ export interface Reservation {
  * A booking's advance: how much and how, who took it, its proof photos (keys), and what became
  * of it: held, applied to a bill (`order`), refunded, or kept by the restaurant.
  */
-export interface ReservationDeposit {
+interface ReservationDeposit {
   amount: Price;
   method: string;
   at: string;

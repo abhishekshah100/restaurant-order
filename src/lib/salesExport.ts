@@ -33,7 +33,7 @@ export interface SalesExportWords {
   removed: string;
 }
 
-export type SheetKey =
+type SheetKey =
   | 'report'
   | 'summary'
   | 'days'
@@ -49,7 +49,7 @@ export type SheetKey =
   | 'cancellations'
   | 'profit';
 
-export type ColumnKey =
+type ColumnKey =
   | 'item'
   | 'value'
   | 'figure'
@@ -99,10 +99,9 @@ export type ColumnKey =
   | 'margin'
   | 'marginPercent';
 
-export type FigureKey =
-  keyof SalesFigures | 'branch' | 'period' | 'compared' | 'generated' | 'cancelled';
+type FigureKey = keyof SalesFigures | 'branch' | 'period' | 'compared' | 'generated' | 'cancelled';
 
-export type MoneyKey =
+type MoneyKey =
   | 'itemSales'
   | 'offers'
   | 'promoCodes'

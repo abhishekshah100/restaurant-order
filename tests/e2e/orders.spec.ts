@@ -1,4 +1,4 @@
-import { againstBackend, scan, expect, test } from './helpers';
+import { againstBackend, hideTrackStatus, scan, expect, test } from './helpers';
 import type { Page } from '@playwright/test';
 
 /**
@@ -33,9 +33,11 @@ test('my orders → tracking → details', async ({ page }) => {
   // The active order opens live tracking.
   await page.getByRole('link', { name: /#A104/ }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/order\/track\/\?id=A104$/);
-  await expect(page.getByText('12 min').filter({ visible: true })).toBeVisible();
-  // A104 is a drawn mock order that doesn't refresh, so it doesn't claim to be live.
-  await expect(page.getByText(/^Updated \d{1,2}:\d{2} [AP]M$/)).toBeVisible();
+  if (!hideTrackStatus) {
+    await expect(page.getByText('12 min').filter({ visible: true })).toBeVisible();
+    // A104 is a drawn mock order that doesn't refresh, so it doesn't claim to be live.
+    await expect(page.getByText(/^Updated \d{1,2}:\d{2} [AP]M$/)).toBeVisible();
+  }
   await expect(page.getByText('1 × Paneer Tikka (Full)')).toBeVisible();
   await expect(page.getByText('In queue')).toBeVisible();
   await expect(page.getByText('₹1,424')).toBeVisible();
@@ -56,7 +58,9 @@ test('my orders → tracking → details', async ({ page }) => {
   await expect(page.getByText('“Less cheese”')).toBeVisible();
   await expect(page.getByText('₹33.90').first()).toBeVisible();
   await expect(page.getByText('UPI · ananya@[bank]')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Track live · ~12 min' })).toBeVisible();
+  if (!hideTrackStatus) {
+    await expect(page.getByRole('link', { name: 'Track live · ~12 min' })).toBeVisible();
+  }
 });
 
 test('a cancelled order explains the refund', async ({ page }) => {
@@ -111,18 +115,20 @@ test('an order placed on this device moves along live', async ({ page }) => {
   });
 
   await page.goto('/order/track/?id=A105');
-  await expect(page.getByText('Ready in about')).toBeVisible();
-  await expect(page.getByText('10 min').filter({ visible: true })).toBeVisible();
+  if (!hideTrackStatus) {
+    await expect(page.getByText('Ready in about')).toBeVisible();
+    await expect(page.getByText('10 min').filter({ visible: true })).toBeVisible();
+    await expect(page.getByText('Live · updated just now')).toBeVisible();
+  }
   await expect(page.getByText('Order status: Preparing')).toBeAttached();
-  await expect(page.getByText('Live · updated just now')).toBeVisible();
   // Unpaid counter orders say so, on the timeline and at the total.
   await expect(page.getByText(/Paying at the counter/).filter({ visible: true })).toBeVisible();
   await expect(page.getByText('To pay at counter')).toBeVisible();
 
   await page.goto('/orders/');
-  await expect(page.getByRole('link', { name: /#A105/ }).filter({ visible: true })).toContainText(
-    'Preparing · 10 min',
-  );
+  const listed = page.getByRole('link', { name: /#A105/ }).filter({ visible: true });
+  await expect(listed).toBeVisible();
+  if (!hideTrackStatus) await expect(listed).toContainText('Preparing · 10 min');
 });
 
 test('an order from another device is not found', async ({ page }) => {

@@ -41,7 +41,7 @@ export interface BillRequest extends BaseRequest {
 export type ServiceRequest = WaiterRequest | BillRequest;
 
 /** Why the kitchen messages the waiters about an order. */
-export type KitchenReason = 'runningLate' | 'unavailable' | 'question';
+type KitchenReason = 'runningLate' | 'unavailable' | 'question';
 
 /**
  * The kitchen telling the waiters about an order (POST /admin/branches/:branchId/orders/:id/

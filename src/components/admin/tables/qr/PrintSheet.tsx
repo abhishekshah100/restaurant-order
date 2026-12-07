@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { usePrintWhile } from '@/hooks/usePrintWhile';
 import type { TableQrCode } from '@/types/admin';
 import { QrCard } from './QrCard';
 import styles from './PrintSheet.module.css';
@@ -16,23 +17,7 @@ const PRINTING = 'printing-qr';
 export function usePrintSheet(origin: string) {
   const [codes, setCodes] = useState<readonly TableQrCode[] | null>(null);
 
-  useEffect(() => {
-    if (!codes) return;
-    const root = document.documentElement;
-    const done = () => {
-      root.classList.remove(PRINTING);
-      setCodes(null);
-    };
-    root.classList.add(PRINTING);
-    window.addEventListener('afterprint', done, { once: true });
-    // After the sheet has rendered.
-    const id = window.setTimeout(() => window.print(), 50);
-    return () => {
-      window.clearTimeout(id);
-      window.removeEventListener('afterprint', done);
-      root.classList.remove(PRINTING);
-    };
-  }, [codes]);
+  usePrintWhile(codes !== null, PRINTING, () => setCodes(null));
 
   const sheet =
     codes &&

@@ -25,7 +25,7 @@ import { PlatformSettingsForm } from './PlatformSettingsForm';
 import styles from './Platform.module.css';
 
 type KeyProblem = 'wrong' | 'tooMany' | 'failed';
-export type PlatformTab = 'overview' | 'clients' | 'packages' | 'settings' | 'devSetup';
+type PlatformTab = 'overview' | 'clients' | 'packages' | 'settings' | 'devSetup';
 type Tab = PlatformTab;
 
 /** What's saved only changes on this page, which re-renders when it does. */

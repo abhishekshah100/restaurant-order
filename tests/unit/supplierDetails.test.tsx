@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
-import { SupplierDialog } from '@/components/admin/purchasing/SuppliersTab';
+import { SupplierDialog } from '@/components/admin/purchasing/SupplierDialog';
 import { AdminWorkspaceProvider } from '@/components/admin/shell/AdminWorkspace';
 import { ToastProvider } from '@/context/ToastContext';
 import type { AdminBranch } from '@/types/admin';

@@ -16,7 +16,7 @@ import { VisitPill } from './VisitPill';
 import styles from './SiteHeader.module.css';
 
 /** minimal: brand and table pill only (restaurant closed / offline, ws01 · ws03). */
-export type SiteHeaderVariant = 'default' | 'minimal' | 'checkout' | 'payment';
+type SiteHeaderVariant = 'default' | 'minimal' | 'checkout' | 'payment';
 
 export interface SiteHeaderProps {
   variant?: SiteHeaderVariant;

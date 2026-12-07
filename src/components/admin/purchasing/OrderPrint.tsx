@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useContent } from '@/api/hooks';
+import { usePrintWhile } from '@/hooks/usePrintWhile';
 import type { PurchaseOrder } from '@/types/purchasing';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { docNumber, usePurchasingText } from './usePurchasingText';
@@ -23,23 +24,7 @@ export function useOrderPrint() {
   const text = usePurchasingText();
   const [order, setOrder] = useState<PurchaseOrder | null>(null);
 
-  useEffect(() => {
-    if (!order) return;
-    const root = document.documentElement;
-    const done = () => {
-      root.classList.remove(PRINTING);
-      setOrder(null);
-    };
-    root.classList.add(PRINTING);
-    window.addEventListener('afterprint', done, { once: true });
-    // After the sheet has rendered.
-    const id = window.setTimeout(() => window.print(), 50);
-    return () => {
-      window.clearTimeout(id);
-      window.removeEventListener('afterprint', done);
-      root.classList.remove(PRINTING);
-    };
-  }, [order]);
+  usePrintWhile(order !== null, PRINTING, () => setOrder(null));
 
   const prices = order?.total !== undefined;
   const sheet =

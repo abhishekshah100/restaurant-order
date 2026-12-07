@@ -24,7 +24,7 @@ const KB = 1024;
 /** The largest file opened (5 MB): bigger ones are refused before anything is decoded. */
 export const MAX_FILE_BYTES = 5 * KB * KB;
 /** The most pixels opened (by the file's header): about a 7700 × 5200 photo. */
-export const MAX_PIXELS = 40_000_000;
+const MAX_PIXELS = 40_000_000;
 
 /** What the file pickers offer. */
 export const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif';
@@ -39,7 +39,7 @@ interface Preset {
 }
 
 /** Each use's size and weight. */
-export const IMAGE_PRESETS: Record<ImagePurpose, Preset> = {
+const IMAGE_PRESETS: Record<ImagePurpose, Preset> = {
   /** Sharp on the dish page on a large phone (server: 500 kB, 2048 px). */
   dish: { maxSide: 1080, maxBytes: 450 * KB },
   /** The branch picker and outlet cards (server: 300 kB). */

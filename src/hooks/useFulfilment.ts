@@ -24,7 +24,7 @@ export interface PromoError {
 }
 
 /** The promo code the guest applied to the cart, as the server prices it for the cart now. */
-export interface CartPromo {
+interface CartPromo {
   /** As applied (the server's spelling once it has answered). */
   code: string;
   /** What it takes off now; undefined while it doesn't apply (or before the first answer). */

@@ -134,7 +134,7 @@ describe('takeaway orders', () => {
       // 7:15 PM + 25 min
       pickup: { asap: true, at: new Date(START + 25 * MINUTE).toISOString() },
       payment: { method: 'pickup', status: 'unpaid' },
-      timeline: [{ status: 'received', note: 'Pay on collection' }],
+      timeline: [{ status: 'received', note: 'Pay when you pick up' }],
       readyBy: '7:40 PM',
     });
     expect(res.body).not.toHaveProperty('table');

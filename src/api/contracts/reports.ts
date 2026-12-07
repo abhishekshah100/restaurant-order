@@ -46,14 +46,14 @@ export interface SalesHour {
   netSales: Price;
 }
 
-export interface SalesByMode {
+interface SalesByMode {
   mode: OrderMode;
   orders: number;
   netSales: Price;
   billed: Price;
 }
 
-export interface SalesByMethod {
+interface SalesByMethod {
   method: string;
   channel: 'online' | 'inPerson';
   /** How many payments. */
@@ -85,7 +85,7 @@ export interface SlowDish {
   addedOn?: string;
 }
 
-export interface SalesCategory {
+interface SalesCategory {
   /** Null: dishes no longer on the menu. */
   name: string | null;
   quantity: number;
@@ -95,7 +95,7 @@ export interface SalesCategory {
 }
 
 /** A tax on the bills, as printed (cart › priceSummary.lines[labelKey] with its rate). */
-export interface TaxTotal {
+interface TaxTotal {
   labelKey: string;
   rate: string;
   amount: Price;

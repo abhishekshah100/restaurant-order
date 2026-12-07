@@ -28,7 +28,7 @@ export interface RefundEntry {
 }
 
 /** What was cancelled: the whole order, one round of it, or dishes the kitchen ran out of. */
-export type CancelPart = 'order' | 'round' | 'ranOut';
+type CancelPart = 'order' | 'round' | 'ranOut';
 
 export interface CancelEntry {
   kind: 'cancel';

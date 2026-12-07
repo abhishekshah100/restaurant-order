@@ -179,11 +179,7 @@ test('add a branch as a copy, then remove it; never the last one', async ({ page
   await expect(add).toBeHidden();
   await expect(page.getByRole('heading', { name: 'The Olive Table — Sector 29' })).toBeVisible();
 
-  // Guests can choose it on the start screen.
-  await page.goto('/start/');
-  await expect(page.getByText('Sector 29').first()).toBeVisible();
-
-  await page.goto('/admin/dashboard/settings/branches/');
+  // (Guests chose it on the start screen's outlet list, parked for now.)
   for (const name of ['Sector 29', 'Thamel']) {
     await page.getByRole('button', { name: `Remove ${name}` }).click();
     await page

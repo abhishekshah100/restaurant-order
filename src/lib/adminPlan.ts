@@ -29,7 +29,7 @@ export const planModes = (branch: PlanBranch): OrderMode[] =>
 export const planModeFilters = (branch: PlanBranch): ModeFilter[] => ['all', ...planModes(branch)];
 
 /** The feature a page belongs to, where it's one a package can leave out. */
-export const NAV_FEATURES: Partial<Record<AdminNavId, PlanFeature>> = {
+const NAV_FEATURES: Partial<Record<AdminNavId, PlanFeature>> = {
   orders: 'ordering',
   payments: 'ordering',
   // Kitchen messages still reach the floor on Home without the Requests page.
@@ -68,7 +68,7 @@ export function roomFor(
 }
 
 /** Days before the end when the banner starts saying so. */
-export const ENDING_SOON_DAYS = 15;
+const ENDING_SOON_DAYS = 15;
 
 /** Days before a planned suspension when staff start being warned. */
 export const SUSPENDING_WARN_DAYS = 3;
@@ -146,7 +146,7 @@ export function planNotice(
 }
 
 /** Whether what the restaurant has goes past these limits (a planned package's). */
-export function overOn(plan: BranchPlan, limits: BranchPlan['limits']): boolean {
+function overOn(plan: BranchPlan, limits: BranchPlan['limits']): boolean {
   return (['staff', 'branches', 'floors', 'tables', 'dishes'] as const).some((k) => {
     const max = limits[k];
     return max !== null && plan.usage[k] > max;

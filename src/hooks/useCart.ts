@@ -4,4 +4,3 @@ export {
   useDishLines,
   useDishQuantity,
 } from '@/context/CartContext';
-export type { CartActions, CartContextValue } from '@/context/CartContext';

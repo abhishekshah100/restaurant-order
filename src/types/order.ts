@@ -194,7 +194,7 @@ export interface Rider {
 }
 
 /** A delivery order's address, zone, fee and timing. */
-export interface DeliveryDetails {
+interface DeliveryDetails {
   address: DeliveryAddress;
   zoneId: string;
   zoneName: string;
@@ -244,7 +244,7 @@ export interface OrderRound {
 }
 
 /** A round taken back. Older rounds have only `at`. */
-export interface RoundCancel {
+interface RoundCancel {
   at: string;
   who?: 'guest' | 'restaurant';
   /** The restaurant's reason, as staff read it ("An item ran out in the kitchen"). */
@@ -254,13 +254,13 @@ export interface RoundCancel {
 }
 
 /** The guests' note at a table, as staff read it on an order. */
-export interface TableNoteBrief {
+interface TableNoteBrief {
   text?: string;
   tags: string[];
 }
 
 /** A business customer's details for the order's tax invoice (their GSTIN or PAN). */
-export interface OrderBuyer {
+interface OrderBuyer {
   name: string;
   taxId?: string;
   address?: string;
