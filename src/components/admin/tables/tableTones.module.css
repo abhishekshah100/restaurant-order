@@ -9,6 +9,10 @@
   --tone: var(--success);
 }
 
+.cleaning {
+  --tone: var(--warn);
+}
+
 .reserved {
   --tone: var(--reserved);
 }

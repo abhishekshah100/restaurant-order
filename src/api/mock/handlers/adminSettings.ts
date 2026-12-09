@@ -254,6 +254,7 @@ function servicesBody(v: unknown): ServicesSettings {
     takeaway: bool(s.takeaway),
     delivery: bool(s.delivery),
     guestChanges: s.guestChanges === true,
+    cleanTables: s.cleanTables !== false,
   };
 }
 

@@ -46,7 +46,11 @@ export function MoveTableDialog({
     .map((floor) => ({
       ...floor,
       tables: floor.tables.filter(
-        (table) => table.table !== detail.table && table.status === 'available' && !table.disabled,
+        // A table still to be cleaned takes them too (it counts as cleaned once they sit).
+        (table) =>
+          table.table !== detail.table &&
+          (table.status === 'available' || table.status === 'cleaning') &&
+          !table.disabled,
       ),
     }))
     .filter((floor) => floor.tables.length > 0);

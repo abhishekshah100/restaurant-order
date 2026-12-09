@@ -1,9 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { useContent, useTableQrCodes } from '@/api/hooks';
-import { Button, Chip, Icon } from '@/components/ui';
+import { Button, Chip } from '@/components/ui';
 import { ADMIN_LINKS } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
@@ -12,6 +11,7 @@ import { QrCard } from './QrCard';
 import { useOrigin } from './useOrigin';
 import { useQrDownload } from './useQrDownload';
 import styles from './TableQrCodes.module.css';
+import { ShellBack } from '@/components/admin/shell/ShellBack';
 
 /**
  * /admin/dashboard/tables/qr/: a QR card for every table, by area. Pick an area, select cards
@@ -42,10 +42,7 @@ export function TableQrCodes() {
 
   return (
     <div className={styles.page}>
-      <Link href={ADMIN_LINKS.tables} className={styles.back}>
-        <Icon name="back" size="xs" />
-        {t('adminQr.back')}
-      </Link>
+      <ShellBack href={ADMIN_LINKS.tables} label={t('adminQr.back')} />
       <header className={styles.head}>
         <div>
           <h1 className={styles.title}>{t('adminQr.title')}</h1>

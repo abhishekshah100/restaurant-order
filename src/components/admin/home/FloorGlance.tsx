@@ -12,12 +12,15 @@ import {
   needsAttention,
   tableFlag,
   type FloorFilter,
+  type TableFlag,
 } from '@/lib/adminHome';
+import { minutesSince } from '@/lib/adminService';
 import { useAdminName, useAdminStaffId } from '@/hooks/useAdminSession';
 import { initialsOf, legendOf, myTables } from '@/lib/adminTables';
 import { cx } from '@/lib/cx';
 import type { AdminFloorTable } from '@/types/admin';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { CleanTableButton } from '../tables/CleanTableButton';
 import { NoteTags } from '../tables/NoteTags';
 import { useSeatedLabel } from '../tables/useSeatedLabel';
 import styles from './FloorGlance.module.css';
@@ -107,6 +110,12 @@ export function FloorGlance({ now }: { now: Date | null }) {
             <p className={styles.counts}>
               <span className={styles.freeDot} aria-hidden="true" />
               {t('adminHome.floor.free', { count: summary.free })}
+              {summary.toClean > 0 && (
+                <>
+                  <span className={styles.cleaningDot} aria-hidden="true" />
+                  {t('adminHome.floor.toClean', { count: summary.toClean })}
+                </>
+              )}
               {summary.reserved > 0 && (
                 <>
                   <span className={styles.reservedDot} aria-hidden="true" />
@@ -135,8 +144,11 @@ export function FloorGlance({ now }: { now: Date | null }) {
               {floors.length > 1 && <h3 className={styles.floorName}>{floor.name}</h3>}
               <ul className={styles.grid}>
                 {floor.tables.map((table) => (
-                  <li key={table.table}>
+                  <li key={table.table} className={styles.cell}>
                     <Tile table={table} now={now} />
+                    {table.status === 'cleaning' && (
+                      <CleanTableButton table={table.table} className={styles.clean} />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -165,9 +177,15 @@ function Tile({ table, now }: { table: AdminFloorTable; now: Date }) {
   const seatedLabel = useSeatedLabel();
   const status = t(`adminTables.status.${table.status}`);
   const flag = tableFlag(table, now);
+  const flagText = (f: NonNullable<TableFlag>) =>
+    f === 'paidLong' && table.paidAt
+      ? t('adminHome.floor.flags.paidLong', { minutes: minutesSince(table.paidAt, now) })
+      : t(`adminHome.floor.flags.${f}`);
   const seated = seatedLabel(table.seatedAt, now);
   const lines = [
-    seated,
+    table.status === 'cleaning' && table.cleaningSince
+      ? t('adminHome.floor.cleaningFor', { minutes: minutesSince(table.cleaningSince, now) })
+      : seated,
     table.due > 0 ? t('adminHome.floor.due', { amount: money.format(table.due) }) : null,
     table.booking && (table.status === 'available' || table.status === 'reserved')
       ? t('adminHome.floor.next', { time: clock.time(table.booking.at) })
@@ -187,7 +205,7 @@ function Tile({ table, now }: { table: AdminFloorTable; now: Date }) {
         table: table.table,
         status: [
           status,
-          flag ? t(`adminHome.floor.flags.${flag}`) : null,
+          flag ? flagText(flag) : null,
           table.waiter ? t('adminHome.floor.coveredBy', { name: table.waiter.name }) : null,
         ]
           .filter(Boolean)
@@ -213,7 +231,7 @@ function Tile({ table, now }: { table: AdminFloorTable; now: Date }) {
       </span>
       {lines.length > 0 && <span className={styles.line}>{lines.join(' · ')}</span>}
       {table.note && <NoteTags tags={table.note.tags} max={1} />}
-      {flag && <span className={styles.flag}>{t(`adminHome.floor.flags.${flag}`)}</span>}
+      {flag && <span className={styles.flag}>{flagText(flag)}</span>}
     </Link>
   );
 }

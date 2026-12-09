@@ -193,6 +193,12 @@ prefixes (see architecture.md › Build-time prefetch).
   - [`ShellHeader`](../src/components/admin/shell/ShellHeader.tsx): on phones the brand mark,
     branch name, status control, a Menu shortcut and the avatar (opens More); from 1024px the page
     title, the Menu shortcut, the status control and the branch's local time.
+  - **Back arrow:** a page below a section (a table, its history, QR codes, order, payment,
+    invoice, booking and request history, a settings page) has no back row of its own. It renders
+    `<ShellBack href label />` from
+    [`ShellBack.tsx`](../src/components/admin/shell/ShellBack.tsx) and the header draws an arrow
+    ("Back to All tables"): before the title from 1024px, in place of the brand mark on phones.
+    Top-level pages show no arrow.
   - [`MobileNav`](../src/components/admin/shell/MobileNav.tsx): the bottom tab bar below 1024px
     and its More sheet (`MobileNavMore`).
 - [`useShellActions`](../src/components/admin/shell/useShellActions.ts): sign out (back to the
@@ -395,7 +401,9 @@ Behaviour:
   turns amber and then red as it waits.
 - **Floor at a glance:** tables and seats taken, free and reserved, then every table as a tile
   in its state's colour with time seated and amount owed, tagged when it needs a look (seated
-  with no order yet, a long wait for food). All · Needs a look · Free narrow it.
+  with no order yet, a long wait for food, or "Paid N min ago · free it?" for a `paidSeated`
+  table paid 20 minutes or more ago and never freed: `paidAt`, the last payment on its bills).
+  All · Needs a look · Free narrow it.
 - **Arriving soon:** bookings in the next two hours (and up to an hour late), with Seat.
 - **Offers today:** the offers on now and those starting later today (branch time), so waiters
   can tell guests: Now or the start time, the name, what it takes off what, the ways of ordering
@@ -501,6 +509,15 @@ Order cards show the order number and the day's token.
   cleared, and a seated booking seated before the table was freed leaves its **Bookings today**
   list (with its note): the party has gone, though the booking itself stays Seated. The mock
   stores a freed timestamp per table.
+- **Needs cleaning (2026-12-09, user's rules):** with Settings › How guests order › **Clean
+  tables before the next guests** (on for every branch), a freed table (and the table guests
+  move away from) is `cleaning`: amber, "Needs cleaning · Waiting N min", counted as "N to
+  clean" on the home's floor, neither free nor busy. **Mark clean** (`CleanTableButton`, staff
+  who free tables, `service.respond`) under its home tile and on its page: `POST
+  …/tables/:table/clean`, then available. Guests who sit there first (an order, a QR scan, a
+  request, a seated booking, a move) are served all the same: it counts as cleaned. Booking
+  form: for a booking within the hour such a table says **Being cleaned** and isn't Best fit
+  (still pickable); Move table offers it; New order lists it.
 
 ### Out-of-service tables
 

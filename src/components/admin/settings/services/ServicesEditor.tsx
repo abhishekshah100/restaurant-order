@@ -82,6 +82,24 @@ export function ServicesEditor() {
               onChange={(on) => set({ ...value, guestChanges: on })}
             />
           </SettingsCard>
+          {value.dineIn && (
+            <SettingsCard
+              title={t('adminSettings.services.tablesCard')}
+              hint={t('adminSettings.services.tablesCardHint')}
+            >
+              <ToggleRow
+                id="service-clean-tables"
+                label={t('adminSettings.services.cleanTables.label')}
+                hint={t(
+                  value.cleanTables
+                    ? 'adminSettings.services.cleanTables.on'
+                    : 'adminSettings.services.cleanTables.off',
+                )}
+                checked={value.cleanTables}
+                onChange={(on) => set({ ...value, cleanTables: on })}
+              />
+            </SettingsCard>
+          )}
         </>
       )}
     </SettingsEditor>

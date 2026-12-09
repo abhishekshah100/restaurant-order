@@ -67,6 +67,18 @@ export function useFreeTable() {
   });
 }
 
+/** POST …/tables/:table/clean: a freed table cleaned, free again; the floor is read again. */
+export function useCleanTable() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({ branchId, table }: { branchId: string; table: number }) =>
+      api.cleanTable(requireToken(token), branchId, table),
+    onSettled: (_data, _error, variables) =>
+      refreshAfter(client, 'tableChanged', branchOf(variables)),
+  });
+}
+
 /**
  * PATCH …/tables/sections: tables given to a waiter (or released); DELETE: clear all. The floor
  * (and who covers what) is read again.

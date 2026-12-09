@@ -51,11 +51,23 @@ export function counterExtras(
 const NO_ORDER_MINUTES = 10;
 /** Ordered this long ago with nothing served yet: check with the kitchen. */
 const LONG_WAIT_MINUTES = 25;
+/** Paid this long ago and still not freed: have the guests left? */
+export const PAID_LONG_MINUTES = 20;
 
-/** What a table needs a look for, beyond its state: no order yet, or a long wait for food. */
-export type TableFlag = 'noOrder' | 'longWait' | null;
+/**
+ * What a table needs a look for, beyond its state: no order yet, a long wait for food, or paid
+ * long ago and never freed.
+ */
+export type TableFlag = 'noOrder' | 'longWait' | 'paidLong' | null;
 
 export function tableFlag(table: AdminFloorTable, now: Date): TableFlag {
+  if (
+    table.status === 'paidSeated' &&
+    table.paidAt &&
+    minutesSince(table.paidAt, now) >= PAID_LONG_MINUTES
+  ) {
+    return 'paidLong';
+  }
   if (!table.seatedAt) return null;
   const minutes = minutesSince(table.seatedAt, now);
   if (table.status === 'seated' && minutes >= NO_ORDER_MINUTES) return 'noOrder';
@@ -67,15 +79,20 @@ export function tableFlag(table: AdminFloorTable, now: Date): TableFlag {
 export const needsAttention = (table: AdminFloorTable, now: Date) =>
   table.status === 'needsWaiter' || table.status === 'wantsBill' || tableFlag(table, now) !== null;
 
-/** Guests are at it: anything but free, reserved (not here yet) and out of service. */
+/** Guests are at it: anything but free, to clean, reserved (not here yet) and out of service. */
 const isBusy = (t: AdminFloorTable) =>
-  t.status !== 'available' && t.status !== 'reserved' && t.status !== 'outOfService';
+  t.status !== 'available' &&
+  t.status !== 'cleaning' &&
+  t.status !== 'reserved' &&
+  t.status !== 'outOfService';
 
 export interface FloorSummary {
   /** In service. */
   tables: number;
   busy: number;
   free: number;
+  /** Freed and waiting to be cleaned. */
+  toClean: number;
   reserved: number;
   seats: number;
   seatsTaken: number;
@@ -89,6 +106,7 @@ export function floorSummary(floors: readonly AdminFloor[], now: Date): FloorSum
     tables: all.length,
     busy: busy.length,
     free: all.filter((t) => t.status === 'available').length,
+    toClean: all.filter((t) => t.status === 'cleaning').length,
     reserved: all.filter((t) => t.status === 'reserved').length,
     seats: all.reduce((n, t) => n + t.seats, 0),
     seatsTaken: busy.reduce((n, t) => n + t.seats, 0),

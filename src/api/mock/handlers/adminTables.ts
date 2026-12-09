@@ -42,6 +42,8 @@ interface FloorPlanInput {
   requests: readonly AdminServiceRequest[];
   /** When staff last freed each table (ISO), by table number. */
   freedAt?: Readonly<Record<number, string>>;
+  /** Freed tables waiting to be cleaned since (ISO), by table number. */
+  cleaningSince?: Readonly<Record<number, string>>;
   /** The branch's bookings (any day, any status). */
   reservations?: readonly Reservation[];
   branch: Branch;
@@ -147,6 +149,7 @@ function tableAt(
   let status: FloorTableStatus = statusOf(orders, asked);
   let booking = bookings.next;
   let seatedAt = orders.at(-1)?.placedAt;
+  let paidAt: string | undefined;
   // Paying isn't leaving: served and paid, the guests keep the table until staff free it.
   const settled = settledDineIn(input).filter((o) => o.table === number && since(lastPlaced(o)));
   const seatedSince = bookings.seated?.seatedAt;
@@ -155,14 +158,29 @@ function tableAt(
   if (status === 'available' && stillSeated) {
     status = 'paidSeated';
     seatedAt = settled.map((o) => o.placedAt).sort()[0];
+    // The last payment on their bills (a bill of nothing: its last round).
+    paidAt = settled
+      .map(
+        (o) =>
+          (o.payment.transactions ?? [])
+            .filter((t) => t.kind === 'payment')
+            .map((t) => t.at)
+            .sort()
+            .at(-1) ?? lastPlaced(o),
+      )
+      .sort()
+      .at(-1);
   } else if (status === 'available' && bookings.seated) {
     status = 'seated';
     booking = bookings.seated;
     seatedAt = bookings.seated.seatedAt;
-  } else if (status === 'available' && bookings.due) {
-    status = 'reserved';
   }
   const disabled = layout.disabled === true;
+  // Freed and not cleaned: guests sitting at it anyway (anything above) count as cleaned.
+  const cleaningSince =
+    status === 'available' && !disabled ? input.cleaningSince?.[number] : undefined;
+  if (cleaningSince) status = 'cleaning';
+  else if (status === 'available' && bookings.due) status = 'reserved';
   if (status === 'available' && disabled) status = 'outOfService';
   const freed =
     layout.freed ||
@@ -180,6 +198,8 @@ function tableAt(
     orderCount: orders.length,
     due: orders.reduce((sum, o) => sum + amountDue(o), 0),
     ...(seatedAt ? { seatedAt } : {}),
+    ...(paidAt ? { paidAt } : {}),
+    ...(cleaningSince ? { cleaningSince } : {}),
     ...(booking ? { booking: brief(booking) } : {}),
   };
   return { table, orders, requests: asked, reservations: bookings.today };
@@ -223,11 +243,16 @@ function tableDetail(input: FloorPlanInput, number: number): AdminTableDetail | 
 
 /* ---------- Handlers ---------- */
 
-/** When staff last freed each of the branch's tables, by table number. */
-function freedTimes(ctx: MockContext, branch: Branch): Record<number, string> {
+/** When staff last freed each of the branch's tables (or `cleaning`: since when each waits to
+ * be cleaned), by table number. */
+function freedTimes(
+  ctx: MockContext,
+  branch: Branch,
+  kept: 'tablesFreed' | 'tablesCleaning' = 'tablesFreed',
+): Record<number, string> {
   const prefix = `${branch.id}:`;
   return Object.fromEntries(
-    Object.entries(ctx.db.tablesFreed.read())
+    Object.entries(ctx.db[kept].read())
       .filter(([key]) => key.startsWith(prefix))
       .map(([key, at]) => [Number(key.slice(prefix.length)), at]),
   );
@@ -243,6 +268,7 @@ async function floorInput(ctx: MockContext, branch: Branch): Promise<FloorPlanIn
     layout,
     ...activity,
     freedAt: freedTimes(ctx, branch),
+    cleaningSince: freedTimes(ctx, branch, 'tablesCleaning'),
     reservations: branchReservations(ctx, branch),
     branch,
   };
@@ -278,8 +304,33 @@ export const freeTable: Handler = async (ctx, { params, headers }) => {
   const due = tableDetail(input, number)?.due ?? 0;
   if (due > 0) fail(409, 'bill_open', { due });
   const at = new Date(ctx.now()).toISOString();
-  ctx.db.tablesFreed.write({ ...ctx.db.tablesFreed.read(), [`${branch.id}:${number}`]: at });
-  return ok(tableDetail({ ...input, freedAt: { ...input.freedAt, [number]: at } }, number));
+  const key = `${branch.id}:${number}`;
+  ctx.db.tablesFreed.write({ ...ctx.db.tablesFreed.read(), [key]: at });
+  // The branch's Clean tables (on unless switched off): it waits to be cleaned from now.
+  const cleaning = branch.ordering.cleanTables !== false;
+  const { [key]: _was, ...others } = ctx.db.tablesCleaning.read();
+  ctx.db.tablesCleaning.write(cleaning ? { ...others, [key]: at } : others);
+  return ok(
+    tableDetail(
+      {
+        ...input,
+        freedAt: { ...input.freedAt, [number]: at },
+        cleaningSince: cleaning ? { ...input.cleaningSince, [number]: at } : input.cleaningSince,
+      },
+      number,
+    ),
+  );
+};
+
+/** POST /admin/branches/:branchId/tables/:table/clean: a freed table is cleaned, free again. */
+export const cleanTable: Handler = async (ctx, { params, headers }) => {
+  const branch = await adminBranch(ctx, headers, params.branchId);
+  const input = await floorInput(ctx, branch);
+  const number = tableNumber(input, params.table);
+  const { [`${branch.id}:${number}`]: _was, ...others } = ctx.db.tablesCleaning.read();
+  ctx.db.tablesCleaning.write(others);
+  const { [number]: _cleaned, ...stillCleaning } = input.cleaningSince ?? {};
+  return ok(tableDetail({ ...input, cleaningSince: stillCleaning }, number));
 };
 
 /**

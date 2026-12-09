@@ -128,7 +128,9 @@ page.
    branch with `useAdminWorkspace()` from
    [`src/components/admin/shell/AdminWorkspace.tsx`](../src/components/admin/shell/AdminWorkspace.tsx),
    data with the hooks in [`src/api/hooks.ts`](../src/api/hooks.ts) and words with
-   `useContent('common')` under a new `common › admin<Area>` key.
+   `useContent('common')` under a new `common › admin<Area>` key. A page below a section (a
+   history, a detail) renders `<ShellBack href={…} label={…} />` for the top bar's back arrow
+   instead of a back link of its own.
 4. If the page belongs in the sidebar, add its id to `AdminNavId` and an entry to `ADMIN_NAV`
    in [`src/lib/adminNav.ts`](../src/lib/adminNav.ts), following the Sales item:
 

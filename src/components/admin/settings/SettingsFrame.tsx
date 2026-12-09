@@ -14,6 +14,7 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { NoAccess } from '../shell/NoAccess';
 import { usePlatformAdmin } from './usePlatformAdmin';
 import styles from './SettingsFrame.module.css';
+import { ShellBack } from '@/components/admin/shell/ShellBack';
 
 /**
  * Every Settings page's frame: from 1024px the Settings menu (its sections by group) beside the
@@ -75,12 +76,7 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
         ))}
       </nav>
       <div className={styles.content}>
-        {active && (
-          <Link href={ADMIN_LINKS.settings} className={styles.back}>
-            <Icon name="back" size="xs" />
-            {t('adminSettings.back')}
-          </Link>
-        )}
+        {active && <ShellBack href={ADMIN_LINKS.settings} label={t('adminSettings.back')} />}
         {allowed && topic && topic.pages.length > 1 && active && (
           <Tabs
             className={styles.tabs}

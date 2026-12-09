@@ -4,6 +4,7 @@ import { apiDelete, apiGet, apiPatch, apiPost } from '../client';
 import type {
   BranchServiceResponse,
   FloorPlanResponse,
+  CleanTableResponse,
   FreeTableResponse,
   TableDetailResponse,
   TableQrCodesResponse,
@@ -83,6 +84,12 @@ export const tablesApi = {
   freeTable: (token: string, branchId: string, table: number) =>
     apiPost<FreeTableResponse>(
       `admin/branches/${seg(branchId)}/tables/${table}/free`,
+      undefined,
+      bearer(token),
+    ),
+  cleanTable: (token: string, branchId: string, table: number) =>
+    apiPost<CleanTableResponse>(
+      `admin/branches/${seg(branchId)}/tables/${table}/clean`,
       undefined,
       bearer(token),
     ),

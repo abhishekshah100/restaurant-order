@@ -17,30 +17,6 @@
   gap: 16px;
 }
 
-.back {
-  justify-self: start;
-  min-height: 36px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink-2);
-  font: var(--font-small-strong);
-  text-decoration: none;
-}
-
-.back:focus-visible {
-  border-radius: var(--r-xs);
-  box-shadow: var(--focus);
-}
-
-@media (hover: hover) {
-  .back:hover {
-    color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-}
-
 @media (min-width: 1024px) {
   .frame {
     grid-template-columns: 240px minmax(0, 1fr);
@@ -57,10 +33,6 @@
     border-radius: var(--r-panel);
     background: var(--surface);
     box-shadow: var(--sh-1);
-  }
-
-  .back {
-    display: none;
   }
 }
 

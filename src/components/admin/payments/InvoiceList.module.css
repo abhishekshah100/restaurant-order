@@ -1,5 +1,5 @@
 /*
- * Payments › Invoices: back link, title and the register, the days and kind, one row per
+ * Payments › Invoices: title and the register, the days and kind, one row per
  * invoice or credit note (number and kind, what it's for, then the amount and View), and the
  * preview dialog.
  */
@@ -14,12 +14,6 @@
 .head {
   display: grid;
   gap: 4px;
-}
-
-.back {
-  width: fit-content;
-  color: var(--ink-2);
-  font: var(--font-meta-strong);
 }
 
 .titleRow {

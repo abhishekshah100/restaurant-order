@@ -208,7 +208,13 @@ test('freeing a table after the guests leave: the bill first', async ({ page }) 
   await page.getByRole('button', { name: 'Free table' }).click();
   const dialog = page.getByRole('dialog', { name: 'Free Table 5?' });
   await dialog.getByRole('button', { name: 'Free table' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Table 5 is free' })).toBeVisible();
+  // It waits to be cleaned (the branch's Clean tables, on by default), then it's free.
+  await expect(page.getByRole('status').filter({ hasText: 'Table 5 is freed' })).toBeVisible();
+  await expect(page.getByText('Needs cleaning').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Mark Table 5 clean' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Table 5 is clean and free' }),
+  ).toBeVisible();
   await expect(page.getByText('Available').first()).toBeVisible();
   await expect(page.getByText('No open orders')).toBeVisible();
 

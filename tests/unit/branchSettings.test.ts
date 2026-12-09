@@ -610,19 +610,29 @@ describe('region and services', () => {
 
   it('keeps at least one service, and delivery only with a zone', () => {
     const services = servicesOf(india);
-    expect(services).toEqual({ dineIn: true, takeaway: true, delivery: true, guestChanges: false });
+    expect(services).toEqual({
+      dineIn: true,
+      takeaway: true,
+      delivery: true,
+      guestChanges: false,
+      cleanTables: true,
+    });
     expect(servicesErrors(services, 3)).toEqual([]);
     expect(
-      servicesErrors({ dineIn: false, takeaway: false, delivery: false, guestChanges: false }, 3),
+      servicesErrors(
+        { dineIn: false, takeaway: false, delivery: false, guestChanges: false, cleanTables: true },
+        3,
+      ),
     ).toEqual(['noService']);
     expect(servicesErrors({ ...services, delivery: true }, 0)).toEqual(['deliveryNeedsZones']);
     // A way to order the package leaves out is hidden, so it doesn't count either way.
     expect(servicesErrors({ ...services, delivery: true }, 0, ['dineIn', 'takeaway'])).toEqual([]);
     expect(
-      servicesErrors({ dineIn: false, takeaway: false, delivery: true, guestChanges: false }, 3, [
-        'dineIn',
-        'takeaway',
-      ]),
+      servicesErrors(
+        { dineIn: false, takeaway: false, delivery: true, guestChanges: false, cleanTables: true },
+        3,
+        ['dineIn', 'takeaway'],
+      ),
     ).toEqual(['noService']);
     expect(withServices(india, { ...services, dineIn: false }).modes.dineIn.enabled).toBe(false);
   });

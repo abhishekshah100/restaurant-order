@@ -86,6 +86,26 @@ export function TableCard({ table, now }: { table: AdminFloorTable; now: Date | 
             {/* Over the package's tables (ADR-056), or turned off by staff. */}
             {table.planLocked ? t('adminTables.overPlan') : t('adminTables.outOfService')}
           </span>
+        ) : table.status === 'cleaning' ? (
+          <>
+            {table.cleaningSince && now && (
+              <span className={styles.line}>
+                <Icon name="clock" size="xs" />
+                {t('adminHome.floor.cleaningFor', {
+                  minutes: Math.max(
+                    0,
+                    Math.floor((now.getTime() - Date.parse(table.cleaningSince)) / 60_000),
+                  ),
+                })}
+              </span>
+            )}
+            {booking && (
+              <span className={cx(styles.line, styles.booking)}>
+                <Icon name="calendar" size="xs" />
+                {t('adminTables.nextBooking', { time: clock.dateTime(booking.at) })}
+              </span>
+            )}
+          </>
         ) : table.status === 'available' ? (
           booking ? (
             <span className={cx(styles.line, styles.booking)}>

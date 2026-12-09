@@ -71,6 +71,14 @@
   background: var(--reserved);
 }
 
+.cleaningDot {
+  width: 8px;
+  height: 8px;
+  margin-left: 8px;
+  border-radius: var(--r-round);
+  background: var(--warn);
+}
+
 .filters {
   display: flex;
   gap: 8px;
@@ -108,6 +116,37 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* A tile, and under a table to clean its Mark clean. */
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cell > a {
+  flex: 1;
+}
+
+.clean {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--warn);
+  border-radius: var(--r-sm);
+  background: var(--warn-tint);
+  color: var(--ink);
+  font: var(--font-meta);
+  cursor: pointer;
+}
+
+.clean:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .tile {

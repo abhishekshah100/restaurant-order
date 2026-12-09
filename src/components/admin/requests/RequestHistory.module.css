@@ -1,4 +1,4 @@
-/* Requests › History: back link and title, days and kind, the summary, one row per request. */
+/* Requests › History: title, days and kind, the summary, one row per request. */
 
 .page {
   display: grid;
@@ -10,15 +10,6 @@
 .head {
   display: grid;
   gap: 4px;
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  width: fit-content;
-  font: var(--font-meta-strong);
-  color: var(--ink-2);
 }
 
 .title {

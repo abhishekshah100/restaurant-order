@@ -170,6 +170,30 @@
     backdrop-filter: blur(12px);
   }
 
+  .heading {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .back {
+    width: 36px;
+    height: 36px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .back:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
   .title {
     min-width: 0;
     overflow: hidden;
@@ -221,7 +245,8 @@
   }
 
   @media (hover: hover) {
-    .menuDesktop:hover {
+    .menuDesktop:hover,
+    .back:hover {
       border-color: var(--brand-600);
     }
   }

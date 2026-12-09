@@ -6,6 +6,7 @@ import {
   inFloorFilter,
   myShift,
   soldOutTonight,
+  needsAttention,
   tableFlag,
 } from '@/lib/adminHome';
 import type { AdminBranchService, AdminFloor, AdminFloorTable, Reservation } from '@/types/admin';
@@ -52,6 +53,7 @@ describe('the floor at a glance', () => {
       tables: 6,
       busy: 4,
       free: 1,
+      toClean: 0,
       reserved: 1,
       seats: 24,
       seatsTaken: 16,
@@ -65,6 +67,20 @@ describe('the floor at a glance', () => {
     expect(tableFlag(table(4, 'ordering', { seatedAt: ago(25) }), NOW)).toBe('longWait');
     expect(tableFlag(table(4, 'ordering', { seatedAt: ago(24) }), NOW)).toBeNull();
     expect(tableFlag(table(5, 'eating', { seatedAt: ago(90) }), NOW)).toBeNull();
+    // Paid 20 minutes ago and still not freed: have the guests left?
+    const paid = (minutes: number) =>
+      table(6, 'paidSeated', { seatedAt: ago(90), paidAt: ago(minutes) });
+    expect(tableFlag(paid(20), NOW)).toBe('paidLong');
+    expect(tableFlag(paid(19), NOW)).toBeNull();
+    expect(needsAttention(paid(20), NOW)).toBe(true);
+    // A table to clean: neither busy nor free, and not a flag.
+    const cleaning = table(7, 'cleaning', { cleaningSince: ago(5) });
+    expect(tableFlag(cleaning, NOW)).toBeNull();
+    expect(floorSummary([{ id: 'f', name: 'F', tables: [cleaning] }] as never, NOW)).toMatchObject({
+      busy: 0,
+      free: 0,
+      toClean: 1,
+    });
   });
 
   it('filters: needs a look (calling, bill, flagged) and free', () => {

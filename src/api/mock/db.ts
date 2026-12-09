@@ -46,6 +46,7 @@ export const MOCK_KEYS = {
   serviceRequests: 'olive.service.v1',
   /** When staff last freed each table (ISO), by "branchId:table". The floors' `freed` flag. */
   tablesFreed: 'olive.mock.tablesFreed.v1',
+  tablesCleaning: 'olive.mock.tablesCleaning.v1',
   /**
    * Staff changes to each branch's menu, by branch id: the dishes they edited or added (in full,
    * by slug), the ones they removed, and the categories as they left them. GET
@@ -405,6 +406,8 @@ export interface MockDb {
   branchStatus: Table<Record<string, BranchStatusChange>>;
   /** When staff last freed each table (ISO), by "branchId:table". */
   tablesFreed: Table<Record<string, string>>;
+  /** Freed tables waiting to be cleaned since (ISO), by "branch:table". */
+  tablesCleaning: Table<Record<string, string>>;
   /** Staff changes to each branch's menu, by branch id. */
   menuChanges: Table<Record<string, BranchMenuChanges>>;
   /** Bookings, by branch id. */
@@ -425,6 +428,7 @@ export function createStorageDb(): MockDb {
     adminSessions: table(MOCK_KEYS.adminSessions, 'local', listOf(isAdminSessionRecord), () => []),
     branchStatus: table(MOCK_KEYS.branchStatus, 'local', isBranchStatusTable, () => ({})),
     tablesFreed: table(MOCK_KEYS.tablesFreed, 'local', isFreedTable, () => ({})),
+    tablesCleaning: table(MOCK_KEYS.tablesCleaning, 'local', isFreedTable, () => ({})),
     menuChanges: table(MOCK_KEYS.menuChanges, 'local', isMenuChanges, () => ({})),
     reservations: table(MOCK_KEYS.reservations, 'local', isReservationTable, () => ({})),
     floorLayouts: table(MOCK_KEYS.floorLayouts, 'local', isFloorLayoutTable, () => ({})),

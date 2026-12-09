@@ -14,6 +14,7 @@ import { DateRangeFilter } from '../DateRangeFilter';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useRequestText } from './useRequestText';
 import styles from './RequestHistory.module.css';
+import { ShellBack } from '@/components/admin/shell/ShellBack';
 
 const KINDS = ['all', 'waiter', 'bill', 'kitchen'] as const;
 type Kind = (typeof KINDS)[number];
@@ -130,10 +131,7 @@ export function RequestHistory() {
   return (
     <div className={styles.page}>
       <div className={styles.head}>
-        <Link href={ADMIN_LINKS.requests} className={styles.back}>
-          <Icon name="back" size="sm" />
-          {t('adminRequests.history.back')}
-        </Link>
+        <ShellBack href={ADMIN_LINKS.requests} label={t('adminRequests.history.back')} />
         <h1 className={styles.title}>{t('adminRequests.history.title')}</h1>
         <p className="t-small c2">{t('adminRequests.history.subtitle')}</p>
       </div>

@@ -233,6 +233,32 @@ describe('the booking form and table picker', () => {
     expect(withTime.tables[0]?.bestFit).toBe(true);
   });
 
+  it('says a table is being cleaned for a booking within the hour, and suggests another', () => {
+    const floors = [
+      {
+        id: 'ground',
+        name: 'Ground floor',
+        tables: [
+          { table: 1, seats: 4, status: 'cleaning' },
+          { table: 2, seats: 4, status: 'available' },
+        ],
+      },
+    ] as Pick<AdminFloor, 'id' | 'name' | 'tables'>[];
+    const slot = (minutes: number) => ({
+      at: new Date(NOW + minutes * MIN).toISOString(),
+      minutes: 90,
+      partySize: 2,
+    });
+    const [soon] = tableChoices(floors, [], slot(30), undefined, new Date(NOW));
+    expect(soon.tables.map((c) => [c.table, c.cleaning, c.inUse, c.bestFit])).toEqual([
+      [1, true, false, false],
+      [2, false, false, true],
+    ]);
+    // Later tonight: it'll be clean by then.
+    const [later] = tableChoices(floors, [], slot(180), undefined, new Date(NOW));
+    expect(later.tables[0]?.cleaning).toBe(false);
+  });
+
   it('checks the name, mobile, time and table, and builds the request', () => {
     const empty = reservationForm(clock, new Date(NOW));
     expect(reservationErrors(empty, branch.mobile, 0)).toEqual({

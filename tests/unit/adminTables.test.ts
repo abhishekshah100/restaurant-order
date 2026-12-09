@@ -41,6 +41,7 @@ describe('floor plan helpers', () => {
       ]),
     ).toEqual({
       available: 2,
+      cleaning: 0,
       reserved: 1,
       occupied: 3,
       needsWaiter: 1,

@@ -598,6 +598,7 @@
     },
     "descriptor": "Admin",
     "homeLink": "{name} admin home",
+    "back": "Back to {to}",
     "nav": {
       "label": "Main",
       "home": "Home",
@@ -904,6 +905,8 @@
       "busy": "{busy} of {tables} tables busy",
       "seats": "{taken} of {seats} seats",
       "free": "{count} free",
+      "toClean": "{count} to clean",
+      "cleaningFor": "Waiting {minutes} min",
       "reserved": "{count} reserved",
       "filters": {
         "label": "Show",
@@ -914,7 +917,8 @@
       },
       "flags": {
         "noOrder": "No order yet",
-        "longWait": "Waiting for food"
+        "longWait": "Waiting for food",
+        "paidLong": "Paid {minutes} min ago · free it?"
       },
       "due": "{amount} due",
       "next": "Booked {time}",
@@ -1068,6 +1072,7 @@
     "legend": {
       "label": "On this floor",
       "available": "Available",
+      "cleaning": "Needs cleaning",
       "reserved": "Reserved",
       "occupied": "Occupied",
       "needsWaiter": "Needs waiter",
@@ -1081,6 +1086,7 @@
       "ordering": "Food on the way",
       "eating": "Dining",
       "paidSeated": "Paid · still seated",
+      "cleaning": "Needs cleaning",
       "needsWaiter": "Needs waiter",
       "wantsBill": "Wants bill",
       "outOfService": "Out of service"
@@ -1152,7 +1158,8 @@
         "body": "This table is free. Use Take order when guests sit down, or they can scan the QR code.",
         "reserved": "Reserved for {name} on {time}. Seat them when they arrive, then take their order.",
         "outOfService": "Out of service: nothing can be ordered here until it's back in service.",
-        "paidSeated": "Everything is served and paid. Free the table when the guests leave."
+        "paidSeated": "Everything is served and paid. Free the table when the guests leave.",
+        "cleaning": "The guests have left. Mark the table clean once it's cleared and set for the next guests."
       },
       "notFound": {
         "title": "Table not found",
@@ -1212,7 +1219,14 @@
         "confirm": "Free table",
         "keep": "Not yet",
         "done": "Table {table} is free",
+        "doneClean": "Table {table} is freed. Mark it clean once it's ready for the next guests.",
         "failed": "Couldn't free the table. Try again."
+      },
+      "clean": {
+        "action": "Mark clean",
+        "label": "Mark Table {table} clean",
+        "done": "Table {table} is clean and free",
+        "failed": "Couldn't mark the table clean. Try again."
       },
       "move": {
         "pickError": "Pick the table to move to.",
@@ -4213,6 +4227,7 @@
       "pickTimeFirst": "Pick a time first to see which tables are free.",
       "bestFit": "Best fit",
       "inUse": "Guests at it now",
+      "beingCleaned": "Being cleaned",
       "booked": "Booked {time}",
       "seats": "{count} seats",
       "note": "Note",
@@ -5685,6 +5700,13 @@
           "one": "{count} minute",
           "other": "{count} minutes"
         }
+      },
+      "tablesCard": "Tables",
+      "tablesCardHint": "What happens when guests leave a table.",
+      "cleanTables": {
+        "label": "Clean tables before the next guests",
+        "on": "Free table marks it Needs cleaning. Staff tap Mark clean when it's ready, then it shows as free. Guests who sit there first are served all the same.",
+        "off": "Free table makes it available straight away."
       }
     },
     "offers": {

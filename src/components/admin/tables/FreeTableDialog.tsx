@@ -35,10 +35,17 @@ export function FreeTableDialog({
     free.mutate(
       { branchId: branch.id, table: detail.table },
       {
-        onSuccess: () => {
-          showToast(t('adminTables.detail.free.done', { table: detail.table }), {
-            tone: 'success',
-          });
+        onSuccess: (freed) => {
+          // With the branch's Clean tables, it waits to be cleaned first.
+          showToast(
+            t(
+              freed.status === 'cleaning'
+                ? 'adminTables.detail.free.doneClean'
+                : 'adminTables.detail.free.done',
+              { table: detail.table },
+            ),
+            { tone: 'success' },
+          );
           onClose();
         },
         onError: (error) =>

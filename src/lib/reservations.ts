@@ -387,13 +387,18 @@ export interface TableChoice {
    * within the hour: it can still be picked (they may leave), but it isn't suggested.
    */
   inUse: boolean;
+  /** Freed and not cleaned yet, and the booking starts within the hour: pickable, not suggested. */
+  cleaning: boolean;
   /** One of the tables suggested for the party (suggestTables). */
   bestFit: boolean;
 }
 
-/** A table's guests are there now: anything but free, reserved or out of service. */
+/** A table's guests are there now: anything but free, to clean, reserved or out of service. */
 const takenNow = (status: AdminFloorTable['status']) =>
-  status !== 'available' && status !== 'reserved' && status !== 'outOfService';
+  status !== 'available' &&
+  status !== 'cleaning' &&
+  status !== 'reserved' &&
+  status !== 'outOfService';
 
 /**
  * Every table by area, with whether it's free for the party then and which fits best. For a
@@ -421,6 +426,7 @@ export function tableChoices(
         table,
         seats,
         inUse: soon && takenNow(status),
+        cleaning: soon && status === 'cleaning',
         clash: slot.at
           ? clashWith(
               reservations,
@@ -462,7 +468,7 @@ export function suggestTables(
 ): number[] {
   let best: { tables: TableChoice[]; seats: number; spread: number } | undefined;
   for (const area of areas) {
-    const free = area.tables.filter((c) => !c.clash && !c.inUse);
+    const free = area.tables.filter((c) => !c.clash && !c.inUse && !c.cleaning);
     // The fewest tables that can do it: the biggest first.
     const bySize = [...free].sort((a, b) => b.seats - a.seats);
     let fewest = 0;

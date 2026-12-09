@@ -29,8 +29,10 @@ import { TableRequests } from './TableRequests';
 import { TableNoteCard } from './TableNoteCard';
 import { TableWaiterLine } from './TableWaiterLine';
 import { useSeatedLabel } from './useSeatedLabel';
+import { CleanTableButton } from './CleanTableButton';
 import styles from './TableDetail.module.css';
 import tones from './tableTones.module.css';
+import { ShellBack } from '@/components/admin/shell/ShellBack';
 
 // Popups: each downloaded the first time it opens.
 const OrderPad = dynamic(() => import('../orderPad/OrderPad').then((m) => m.OrderPad), {
@@ -134,13 +136,10 @@ function TableDetailFor({ table }: { table: number | null | undefined }) {
 
   return (
     <div className={styles.page}>
-      <Link
+      <ShellBack
         href={detail.data ? floorPath(detail.data.floor.id) : ADMIN_LINKS.tables}
-        className={styles.back}
-      >
-        <Icon name="back" size="xs" />
-        {t('adminTables.detail.back')}
-      </Link>
+        label={t('adminTables.detail.back')}
+      />
       {content}
     </div>
   );
@@ -231,6 +230,7 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
             {isBackendEnabled() &&
               can('tables.move') &&
               detail.status !== 'available' &&
+              detail.status !== 'cleaning' &&
               detail.status !== 'reserved' &&
               detail.status !== 'outOfService' && (
                 <button type="button" className={styles.free} onClick={() => setMoving(true)}>
@@ -240,6 +240,7 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
               )}
             {can('service.respond') &&
               detail.status !== 'available' &&
+              detail.status !== 'cleaning' &&
               detail.status !== 'reserved' &&
               detail.status !== 'outOfService' && (
                 <button type="button" className={styles.free} onClick={() => setFreeing(true)}>
@@ -247,6 +248,9 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
                   {t('adminTables.detail.free.action')}
                 </button>
               )}
+            {detail.status === 'cleaning' && (
+              <CleanTableButton table={detail.table} className={styles.free} />
+            )}
           </span>
         </div>
         {!detail.disabled && can('orders.take') && (
@@ -362,7 +366,9 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
                   ? t('adminTables.detail.empty.outOfService')
                   : detail.status === 'paidSeated'
                     ? t('adminTables.detail.empty.paidSeated')
-                    : t('adminTables.detail.empty.body')}
+                    : detail.status === 'cleaning'
+                      ? t('adminTables.detail.empty.cleaning')
+                      : t('adminTables.detail.empty.body')}
             </p>
           </div>
         )}

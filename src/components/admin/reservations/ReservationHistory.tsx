@@ -1,7 +1,6 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useContent, useReservationHistory } from '@/api/hooks';
@@ -32,6 +31,7 @@ import { useReservationStatus } from './useReservationStatus';
 import { useReservationText } from './useReservationText';
 import board from './ReservationsBoard.module.css';
 import styles from './ReservationHistory.module.css';
+import { ShellBack } from '@/components/admin/shell/ShellBack';
 
 // Popups: each downloaded the first time it opens.
 const ReservationDialog = dynamic(
@@ -277,10 +277,7 @@ export function ReservationHistory() {
 
   return (
     <div className={board.page}>
-      <Link href={ADMIN_LINKS.reservations} className={styles.back}>
-        <Icon name="back" size="xs" />
-        {t('adminReservations.history.back')}
-      </Link>
+      <ShellBack href={ADMIN_LINKS.reservations} label={t('adminReservations.history.back')} />
       <header className={styles.head}>
         <div>
           <h1 className={styles.title}>{t('adminReservations.history.title')}</h1>

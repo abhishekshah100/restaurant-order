@@ -304,6 +304,8 @@ export type FloorTableStatus =
   | 'seated'
   | Exclude<AdminTableStatus, 'closing'>
   | 'paidSeated'
+  /** Freed and not cleaned yet (the branch's Clean tables): not free until Mark clean. */
+  | 'cleaning'
   /** Out of service, with nothing going on at it. */
   | 'outOfService';
 
@@ -568,6 +570,10 @@ export interface AdminFloorTable {
   due: Price;
   /** ISO: the first of those orders, or when booked guests were seated (how long they've sat). */
   seatedAt?: string;
+  /** `paidSeated`: when the last of their bills was paid (ISO), so a table left unfreed shows. */
+  paidAt?: string;
+  /** `cleaning`: waiting to be cleaned since (ISO). */
+  cleaningSince?: string;
   /**
    * The booking that matters now: the one it's reserved for, the seated guests', or (free) the
    * next one later today. Absent when the table has none.

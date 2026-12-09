@@ -23,6 +23,7 @@ import { AdminWorkspaceProvider, useAdminWorkspace } from './AdminWorkspace';
 import { MobileNav } from './MobileNav';
 import { NoAccess } from './NoAccess';
 import { PlanBanner, PlanEnded } from './PlanScreens';
+import { ShellBackProvider } from './ShellBack';
 import { ShellHeader } from './ShellHeader';
 import { Sidebar } from './Sidebar';
 import { useShellActions } from './useShellActions';
@@ -90,40 +91,52 @@ function ShellFrame({ children }: { children: ReactNode }) {
   }, [landing, router]);
 
   return (
-    <div className={styles.shell}>
-      <IdleSignOut />
-      <Sidebar
-        active={active}
-        counts={counts}
-        time={time}
-        adminName={adminName}
-        onSwitchBranch={switchBranch}
-        onSignOut={signOut}
-      />
-      <div className={styles.body}>
-        <ShellHeader
-          title={t(`adminShell.nav.${active ?? 'home'}`)}
-          menuActive={active === 'menu'}
+    <ShellBackProvider>
+      <div className={styles.shell}>
+        <IdleSignOut />
+        <Sidebar
+          active={active}
+          counts={counts}
           time={time}
           adminName={adminName}
-          onOpenMore={() => setMoreOpen(true)}
-          alerts={{ on: alertsOn, needsTap: alertsNeedTap, onToggle: () => setAlertsOn(!alertsOn) }}
+          onSwitchBranch={switchBranch}
+          onSignOut={signOut}
         />
-        <main id="main" className={styles.main}>
-          <PlanBanner />
-          {off ? null : allowed ? children : landing ? null : ended ? <PlanEnded /> : <NoAccess />}
-        </main>
+        <div className={styles.body}>
+          <ShellHeader
+            title={t(`adminShell.nav.${active ?? 'home'}`)}
+            menuActive={active === 'menu'}
+            time={time}
+            adminName={adminName}
+            onOpenMore={() => setMoreOpen(true)}
+            alerts={{
+              on: alertsOn,
+              needsTap: alertsNeedTap,
+              onToggle: () => setAlertsOn(!alertsOn),
+            }}
+          />
+          <main id="main" className={styles.main}>
+            <PlanBanner />
+            {off ? null : allowed ? (
+              children
+            ) : landing ? null : ended ? (
+              <PlanEnded />
+            ) : (
+              <NoAccess />
+            )}
+          </main>
+        </div>
+        <MobileNav
+          active={active}
+          counts={counts}
+          adminName={adminName}
+          moreOpen={moreOpen}
+          onMoreOpenChange={setMoreOpen}
+          onSwitchBranch={switchBranch}
+          onSignOut={signOut}
+        />
       </div>
-      <MobileNav
-        active={active}
-        counts={counts}
-        adminName={adminName}
-        moreOpen={moreOpen}
-        onMoreOpenChange={setMoreOpen}
-        onSwitchBranch={switchBranch}
-        onSignOut={signOut}
-      />
-    </div>
+    </ShellBackProvider>
   );
 }
 

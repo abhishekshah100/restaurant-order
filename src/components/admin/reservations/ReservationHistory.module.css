@@ -3,24 +3,6 @@
  * days counted, then the bookings under each day (the Reservations page's panel and rows).
  */
 
-.back {
-  justify-self: start;
-  min-height: 44px;
-  margin: -8px 0 -10px -8px;
-  padding: 0 10px 0 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: var(--r-md);
-  color: var(--ink-2);
-  font: var(--font-label);
-  text-decoration: none;
-}
-
-.back:focus-visible {
-  box-shadow: var(--focus);
-}
-
 .head {
   display: flex;
   flex-wrap: wrap;

@@ -2,7 +2,6 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import type { HistoryOrder, OrderHistoryResponse, OrderHistoryStatus } from '@/api/contracts';
@@ -32,6 +31,7 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { PaymentBadge } from './PaymentBadge';
 import styles from './OrderHistory.module.css';
 import cards from '../HistorySummary.module.css';
+import { ShellBack } from '@/components/admin/shell/ShellBack';
 
 const OrderDetailDialog = dynamic(
   () => import('./OrderDetailDialog').then((m) => m.OrderDetailDialog),
@@ -478,10 +478,7 @@ export function OrderHistory() {
   return (
     <div className={styles.page}>
       <div className={styles.head}>
-        <Link href={ordersPath('active')} className={styles.back}>
-          <Icon name="back" size="sm" />
-          {t('adminOrders.history.back')}
-        </Link>
+        <ShellBack href={ordersPath('active')} label={t('adminOrders.history.back')} />
         <h1 className={styles.title}>{t('adminOrders.history.title')}</h1>
         <p className={styles.subtitle}>{t('adminOrders.history.subtitle')}</p>
       </div>

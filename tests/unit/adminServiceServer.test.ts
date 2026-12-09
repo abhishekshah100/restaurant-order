@@ -840,8 +840,9 @@ describe('POST /admin/branches/:branchId/tables/:table/free (mock)', () => {
     );
     const res = await free(5);
     expect(res.status).toBe(200);
+    // Waiting to be cleaned first (the branch's Clean tables, on by default).
     expect(res.body as TableDetailResponse).toMatchObject({
-      status: 'available',
+      status: 'cleaning',
       freed: true,
       orderCount: 0,
       due: 0,
@@ -851,11 +852,11 @@ describe('POST /admin/branches/:branchId/tables/:table/free (mock)', () => {
     const plan = (await call('GET', 'admin/branches/blr-indiranagar/tables', undefined, admin))
       .body as FloorPlanResponse;
     expect(plan.floors[0].tables.find((t) => t.table === 5)).toMatchObject({
-      status: 'available',
+      status: 'cleaning',
       freed: true,
     });
 
-    // New guests order: the flag clears and only the new order counts.
+    // New guests order before it's cleaned: served all the same, only the new order counts.
     now += MINUTE_MS;
     const next = await place(await guest('blr-indiranagar', { mode: 'dineIn', table: 5 }));
     expect(await tableFive()).toMatchObject({

@@ -71,6 +71,14 @@ export type TableQrCodeResponse = TableQrCode;
 export type FreeTableResponse = TableDetailResponse;
 
 /**
+ * `POST /admin/branches/:branchId/tables/:table/clean` (`service.respond`) — a freed table
+ * (`cleaning`, the branch's Clean tables in Settings › Services) is cleaned and free again. No
+ * body. 200 → `TableDetailResponse`. Errors: 401, 403, 404 not_found (no such table). Free
+ * table answers `cleaning` with the setting on; guests sitting there first count as cleaned.
+ */
+export type CleanTableResponse = TableDetailResponse;
+
+/**
  * `POST /admin/branches/:branchId/tables/:table/orders` — a waiter takes an order at the table
  * for a guest who doesn't order on their phone. Priced like a guest's order (the menu, the
  * offers on now, the branch's taxes), dine-in, paid at the counter; no guest session. Its

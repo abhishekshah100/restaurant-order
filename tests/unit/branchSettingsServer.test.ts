@@ -248,6 +248,7 @@ describe('region and services on the mock server', () => {
       takeaway: true,
       delivery: true,
       guestChanges: false,
+      cleanTables: true,
     });
     expect((await save({ services: { ...s.services, dineIn: false } })).status).toBe(200);
     expect((await guestBranch()).modes.dineIn.enabled).toBe(false);

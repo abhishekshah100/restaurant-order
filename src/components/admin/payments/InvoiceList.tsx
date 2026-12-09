@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { InvoiceRow } from '@/api/contracts';
@@ -26,6 +25,7 @@ import { InvoiceDoc } from './InvoiceDoc';
 import { usePaymentPrint } from './PaymentPrint';
 import styles from './InvoiceList.module.css';
 import { downloadFile } from '@/lib/saveFile';
+import { ShellBack } from '@/components/admin/shell/ShellBack';
 
 const KINDS = ['all', 'invoice', 'creditNote'] as const;
 type KindFilter = (typeof KINDS)[number];
@@ -187,9 +187,7 @@ export function InvoiceList() {
   return (
     <div className={styles.page}>
       <div className={styles.head}>
-        <Link href={paymentHistoryPath()} className={styles.back}>
-          {t('adminInvoices.back')}
-        </Link>
+        <ShellBack href={paymentHistoryPath()} label={t('adminInvoices.back')} />
         <div className={styles.titleRow}>
           <h1 className={styles.title}>{t('adminInvoices.title')}</h1>
           {/* The register is for tax filing: also for cash reviewers, without the sales report. */}

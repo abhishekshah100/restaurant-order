@@ -46,7 +46,13 @@ export function TablePicker({
                 ? t('adminReservations.editor.booked', { time: clock.dateTime(choice.clash.at) })
                 : null;
               const seats = t('adminReservations.editor.seats', { count: choice.seats });
-              const inUse = !booked && choice.inUse ? t('adminReservations.editor.inUse') : null;
+              const inUse = booked
+                ? null
+                : choice.inUse
+                  ? t('adminReservations.editor.inUse')
+                  : choice.cleaning
+                    ? t('adminReservations.editor.beingCleaned')
+                    : null;
               const words = [
                 t('adminReservations.table', { table: choice.table }),
                 seats,

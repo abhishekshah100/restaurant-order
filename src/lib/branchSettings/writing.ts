@@ -84,7 +84,7 @@ export function withServices(branch: Branch, s: ServicesSettings): Branch {
       takeaway: { ...branch.modes.takeaway, enabled: s.takeaway },
       delivery: { ...branch.modes.delivery, enabled: s.delivery },
     },
-    ordering: { ...branch.ordering, guestChanges: s.guestChanges },
+    ordering: { ...branch.ordering, guestChanges: s.guestChanges, cleanTables: s.cleanTables },
   };
 }
 

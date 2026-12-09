@@ -98,6 +98,7 @@ sections further down. The full list the backend serves is `BACKEND_ROUTES` in
 | GET    | [`/admin/branches/:branchId/tables/qr-codes`](#get-adminbranchesbranchidtablesqr-codes)                                                           | Admin floor, tables and QR codes |
 | GET    | [`/admin/branches/:branchId/tables/:table`](#get-adminbranchesbranchidtablestable)                                                                | Admin floor, tables and QR codes |
 | POST   | [`/admin/branches/:branchId/tables/:table/free`](#post-adminbranchesbranchidtablestablefree)                                                      | Admin floor, tables and QR codes |
+| POST   | `/admin/branches/:branchId/tables/:table/clean` (see Free table)                                                                                   | Admin floor, tables and QR codes |
 | GET    | [`/admin/branches/:branchId/floors`](#get-adminbranchesbranchidfloors)                                                                            | Admin floor, tables and QR codes |
 | PATCH  | [`/admin/branches/:branchId/floors`](#patch-adminbranchesbranchidfloors)                                                                          | Admin floor, tables and QR codes |
 | GET    | [`/admin/branches/:branchId/orders`](#get-adminbranchesbranchidorders)                                                                            | Admin orders and payments        |
@@ -452,7 +453,9 @@ The branch's areas and tables (the `floors.json` shape).
 - **Errors:** none specified.
 - **Rules:**
   - Today only the mock server's seed; staff read `GET /admin/branches/:branchId/floors`.
-  - Each table carries `freed` (see `POST …/tables/:table/free`).
+  - Each table carries `freed` (see `POST …/tables/:table/free`). A `paidSeated` table also
+    carries `paidAt` (ISO, the last payment on its bills), so the waiter home can flag one left
+    unfreed (2026-12-09).
 
 ### GET /help
 
@@ -980,6 +983,10 @@ The guests have left: the table becomes available.
   - Set the table's `freed` flag; it is available whatever its earlier orders say. Clear the flag
     with the next order or request at the table.
   - Unpaid earlier orders stay on `GET …/orders` to collect.
+  - With the branch's `services.cleanTables` (on by default) the table answers `cleaning`
+    (`cleaningSince`) until `POST …/tables/:table/clean` (`service.respond`, no body, 200 the
+    table): it's then `available`. An order, request or seated booking there first counts as
+    cleaned. Moving guests away leaves their old table `cleaning` too; a move may go to one.
 
 ### GET /admin/branches/:branchId/floors
 

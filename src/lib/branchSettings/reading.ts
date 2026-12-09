@@ -48,6 +48,7 @@ export function servicesOf({
     takeaway: modes.takeaway.enabled,
     delivery: modes.delivery.enabled,
     guestChanges: ordering.guestChanges === true,
+    cleanTables: ordering.cleanTables !== false,
   };
 }
 

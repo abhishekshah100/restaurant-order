@@ -1,7 +1,6 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
@@ -35,6 +34,7 @@ import { useMethodLabels, usePaymentText } from './usePaymentText';
 import styles from './PaymentsBoard.module.css';
 import own from './PaymentHistory.module.css';
 import { downloadFile } from '@/lib/saveFile';
+import { ShellBack } from '@/components/admin/shell/ShellBack';
 
 const CHANNELS: readonly ChannelFilter[] = ['all', 'online', 'inPerson'];
 const NO_METHODS: readonly { method: string; channel: 'online' | 'inPerson' }[] = [];
@@ -479,10 +479,7 @@ export function PaymentHistory() {
   return (
     <div className={styles.page}>
       <div className={styles.historyHead}>
-        <Link href={paymentsPath()} className={styles.back}>
-          <Icon name="back" size="sm" />
-          {t('adminPayments.history.back')}
-        </Link>
+        <ShellBack href={paymentsPath()} label={t('adminPayments.history.back')} />
         <h1 className={styles.historyTitle}>{t('adminPayments.history.title')}</h1>
         <p className="t-small c2">{t('adminPayments.history.subtitle')}</p>
       </div>

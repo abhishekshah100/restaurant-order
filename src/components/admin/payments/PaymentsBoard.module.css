@@ -255,19 +255,10 @@
   }
 }
 
-/* Payments › History: back link, title and line under it. */
+/* Payments › History: title and line under it. */
 .historyHead {
   display: grid;
   gap: 4px;
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  width: fit-content;
-  font: var(--font-meta-strong);
-  color: var(--ink-2);
 }
 
 .historyTitle {

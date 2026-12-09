@@ -238,6 +238,8 @@ interface OrderingRules {
    * orders, and guests' order pages don't offer it. Missing from servers before it: off.
    */
   guestChanges?: boolean;
+  /** Staff only (Settings › Services): freed tables need cleaning before the next guests. */
+  cleanTables?: boolean;
 }
 
 /**

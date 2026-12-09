@@ -8,6 +8,7 @@ import { ADMIN_NAV } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from './AdminWorkspace';
 import { BranchStatusControl } from './BranchStatusControl';
+import { useShellBackLink } from './ShellBack';
 import styles from './ShellHeader.module.css';
 
 /** The Menu page, a tap away from every admin page (waiters check what's sold out). */
@@ -42,6 +43,19 @@ export function ShellHeader({
 }: ShellHeaderProps) {
   const t = useContent('common');
   const { branch, brand, can } = useAdminWorkspace();
+  // A page below a section: its way back, an arrow (the brand mark's place on small screens).
+  const back = useShellBackLink();
+  const backLink = (className: string) =>
+    back && (
+      <Link
+        href={back.href}
+        className={className}
+        aria-label={t('adminShell.back', { to: back.label })}
+        title={t('adminShell.back', { to: back.label })}
+      >
+        <Icon name="back" size="sm" />
+      </Link>
+    );
   const menuLink = (className: string) =>
     MENU &&
     can(...(MENU.needs ?? [])) && (
@@ -77,13 +91,15 @@ export function ShellHeader({
   return (
     <>
       <header className={styles.mobile}>
-        <Link
-          href={ADMIN_PATHS.dashboard}
-          className={styles.mark}
-          aria-label={t('adminShell.homeLink', { name: brand })}
-        >
-          <Icon name="olive" size="md" />
-        </Link>
+        {backLink(styles.mark) || (
+          <Link
+            href={ADMIN_PATHS.dashboard}
+            className={styles.mark}
+            aria-label={t('adminShell.homeLink', { name: brand })}
+          >
+            <Icon name="olive" size="md" />
+          </Link>
+        )}
         <div className={styles.branch}>
           <p className={styles.branchName}>{branch.shortName}</p>
           <BranchStatusControl onDark />
@@ -101,7 +117,10 @@ export function ShellHeader({
       </header>
 
       <header className={styles.desktop}>
-        <p className={styles.title}>{title}</p>
+        <div className={styles.heading}>
+          {backLink(styles.back)}
+          <p className={styles.title}>{title}</p>
+        </div>
         <div className={styles.meta}>
           {bell(styles.bellDesktop)}
           {menuLink(styles.menuDesktop)}

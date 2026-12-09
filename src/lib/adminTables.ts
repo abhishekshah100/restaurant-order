@@ -7,10 +7,17 @@ import type { AdminFloor, AdminFloorTable, FloorTableStatus, TableWaiter } from 
 
 /** The legend's groups: seated, waiting for food, eating and paid-still-seated are "Occupied". */
 export type FloorLegend =
-  'available' | 'reserved' | 'occupied' | 'needsWaiter' | 'wantsBill' | 'outOfService';
+  | 'available'
+  | 'cleaning'
+  | 'reserved'
+  | 'occupied'
+  | 'needsWaiter'
+  | 'wantsBill'
+  | 'outOfService';
 
 export const FLOOR_LEGEND: readonly FloorLegend[] = [
   'available',
+  'cleaning',
   'reserved',
   'occupied',
   'needsWaiter',
@@ -27,6 +34,7 @@ export const legendOf = (status: FloorTableStatus): FloorLegend =>
 export function legendCounts(tables: readonly AdminFloorTable[]): Record<FloorLegend, number> {
   const counts: Record<FloorLegend, number> = {
     available: 0,
+    cleaning: 0,
     reserved: 0,
     occupied: 0,
     needsWaiter: 0,

@@ -1,7 +1,6 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useBranchOrders, useContent } from '@/api/hooks';
@@ -17,6 +16,7 @@ import { DateRangeFilter } from '../DateRangeFilter';
 import { PaymentBadge } from '../orders/PaymentBadge';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import styles from './TableHistory.module.css';
+import { ShellBack } from '@/components/admin/shell/ShellBack';
 
 const OrderDetailDialog = dynamic(
   () => import('../orders/OrderDetailDialog').then((m) => m.OrderDetailDialog),
@@ -238,10 +238,7 @@ export function TableHistory() {
 
   return (
     <div className={styles.page}>
-      <Link href={tablePath(table)} className={styles.back}>
-        <Icon name="back" size="xs" />
-        {t('adminTables.detail.history.back', { table })}
-      </Link>
+      <ShellBack href={tablePath(table)} label={t('adminTables.detail.history.back', { table })} />
       <header>
         <h1 className={styles.title}>{t('adminTables.detail.history.title', { table })}</h1>
         <p className={styles.subtitle}>{t('adminTables.detail.history.subtitle')}</p>

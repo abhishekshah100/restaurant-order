@@ -324,6 +324,9 @@ describe('reservations on the floor plan (mock)', () => {
     // The bill collected, the guests leave.
     await call('POST', `${BASE}/tables/6/payment`, { method: 'cash' }, admin);
     await call('POST', `${BASE}/tables/6/free`, undefined, admin);
+    // Freed, it waits to be cleaned (the branch's default), then it's free.
+    expect(await tableOnFloor(6)).toMatchObject({ status: 'cleaning', freed: true });
+    await call('POST', `${BASE}/tables/6/clean`, undefined, admin);
     expect(await tableOnFloor(6)).toMatchObject({ status: 'available', freed: true });
   });
 
