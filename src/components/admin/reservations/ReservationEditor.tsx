@@ -5,7 +5,7 @@ import { isBackendEnabled } from '@/api/backend';
 import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, useFloorPlan, useReservations } from '@/api/hooks';
-import { useRecordDeposit, useSaveReservation } from '@/api/mutations';
+import { useChangeDeposit, useRecordDeposit, useSaveReservation } from '@/api/mutations';
 import {
   Button,
   Chip,
@@ -82,6 +82,7 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
   const rules = reservationsData?.rules;
   const save = useSaveReservation();
   const record = useRecordDeposit();
+  const changeDeposit = useChangeDeposit();
   const proofs = useProofPhotos(branch.id);
   const editing = target.kind === 'edit' ? target.reservation : undefined;
   // The form's "now": times on offer and the days are from when it opened.
@@ -94,12 +95,20 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
   // The advance (deposit): with the server only (as Record deposit), and once per booking.
   const methods = region.payments.atTable;
   const canAdvance = isBackendEnabled() && !editing?.deposit && methods.length > 0;
+  // A held advance on a booking being edited: its amount can change (not how it was paid).
+  const held =
+    isBackendEnabled() && editing?.status === 'booked' && editing.deposit?.status === 'held'
+      ? editing.deposit
+      : undefined;
   const [advance, setAdvance] = useState<AdvanceInput>(() => ({
-    amountText: '',
+    amountText: held ? String(held.amount) : '',
     method: methods.includes('cash') ? 'cash' : methods[0],
   }));
   const advanceDue = canAdvance ? advanceAmount(advance) : 0;
-  const saving = save.isPending || record.isPending;
+  // The held advance's new amount: more than 0 (giving it back is cancelling the booking).
+  const heldTo = held ? advanceAmount(advance) || null : 0;
+  const heldChanged = held !== undefined && heldTo !== null && heldTo !== held.amount;
+  const saving = save.isPending || record.isPending || changeDeposit.isPending;
   const set = (fields: Partial<ReservationForm>) => {
     setTaken(null);
     setForm((f) => ({ ...f, ...fields }));
@@ -141,7 +150,7 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
   const submit = async () => {
     setTried(true);
     if (Object.keys(reservationErrors(form, region.mobile, seats)).length > 0) return;
-    if (advanceDue === null || picked.some((c) => c.clash)) return;
+    if (advanceDue === null || heldTo === null || picked.some((c) => c.clash)) return;
     let saved: Reservation;
     try {
       saved = await save.mutateAsync({
@@ -162,6 +171,34 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
           name: saved.guestName,
           time: clock.dateTime(saved.at),
         });
+    if (held && heldChanged && heldTo) {
+      try {
+        await changeDeposit.mutateAsync({
+          branchId: branch.id,
+          id: saved.id,
+          body: { amount: heldTo },
+        });
+      } catch (error) {
+        // The booking is saved: only the advance kept its old amount.
+        const reason = isApiError(error, 'register_closed')
+          ? t('adminReservations.deposit.registerClosed')
+          : failedMessage(t, error, t('adminReservations.deposit.failed'));
+        showToast(t('adminReservations.editor.advance.notChanged', { id: saved.id, reason }), {
+          tone: 'error',
+        });
+        onClose();
+        return;
+      }
+      showToast(
+        t('adminReservations.editor.advance.changed', {
+          booking: booked,
+          amount: money.format(heldTo),
+        }),
+        { tone: 'success' },
+      );
+      onClose();
+      return;
+    }
     if (advanceDue > 0) {
       const photos = advance.method === 'cash' ? [] : proofs.keysOf(ADVANCE_PROOFS);
       try {
@@ -204,8 +241,10 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
     t.plural('adminReservations.editor.partyValue', form.partySize),
     form.at ? clock.dateTime(form.at) : '',
     form.tables.length > 0 ? text.tables(form.tables) : '',
-    advanceDue
-      ? t('adminReservations.editor.advance.summary', { amount: money.format(advanceDue) })
+    advanceDue || (held && heldTo)
+      ? t('adminReservations.editor.advance.summary', {
+          amount: money.format(advanceDue || heldTo || 0),
+        })
       : '',
   ]
     .filter(Boolean)
@@ -422,15 +461,16 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
           />
         </section>
 
-        {canAdvance && (
+        {(canAdvance || held) && (
           <AdvanceFields
             value={advance}
             onChange={setAdvance}
             asked={depositAsked(rules, form.partySize, 0)}
             partySize={form.partySize}
             rules={rules}
-            error={tried && advanceDue === null}
+            error={tried && (advanceDue === null || heldTo === null)}
             proofs={proofs}
+            {...(held ? { held: { method: held.method } } : {})}
           />
         )}
 

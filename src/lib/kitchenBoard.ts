@@ -8,6 +8,8 @@ import type {
   OrderItem,
   OrderRound,
   OrderStatus,
+  RoundStationPart,
+  TicketPrinting,
 } from '@/types/order';
 import type { ModeFilter } from './adminOrders';
 
@@ -126,6 +128,17 @@ export interface KitchenTicket {
   rush?: boolean;
   kitchen?: KitchenMarks;
   timeline: OrderEvent[];
+  /** Preparation stations: each station's part of the round and how far it is. */
+  parts?: RoundStationPart[];
+  /** Its ticket number at each station, by station id ("KOT 23" is `{ kitchen: 23 }`). */
+  tickets?: Record<string, number>;
+  /** Each station's slip for printing: its version and the version printed (backend only). */
+  printing?: Record<string, TicketPrinting>;
+  /**
+   * Shown at one preparation station (ticketAtStation): its stage is that station's part, and
+   * its steps move only that part.
+   */
+  station?: string;
 }
 
 /** The rounds of an order; an order without rounds (the drawn history) is one round. */
@@ -237,6 +250,9 @@ export function kitchenTickets(
         ...(order.rush ? { rush: true } : {}),
         ...(kitchen ? { kitchen } : {}),
         timeline,
+        ...(round.stations ? { parts: round.stations } : {}),
+        ...(round.tickets ? { tickets: round.tickets } : {}),
+        ...(round.printing ? { printing: round.printing } : {}),
       };
     });
   });
@@ -283,10 +299,10 @@ export function isScheduled(
 
 /* ---------- Filters ---------- */
 
-/** "All stations" or a menu category (each category is a station: starters, mains, pizza…). */
 /**
- * What a kitchen screen shows: every dish (`all`), one station's (a menu category), or the pass
- * (`pass`): whole tickets with how far along each station is, to call them ready.
+ * What a kitchen screen shows: every dish (`all`), one station's, or the pass (`pass`): whole
+ * tickets with how far along each station is, to call them ready. A station is a menu category
+ * (starters, mains, pizza…), or with Preparation stations one of the branch's own (kitchen, bar).
  */
 export type StationFilter = 'all' | 'pass' | CategoryId;
 
@@ -299,8 +315,11 @@ export interface TicketFilters {
   query: string;
 }
 
-/** The menu category of a dish, when it's still on the menu. */
-export type CategoryOf = (dishSlug: string) => CategoryId | undefined;
+/**
+ * The station an item is made at: its dish's menu category (when it's still on the menu), or
+ * with Preparation stations the station it was sent to.
+ */
+export type CategoryOf = (item: Pick<OrderItem, 'dishSlug' | 'station'>) => string | undefined;
 
 /** The ticket's items cooked at the station (every item for All stations and the pass). */
 export const stationItems = (
@@ -310,7 +329,201 @@ export const stationItems = (
 ) =>
   station === 'all' || station === PASS_STATION
     ? ticket.items
-    : ticket.items.filter((item) => categoryOf(item.dishSlug) === station);
+    : ticket.items.filter((item) => categoryOf(item) === station);
+
+/** A station's part as a lane: handed over to a waiter is done (off its screen). */
+const PART_STAGE: Record<RoundStationPart['status'], KitchenStage> = {
+  new: 'new',
+  cooking: 'cooking',
+  ready: 'ready',
+  handedOver: 'done',
+};
+
+/**
+ * The ticket as one preparation station sees it: in the lane of that station's own part (Ready
+ * once the bar has its drinks ready, while the kitchen still cooks), its steps for that station
+ * only. A round made at the main kitchen alone has no parts: its own stage is the station's.
+ */
+export function ticketAtStation(ticket: KitchenTicket, station: string): KitchenTicket {
+  const part =
+    ticket.stage === 'cancelled' ? undefined : ticket.parts?.find((p) => p.id === station);
+  if (!part) return { ...ticket, station };
+  const stage = PART_STAGE[part.status];
+  const ready = stage === 'ready' || stage === 'done';
+  const { readyAt: _readyAt, ...rest } = ticket;
+  return {
+    ...rest,
+    station,
+    stage,
+    ...(ready && (part.readyAt ?? ticket.readyAt)
+      ? { readyAt: part.readyAt ?? ticket.readyAt }
+      : {}),
+  };
+}
+
+/** A round's own key ("A105:2"), also for its cards at each station on All stations. */
+export const roundKey = (ticket: Pick<KitchenTicket, 'orderId' | 'round'>) =>
+  `${ticket.orderId}:${String(ticket.round)}`;
+
+/**
+ * All stations with preparation stations: a round still being made at more than one station
+ * becomes one card per station ("A105:2@bar"), each in the lane of that station's own part, as
+ * the station's screen shows it, so the bar's drinks aren't in Cooking because the kitchen
+ * started. Once every part is ready (or cancelled) it's one card again.
+ */
+export function ticketsByStation(tickets: readonly KitchenTicket[]): KitchenTicket[] {
+  return tickets.flatMap((ticket) =>
+    (ticket.stage === 'new' || ticket.stage === 'cooking') && (ticket.parts?.length ?? 0) > 1
+      ? (ticket.parts ?? []).map((part) => ({
+          ...ticketAtStation(ticket, part.id),
+          key: `${ticket.key}@${part.id}`,
+        }))
+      : [ticket],
+  );
+}
+
+/** The main kitchen's id: where items without a station go, and every item with one kitchen. */
+export const MAIN_KITCHEN = 'kitchen';
+
+/** A printed ticket (KOT, BOT…): one station's dishes of a round, new, changed or cancelled. */
+export interface KotSlip {
+  /** The round, its `items` this slip's dishes only. */
+  ticket: KitchenTicket;
+  /** The station it's for (its id; the main kitchen with one kitchen). */
+  station: string;
+  kind: 'new' | 'changed' | 'cancelled';
+  /** Changed: what came on (with how many more). */
+  added?: OrderItem[];
+  /** Changed: what came off (with how many fewer). */
+  removed?: OrderItem[];
+  /** Printed again from the print desk's list: marked COPY. */
+  copy?: boolean;
+}
+
+/**
+ * The slips a screen prints for a ticket. With one kitchen: the whole ticket. With preparation
+ * stations: on a station's screen, its dishes (none: nothing); on All stations or the Pass, one
+ * slip per station in the branch's order, so a single printer still gives each its own.
+ */
+export function slipsFor(
+  ticket: KitchenTicket,
+  screen: StationFilter,
+  stationsOn: boolean,
+  categoryOf: CategoryOf,
+  order: readonly string[] = [],
+): KotSlip[] {
+  if (!stationsOn) return [{ ticket, station: MAIN_KITCHEN, kind: 'new' }];
+  if (screen !== 'all' && screen !== PASS_STATION) {
+    const items = stationItems(ticket, screen, categoryOf);
+    return items.length > 0 ? [{ ticket: { ...ticket, items }, station: screen, kind: 'new' }] : [];
+  }
+  const groups = new Map<string, OrderItem[]>();
+  for (const item of ticket.items) {
+    const station = categoryOf(item) ?? MAIN_KITCHEN;
+    groups.set(station, [...(groups.get(station) ?? []), item]);
+  }
+  const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+  return [...groups.entries()]
+    .sort(([a], [b]) => rank(a) - rank(b))
+    .map(([station, items]) => ({ ticket: { ...ticket, items }, station, kind: 'new' as const }));
+}
+
+/** One line as the kitchen makes it: the dish, its size and choices, its note (not how many). */
+const lineKey = (item: OrderItem) =>
+  JSON.stringify([item.dishSlug, item.variant ?? '', item.details, item.note ?? '']);
+
+/**
+ * What a change did to a station's dishes: lines added (or more of them) and removed (or
+ * fewer), each with the difference as its quantity. Only what's still to make counts.
+ */
+export function itemChanges(
+  before: readonly OrderItem[],
+  after: readonly OrderItem[],
+): { added: OrderItem[]; removed: OrderItem[] } {
+  const count = (items: readonly OrderItem[]) => {
+    const lines = new Map<string, { item: OrderItem; quantity: number }>();
+    for (const item of items) {
+      if (item.quantity <= 0) continue;
+      const key = lineKey(item);
+      const line = lines.get(key);
+      lines.set(key, { item, quantity: (line?.quantity ?? 0) + item.quantity });
+    }
+    return lines;
+  };
+  const was = count(before);
+  const now = count(after);
+  const added: OrderItem[] = [];
+  const removed: OrderItem[] = [];
+  for (const [key, { item, quantity }] of now) {
+    const more = quantity - (was.get(key)?.quantity ?? 0);
+    if (more > 0) added.push({ ...item, quantity: more });
+  }
+  for (const [key, { item, quantity }] of was) {
+    const fewer = quantity - (now.get(key)?.quantity ?? 0);
+    if (fewer > 0) removed.push({ ...item, quantity: fewer });
+  }
+  return { added, removed };
+}
+
+/**
+ * The slips a ticket's change or cancel prints on a screen (what `slipsFor` gives, station by
+ * station): CANCELLED with the dishes it had; CHANGED with what came on and off, only for a
+ * station whose dishes changed (one left with none prints CANCELLED). None: nothing of this
+ * screen's changed. `before`: the dishes when last seen (unknown: the whole ticket, as changed).
+ */
+export function changeSlips(
+  change: { ticket: KitchenTicket; kind: 'changed' | 'cancelled'; before?: readonly OrderItem[] },
+  screen: StationFilter,
+  stationsOn: boolean,
+  categoryOf: CategoryOf,
+  order: readonly string[] = [],
+): KotSlip[] {
+  const { ticket, kind, before } = change;
+  const slips = (t: KitchenTicket) => slipsFor(t, screen, stationsOn, categoryOf, order);
+  if (kind === 'cancelled') {
+    return slips(before ? { ...ticket, items: [...before] } : ticket).map((slip) => ({
+      ...slip,
+      kind: 'cancelled' as const,
+    }));
+  }
+  if (!before) return slips(ticket).map((slip) => ({ ...slip, kind: 'changed' as const }));
+  const was = slips({ ...ticket, items: [...before] });
+  const now = slips(ticket);
+  const stations = [...new Set([...was, ...now].map((slip) => slip.station))];
+  return stations.flatMap((station): KotSlip[] => {
+    const old = was.find((slip) => slip.station === station)?.ticket.items ?? [];
+    const current = now.find((slip) => slip.station === station);
+    const { added, removed } = itemChanges(old, current?.ticket.items ?? []);
+    if (added.length === 0 && removed.length === 0) return [];
+    if (!current || current.ticket.items.every((item) => item.quantity <= 0)) {
+      return [{ ticket: { ...ticket, items: [...old] }, station, kind: 'cancelled' }];
+    }
+    return [{ ...current, kind: 'changed', added, removed }];
+  });
+}
+
+/**
+ * A ticket's numbers as the kitchen calls them ("BOT 11"): at one station its own; on All
+ * stations or the Pass every station's, in the branch's order. `nameOf` gives a station's
+ * ticket name (KOT, BOT…). None for a round sent before tickets were numbered.
+ */
+export function ticketLabels(
+  ticket: Pick<KitchenTicket, 'tickets'>,
+  screen: StationFilter,
+  stationsOn: boolean,
+  nameOf: (station: string) => string,
+  order: readonly string[] = [],
+): string[] {
+  const numbers = ticket.tickets ?? {};
+  const label = (station: string) =>
+    numbers[station] === undefined ? [] : [`${nameOf(station)} ${String(numbers[station])}`];
+  if (!stationsOn) return label(MAIN_KITCHEN);
+  if (screen !== 'all' && screen !== PASS_STATION) return label(screen);
+  const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+  return Object.keys(numbers)
+    .sort((a, b) => rank(a) - rank(b))
+    .flatMap(label);
+}
 
 /**
  * New tickets completely hidden by a station filter, regardless of the order-type or search
@@ -454,7 +667,7 @@ export function allDay(
           veg: item.veg,
           quantity: item.quantity,
           tickets: 1,
-          categoryId: categoryOf(item.dishSlug),
+          categoryId: categoryOf(item),
         });
       }
     }
@@ -523,23 +736,81 @@ export function boardStats(tickets: readonly KitchenTicket[], now: Date): BoardS
 
 /* ---------- Optimistic update ---------- */
 
+const PART_RANK = { new: 0, cooking: 1, ready: 2 } as const;
+const partTarget = (step: KitchenStep) =>
+  step === 'received' ? 'new' : step === 'preparing' ? 'cooking' : 'ready';
+
 /**
- * The orders with one round moved on by the kitchen, as the board shows it before the server
- * answers (the poll that follows brings the server's version).
+ * Station parts after a step (as the server moves them): forward raises the parts behind it,
+ * back lowers those ahead; one station's only with `station`; parts a waiter took stay.
+ */
+function stepParts(
+  parts: readonly RoundStationPart[],
+  step: KitchenStep,
+  back: boolean,
+  station?: string,
+): RoundStationPart[] {
+  const target = partTarget(step);
+  return parts.map((part) => {
+    if (part.status === 'handedOver' || (station !== undefined && part.id !== station)) return part;
+    const rank = PART_RANK[part.status];
+    const goal = PART_RANK[target];
+    if (back ? rank <= goal : step === 'received' || rank >= goal) return part;
+    const { readyAt: _readyAt, ...rest } = part;
+    return target === 'ready' ? { ...part, status: target } : { ...rest, status: target };
+  });
+}
+
+/** The round's status from its parts: ready once every one is, cooking once one has started. */
+function statusFromParts(
+  parts: readonly RoundStationPart[],
+  current: OrderStatus,
+  mode: OrderMode,
+): OrderStatus {
+  if (parts.every((p) => p.status === 'handedOver')) return current;
+  if (parts.every((p) => p.status === 'ready' || p.status === 'handedOver')) {
+    return statusAfter('ready', mode);
+  }
+  return parts.some((p) => p.status !== 'new') ? 'preparing' : 'received';
+}
+
+/**
+ * The orders with one round moved on by the kitchen (or back, a recall), as the board shows it
+ * before the server answers (the poll that follows brings the server's version). With `station`
+ * only that station's part moves and the round follows its parts.
  */
 export function withKitchenStep(
   orders: readonly Order[],
   orderId: string,
   round: number,
   step: KitchenStep,
+  station?: string,
+  back = false,
 ): Order[] {
   return orders.map((order) => {
     if (order.id !== orderId) return order;
-    const status = statusAfter(step, order.mode);
-    if (!order.rounds) return round === 1 ? { ...order, status } : order;
-    const rounds = order.rounds.map((r) => (r.number === round ? { ...r, status } : r));
+    if (!order.rounds)
+      return round === 1 ? { ...order, status: statusAfter(step, order.mode) } : order;
+    let moved: OrderStatus | undefined;
+    const rounds = order.rounds.map((r) => {
+      if (r.number !== round) return r;
+      if (!r.stations) {
+        moved = statusAfter(step, order.mode);
+        return { ...r, status: moved };
+      }
+      const stations = stepParts(r.stations, step, back, station);
+      moved =
+        station === undefined
+          ? statusAfter(step, order.mode)
+          : statusFromParts(stations, r.status, order.mode);
+      return { ...r, status: moved, stations };
+    });
     const latest = rounds.filter((r) => r.status !== 'cancelled').at(-1);
-    return { ...order, rounds, status: latest?.number === round ? status : order.status };
+    return {
+      ...order,
+      rounds,
+      status: latest?.number === round && moved ? moved : order.status,
+    };
   });
 }
 
@@ -589,20 +860,23 @@ export const itemDone = (item: Pick<OrderItem, 'plated' | 'quantity' | 'unavaila
 
 /** How far along one station is on a ticket: its dishes done, of all its dishes. */
 export interface StationProgress {
-  /** The menu category; undefined for a dish no longer on the menu. */
-  station: CategoryId | undefined;
+  /** The station (a menu category); undefined for a dish no longer on the menu. */
+  station: string | undefined;
   done: number;
   total: number;
 }
 
-/** Each station's dishes on the ticket, done and in all, in the order they first appear. */
+/**
+ * Each station's dishes on the ticket, done and in all, in the order they first appear. With
+ * Preparation stations, a station that marked its part ready has all its dishes done.
+ */
 export function stationProgress(
-  ticket: Pick<KitchenTicket, 'items'>,
+  ticket: Pick<KitchenTicket, 'items' | 'parts'>,
   categoryOf: CategoryOf,
 ): StationProgress[] {
   const progress: StationProgress[] = [];
   for (const item of ticket.items) {
-    const station = categoryOf(item.dishSlug);
+    const station = categoryOf(item);
     let row = progress.find((p) => p.station === station);
     if (!row) {
       row = { station, done: 0, total: 0 };
@@ -611,7 +885,12 @@ export function stationProgress(
     row.total += 1;
     if (itemDone(item)) row.done += 1;
   }
-  return progress;
+  return progress.map((row) => {
+    const part = ticket.parts?.find((p) => p.id === row.station);
+    return part && (part.status === 'ready' || part.status === 'handedOver')
+      ? { ...row, done: row.total }
+      : row;
+  });
 }
 
 /** Every dish on the ticket is done: it can go to the pass. */

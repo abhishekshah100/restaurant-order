@@ -34,7 +34,7 @@ import { HistoryButton } from '../HistoryButton';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import type { CollectTarget } from './CollectDialog';
 import { DueCard } from './DueCard';
-import { toLine, useAllPayments } from './historyLines';
+import { moneyLines, useAllPayments } from './historyLines';
 import { LedgerRow } from './LedgerRow';
 import { MethodBreakdown } from './MethodBreakdown';
 import { useLedgerExport } from './paymentsExport';
@@ -118,7 +118,7 @@ export function PaymentsBoard() {
   // Two methods with one name (UPI in person and online) say which is which.
   const methodLabel = useMethodLabels(money.data?.pages[0]?.summary.byMethod ?? NO_METHODS);
   const moneyPages = money.data?.pages ?? [];
-  const lines = moneyPages.flatMap((p) => p.transactions).map(toLine);
+  const lines = moneyLines(moneyPages, money.hasNextPage);
   // An order the lists don't hold (paid today, placed days ago), read when it's opened.
   const loaded = orders.data?.orders ?? [];
   const wanted = openId ?? refundId;
@@ -268,7 +268,11 @@ export function PaymentsBoard() {
           <>
             <ul className={styles.ledger}>
               {shownEntries.map((entry) => (
-                <LedgerRow key={entry.id} entry={entry} onOpen={() => setOpenId(entry.order.id)} />
+                <LedgerRow
+                  key={entry.id}
+                  entry={entry}
+                  onOpen={entry.bookingAdvance ? undefined : () => setOpenId(entry.order.id)}
+                />
               ))}
             </ul>
             {money.hasNextPage && (

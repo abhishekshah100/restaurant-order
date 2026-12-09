@@ -87,4 +87,6 @@ export const STORAGE_KEYS = {
   kitchenOutbox: 'olive.kitchen-outbox.v1',
   /** Floor staff alerts on this device (sound and vibration): "on" or "off". */
   staffAlerts: 'olive.staff-alerts.v1',
+  /** The order pad prints station tickets on this device when an order is sent: "on" or "off". */
+  padPrint: 'olive.pad-print.v1',
 } as const;

@@ -138,6 +138,22 @@
   font: var(--font-small);
 }
 
+.worksAt {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.worksAtTitle {
+  padding: 0;
+  margin-bottom: 8px;
+  font: var(--font-label);
+  color: var(--ink);
+}
+
 .passwordField {
   display: grid;
   gap: 8px;

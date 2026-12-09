@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { BranchPlan } from '@/types/admin';
 import {
   hasFeature,
@@ -28,8 +28,8 @@ const plan = (over: Partial<BranchPlan> = {}): BranchPlan => ({
   endsAt: '2027-01-01T00:00:00.000Z',
   lockAt: '2027-01-08T00:00:00.000Z',
   daysLeft: 40,
-  limits: { staff: 5, branches: 1, floors: 2, tables: 20, dishes: 300, reportDays: 30 },
-  usage: { staff: 5, branches: 1, floors: 1, tables: 12, dishes: 80 },
+  limits: { staff: 5, branches: 1, floors: 2, tables: 20, dishes: 300, stations: null, reportDays: 30 },
+  usage: { staff: 5, branches: 1, floors: 1, tables: 12, dishes: 80, stations: 1 },
   support: { phone: '9801234567', whatsapp: '', email: '' },
   ...over,
 });
@@ -69,13 +69,19 @@ describe('features by package', () => {
   it("hides the kitchen's Stock and Activity tabs the package leaves out", () => {
     const tabs = (features: string[]) =>
       kitchenNavFor(owner, (f) => hasFeature({ features }, f)).map((i) => i.id);
-    expect(tabs(['ordering'])).toEqual(['board']);
+    expect(tabs(['ordering'])).toEqual(['board', 'printDesk']);
     expect(tabs(['ordering', 'kitchenStock', 'kitchenActivity'])).toEqual([
+      'board',
+      'printDesk',
+      'stock',
+      'activity',
+    ]);
+    // The print desk needs the backend.
+    expect(kitchenNavFor(owner, () => true, false).map((i) => i.id)).toEqual([
       'board',
       'stock',
       'activity',
     ]);
-    expect(kitchenNavFor(owner).map((i) => i.id)).toEqual(['board', 'stock', 'activity']);
   });
 });
 
@@ -116,6 +122,19 @@ describe('History days on the date pickers', () => {
     expect(withBasic).not.toEqual(expect.arrayContaining(['offers', 'modules']));
     expect(pages(undefined, true)).toContain('modules');
     expect(pages()).toEqual(expect.arrayContaining(['pickup', 'delivery', 'offers']));
+  });
+
+  it('shows Kitchen stations only with the server and the package feature', () => {
+    const pages = (has?: (f: string) => boolean) =>
+      settingsFor(owner, false, has).flatMap((g) =>
+        g.topics.flatMap((tp) => tp.pages.map((p) => p.id)),
+      );
+    vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', '');
+    expect(pages()).not.toContain('stations');
+    vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', 'http://api.test/v1');
+    expect(pages()).toContain('stations');
+    expect(pages((f) => basic.features.includes(f))).not.toContain('stations');
+    vi.unstubAllEnvs();
   });
 });
 
@@ -190,7 +209,7 @@ describe('contacting Restova', () => {
 
 describe('a smaller plan (downgrades)', () => {
   const NOW = new Date('2026-12-01T12:00:00Z');
-  const basicLimits = { staff: 5, branches: 1, floors: 2, tables: 20, dishes: 300, reportDays: 30 };
+  const basicLimits = { staff: 5, branches: 1, floors: 2, tables: 20, dishes: 300, stations: null, reportDays: 30 };
 
   it('says a locked branch is locked, before anything else', () => {
     expect(planNotice(plan({ branchLocked: true }), NOW)).toEqual({

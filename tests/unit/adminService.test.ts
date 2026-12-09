@@ -121,6 +121,43 @@ describe('optimistic updates', () => {
     expect(all.counts.readyToServe).toBe(0);
     expect(withoutReadyRound(service, 'A106')).toBe(service);
   });
+
+  it("keeps each station's ready part its own item, served on its own", () => {
+    const bar = { name: 'Cold Coffee', quantity: 1 };
+    const parts: AdminBranchService = {
+      ...service,
+      orders: [
+        order('A107', [], {
+          status: 'preparing',
+          readyRounds: [
+            {
+              round: 1,
+              itemCount: 1,
+              readyAt: '2026-10-14T13:12:00.000Z',
+              items: [bar],
+              station: { id: 'bar', name: 'Bar' },
+            },
+            {
+              round: 1,
+              itemCount: 2,
+              readyAt: '2026-10-14T13:14:00.000Z',
+              station: { id: 'kitchen', name: 'Kitchen' },
+            },
+          ],
+          rounds: [{ number: 1, status: 'preparing' }],
+        }),
+      ],
+      counts: { ...service.counts, readyToServe: 2 },
+    };
+    expect(
+      serviceQueue(parts)
+        .filter((i) => i.kind === 'ready')
+        .map((i) => i.key),
+    ).toEqual(['ready:A107:1:bar', 'ready:A107:1:kitchen']);
+    const served = withoutReadyRound(parts, 'A107', 1, 'bar');
+    expect(served.orders[0].readyRounds.map((r) => r.station?.id)).toEqual(['kitchen']);
+    expect(served.counts.readyToServe).toBe(1);
+  });
 });
 
 describe('dayPeriod (the greeting)', () => {

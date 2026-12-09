@@ -58,14 +58,24 @@ function useDescription(item: QueueItem): { title: string; detail?: string; also
     items.length > 0
       ? items.map((i) => `${String(i.quantity)} × ${i.name}`).join(', ')
       : t.plural('adminHome.queue.ready.items', ready.itemCount);
+  const total = Math.max(rounds.length, ready.round);
+  // One station's part: "Bar ready · Order A105" (the rest of the round still being made).
+  const station = ready.station?.name;
+  const title =
+    station !== undefined
+      ? multi
+        ? t('adminHome.queue.ready.stationRoundTitle', {
+            station,
+            round: ready.round,
+            total,
+            order: order.id,
+          })
+        : t('adminHome.queue.ready.stationTitle', { station, order: order.id })
+      : multi
+        ? t('adminHome.queue.ready.roundTitle', { round: ready.round, total, order: order.id })
+        : t('adminHome.queue.ready.title', { order: order.id });
   return {
-    title: multi
-      ? t('adminHome.queue.ready.roundTitle', {
-          round: ready.round,
-          total: Math.max(rounds.length, ready.round),
-          order: order.id,
-        })
-      : t('adminHome.queue.ready.title', { order: order.id }),
+    title,
     detail: [dishes, order.customerName].filter(Boolean).join(' · '),
     ...(multi && cooking.length > 0
       ? {

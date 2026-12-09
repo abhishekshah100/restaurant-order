@@ -40,7 +40,8 @@ export function serviceQueue(
   });
   const ready = service.orders.flatMap((order) =>
     order.readyRounds.map((round): QueueItem => ({
-      key: `ready:${order.id}:${round.round}`,
+      // One station's part of a round is its own item ("Bar ready").
+      key: `ready:${order.id}:${round.round}${round.station ? `:${round.station.id}` : ''}`,
       kind: 'ready',
       since: round.readyAt,
       order,
@@ -113,18 +114,23 @@ export function withAcknowledged(
 }
 
 /**
- * The service with the order's ready round served (every ready round without `round`), before
- * the server confirms.
+ * The service with the order's ready round served (every ready round without `round`; only that
+ * station's part with `station`), before the server confirms.
  */
 export function withoutReadyRound(
   service: AdminBranchService,
   orderId: string,
   round?: number,
+  station?: string,
 ): AdminBranchService {
   let removed = 0;
   const orders = service.orders.map((order) => {
     if (order.id !== orderId) return order;
-    const readyRounds = order.readyRounds.filter((r) => round !== undefined && r.round !== round);
+    const readyRounds = order.readyRounds.filter(
+      (r) =>
+        round !== undefined &&
+        (r.round !== round || (station !== undefined && r.station?.id !== station)),
+    );
     removed += order.readyRounds.length - readyRounds.length;
     const served = (n: number) => !readyRounds.some((r) => r.round === n);
     return {

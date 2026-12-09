@@ -26,6 +26,7 @@ type WorkspaceBranch = Pick<
   | 'features'
   | 'plan'
   | 'fiscalYears'
+  | 'stations'
 >;
 
 /** Whether the staff member holds any of these permissions at the branch. */

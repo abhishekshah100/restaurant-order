@@ -82,6 +82,7 @@ import {
   inventoryUsageQuery,
   suppliersQuery,
   featuresQuery,
+  stationsQuery,
   purchaseOrdersQuery,
   purchaseOrderQuery,
   receiptsQuery,
@@ -662,6 +663,10 @@ export const useInventoryAlerts = (branchId: string | undefined, enabled = true)
 /** GET …/features: what the restaurant has switched on (backend only). */
 export const useFeatures = (branchId: string | undefined, enabled = true) =>
   useQuery({ ...featuresQuery(useAdminToken(), branchId), enabled });
+
+/** GET …/stations: preparation stations and what goes to each (backend only). */
+export const useStations = (branchId: string | undefined, enabled = true) =>
+  useQuery({ ...stationsQuery(useAdminToken(), branchId), enabled });
 
 /* Purchasing (backend only): `enabled` false reads nothing. */
 

@@ -166,7 +166,12 @@ export function phoneRequest(
   draft: PhoneDraft,
   mode: PhoneMode,
   lines: PadLines,
-  extra: { kitchenNote?: string; idempotencyKey: string; pickupAt: string | null },
+  extra: {
+    kitchenNote?: string;
+    idempotencyKey: string;
+    pickupAt: string | null;
+    printHere?: boolean;
+  },
 ): PhoneOrderRequest {
   return {
     customer: { name: draft.name.trim(), phone: draft.phone },
@@ -177,5 +182,6 @@ export function phoneRequest(
     ...(extra.kitchenNote ? { kitchenNote: extra.kitchenNote } : {}),
     lines: padRequest(lines),
     idempotencyKey: extra.idempotencyKey,
+    ...(extra.printHere ? { printHere: true } : {}),
   };
 }

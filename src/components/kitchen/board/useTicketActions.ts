@@ -6,6 +6,7 @@ import type { KitchenStep } from '@/api/contracts';
 import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
 import { useToast } from '@/context/ToastContext';
 import type { KitchenTicket } from '@/lib/kitchenBoard';
+import type { OrderItem } from '@/types/order';
 import { queueKitchenTap, useKitchenOutbox, waitingTickets } from '../useKitchenOutbox';
 import { useTicketWhere } from '../useTicketWhere';
 
@@ -38,6 +39,8 @@ export function useTicketActions() {
           round: ticket.round,
           step: next,
           ...(back ? { back: true as const } : {}),
+          // Shown at one preparation station: only its part moves.
+          ...(ticket.station ? { station: ticket.station } : {}),
         });
         const order = ticket.orderId;
         if (back) {
@@ -105,29 +108,39 @@ export function useTicketActions() {
   return { step, undoLast, waiting, togglePlated, setPlated, announcement, setAnnouncement };
 }
 
+/** A ticket on the board changed or cancelled, with its dishes as they were before. */
+export interface TicketChange {
+  ticket: KitchenTicket;
+  kind: 'changed' | 'cancelled';
+  /** Its dishes when last seen (none when it wasn't seen before). */
+  before?: OrderItem[];
+}
+
 /**
  * Says when tickets come in (after the first read, so opening the board doesn't read them all
- * out): one by name, several by count, and hands them to `onArrive` (the chime, printing). Says
- * too when a ticket on the board is changed or cancelled, and calls `onAlert` (a chime): the
- * kitchen may be cooking it.
+ * out): one by name, several by count, and hands them to `onArrive` (the chime, printing). A
+ * ticket on the board changed or cancelled goes to `onChange` (the kitchen may be cooking it),
+ * which answers those that matter to this screen (a station's own dishes): only those are said.
  */
 export function useArrivals(
   tickets: readonly KitchenTicket[] | undefined,
   announce: (message: string) => void,
   onArrive?: (arrived: KitchenTicket[]) => void,
-  onAlert?: () => void,
+  onChange?: (changes: TicketChange[]) => readonly KitchenTicket[],
 ) {
   // The latest callbacks, without re-running the effect when they change.
-  const callbacks = useRef({ onArrive, onAlert });
+  const callbacks = useRef({ onArrive, onChange });
   useEffect(() => {
-    callbacks.current = { onArrive, onAlert };
-  }, [onArrive, onAlert]);
+    callbacks.current = { onArrive, onChange };
+  }, [onArrive, onChange]);
   const t = useContent('kitchen');
   const whereOf = useTicketWhere();
   const seen = useRef<{
     fresh: Set<string>;
     changed: Map<string, string>;
     cancelled: Set<string>;
+    /** Each ticket's dishes when last read: what a change changed. */
+    items: Map<string, OrderItem[]>;
   } | null>(null);
 
   useEffect(() => {
@@ -152,18 +165,30 @@ export function useArrivals(
         (ticket) => before.changed.get(ticket.key) !== ticket.changedAt,
       );
       const newlyCancelled = cancelled.filter((ticket) => !before.cancelled.has(ticket.key));
-      for (const ticket of newlyChanged) {
+      const changes: TicketChange[] = [
+        ...newlyChanged.map((ticket) => ({ ticket, kind: 'changed' as const })),
+        ...newlyCancelled.map((ticket) => ({ ticket, kind: 'cancelled' as const })),
+      ].map((change) => {
+        const was = before.items.get(change.ticket.key);
+        return was ? { ...change, before: was } : change;
+      });
+      const mattering = new Set(
+        changes.length > 0
+          ? (callbacks.current.onChange?.(changes) ?? changes.map((c) => c.ticket))
+          : [],
+      );
+      for (const ticket of newlyChanged.filter((ticket) => mattering.has(ticket))) {
         announce(t('board.announce.changed', { order: ticket.orderId }));
       }
-      for (const ticket of newlyCancelled) {
+      for (const ticket of newlyCancelled.filter((ticket) => mattering.has(ticket))) {
         announce(t('board.announce.cancelled', { order: ticket.orderId }));
       }
-      if (newlyChanged.length > 0 || newlyCancelled.length > 0) callbacks.current.onAlert?.();
     }
     seen.current = {
       fresh: new Set([...(before?.fresh ?? []), ...fresh.map((ticket) => ticket.key)]),
       changed: new Map(changed.map((ticket) => [ticket.key, ticket.changedAt ?? ''])),
       cancelled: new Set(cancelled.map((ticket) => ticket.key)),
+      items: new Map(tickets.map((ticket) => [ticket.key, ticket.items])),
     };
   }, [announce, t, tickets, whereOf]);
 }

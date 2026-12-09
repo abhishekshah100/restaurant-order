@@ -1,6 +1,8 @@
 import type { GuestHistory, Reservation, ReservationRules } from '@/types/admin';
 import { apiGet, apiPatch, apiPost } from '../client';
 import type {
+  DepositChangeRequest,
+  DepositSettleRequest,
   DepositRequest,
   ReservationInput,
   ReservationsFilter,
@@ -14,6 +16,18 @@ export const reservationsApi = {
   recordDeposit: (token: string, branchId: string, id: string, body: DepositRequest) =>
     apiPost<Reservation>(
       `admin/branches/${seg(branchId)}/reservations/${seg(id)}/deposit`,
+      body,
+      bearer(token),
+    ),
+  changeDeposit: (token: string, branchId: string, id: string, body: DepositChangeRequest) =>
+    apiPatch<Reservation>(
+      `admin/branches/${seg(branchId)}/reservations/${seg(id)}/deposit`,
+      body,
+      bearer(token),
+    ),
+  settleDeposit: (token: string, branchId: string, id: string, body: DepositSettleRequest) =>
+    apiPost<Reservation>(
+      `admin/branches/${seg(branchId)}/reservations/${seg(id)}/deposit/settle`,
       body,
       bearer(token),
     ),

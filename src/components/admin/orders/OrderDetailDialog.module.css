@@ -84,6 +84,21 @@
   color: var(--gold-ink);
 }
 
+/* Each station's part of the round: "Kitchen · Preparing", "Bar · Ready". */
+.roundStations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-bottom: 4px;
+}
+
+/* "(Bar)" after the dish's name. */
+.itemStation {
+  margin-left: 4px;
+  color: var(--ink-3);
+  font: var(--font-meta);
+}
+
 .items {
   display: grid;
   gap: 2px;

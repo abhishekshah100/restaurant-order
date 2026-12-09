@@ -81,8 +81,13 @@ export const MAX_REFUND_NOTE = 200;
 export const REFUND_REASONS: readonly RefundReason[] = REFUND_REASON_CODES;
 
 /** A payment or refund with just what's shown of its order (Payments › History reads these). */
-export type LedgerLine = PaymentTransaction & {
+export type LedgerLine = Omit<PaymentTransaction, 'reason'> & {
   order: Pick<Order, 'id' | 'customerName' | 'mode' | 'table'>;
+  reason?: PaymentTransaction['reason'] | 'advance';
+  /** Paid from a booking's advance (method `deposit`): the booking, and how its advance was paid. */
+  advance?: { booking?: string; method?: string };
+  /** A booking's advance taken or given back: `order` is the booking ("R1001"), nothing to open. */
+  bookingAdvance?: true;
 };
 
 /* ---------- The day's money ---------- */
@@ -137,10 +142,12 @@ export type DueGroup =
   | { kind: 'order'; key: string; order: Order; due: Price; paid: Price; since: string };
 
 /**
- * What's still to collect: tables with an open bill (every order at the table with something
- * due), then takeaway and delivery orders. Tables whose guests asked for the bill come first
- * (asked longest ago first); the rest oldest first. A dine-in order `onTableBill` turns down (one
- * left unpaid days ago) is a bill of its own, so it isn't taken with whoever sits there now.
+ * What's still to collect: each order with something due is a bill of its own (a New order at a
+ * table is a separate bill; Add round goes on the same order's), a dine-in one shown with its
+ * table. Bills whose guests asked for the bill come first (asked longest ago first); the rest
+ * oldest first. A guest's request goes on the orders of their own session, else on every order
+ * at the table. A dine-in order `onTableBill` turns down (one left unpaid days ago) has no table
+ * badge, so it isn't taken for whoever sits there now.
  */
 export function dueGroups(
   orders: readonly Order[],
@@ -148,37 +155,31 @@ export function dueGroups(
   onTableBill: (order: Order) => boolean = () => true,
 ): DueGroup[] {
   const due = orders.filter((o) => dueOn(o) > 0);
-  const tables = new Map<number, Order[]>();
-  const groups: DueGroup[] = [];
-  for (const order of due) {
-    if (order.mode === 'dineIn' && order.table !== undefined && onTableBill(order)) {
-      tables.set(order.table, [...(tables.get(order.table) ?? []), order]);
-    } else {
-      groups.push({
-        kind: 'order',
-        key: `order-${order.id}`,
-        order,
-        due: dueOn(order),
-        paid: paidAmount(order),
-        since: order.placedAt,
-      });
+  const requests = [...billRequests].sort(
+    (a, b) => Date.parse(a.requestedAt) - Date.parse(b.requestedAt),
+  );
+  const atTable = (order: Order) => order.mode === 'dineIn' && order.table !== undefined;
+  // A request made from a guest's own session belongs to that session's orders.
+  const ownOrders = (r: BillRequest) =>
+    due.some((o) => atTable(o) && o.table === r.table && o.sessionId === r.sessionId);
+  const groups = due.map((order): DueGroup => {
+    const money = { due: dueOn(order), paid: paidAmount(order), since: order.placedAt };
+    if (order.table === undefined || !atTable(order) || !onTableBill(order)) {
+      return { kind: 'order', key: `order-${order.id}`, order, ...money };
     }
-  }
-  for (const [table, list] of tables) {
-    const ordered = [...list].sort((a, b) => Date.parse(a.placedAt) - Date.parse(b.placedAt));
-    groups.push({
+    const atThisTable = requests.filter((r) => r.table === order.table);
+    const request =
+      atThisTable.find((r) => r.sessionId === order.sessionId) ??
+      atThisTable.find((r) => !ownOrders(r));
+    return {
       kind: 'table',
-      key: `table-${table}`,
-      table,
-      orders: ordered,
-      due: ordered.reduce((t, o) => t + dueOn(o), 0),
-      paid: ordered.reduce((t, o) => t + paidAmount(o), 0),
-      since: ordered[0].placedAt,
-      request: billRequests
-        .filter((r) => r.table === table)
-        .sort((a, b) => Date.parse(a.requestedAt) - Date.parse(b.requestedAt))[0],
-    });
-  }
+      key: `table-${order.table}-${order.id}`,
+      table: order.table,
+      orders: [order],
+      ...money,
+      ...(request ? { request } : {}),
+    };
+  });
   const asked = (g: DueGroup) => (g.kind === 'table' && g.request ? g.request.requestedAt : null);
   return groups.sort((a, b) => {
     const ra = asked(a);

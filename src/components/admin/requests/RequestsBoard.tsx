@@ -16,8 +16,13 @@ import {
   requestGroups,
   type RequestFilter,
 } from '@/lib/adminRequests';
+import { mineFirst, serviceQueue } from '@/lib/adminService';
+import { sectionsFor } from '@/lib/adminTables';
 import type { AdminServiceRequest } from '@/types/admin';
+import { useAdminStaffId } from '@/hooks/useAdminSession';
 import { HistoryButton } from '../HistoryButton';
+import { QueueItemRow } from '../home/QueueItemRow';
+import { useQueueActions } from '../home/useQueueActions';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { RequestCard } from './RequestCard';
 import { useRequestText } from './useRequestText';
@@ -30,7 +35,8 @@ const REQUEST_HISTORY_PATH = `${ADMIN_LINKS.requests}history/`;
 const AGE_REFRESH_MS = 20_000;
 
 /**
- * /admin/dashboard/requests/: every waiter call and bill request at the branch. Filter by kind;
+ * /admin/dashboard/requests/: every waiter call and bill request at the branch, and the food and
+ * drinks ready to serve (as on the home's Needs you now: "Bar ready", Mark served). Filter by kind;
  * Waiting (oldest first) with On my way and Done; On the way (who has it) with Done; and what
  * was done in the last 30 minutes, by whom and how fast. On my way tells the guest who's coming.
  * Read from GET /admin/branches/:branchId/service, polled every 15 s.
@@ -41,6 +47,8 @@ export function RequestsBoard() {
   const service = useBranchService(branch.id);
   const now = useNow(AGE_REFRESH_MS);
   const me = useAdminName();
+  const staffId = useAdminStaffId();
+  const act = useQueueActions();
   const [filter, setFilter] = useState<RequestFilter>('all');
   const { showToast } = useToast();
   const acknowledge = useAcknowledgeRequest();
@@ -69,7 +77,15 @@ export function RequestsBoard() {
 
   let content;
   if (service.data) {
-    const counts = requestCounts(service.data.requests);
+    // Ready to serve: my tables first, then the rest (each oldest first), as on the home.
+    const { mine, others } = sectionsFor(service.data.sections, { id: staffId, name: me });
+    const readyAll = mineFirst(
+      serviceQueue(service.data).filter((item) => item.kind === 'ready'),
+      mine,
+      others,
+    );
+    const ready = filter === 'all' || filter === 'ready' ? readyAll : [];
+    const counts = requestCounts(service.data.requests, readyAll.length);
     const { waiting, coming, done } = requestGroups(service.data, filter);
     content = (
       <>
@@ -88,7 +104,7 @@ export function RequestsBoard() {
           {history}
         </div>
 
-        {waiting.length + coming.length === 0 ? (
+        {waiting.length + coming.length + ready.length === 0 ? (
           <div className={styles.empty}>
             <span className={styles.emptyIcon} aria-hidden="true">
               <Icon name="check" size="md" />
@@ -102,6 +118,21 @@ export function RequestsBoard() {
           </div>
         ) : (
           <>
+            {ready.length > 0 && (
+              <section className={styles.section} aria-labelledby="ready-title">
+                <SectionHead
+                  id="ready-title"
+                  title={t('adminRequests.ready.title')}
+                  subtitle={t('adminRequests.ready.subtitle')}
+                  count={ready.length}
+                />
+                <ol className={styles.readyList}>
+                  {ready.map((item) => (
+                    <QueueItemRow key={item.key} item={item} now={now} onAct={() => act(item)} />
+                  ))}
+                </ol>
+              </section>
+            )}
             {waiting.length > 0 && (
               <section className={styles.section} aria-labelledby="waiting-title">
                 <SectionHead

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
-import { useCategoryChange, useUpdateCategories } from '@/api/mutations';
+import { useAssignStations, useCategoryChange, useUpdateCategories } from '@/api/mutations';
 import { Button, Dialog, Icon, Input, Select } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { moveItem } from '@/lib/adminMenu';
@@ -11,6 +11,7 @@ import type { MenuCatalog } from '@/lib/menu';
 import type { Category } from '@/types/menu';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { RowButtons } from './editor/parts';
+import { useMenuStations } from './useMenuStations';
 import styles from './CategoriesDialog.module.css';
 
 type Row = Pick<Category, 'id' | 'name' | 'description'> & { shortName: string; drinks: boolean };
@@ -27,7 +28,8 @@ const rowOf = (c: Category): Row => ({
  * Categories, the sections guests see (one category is a simple menu: guests see one list). Each
  * one's name, order and how many dishes it holds; Details (short name for phone tabs,
  * description); Delete (its dishes moved to another first; the last one stays, so it has none). Add and Delete are saved at once; names and order
- * with Save. Edits not saved yet are kept while categories come and go.
+ * with Save. Edits not saved yet are kept while categories come and go. With preparation
+ * stations, each one's station too (saved with Save).
  */
 export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose: () => void }) {
   const t = useContent('common');
@@ -35,6 +37,10 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
   const { showToast } = useToast();
   const update = useUpdateCategories();
   const change = useCategoryChange();
+  const assign = useAssignStations();
+  const stations = useMenuStations();
+  // Stations picked here, not saved yet (category id → station id).
+  const [stationEdits, setStationEdits] = useState<Record<string, string>>({});
   const categories = menu.categories;
   const [edits, setEdits] = useState<Row[]>(() => categories.map(rowOf));
   const [open, setOpen] = useState<string | null>(null);
@@ -51,7 +57,12 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
   const simple = rows.length === 1;
   const names = rows.map((r) => r.name.trim().toLowerCase());
   const invalid = names.some((n) => !n) || new Set(names).size !== names.length;
-  const changed = rows.some((r, i) => {
+  const stationOf = (id: string) =>
+    stationEdits[id] ?? stations?.categories[id] ?? stations?.mainId ?? '';
+  const moves = stations
+    ? rows.filter((r) => stationOf(r.id) !== (stations.categories[r.id] ?? stations.mainId))
+    : [];
+  const fieldsChanged = rows.some((r, i) => {
     const c = categories[i];
     return (
       !c ||
@@ -62,6 +73,7 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
       (c.unit === 'drinks') !== r.drinks
     );
   });
+  const changed = fieldsChanged || moves.length > 0;
   const setRow = (id: string, fields: Partial<Row>) =>
     setEdits(rows.map((r) => (r.id === id ? { ...r, ...fields } : r)));
   const count = (id: string) => menu.dishesIn(id).length;
@@ -71,30 +83,42 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
   // Add was tapped with no name: the box says so.
   const [addTried, setAddTried] = useState(false);
 
-  const save = () => {
+  const save = async () => {
     setTried(true);
     if (invalid) return;
-    update.mutate(
-      {
-        branchId: branch.id,
-        body: {
-          categories: rows.map((r) => ({
-            id: r.id,
-            name: r.name.trim(),
-            description: r.description.trim(),
-            drinks: r.drinks,
-            ...(r.shortName.trim() ? { shortName: r.shortName.trim() } : {}),
-          })),
-        },
-      },
-      {
-        onSuccess: () => {
-          showToast(t('adminMenu.categoriesDialog.saved'), { tone: 'success' });
-          onClose();
-        },
-        onError: (error) => failed(error),
-      },
-    );
+    try {
+      if (fieldsChanged) {
+        await update.mutateAsync({
+          branchId: branch.id,
+          body: {
+            categories: rows.map((r) => ({
+              id: r.id,
+              name: r.name.trim(),
+              description: r.description.trim(),
+              drinks: r.drinks,
+              ...(r.shortName.trim() ? { shortName: r.shortName.trim() } : {}),
+            })),
+          },
+        });
+      }
+      if (stations && moves.length > 0) {
+        await assign.mutateAsync({
+          branchId: branch.id,
+          body: {
+            categories: Object.fromEntries(
+              moves.map((r) => {
+                const station = stationOf(r.id);
+                return [r.id, station === stations.mainId ? null : station];
+              }),
+            ),
+          },
+        });
+      }
+      showToast(t('adminMenu.categoriesDialog.saved'), { tone: 'success' });
+      onClose();
+    } catch (error) {
+      failed(error);
+    }
   };
 
   const add = () => {
@@ -147,7 +171,12 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
       }
       footer={
         changed ? (
-          <Button block iconStart="check" loading={update.isPending} onClick={save}>
+          <Button
+            block
+            iconStart="check"
+            loading={update.isPending || assign.isPending}
+            onClick={() => void save()}
+          >
             {t('adminMenu.categoriesDialog.save')}
           </Button>
         ) : undefined
@@ -189,6 +218,23 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
                   />
                   {t('adminMenu.categoriesDialog.drinks')}
                 </label>
+                {stations && (
+                  <Select
+                    id={`category-${row.id}-station`}
+                    label={t('adminMenu.categoriesDialog.station')}
+                    className={styles.station}
+                    value={stationOf(row.id)}
+                    onChange={(event) =>
+                      setStationEdits({ ...stationEdits, [row.id]: event.target.value })
+                    }
+                  >
+                    {stations.stations.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
                 <div className={styles.meta}>
                   <span className={styles.count}>
                     {t.plural('adminMenu.categoriesDialog.dishes', dishes)}

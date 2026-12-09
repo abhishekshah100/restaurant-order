@@ -145,8 +145,8 @@ describe('kitchenNavFor', () => {
   it('shows Stock only to those who may mark dishes sold out', () => {
     const ids = (permissions: StaffPermission[]) =>
       kitchenNavFor(canAt({ permissions })).map((item) => item.id);
-    expect(ids(KITCHEN)).toEqual(['board', 'stock', 'activity']);
-    expect(ids(['kitchen.update'])).toEqual(['board', 'activity']);
+    expect(ids(KITCHEN)).toEqual(['board', 'printDesk', 'stock', 'activity']);
+    expect(ids(['kitchen.update'])).toEqual(['board', 'printDesk', 'activity']);
   });
 });
 

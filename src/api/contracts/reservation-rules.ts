@@ -19,6 +19,24 @@ export interface DepositRequest {
 }
 
 /**
+ * PATCH …/reservations/:id/deposit: a held advance's new amount, paid the same way, while the
+ * booking is booked (cash: the difference in or out of the drawer). 409 `no_deposit`,
+ * `deposit_changed`, `reservation_closed`, `register_closed`.
+ */
+export interface DepositChangeRequest {
+  amount: Price;
+}
+
+/**
+ * POST …/reservations/:id/deposit/settle: what's left of a seated party's advance once they've
+ * paid (their bills use it as a balance, `deposit.used`), refunded (cash out of the drawer) or
+ * kept. 409 `no_deposit`, `reservation_closed`, `register_closed`.
+ */
+export interface DepositSettleRequest {
+  outcome: 'refunded' | 'kept';
+}
+
+/**
  * POST /admin/branches/:branchId/orders/:id/discounts: off the bill, or one item (its round and
  * line); a percentage (0.01 to 100) or an amount, one of the two; why, and a note.
  */

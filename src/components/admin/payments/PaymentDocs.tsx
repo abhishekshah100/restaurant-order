@@ -339,7 +339,7 @@ export function ReportDoc({
 }) {
   const t = useContent('common');
   const { branch, clock } = useAdminWorkspace();
-  const { amount, methodName, where } = usePaymentText();
+  const { amount, methodName, lineMethod, where } = usePaymentText();
   const name = useAdminName();
   // Oldest first, as the day went.
   const entries = [...lines].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -422,7 +422,7 @@ export function ReportDoc({
                 <td>{t('adminPayments.orderId', { order: e.order.id })}</td>
                 <td>{where(e.order)}</td>
                 <td>
-                  {methodName(e.method)}
+                  {lineMethod(e)}
                   {e.kind === 'refund' &&
                     ` · ${t('adminPayments.entry.refund')}${e.reason ? ` (${t(`adminPayments.entry.reasons.${e.reason}`)})` : ''}`}
                 </td>

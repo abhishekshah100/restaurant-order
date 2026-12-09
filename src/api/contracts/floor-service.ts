@@ -85,6 +85,11 @@ export interface TakeTableOrderRequest {
   lines: OrderLineRequest[];
   /** The pad's key for this order (8–64 of A–Z a–z 0–9 _ -): sent again, it's placed once. */
   idempotencyKey?: string;
+  /**
+   * This device prints the station slips (KOT, BOT…): marked printed with the round, so no
+   * kitchen screen or print desk prints them too (a change: only the slips it changed).
+   */
+  printHere?: boolean;
 }
 
 /**
@@ -112,6 +117,11 @@ export interface PhoneOrderRequest {
   lines: OrderLineRequest[];
   /** The pad's key for this order: sent again, it's taken once. */
   idempotencyKey?: string;
+  /**
+   * This device prints the station slips (KOT, BOT…): marked printed with the round, so no
+   * kitchen screen or print desk prints them too (a change: only the slips it changed).
+   */
+  printHere?: boolean;
 }
 
 /**

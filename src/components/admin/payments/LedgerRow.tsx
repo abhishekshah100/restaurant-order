@@ -15,7 +15,7 @@ import { refundedDishes } from '@/lib/refundItems';
 export function LedgerRow({ entry, onOpen }: { entry: LedgerLine; onOpen?: () => void }) {
   const t = useContent('common');
   const { clock } = useAdminWorkspace();
-  const { amount, methodName, where } = usePaymentText();
+  const { amount, lineMethod, where } = usePaymentText();
   const refund = entry.kind === 'refund';
   const kind = t(refund ? 'adminPayments.entry.refund' : 'adminPayments.entry.payment');
   const details = [
@@ -42,9 +42,14 @@ export function LedgerRow({ entry, onOpen }: { entry: LedgerLine; onOpen?: () =>
         </span>
         <span className={styles.body}>
           <span className={styles.title}>
-            <span className={styles.method}>{methodName(entry.method)}</span>
+            <span className={styles.method}>{lineMethod(entry)}</span>
             <span className={styles.where}>
-              {t('adminPayments.entry.where', { order: entry.order.id, where: where(entry.order) })}
+              {t(
+                entry.bookingAdvance
+                  ? 'adminPayments.entry.advanceWhere'
+                  : 'adminPayments.entry.where',
+                { order: entry.order.id, where: where(entry.order) },
+              )}
               {' · '}
               {entry.order.customerName}
             </span>
@@ -80,6 +85,9 @@ export function LedgerRow({ entry, onOpen }: { entry: LedgerLine; onOpen?: () =>
               })}
             </span>
           ) : null}
+          {entry.method === 'deposit' && (
+            <span className={styles.left}>{t('adminPayments.entry.advanceCounted')}</span>
+          )}
           {refund && (
             <span className={styles.status} data-status={entry.status}>
               {t(

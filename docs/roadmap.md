@@ -43,6 +43,7 @@ and Upstash (Redis).
 | Live updates (SSE)        | Done        | [staff-app.md](staff-app.md#live-updates-and-polling)                         |
 | Order history by date     | Done        | [staff-app.md](staff-app.md#orders)                                           |
 | Kitchen hold and fire     | Planned     | [Planned later](#planned-later)                                               |
+| Preparation stations      | Done        | [settings.md](settings.md#kitchen-stations)                                   |
 | Payment gateway, SMS OTP  | Not started | [Before production](#before-production)                                       |
 
 Delivery history, by phase:
@@ -286,6 +287,26 @@ Delivery history, by phase:
   UPI in India) under Settings › Payment QR codes, with a line saying who it pays; staff tap
   "Show … QR" while collecting (orders, tables, split parts, deposits) to show it full screen with
   the amount. A Fonepay QR stands in for eSewa and Khalti without their own.
+- **Preparation stations (2026-12-07):** plan feature `prepStations` (above Basic). ST1 backend
+  (stations, items sent to their station, each station readies its own part, waiters serve a
+  ready part first), ST2 admin (Settings › Kitchen stations; Made at on categories and dishes)
+  and ST3 (one kitchen board, each screen picks its station: its own dishes, lanes, Start/Ready,
+  KOT and chime; "Bar ready · Order …" for waiters, served per part) built. Staff stations (SA1
+  backend + SA2 web, 2026-12-07): the owner sets per staff member the stations they work (All, or
+  e.g. Bar) in Settings › Staff › Edit › Works at; their kitchen screen offers only those and the
+  server refuses the rest. Station tickets (P1a backend + P1b web, 2026-12-07): daily numbers per
+  station ("KOT 23", "BOT 11"), ticket names per station (Settings › Kitchen stations), slips
+  headed by station, CHANGED / CANCELLED slips and chimes only at the stations affected, one slip
+  per station on All stations / Pass. Print desk (P2a, 2026-12-07): Kitchen › Print desk prints
+  the slips of the stations it's set to without a station screen, each slip once across every
+  device (server claims, also used by station screens' auto-print), catching up after a reload;
+  printed list with Print again (COPY) and Test print. Order pad printing (P2b, 2026-12-07): the
+  pad prints the station slips of what it sends on this device (a device setting, else a Print
+  tickets button on the toast), changes print CHANGED / CANCELLED where they changed, and the
+  order dialog's Print tickets prints COPY slips. Stations per branch (2026-12-08): a package
+  limit (Unlimited or 1…30, set per package and per client in the console; existing packages
+  unlimited); Add is off at the limit, a branch over a lowered limit keeps its stations. Later
+  (Phase 3): several printers from one device (a local print agent).
 
 ## Next up
 

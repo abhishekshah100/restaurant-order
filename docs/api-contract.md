@@ -35,6 +35,7 @@ answers differently from the mock (orders as data, its `{ success, data }` envel
 - [Admin orders: history, extras and bills](#admin-orders-history-extras-and-bills)
 - [Invoices and credit notes](#invoices-and-credit-notes)
 - [Audit log](#audit-log)
+- [Preparation stations](#preparation-stations)
 - [Cash register](#cash-register)
 - [Reports](#reports)
 - [Inventory](#inventory)
@@ -919,7 +920,9 @@ What the floor staff need to act on now (the waiter home).
     (the waiter home shows it on a ready round, as the kitchen calls it), its rounds ready to
     serve (`readyRounds`: round, item count, ready time and `items` `{ name, quantity }`, what to
     carry) and every round not cancelled with its status (`rounds`: which is ready, which is
-    still cooking); takeaway and delivery orders have no table.
+    still cooking); takeaway and delivery orders have no table. With preparation stations a
+    station's ready part is listed on its own with `station: { id, name }` ("Bar ready"), its
+    `items` that station's only.
   - Tables with activity today and their stage; the counts. The app polls every 15 s (60 s while
     the branch's events are connected).
 
@@ -1191,7 +1194,8 @@ The restaurant cancels an order it cannot complete.
 The food is at the table, or handed over at the counter.
 
 - **Auth:** bearer token.
-- **Request:** [`MarkServedRequest`](../src/api/contracts.ts) `{ round? }`.
+- **Request:** [`MarkServedRequest`](../src/api/contracts.ts) `{ round?, station? }`
+  (`station` with `round`: only that station's ready part, plan feature `prepStations`).
 - **Response:** `200` [`MarkServedResponse`](../src/api/contracts.ts) (`Order`).
 - **Errors:** `400 invalid_request` (no such round), `401 unauthorized`, `403 forbidden`,
   `404 not_found`, `409 not_ready`, `409 order_closed`.
@@ -1392,7 +1396,8 @@ The kitchen moves a round on: started cooking, or ready.
 
 - **Auth:** bearer token.
 - **Request:** [`SetKitchenStatusRequest`](../src/api/contracts.ts)
-  `{ status: 'received' | 'preparing' | 'ready', back? }`.
+  `{ status: 'received' | 'preparing' | 'ready', back?, station? }` (`station`: step only that
+  station's part, plan feature `prepStations`; the round's status follows its parts).
 - **Response:** `200` [`SetKitchenStatusResponse`](../src/api/contracts.ts) (`Order`).
 - **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `404 not_found` (no
   such order at the branch, or round), `409 order_closed`.
@@ -1479,7 +1484,7 @@ Types in [`contracts/staff.ts`](../src/api/contracts/staff.ts).
 | PATCH  | `/admin/sessions/current/password`                  | Staff change their own password               |
 | GET    | `/admin/branches/:branchId/staff`                   | The branch's staff (`StaffResponse`)          |
 | POST   | `/admin/branches/:branchId/staff`                   | Add a staff member (`AddStaffRequest`)        |
-| PATCH  | `/admin/branches/:branchId/staff/:staffId`          | Change roles, name or contact                 |
+| PATCH  | `/admin/branches/:branchId/staff/:staffId`          | Change roles, name, contact or stations       |
 | POST   | `/admin/branches/:branchId/staff/:staffId/password` | Set a new password for them                   |
 | POST   | `/admin/branches/:branchId/staff/:staffId/remove`   | Remove them from the branch                   |
 | POST   | `/admin/branches/:branchId/staff/:staffId/restore`  | Bring a removed member back                   |
@@ -1494,6 +1499,14 @@ Types in [`contracts/staff.ts`](../src/api/contracts/staff.ts).
 | PATCH  | `/admin/branches/:branchId/offers/:offerId`         | Change an offer                               |
 | DELETE | `/admin/branches/:branchId/offers/:offerId`         | Remove an offer                               |
 | POST   | `/admin/branches/:branchId/settings/image`          | Upload the branch's photo                     |
+
+- **Staff stations** (plan feature `prepStations`, backend only): `PATCH …/staff/:staffId`
+  takes `stations: string[] | null` (station ids; null for every station), only for branch staff
+  whose role works the kitchen (400 `field: stations`, `reason` `admin` / `notKitchen` /
+  `unknownStation`; 403 `feature_disabled` without the feature). `GET …/staff` gives
+  `staff[].stations` (absent: every station) and `roles[].kitchen`; `GET /admin/branches` gives
+  each branch's `stations` for the signed-in staff member. Kitchen steps, plated ticks and "can't
+  make" outside them answer 403 `forbidden` with `reason: 'station'`.
 
 - **Renew:** the new end is the session length from now, never past `ADMIN_SESSION_MAX_HOURS`
   (24) after sign-in. The app calls it every 30 minutes while a sign-in is in use
@@ -1535,6 +1548,7 @@ Backend only, unless noted. `…` stands for `/admin/branches/:branchId`.
 | POST   | `…/orders/:id/rounds/:round/items/:position/unavailable` | The kitchen ran out of an item                  |
 | POST   | `…/orders/:id/unavailable`                               | The kitchen can't make the order at all         |
 | POST   | `…/orders/:id/rounds/:round/dismiss`                     | A finished ticket off the kitchen board         |
+| POST   | `…/orders/tickets/claim`                                 | Station slips a device may print (once each)    |
 | PATCH  | `…/orders/:id/buyer`                                     | A business buyer's details for the tax invoice  |
 | DELETE | `…/orders/:id/buyer`                                     | Remove the buyer                                |
 | POST   | `…/orders/:id/discounts`                                 | Money off the bill or one item, by hand         |
@@ -1560,6 +1574,13 @@ Backend only, unless noted. `…` stands for `/admin/branches/:branchId`.
   worked out on the server and a page of `HistoryTransaction`s, newest first, with `next` for
   more. A staff refund's transaction carries `items` (`RefundedItem[]`: round, position, name,
   variant, quantity, amount), the dishes it was for. Up to a year at a time, back two years.
+  **Advances (2026-12-09):** a booking's advance is money on the day staff recorded it, under
+  the way the guest paid (cash, card…), and what was left of it given back is a refund on that
+  day: both in the sums and in `advances` (`HistoryAdvance[]`: booking, kind, guest, table,
+  method, amount, by, at; every match, not paged). The part of a bill an advance paid stays a
+  transaction with method `deposit` and `advance: { booking, method }` (its `transactionRef` is
+  the booking), left out of the sums. The Sales report counts money the same way (an advance
+  given back is the refund reason `advance`).
 - **Payment proofs:** the photo is private; `GET …/payment-proofs/:key` returns its bytes to
   staff (`backendBlob`).
 
@@ -1600,6 +1621,51 @@ Backend only (`audit.view`). Types in [`contracts/audit-log.ts`](../src/api/cont
   (`AuditAction`: refunds, discounts, voids, prints, cash, menu prices, settings, staff…),
   the `target`, a `reason` and `details`. `area` is one of `orders`, `tables`, `invoices`,
   `cash`, `menu`, `settings`, `staff`.
+
+## Preparation stations
+
+The places a branch makes dishes in (kitchen, bar, coffee counter) and where each category and
+dish goes (restaurant-backend › ADR-063). Backend only, plan feature `prepStations` (`403
+feature_disabled` without it). Types in
+[`src/api/contracts/stations.ts`](../src/api/contracts/stations.ts).
+
+| Endpoint                                 | Body                        | Who                                       |
+| ---------------------------------------- | --------------------------- | ----------------------------------------- |
+| `GET /admin/branches/:branchId/stations` |                             | kitchen, floor, settings or menu staff    |
+| `POST …/stations`                        | `{ name }` (201)            | `branch.settings.manage`                  |
+| `PATCH …/stations/:station`              | `{ name }`                  | `branch.settings.manage`                  |
+| `POST …/stations/order`                  | `{ order: string[] }` (all) | `branch.settings.manage`                  |
+| `DELETE …/stations/:station`             |                             | `branch.settings.manage`                  |
+| `PATCH …/stations/assignments`           | `StationAssignRequest`      | `branch.settings.manage` or `menu.manage` |
+
+Each answers `StationsResponse`: `stations` (`{ id, name, main? }` in order; `id` is the code,
+kept on rename), `categories` (category id → station id, those not at the main kitchen) and
+`dishes` (slug → station id, those sent elsewhere than their category's; the main kitchen
+included). In assignments, `null` sends a category to the main kitchen and a dish back to its
+category's station. Errors: `400 invalid_request` (`field` + `reason`: `duplicate`,
+`unknownStation`, `unknownCategory`, `unknownDish`, `everyStationOnce`), `404` for no such
+station, `409 conflict` with `reason` `tooMany` (30), `main` or `inUse` (open orders still have
+dishes there), `403 plan_limit` (`limit: 'stations'`) when adding past the package's stations per
+branch (`limit` in the answer; absent when unlimited; a branch already over keeps its own). Changes publish the `menu` event.
+
+On admin orders each item carries `station` (its station's id; none for the main kitchen) and
+each round `stations` (`{ id, name?, status, readyAt? }`, one per station with items in it). The
+kitchen board and the waiters' queue use them; see the kitchen step and served endpoints above.
+Each round also carries `tickets` (station id → its ticket number that day, `{ kitchen: 23, bar:
+11 }`; every staff order, stations or not), and each station `ticket` (its tickets' name: "KOT",
+"BOT", or the owner's; `ticketSet` when the owner named it). `PATCH …/stations/:station` takes
+`{ name?, ticket? }` (`ticket` 2–6 letters or digits, null for the default; 400 `field: ticket`,
+`reason` `format` / `duplicate`).
+
+With `tickets`, each round carries `printing` (station id → `{ version, printed }`, ISO; `printed`
+null when never printed): the slip's version is when the round was placed, last changed in a way
+the station sees (its dishes, or the kitchen note), or cancelled. `POST …/orders/tickets/claim
+{ slips: [{ order, round, station, version }] }` (1–50, `kitchen.update` or `orders.take`) →
+`{ granted: [{ order, round, station }] }`: the first device to claim a slip's current version
+prints it; an old version, one printed already, or a cancelled round never printed is left out.
+Staff table orders, phone orders, added rounds and round changes take `printHere: true`: the
+device sending them prints the slips, so they're marked printed as they're saved (a change marks
+only the slips it changed).
 
 ## Cash register
 
@@ -1788,6 +1854,14 @@ Backend only.
 - `GET /admin/branches/:branchId/reservations` also takes `?from&to` for Reservations › History.
 - `409 deposit_exists`: a booking has one deposit at most. A cash deposit goes into the open
   drawer (`409 register_closed` otherwise).
+- `PATCH …/reservations/:id/deposit { amount }`: a held advance's new amount while booked (paid
+  the same way; cash moves the difference in or out of the drawer). `409 no_deposit`,
+  `deposit_changed`, `reservation_closed`.
+- A seated party's deposit is a balance across their bills (`deposit` on any bill's payment at
+  one of the booking's tables takes what's left, up to the bill); `deposit.used` says how much is
+  used, and it's `applied` once all is. `POST …/reservations/:id/deposit/settle { outcome:
+'refunded' | 'kept' }` settles what's left (seated, held; cash refunds come out of the
+  drawer).
 - `GET /sessions/:id` is `404 session_not_found` once the session has ended.
 
 ## Developer setup
@@ -1856,11 +1930,12 @@ kept in the client's history. Types: `src/api/contracts/platform.ts`.
 | GET/POST | `/platform/addons`, `PATCH …/:code`                 | `AddonInfo[]`: priced per term, raise a limit or switch a feature on; `…/order`                                                                                                                                                              |
 | POST     | `/platform/clients/:id/addons`, `…/:addonId/remove` | `{ by, addon, quantity }` → `ClientDetail` (limits, features and price follow)                                                                                                                                                               |
 
-- Limits are whole numbers or `null` (unlimited); floors, tables and dishes count per branch,
+- Limits are whole numbers or `null` (unlimited); floors, tables, dishes and `stations`
+  (preparation stations, at least 1, at most 30: the main kitchen counts) count per branch,
   `usage` gives the fullest branch's. Prices are whole rupees; `null` is "on request".
 - A new `plan` brings its limits and features unless they're sent too. A lower limit removes
-  nothing: the client just can't add more (`403 plan_limit` where staff, floors, tables, dishes
-  or branches are added, and for histories further back than `reportDays`, below).
+  nothing: the client just can't add more (`403 plan_limit` where staff, floors, tables, dishes,
+  stations or branches are added, and for histories further back than `reportDays`, below).
 - Features off take their permissions away (`ordering`: orders, kitchen, payments, cash;
   `refunds`, `discounts`, `assignWaiter` (`tables.assign`), `reports`, `reservations`,
   `inventory`, `shifts` (rota, attendance), `activityLog` (audit)); offers and shifts routes
@@ -1874,7 +1949,9 @@ kept in the client's history. Types: `src/api/contracts/platform.ts`.
   `PATCH|DELETE …/tables/sections`; the floor plan, service board and table detail then show
   nobody covering a table, sections set before kept), `splitPayment` (collecting in several `parts` or an
   `amount` short of the bill), `billOptions` (`waive`, `PATCH …/orders/:id/buyer`),
-  `discounts`, `kitchenStock` and `kitchenActivity` (the kitchen app's own tabs), and
+  `discounts`, `kitchenStock` and `kitchenActivity` (the kitchen app's own tabs),
+  `prepStations` (2026-12-07: Preparation stations, `…/stations` and the `station` field of a
+  kitchen step or a serve; off, one kitchen as before), and
   `cashRegister` (2026-12-02: the `cash.*` permissions; without it `POST …/cash-register/open`
   and the other drawer actions answer `403`, and cash payments, cash refunds and cash deposits
   are taken with no drawer open: never `409 register_closed`, tied to no session). Part of the

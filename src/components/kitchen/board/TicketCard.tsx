@@ -23,7 +23,7 @@ import {
   type StationFilter,
 } from '@/lib/kitchenBoard';
 import { allergensIn, stockIssue } from '@/lib/kitchenItems';
-import type { CategoryId, Dish } from '@/types/menu';
+import type { Dish } from '@/types/menu';
 import { useTicketWhere } from '../useTicketWhere';
 import { TicketItem } from './TicketItem';
 import { TicketTimer } from './TicketTimer';
@@ -56,7 +56,7 @@ export interface TicketCardProps {
   /** A tap on it couldn't be sent yet (no connection): it goes when the connection is back. */
   waiting: boolean;
   /** A station's name (the pass lists each station's progress). */
-  stationNameOf?: (station: CategoryId | undefined) => string;
+  stationNameOf?: (station: string | undefined) => string;
   /** Ticks the station's dishes still to finish as plated ("My dishes done"). */
   onStationDone?: (ticket: KitchenTicket, indexes: number[]) => void;
   /** Picked from the keyboard (or a bump bar). */
@@ -65,6 +65,8 @@ export interface TicketCardProps {
   onOpen?: (key: string) => void;
   /** Drawn large (the ticket opened on its own). */
   large?: boolean;
+  /** Its ticket numbers as the kitchen calls them: "BOT 11" (on All stations, each station's). */
+  numbers?: string;
 }
 
 /**
@@ -94,6 +96,7 @@ export const TicketCard = memo(function TicketCard({
   picked = false,
   onOpen,
   large = false,
+  numbers,
 }: TicketCardProps) {
   const t = useContent('kitchen');
   const { clock, region } = useAdminWorkspace();
@@ -103,7 +106,8 @@ export const TicketCard = memo(function TicketCard({
   const fresh =
     now && ticket.stage === 'new' && now.getTime() - Date.parse(ticket.placedAt) < FRESH_MS;
   const scheduled = now ? isScheduled(ticket, now, region) : false;
-  const shown = stationItems(ticket, station, categoryOf);
+  // A station's own card (its screen, or its part on All stations): its dishes only.
+  const shown = stationItems(ticket, ticket.station ?? station, categoryOf);
   const elsewhere = ticket.items.length - shown.length;
   const where = whereOf(ticket);
   const toCook = ticket.stage === 'new' || ticket.stage === 'cooking';
@@ -113,7 +117,11 @@ export const TicketCard = memo(function TicketCard({
   const allDone = toCook && allDishesDone(ticket);
   const atPass = station === PASS_STATION;
   const progress = atPass && toCook ? stationProgress(ticket, categoryOf) : [];
-  const ownStation = station !== 'all' && !atPass;
+  // A menu category's screen ticks its dishes off ("My dishes done"); a preparation station's
+  // own Start and Ready move its part (`ticket.station`).
+  const ownStation = station !== 'all' && !atPass && ticket.station === undefined;
+  // Handing to the rider is the whole round's step, not one station's.
+  const dispatch = ticket.mode === 'delivery' && ticket.station === undefined;
   const mineLeft = ownStation && toCook ? stationDishesLeft(ticket, station, categoryOf) : [];
   // Changed by the guest or a waiter in the last few minutes: read it again.
   const changed = now !== null && justChanged(ticket, now);
@@ -194,6 +202,8 @@ export const TicketCard = memo(function TicketCard({
           {ticket.token !== undefined && (
             <span className={styles.token}>{t('ticket.token', { token: ticket.token })}</span>
           )}
+          {/* The station's ticket number (KOT 23, BOT 11), what the slip says. */}
+          {numbers && <span className={styles.numbers}>{numbers}</span>}
         </div>
         {!cancelled && (
           <div className={styles.clock}>
@@ -370,12 +380,12 @@ export const TicketCard = memo(function TicketCard({
         )}
         {step === 'ready' && (
           <Button
-            iconStart={ticket.mode === 'delivery' ? 'scooter' : 'check'}
+            iconStart={dispatch ? 'scooter' : 'check'}
             className={cx(styles.primary, styles.readyAction)}
             onClick={() => onStep(ticket, 'ready')}
             aria-label={t('ticket.actions.readyLabel', { order: ticket.orderId })}
           >
-            {t(ticket.mode === 'delivery' ? 'ticket.actions.dispatch' : 'ticket.actions.ready')}
+            {t(dispatch ? 'ticket.actions.dispatch' : 'ticket.actions.ready')}
           </Button>
         )}
         {ticket.stage === 'ready' && (

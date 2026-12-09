@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useContent } from '@/api/hooks';
 import { useUploadDishImage } from '@/api/mutations';
 import { Button, Chip, Input, Select, Textarea } from '@/components/ui';
@@ -13,17 +13,20 @@ import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { EditorSection } from './EditorSection';
 import styles from './Editor.module.css';
 
-/** Name, short description, category, veg or not, and the picture. */
+/** Name, short description, category, veg or not, and the picture (and `children` under them). */
 export function BasicsSection({
   form,
   set,
   menu,
   nameError,
+  children,
 }: {
   form: DishForm;
   set: (fields: Partial<DishForm>) => void;
   menu: MenuCatalog;
   nameError?: string;
+  /** More fields after the category and type (the station it's made at). */
+  children?: ReactNode;
 }) {
   const t = useContent('common');
   return (
@@ -78,6 +81,7 @@ export function BasicsSection({
           </div>
         </fieldset>
       </div>
+      {children}
       <PictureField form={form} set={set} />
     </EditorSection>
   );

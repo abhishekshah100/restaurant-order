@@ -8,6 +8,7 @@ import { WhereBadge } from '../home/WhereBadge';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { PaymentBadge } from './PaymentBadge';
 import styles from './OrderListItem.module.css';
+import { useDishStation } from './useDishStation';
 
 /** Dishes named in a row before the remaining count. */
 const PREVIEW_ITEMS = 2;
@@ -30,6 +31,7 @@ export function OrderListItem({
   onAction: (action: OrderAction) => void;
 }) {
   const t = useContent('common');
+  const dishStation = useDishStation(order.items);
   const { money, clock, can } = useAdminWorkspace();
   const statusLabel = useStatusLabel();
   // The one action it needs next, if their role here lets them take it.
@@ -112,6 +114,7 @@ export function OrderListItem({
           {shown.map((item, index) => (
             <span className={styles.item} key={`${item.dishSlug}-${index}`}>
               {item.quantity} × {item.name}
+              {dishStation(item) && <span className={styles.station}> {dishStation(item)}</span>}
             </span>
           ))}
           {hidden > 0 && (

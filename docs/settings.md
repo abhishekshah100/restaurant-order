@@ -21,6 +21,7 @@ A few settings live on the page they belong to, not here: see
 - [Help page](#help-page)
 - [Opening hours](#opening-hours)
 - [Floor plan](#floor-plan)
+- [Kitchen stations](#kitchen-stations)
 - [Tax and service charge](#tax-and-service-charge)
 - [Payment methods](#payment-methods)
 - [Offers](#offers)
@@ -46,6 +47,7 @@ of sections; a section with several pages shows them as tabs.
 | Your branch       | Restaurant info  | Guest info           | `help-page/`  | `help/HelpPageEditor`           | `branch.settings.manage` | `help`               |
 | Your branch       | Opening hours    | Opening hours        | `hours/`      | `hours/OpeningHoursEditor`      | `branch.settings.manage` | `hours`              |
 | Your branch       | Floor plan       | Floor plan           | `floor-plan/` | `floorPlan/FloorPlanEditor`     | `tables.manage`          | `PATCH .../floors`   |
+| Your branch       | Kitchen stations | Kitchen stations     | `stations/`   | `stations/StationsManager`      | `branch.settings.manage` | `.../stations`       |
 | Orders & money    | How guests order | Overview             | `services/`   | `services/ServicesEditor`       | `branch.settings.manage` | `services`           |
 | Orders & money    | How guests order | Takeaway             | `pickup/`     | `pickup/PickupEditor`           | `branch.settings.manage` | `pickup`             |
 | Orders & money    | How guests order | Delivery             | `delivery/`   | `delivery/DeliveryZonesEditor`  | `branch.settings.manage` | `delivery`           |
@@ -68,9 +70,10 @@ given. The old `rota/` and `shifts/` addresses point to Shifts & attendance (see
 
 - [`src/lib/adminSettings.ts`](../src/lib/adminSettings.ts) defines `SETTINGS_GROUPS`: three
   groups (`branch`, `money`, `restaurant`), each with its sections (`topics`: `info`, `hours`,
-  `tables`, `ordering`, `billing`, `offers`, `team`, `branches`), each with its pages in tab
-  order. A page names the permission its server routes check (`needs`); `platformOnly` marks
-  Modules. Labels are content keys under `common › adminSettings.groups`, `.topics`, `.tabs` and
+  `tables`, `kitchen`, `ordering`, `billing`, `offers`, `team`, `branches`), each with its pages
+  in tab order. A page names the permission its server routes check (`needs`); `platformOnly`
+  marks Modules; `backendOnly` a page the mock can't serve (Kitchen stations: hidden without
+  `NEXT_PUBLIC_BACKEND_URL`). Labels are content keys under `common › adminSettings.groups`, `.topics`, `.tabs` and
   `.sections`.
 - `settingsFor(can, platform)` returns only the groups, sections and pages a staff member may
   open; a section opens on its first page they may open. `canOpenPage` checks one page.
@@ -368,6 +371,42 @@ Rules:
   [staff-app.md › Out-of-service tables](staff-app.md#out-of-service-tables).
 - Mock: saved layouts live in the `floorLayouts` table, and `GET /branches` reflects the tables.
 
+## Kitchen stations
+
+Purpose: the places the branch makes dishes in (kitchen, bar, coffee counter) and which station
+makes each category and dish (restaurant-backend › ADR-063).
+
+- **Route:** `/admin/dashboard/settings/stations/` (`branch.settings.manage`; plan feature
+  `prepStations`; backend only, so not in the mock).
+- **Component:** [`StationsManager`](../src/components/admin/settings/stations/StationsManager.tsx).
+- **Saves via:** `…/stations` at once: `POST` (add `{ name }`), `PATCH …/:station` (rename),
+  `POST …/order` (reorder), `DELETE …/:station`, `PATCH …/assignments` (`{ categories?, dishes? }`).
+  Reads `GET …/stations` (`useStations`); every change refreshes `stationsChanged`, and a `menu`
+  event from another device does too.
+
+Rules:
+
+- The main **Kitchen** is always first in the data, can be renamed or moved but not removed, and
+  gets every dish not sent elsewhere. Up to 30 stations, or the package's **Stations per
+  branch** (the main kitchen counts): "Stations per branch: 2 of 3" above Add, and at the limit
+  Add is off with a way to ask Restova for more (`PlanLimitNote`); stations over a lowered limit
+  keep working; names 1–40 characters, no two alike
+  (the box says so before sending).
+- **Ticket name** (in Rename, shown as a tag on each row): what the station's printed tickets
+  are called with their number ("BOT 11"). Empty is the default (KOT for the main kitchen, else
+  the name's first letter + "OT"); 2–6 letters or numbers, no two stations alike (`PATCH
+…/:station { ticket }`, null for the default).
+- Remove asks first ("its categories and dishes go back to Kitchen"); a station still making or
+  holding dishes for open orders is refused (`409 conflict`, reason `inUse`, said in words).
+- **Which station makes what** (only with more than one station): a station per category, saved
+  at once; below it, the dishes sent somewhere else than their category, each with **Use its
+  category's**.
+- The same pickers are in the menu: **Made at** on each row of Menu › Categories (saved with
+  Save categories) and in the dish editor's Basics ("Same as its category (Bar)" or a station;
+  saved right after the dish). Both show only with the feature and more than one station
+  ([`useMenuStations`](../src/components/admin/menu/useMenuStations.ts)). A dish can be sent to
+  the main Kitchen while its category is elsewhere.
+
 ## Tax and service charge
 
 Purpose: rates applied to new bills.
@@ -526,6 +565,14 @@ Rules:
 - The server keeps the rules: nobody changes their own role or status or removes themselves, the
   restaurant keeps at least one active admin, and staff can only give roles whose permissions
   they hold themselves.
+- **Works at** (preparation stations, plan feature `prepStations`, backend only, more than the
+  main kitchen): in Edit, for branch staff whose role works the kitchen (`roles[].kitchen`),
+  **All stations** (the default) or the stations ticked (`stations` on `PATCH …/staff/:id`;
+  unticking the last, or ticking every one, is All again, `lib/staffStations.ts`). The list shows
+  them after the role ("Kitchen · This branch · Bar"). Their kitchen screen offers only those
+  stations (no All or Pass) and the server refuses work on any other station's dishes. A change
+  to another kitchen role keeps them, to any other role clears them; a station removed sends
+  whoever worked only there to the main kitchen.
 
 ### Roles & permissions
 
@@ -599,8 +646,8 @@ Purpose: the owner sees the restaurant's Restova package. Read only: the platfor
 - **Component:** [`PlanSettings`](../src/components/admin/settings/PlanSettings.tsx), from
   `AdminBranch.plan` (`GET /admin/branches`).
 - Shows the package and its status (trial, active, grace, expired, paused), when it ends, each
-  limit with what's used (staff and branches across the restaurant; floors, tables and dishes at
-  this branch; report history), the features included (those left out aren't listed), and
+  limit with what's used (staff and branches across the restaurant; floors, tables, dishes and kitchen
+  stations (with Preparation stations) at this branch; report history), the features included (those left out aren't listed), and
   WhatsApp / Call Restova. No package set: "Everything included".
 - Offers, Pickup and Delivery carry a `feature`: without it in the package, the page is hidden
   from Settings (`settingsFor(…, has)`), and its link goes back to the Settings overview.
@@ -669,24 +716,26 @@ All take `Authorization: Bearer <token>`; 401 without a valid session, 403 for a
 does not manage. Shapes are in [api-contract.md](api-contract.md) and
 [`src/api/contracts.ts`](../src/api/contracts.ts).
 
-| Endpoint                                                        | Purpose                              | Errors                             |
-| --------------------------------------------------------------- | ------------------------------------ | ---------------------------------- |
-| `GET /admin/branches/:branchId/settings`                        | Settings plus region payment choices | 401, 403                           |
-| `PATCH /admin/branches/:branchId/settings`                      | Replace one or more sections         | 400 `invalid_request`, 401, 403    |
-| `GET /admin/branches/:branchId/floors`                          | Floor layout to edit                 | 401, 403                           |
-| `PATCH /admin/branches/:branchId/floors`                        | Replace the floor layout             | 400, 409 `table_in_use`            |
-| `POST /admin/branches`                                          | Add a branch as a copy               | 400, 401, 403                      |
-| `DELETE /admin/branches/:branchId`                              | Remove a branch                      | 409 `last_branch`, `branch_in_use` |
-| `GET /admin/branches/:branchId/offers`                          | Every automatic offer (paused too)   | 401, 403                           |
-| `POST /admin/branches/:branchId/offers`                         | Add an offer                         | 400, 422 `offer_scope_unknown`     |
-| `PATCH …/offers/:offerId`                                       | Replace an offer                     | 400, 404, 422                      |
-| `DELETE …/offers/:offerId`                                      | Remove an offer                      | 404                                |
-| `POST /admin/branches/:branchId/settings/image`                 | Upload the restaurant image or a QR  | 400                                |
-| `GET`, `POST /admin/branches/:branchId/staff`                   | Staff list, add staff                | 400, 403                           |
-| `PATCH …/staff/:id`; `POST …/password`, `…/remove`, `…/restore` | Change a staff member                | 400, 403, 409                      |
-| `GET`, `POST /admin/branches/:branchId/roles`                   | Roles, add a role                    | 400, 403                           |
-| `PATCH`, `DELETE …/roles/:id`                                   | Change or delete a role              | 403, 409                           |
-| `GET`, `PATCH /admin/branches/:branchId/features`               | Optional modules (super admin)       | 403                                |
+| Endpoint                                                         | Purpose                              | Errors                             |
+| ---------------------------------------------------------------- | ------------------------------------ | ---------------------------------- |
+| `GET /admin/branches/:branchId/settings`                         | Settings plus region payment choices | 401, 403                           |
+| `PATCH /admin/branches/:branchId/settings`                       | Replace one or more sections         | 400 `invalid_request`, 401, 403    |
+| `GET /admin/branches/:branchId/floors`                           | Floor layout to edit                 | 401, 403                           |
+| `PATCH /admin/branches/:branchId/floors`                         | Replace the floor layout             | 400, 409 `table_in_use`            |
+| `POST /admin/branches`                                           | Add a branch as a copy               | 400, 401, 403                      |
+| `DELETE /admin/branches/:branchId`                               | Remove a branch                      | 409 `last_branch`, `branch_in_use` |
+| `GET /admin/branches/:branchId/offers`                           | Every automatic offer (paused too)   | 401, 403                           |
+| `POST /admin/branches/:branchId/offers`                          | Add an offer                         | 400, 422 `offer_scope_unknown`     |
+| `PATCH …/offers/:offerId`                                        | Replace an offer                     | 400, 404, 422                      |
+| `DELETE …/offers/:offerId`                                       | Remove an offer                      | 404                                |
+| `POST /admin/branches/:branchId/settings/image`                  | Upload the restaurant image or a QR  | 400                                |
+| `GET`, `POST /admin/branches/:branchId/staff`                    | Staff list, add staff                | 400, 403                           |
+| `PATCH …/staff/:id`; `POST …/password`, `…/remove`, `…/restore`  | Change a staff member                | 400, 403, 409                      |
+| `GET`, `POST /admin/branches/:branchId/roles`                    | Roles, add a role                    | 400, 403                           |
+| `PATCH`, `DELETE …/roles/:id`                                    | Change or delete a role              | 403, 409                           |
+| `GET`, `PATCH /admin/branches/:branchId/features`                | Optional modules (super admin)       | 403                                |
+| `GET`, `POST /admin/branches/:branchId/stations`, `POST …/order` | Kitchen stations, add, reorder       | 400, 403 `feature_disabled`, 409   |
+| `PATCH`, `DELETE …/stations/:station`, `PATCH …/assignments`     | Rename, remove; categories / dishes  | 400, 404, 409 `conflict`           |
 
 ## Related
 

@@ -3,7 +3,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminToken } from '@/hooks/useAdminSession';
 import type { ReservationRules } from '@/types/admin';
-import type { DepositRequest, ReservationInput, SetReservationStatusRequest } from '../contracts';
+import type {
+  DepositChangeRequest,
+  DepositSettleRequest,
+  DepositRequest,
+  ReservationInput,
+  SetReservationStatusRequest,
+} from '../contracts';
 import { api } from '../endpoints';
 import { branchOf, refreshAfter } from '../refreshAfter';
 import { requireToken } from './shared';
@@ -17,6 +23,44 @@ export function useRecordDeposit() {
   return useMutation({
     mutationFn: ({ branchId, id, body }: { branchId: string; id: string; body: DepositRequest }) =>
       api.recordDeposit(requireToken(token), branchId, id, body),
+    onSettled: (_data, _error, variables) =>
+      refreshAfter(client, 'depositTaken', branchOf(variables)),
+  });
+}
+
+/** PATCH …/reservations/:id/deposit: a held advance's amount changed. */
+export function useChangeDeposit() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({
+      branchId,
+      id,
+      body,
+    }: {
+      branchId: string;
+      id: string;
+      body: DepositChangeRequest;
+    }) => api.changeDeposit(requireToken(token), branchId, id, body),
+    onSettled: (_data, _error, variables) =>
+      refreshAfter(client, 'depositTaken', branchOf(variables)),
+  });
+}
+
+/** POST …/reservations/:id/deposit/settle: what's left of a seated party's advance. */
+export function useSettleDeposit() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({
+      branchId,
+      id,
+      body,
+    }: {
+      branchId: string;
+      id: string;
+      body: DepositSettleRequest;
+    }) => api.settleDeposit(requireToken(token), branchId, id, body),
     onSettled: (_data, _error, variables) =>
       refreshAfter(client, 'depositTaken', branchOf(variables)),
   });

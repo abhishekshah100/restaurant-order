@@ -40,6 +40,43 @@
   break-after: auto;
 }
 
+/* CHANGED / CANCELLED: white on black, the first thing a cook sees. */
+.banner {
+  margin-bottom: 2mm;
+  padding: 1mm 0;
+  background: #000;
+  color: #fff;
+  font-size: 16pt;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-align: center;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* The ticket number: "BOT 11". */
+.number {
+  margin-top: 1mm;
+  font-size: 20pt;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* Removed / Added / Now on this ticket. */
+.section {
+  margin-top: 3mm;
+  padding-bottom: 0.5mm;
+  border-bottom: 1px solid #000;
+  font-size: 9pt;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.items[data-struck] strong {
+  text-decoration: line-through;
+}
+
 .title {
   font-size: 8pt;
   font-weight: 800;

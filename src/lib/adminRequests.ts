@@ -6,10 +6,16 @@ import type { ServiceKind } from '@/types/service';
  * the ones done recently, a filter by kind with its counts, and how long a request took.
  */
 
-/** All, a guest's kind (waiter calls, bills), or the kitchen's messages. */
-export type RequestFilter = 'all' | ServiceKind | 'kitchen';
+/** All, a guest's kind (waiter calls, bills), the kitchen's messages, or food ready to serve. */
+export type RequestFilter = 'all' | ServiceKind | 'kitchen' | 'ready';
 
-export const REQUEST_FILTERS: readonly RequestFilter[] = ['all', 'waiter', 'bill', 'kitchen'];
+export const REQUEST_FILTERS: readonly RequestFilter[] = [
+  'all',
+  'ready',
+  'waiter',
+  'bill',
+  'kitchen',
+];
 
 const matches = (filter: RequestFilter) => (r: AdminServiceRequest) =>
   filter === 'all' || r.kind === filter;
@@ -27,10 +33,11 @@ export function requestGroups(
   };
 }
 
-/** Open requests counted for each filter. */
-export function requestCounts(requests: readonly AdminServiceRequest[]) {
+/** Open requests counted for each filter; `ready`: rounds (or a station's part) ready to serve. */
+export function requestCounts(requests: readonly AdminServiceRequest[], ready = 0) {
   return {
-    all: requests.length,
+    all: requests.length + ready,
+    ready,
     waiter: requests.filter((r) => r.kind === 'waiter').length,
     bill: requests.filter((r) => r.kind === 'bill').length,
     kitchen: requests.filter((r) => r.kind === 'kitchen').length,

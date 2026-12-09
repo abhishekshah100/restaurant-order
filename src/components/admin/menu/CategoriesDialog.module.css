@@ -51,6 +51,10 @@
   font: var(--font-meta-strong);
 }
 
+.station {
+  max-width: 280px;
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;

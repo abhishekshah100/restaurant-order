@@ -267,7 +267,7 @@ function PackageForm({
         ))}
       </div>
       <div className={styles.limits}>
-        {LIMITS.map(({ id, step }) => (
+        {LIMITS.map(({ id, step, min, max }) => (
           <LimitField
             key={id}
             id={`package-${pkg.code}-${id}`}
@@ -277,6 +277,9 @@ function PackageForm({
             {...(id === 'reportDays'
               ? { presets: HISTORY_PRESETS, about: t('platform.limits.historyHint') }
               : {})}
+            {...(id === 'stations' ? { about: t('platform.limits.stationsHint') } : {})}
+            {...(min !== undefined ? { min } : {})}
+            {...(max !== undefined ? { max } : {})}
             onChange={(value) => setLimits((l) => ({ ...l, [id]: value }))}
           />
         ))}

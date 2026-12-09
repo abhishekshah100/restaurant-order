@@ -59,6 +59,7 @@ export const FEATURE_PARENT: Partial<Record<string, PlanFeature>> = {
   cashRegister: 'ordering',
   kitchenStock: 'ordering',
   kitchenActivity: 'ordering',
+  prepStations: 'ordering',
   salesAdvanced: 'reports',
 };
 
@@ -81,13 +82,17 @@ export function localInputOf(iso: string): string {
 /** Quick History days, beside the number (and Unlimited). */
 export const HISTORY_PRESETS = [7, 30, 90, 365] as const;
 
-/** The limits, in the console's order, and how far − / + move each. */
-export const LIMITS: { id: PlanLimit; step: number }[] = [
+/**
+ * The limits, in the console's order, how far − / + move each, and their bounds when not 0 to
+ * 100,000 (stations: at least the main Kitchen, at most the 30 a branch can have).
+ */
+export const LIMITS: { id: PlanLimit; step: number; min?: number; max?: number }[] = [
   { id: 'staff', step: 1 },
   { id: 'branches', step: 1 },
   { id: 'floors', step: 1 },
   { id: 'tables', step: 5 },
   { id: 'dishes', step: 50 },
+  { id: 'stations', step: 1, min: 1, max: 30 },
   { id: 'reportDays', step: 30 },
 ];
 

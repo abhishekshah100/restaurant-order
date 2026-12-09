@@ -28,6 +28,7 @@ const BUILT_IN: PlanFeature[] = [
   'cashRegister',
   'kitchenStock',
   'kitchenActivity',
+  'prepStations',
   'salesAdvanced',
   'delivery',
   'reservations',
@@ -45,6 +46,7 @@ const LIMITS: Exclude<PlanLimit, 'reportDays'>[] = [
   'floors',
   'tables',
   'dishes',
+  'stations',
 ];
 
 const STATUS_TAG: Record<string, TagVariant> = {
@@ -122,7 +124,9 @@ export function PlanSettings() {
             hint={t('adminSettings.plan.limitsHint')}
           >
             <ul className={styles.limits}>
-              {LIMITS.map((limit) => {
+              {LIMITS.filter(
+                (limit) => limit !== 'stations' || hasFeature(branch, 'prepStations'),
+              ).map((limit) => {
                 const max = plan.limits[limit];
                 const used = plan.usage[limit];
                 const full = max !== null && used >= max;

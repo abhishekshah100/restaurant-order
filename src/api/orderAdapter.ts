@@ -19,6 +19,8 @@ import type {
   OrderStatus,
   PaymentMethod,
   PaymentTransaction,
+  RoundStationPart,
+  TicketPrinting,
 } from '@/types/order';
 import { branchConfigQuery, branchMenuQuery, branchesQuery, contentQuery } from './queries';
 import { getQueryClient } from './queryClient';
@@ -54,6 +56,7 @@ interface BackendItem {
   config: LineConfig;
   offer?: OrderItem['offer'];
   plated?: true;
+  station?: string;
   unavailable?: number;
   unavailableAt?: string;
   unavailableBy?: string;
@@ -72,6 +75,9 @@ interface BackendRound {
   dismissedAt?: string;
   cancelledBy?: 'guest' | 'restaurant';
   cancelReason?: string;
+  stations?: RoundStationPart[];
+  tickets?: Record<string, number>;
+  printing?: Record<string, TicketPrinting>;
 }
 
 export interface BackendOrder {
@@ -181,6 +187,7 @@ function itemOf(item: BackendItem, status: OrderStatus, words: Words): OrderItem
     dishSlug: item.dishSlug,
     name: item.name,
     ...(item.plated ? { plated: true } : {}),
+    ...(item.station ? { station: item.station } : {}),
     veg: item.veg,
     quantity: item.quantity,
     ...(item.unavailable ? { unavailable: item.unavailable } : {}),
@@ -266,6 +273,9 @@ function roundOf(round: BackendRound, order: BackendOrder, words: Words, now: nu
     changeableUntil: round.changeableUntil,
     ...(round.changedAt ? { changedAt: round.changedAt } : {}),
     ...(round.dismissedAt ? { dismissedAt: round.dismissedAt } : {}),
+    ...(round.stations ? { stations: round.stations } : {}),
+    ...(round.tickets ? { tickets: round.tickets } : {}),
+    ...(round.printing ? { printing: round.printing } : {}),
     ...(done ? {} : { etaMinutes: Math.max(1, Math.ceil((awaited - now) / MINUTE_MS)) }),
     readyBy: words.clock.time(new Date(awaited)),
     ...(handedOver ? { servedAt: handedOver.at } : {}),

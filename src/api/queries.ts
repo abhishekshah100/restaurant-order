@@ -684,6 +684,13 @@ export const featuresQuery = (token: string | null, branchId: string | undefined
     queryFn: token && branchId ? () => api.features(token, branchId) : skipToken,
   });
 
+/** GET …/stations: the branch's preparation stations and what goes to each (backend only). */
+export const stationsQuery = (token: string | null, branchId: string | undefined) =>
+  queryOptions({
+    queryKey: ['admin', 'stations', branchId, token] as const,
+    queryFn: token && branchId ? () => api.stations(token, branchId) : skipToken,
+  });
+
 /* Purchasing (backend only): everything under ['admin', 'purchasing', branchId]. */
 
 export const suppliersQuery = (token: string | null, branchId: string | undefined) =>

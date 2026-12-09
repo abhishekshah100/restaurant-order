@@ -25,13 +25,19 @@ interface OutboxTarget {
 
 export type OutboxEntry = OutboxTarget &
   (
-    | { kind: 'step'; step: KitchenStep; back?: true }
+    | { kind: 'step'; step: KitchenStep; back?: true; station?: string }
     | { kind: 'plated'; index: number; plated: boolean }
   );
 
 /** A tap as the screen makes it (the queue adds its id, time and tries). */
 export type KitchenTap =
-  | (Omit<OutboxTarget, 'id' | 'at' | 'tries'> & { kind: 'step'; step: KitchenStep; back?: true })
+  | (Omit<OutboxTarget, 'id' | 'at' | 'tries'> & {
+      kind: 'step';
+      step: KitchenStep;
+      back?: true;
+      /** Preparation stations: only this station's part. */
+      station?: string;
+    })
   | (Omit<OutboxTarget, 'id' | 'at' | 'tries'> & {
       kind: 'plated';
       index: number;
@@ -80,7 +86,14 @@ export function splitExpired(
 /** The orders with one tap made on them (as the server will have it). */
 export function applyTap(orders: readonly Order[], entry: OutboxEntry): Order[] {
   return entry.kind === 'step'
-    ? withKitchenStep(orders, entry.orderId, entry.round, entry.step)
+    ? withKitchenStep(
+        orders,
+        entry.orderId,
+        entry.round,
+        entry.step,
+        entry.station,
+        entry.back === true,
+      )
     : withPlated(orders, entry.orderId, entry.round, entry.index, entry.plated);
 }
 
@@ -109,7 +122,11 @@ function isEntry(value: unknown): value is OutboxEntry {
     typeof value.tries === 'number';
   if (!base) return false;
   if (value.kind === 'step') {
-    return STEPS.some((s) => s === value.step) && (value.back === undefined || value.back === true);
+    return (
+      STEPS.some((s) => s === value.step) &&
+      (value.back === undefined || value.back === true) &&
+      (value.station === undefined || typeof value.station === 'string')
+    );
   }
   return (
     value.kind === 'plated' && typeof value.index === 'number' && typeof value.plated === 'boolean'

@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { isBackendEnabled } from '@/api/backend';
 import { ApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useQuery } from '@tanstack/react-query';
@@ -41,15 +42,18 @@ import {
 } from '@/lib/orderPad';
 import { calculateBill, itemTotal } from '@/lib/pricing';
 import { activeOffers, applyOffers, offerDiscounts } from '@/lib/promotions';
+import { lastRound, type TicketJob } from '@/lib/ticketPrinting';
 import type { CartLine, LineConfig } from '@/types/cart';
 import type { Dish } from '@/types/menu';
 import type { Order, OrderRound } from '@/types/order';
 import type { AppliedOffer } from '@/types/promotion';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { useTicketPrints } from '../shell/TicketPrints';
 import { PadChoose } from './PadChoose';
 import { PadMenu } from './PadMenu';
 import { PadReview } from './PadReview';
 import { PhoneDetails } from './PhoneDetails';
+import { usePadPrint } from './usePadPrint';
 import styles from './OrderPad.module.css';
 
 /**
@@ -166,6 +170,29 @@ function Pad({
   const takePhone = useTakePhoneOrder();
   const addRound = useAddStaffRound();
   const editRound = useEditStaffRound();
+  // Station tickets (KOT, BOT…) for what's sent: where this device prints them, sent with
+  // `printHere` (the server marks them printed, so no kitchen screen or print desk prints them
+  // too) and printed at once; else offered on the toast (claimed then). Backend only.
+  const printable = isBackendEnabled();
+  const [padPrint, setPadPrint] = usePadPrint();
+  const printHere = printable && padPrint;
+  const printFlag = printHere ? { printHere: true } : {};
+  const tickets = useTicketPrints();
+  const { prepare } = tickets;
+  useEffect(() => {
+    if (printHere) prepare();
+  }, [prepare, printHere]);
+  const printAfter = (job: TicketJob) => {
+    if (!printable) return {};
+    if (printHere) {
+      tickets.print(job.kind === 'copy' ? job : { ...job, printed: true });
+      return {};
+    }
+    return {
+      actionLabel: t('adminOrderPad.printTickets.action'),
+      onAction: () => tickets.print(job),
+    };
+  };
   const sending =
     take.isPending || takePhone.isPending || addRound.isPending || editRound.isPending;
   // One order per pad: sent again after a lost answer, the server returns the one it took.
@@ -256,7 +283,14 @@ function Pad({
         target.kind === 'new'
           ? t('adminOrderPad.sentNew', { order: order.id })
           : t('adminOrderPad.sentAdd', { order: order.id }),
-        { tone: 'success' },
+        {
+          tone: 'success',
+          ...printAfter({
+            kind: 'sent',
+            order,
+            round: target.kind === 'new' ? 1 : lastRound(order),
+          }),
+        },
       );
       onClose();
     };
@@ -273,6 +307,7 @@ function Pad({
             ...(note ? { kitchenNote: note } : {}),
             idempotencyKey,
             pickupAt,
+            printHere,
           }),
         },
         {
@@ -281,6 +316,7 @@ function Pad({
               t('adminOrderPad.phone.sent', { token: order.token ?? '–', order: order.id }),
               {
                 tone: 'success',
+                ...printAfter({ kind: 'sent', order, round: 1 }),
               },
             );
             onPhoneTaken?.(order, draft.paidNow);
@@ -308,7 +344,7 @@ function Pad({
           branchId: branch.id,
           orderId: target.order.id,
           round: target.round.number,
-          body: { kitchenNote: note, lines: padRequest(lines) },
+          body: { kitchenNote: note, lines: padRequest(lines), ...printFlag },
         },
         {
           onSuccess: ({ order, refunded }) => {
@@ -317,7 +353,15 @@ function Pad({
               refunded > 0
                 ? `${saved} · ${t('adminOrderPad.refund', { amount: money.format(refunded) })}`
                 : saved,
-              { tone: 'success' },
+              {
+                tone: 'success',
+                ...printAfter({
+                  kind: 'changed',
+                  order,
+                  round: target.round.number,
+                  before: target.round.items,
+                }),
+              },
             );
             onClose();
           },
@@ -334,6 +378,7 @@ function Pad({
             kitchenNote: note,
             lines: padRequest(lines),
             idempotencyKey,
+            ...printFlag,
           },
         },
         { onSuccess: done, onError: failed },
@@ -343,7 +388,7 @@ function Pad({
         {
           branchId: branch.id,
           orderId: target.order.id,
-          body: { kitchenNote: note, lines: padRequest(lines) },
+          body: { kitchenNote: note, lines: padRequest(lines), ...printFlag },
         },
         { onSuccess: done, onError: failed },
       );
@@ -408,6 +453,7 @@ function Pad({
         }
         kitchenNote={kitchenNote}
         onKitchenNote={setKitchenNote}
+        printTickets={printable ? { on: padPrint, onChange: setPadPrint } : undefined}
       />
     );
     footer = (

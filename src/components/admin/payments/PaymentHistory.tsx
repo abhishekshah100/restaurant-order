@@ -26,7 +26,7 @@ import {
 } from '@/lib/dayRange';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { toLine, useAllPayments } from './historyLines';
+import { moneyLines, useAllPayments } from './historyLines';
 import { LedgerRow } from './LedgerRow';
 import { MethodBreakdown } from './MethodBreakdown';
 import { INVOICES_PATH } from './InvoiceList';
@@ -111,7 +111,7 @@ export function PaymentHistory() {
   const history = usePaymentHistory(branch.id, query);
   const pages = history.data?.pages ?? [];
   const first: PaymentHistoryResponse | undefined = pages[0];
-  const lines = pages.flatMap((p) => p.transactions).map(toLine);
+  const lines = moneyLines(pages, history.hasNextPage);
   const methodLabel = useMethodLabels(first?.summary.byMethod ?? NO_METHODS);
 
   const goTo = (range: DayRange, next: View = view) =>
@@ -377,7 +377,9 @@ export function PaymentHistory() {
                             <LedgerRow
                               key={line.id}
                               entry={line}
-                              onOpen={() => setOpenOrder(line.order.id)}
+                              onOpen={
+                                line.bookingAdvance ? undefined : () => setOpenOrder(line.order.id)
+                              }
                             />
                           ))}
                         </ul>
@@ -388,7 +390,7 @@ export function PaymentHistory() {
                     <span className="t-small c3">
                       {t('adminPayments.history.showing', {
                         shown: lines.length,
-                        total: first.matching,
+                        total: first.matching + (first.advances?.length ?? 0),
                       })}
                     </span>
                     {history.hasNextPage && (

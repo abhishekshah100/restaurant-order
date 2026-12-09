@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
+import { isBackendEnabled } from '@/api/backend';
 import { useContent } from '@/api/hooks';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import {
@@ -20,6 +21,7 @@ import type { CancelReason } from '@/types/admin';
 import type { Order, OrderRound } from '@/types/order';
 import { hasFeature } from '@/lib/adminPlan';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { useTicketPrints } from '../shell/TicketPrints';
 import { useCollectChoice } from '../payments/CollectFields';
 import { CollectScreen } from '../payments/CollectScreen';
 import screen from '../payments/CollectScreen.module.css';
@@ -93,6 +95,7 @@ function OrderDialog({
   const due = dueOn(order);
   const finished = isFinished(order);
   const failed = () => showToast(t('adminOrder.failed'), { tone: 'error' });
+  const tickets = useTicketPrints();
   const target = { branchId: branch.id, orderId: order.id };
 
   let title = t('adminOrder.title', { order: order.id });
@@ -272,6 +275,13 @@ function OrderDialog({
     // A phone order's caller's details: changeable until it's picked up or delivered.
     const canEditDetails =
       take && order.byPhone === true && order.status !== 'cancelled' && !finished;
+    // Today's station tickets (KOT, BOT…) printed again on this device, marked COPY.
+    const canPrint =
+      isBackendEnabled() &&
+      !past &&
+      order.status !== 'cancelled' &&
+      (order.rounds?.length ?? 0) > 0 &&
+      can('orders.take', 'kitchen.update');
     footer = (
       <div className={styles.actions}>
         {ready && !severalRounds && can('service.respond') && (
@@ -295,7 +305,7 @@ function OrderDialog({
             {t('adminOrder.collectPayment')}
           </Button>
         )}
-        {(canAdd || canNew || canChange || canEditDetails || canRush || canCancel) && (
+        {(canAdd || canNew || canChange || canEditDetails || canRush || canPrint || canCancel) && (
           <div className={styles.secondary}>
             {canRush && (
               <Button
@@ -360,6 +370,16 @@ function OrderDialog({
                 onClick={() => setView('editDetails')}
               >
                 {t('adminOrder.editDetails')}
+              </Button>
+            )}
+            {canPrint && (
+              <Button
+                size="sm"
+                variant="secondary"
+                iconStart="printer"
+                onClick={() => tickets.print({ kind: 'copy', order })}
+              >
+                {t('adminOrder.printTickets')}
               </Button>
             )}
             {canCancel && (

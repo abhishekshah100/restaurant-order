@@ -22,6 +22,7 @@ export type PlanFeature =
   | 'cashRegister'
   | 'kitchenStock'
   | 'kitchenActivity'
+  | 'prepStations'
   | 'salesAdvanced'
   | 'delivery'
   | 'reservations'
@@ -30,8 +31,9 @@ export type PlanFeature =
   | 'shifts'
   | 'activityLog';
 
-/** What a package limits; null: unlimited. Floors, tables and dishes count per branch. */
-export type PlanLimit = 'staff' | 'branches' | 'floors' | 'tables' | 'dishes' | 'reportDays';
+/** What a package limits; null: unlimited. Floors, tables, dishes and stations count per branch. */
+export type PlanLimit =
+  'staff' | 'branches' | 'floors' | 'tables' | 'dishes' | 'stations' | 'reportDays';
 export type PlanLimits = Record<PlanLimit, number | null>;
 
 export type BillingCycle = 'yearly' | 'halfYearly';
@@ -116,13 +118,14 @@ export interface AddonRequest {
   hidden?: boolean;
 }
 
-/** What a client has now: floors, tables and dishes at its fullest branch. */
+/** What a client has now: floors, tables, dishes and stations at its fullest branch. */
 interface ClientUsage {
   staff: number;
   branches: number;
   floors: number;
   tables: number;
   dishes: number;
+  stations: number;
 }
 
 /** One of a client's branches, with what it has. */

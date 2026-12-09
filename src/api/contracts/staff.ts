@@ -41,7 +41,8 @@ export interface StaffResponse {
   staff: AdminStaffMember[];
   /** Removed from the team here (soft) and not added back, newest first. */
   removed: RemovedStaffMember[];
-  roles: { id: string; name: string; scope: StaffScope }[];
+  /** `kitchen`: the role works the kitchen (`kitchen.update`), so its staff can be given stations. */
+  roles: { id: string; name: string; scope: StaffScope; kitchen?: true }[];
 }
 
 /**
@@ -78,6 +79,12 @@ export interface UpdateStaffRequest {
   /** National digits, by the branch's mobile rules. */
   phone?: string;
   roleId?: string;
+  /**
+   * The preparation stations they work here, by id; null for every station (backend only, plan
+   * feature `prepStations`, branch staff whose role works the kitchen). Errors: 400 `field:
+   * stations` (`admin`, `notKitchen`, `unknownStation`), 403 feature_disabled.
+   */
+  stations?: string[] | null;
   /** Needed with `active: false`: why their sign-in is turned off (3–300 characters). */
   reason?: string;
   active?: boolean;

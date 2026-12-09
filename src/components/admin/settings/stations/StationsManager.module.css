@@ -1,0 +1,201 @@
+/* Settings › Kitchen stations: the stations in order (as Menu › Categories lists categories),
+   adding one, and which station makes each category. */
+
+.list {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.position {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-round);
+  background: var(--bg);
+  color: var(--ink-2);
+  font: var(--font-meta-strong);
+}
+
+.name {
+  min-width: 0;
+  color: var(--ink);
+  font: var(--font-label);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.rename {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 160px) auto auto;
+  align-items: start;
+  gap: 8px;
+}
+
+@media (max-width: 559px) {
+  .rename {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* What its tickets are called: "BOT". */
+.ticket {
+  padding: 1px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  color: var(--ink-2);
+  font: 700 12px/18px var(--f-ui);
+  letter-spacing: 0.04em;
+}
+
+.link,
+.danger {
+  position: relative;
+  min-height: 32px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  font: var(--font-meta-strong);
+  cursor: pointer;
+}
+
+.link {
+  color: var(--ink-2);
+}
+
+.danger {
+  color: var(--error);
+}
+
+.link:focus-visible,
+.danger:focus-visible {
+  box-shadow: var(--focus);
+}
+
+@media (hover: hover) {
+  .link:hover,
+  .danger:hover {
+    background: var(--bg);
+  }
+}
+
+.confirm {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: var(--error-tint);
+}
+
+.confirmText {
+  color: var(--ink);
+  font: var(--font-small);
+}
+
+.confirmButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dangerButton {
+  background: var(--error);
+}
+
+@media (hover: hover) {
+  .dangerButton:hover {
+    background: color-mix(in srgb, var(--error) 85%, black);
+  }
+}
+
+.add {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.addTitle {
+  color: var(--ink);
+  font: var(--font-label);
+}
+
+.addRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+
+/* ---------- Which station makes each category ---------- */
+
+.categories {
+  display: grid;
+  list-style: none;
+}
+
+.category {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 220px);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.category:last-child {
+  border-bottom: 0;
+}
+
+.categoryName {
+  min-width: 0;
+  color: var(--ink);
+  font: var(--font-small);
+  overflow-wrap: anywhere;
+}
+
+.moved {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.movedTitle {
+  color: var(--ink-2);
+  font: var(--font-meta-strong);
+}
+
+.muted {
+  color: var(--ink-3);
+  font: var(--font-small);
+}

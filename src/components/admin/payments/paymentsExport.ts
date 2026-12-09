@@ -42,7 +42,7 @@ export function useLedgerExport() {
         text.where(e.order),
         e.order.customerName,
         t(e.kind === 'refund' ? 'adminPayments.entry.refund' : 'adminPayments.entry.payment'),
-        text.methodName(e.method),
+        text.lineMethod(e),
         t(e.channel === 'online' ? 'adminPayments.entry.online' : 'adminPayments.entry.inPerson'),
         e.kind === 'refund' ? -e.amount : e.amount,
         e.tip ?? '',

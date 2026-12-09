@@ -28,6 +28,7 @@ type AdminPage =
   | 'invoices'
   | 'settings'
   | 'floorPlan'
+  | 'stations'
   | 'branchDetails'
   | 'helpPage'
   | 'modules'

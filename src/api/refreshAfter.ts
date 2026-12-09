@@ -50,6 +50,7 @@ export const READS = {
   stock: ofBranch(['admin', 'inventory']),
   purchasing: ofBranch(['admin', 'purchasing']),
   features: ofBranch(['admin', 'features']),
+  stations: ofBranch(['admin', 'stations']),
   offers: ofBranch(['admin', 'offers']),
   staff: under('admin', 'staff'),
   roles: under('admin', 'roles'),
@@ -141,6 +142,8 @@ export const AFTER = {
   /* Menu */
   /** A dish or category changed: the package's count of dishes too (adminBranches). */
   menuChanged: ['menu', 'adminBranches'],
+  /** Preparation stations added, renamed, ordered or removed; categories and dishes moved. */
+  stationsChanged: ['stations'],
   searchSuggestionsChanged: ['searchSuggestions', 'menu'],
   cartSuggestionsChanged: ['cartSuggestions', 'menu'],
   offersChanged: ['offers', 'promotions'],
@@ -170,7 +173,7 @@ export const AFTER = {
   ordersEvent: ['floor', 'paymentHistory', 'cashRegister', 'cashSession', 'invoices'],
   /** Requests changed on another device. */
   serviceEvent: ['floor', 'requestHistory'],
-  menuEvent: ['menu', 'stock'],
+  menuEvent: ['menu', 'stock', 'stations'],
   stockEvent: ['stock'],
   /** The stream came back after a gap: anything may have changed. */
   /**
@@ -188,6 +191,7 @@ export const AFTER = {
     'cashSession',
     'menu',
     'stock',
+    'stations',
   ],
 } as const satisfies Record<string, readonly ReadName[]>;
 

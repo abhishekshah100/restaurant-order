@@ -20,6 +20,12 @@ export interface SetKitchenStatusRequest {
    * only goes forward.
    */
   back?: boolean;
+  /**
+   * Preparation stations (plan feature `prepStations`): only this station's part moves; the
+   * round follows its parts (Cooking once one starts, Ready once every one is). 400 when the
+   * round has nothing there, 404 for no such station, 409 once a waiter took that part.
+   */
+  station?: string;
 }
 
 /** What the kitchen can mark a round as (`received` only going back). */
@@ -67,3 +73,25 @@ export interface BranchEvent {
 }
 
 export type SetKitchenStatusResponse = Order;
+
+/** A station slip a device is about to print: the order, the round, the station, its version. */
+export interface TicketSlipRef {
+  order: string;
+  round: number;
+  station: string;
+}
+
+/**
+ * `POST /admin/branches/:branchId/orders/tickets/claim` — station slips (1–50) this device is
+ * about to print, each at the version the round shows (`printing[station].version`). Needs
+ * `kitchen.update` or `orders.take`. 200 → the slips granted: the first device to claim a slip's
+ * version prints it, so no slip prints twice on two devices. Left out: printed already, an old
+ * version, or a cancelled round never printed (nothing to take back).
+ */
+export interface ClaimTicketsRequest {
+  slips: (TicketSlipRef & { version: string })[];
+}
+
+export interface ClaimTicketsResponse {
+  granted: TicketSlipRef[];
+}

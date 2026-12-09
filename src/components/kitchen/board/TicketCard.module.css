@@ -104,6 +104,16 @@
   white-space: nowrap;
 }
 
+.numbers {
+  padding: 2px 9px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  font: 700 13px/18px var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .clock {
   flex: none;
   display: grid;

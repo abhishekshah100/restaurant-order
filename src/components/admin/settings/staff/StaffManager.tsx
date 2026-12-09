@@ -14,6 +14,7 @@ import { Button, Chip, Tag } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { settingsHref } from '@/lib/adminSettings';
 import type { AdminStaffMember, RemovedStaffMember } from '@/types/admin';
+import { useMenuStations } from '../../menu/useMenuStations';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { PlanLimitNote, usePlanRefusal, usePlanRoom } from '../../shell/PlanLimit';
 import { SettingsNote, SettingsSkeleton } from '../shared/SettingsEditor';
@@ -59,6 +60,9 @@ export function StaffManager() {
   const { branch, clock } = useAdminWorkspace();
   const { showToast } = useToast();
   const query = useAdminStaff(branch.id);
+  // Preparation stations (plan feature, more than the main kitchen): who works where.
+  const prep = useMenuStations();
+  const stationName = (id: string) => prep?.stations.find((s) => s.id === id)?.name ?? id;
   const save = useSaveStaff();
   const reset = useResetStaffPassword();
   const remove = useRemoveStaff();
@@ -256,6 +260,7 @@ export function StaffManager() {
                   {member.scope === 'restaurant'
                     ? t('adminSettings.staff.allBranches')
                     : t('adminSettings.staff.thisBranch')}
+                  {prep && member.stations && ` · ${member.stations.map(stationName).join(', ')}`}
                 </p>
                 <p className={styles.detail}>
                   {member.phone} · {member.email}
@@ -325,6 +330,7 @@ export function StaffManager() {
         <EditStaffDialog
           member={open.member}
           roles={data.roles}
+          stations={prep?.stations}
           saving={save.isPending}
           onClose={() => setOpen(null)}
           onSave={(body) => {

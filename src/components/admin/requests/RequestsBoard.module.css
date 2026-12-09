@@ -87,6 +87,20 @@
   list-style: none;
 }
 
+/* Ready to serve: the home's Needs you now rows, in one card. */
+.readyList {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+  list-style: none;
+}
+
+.readyList > li + li {
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
 /* ---------- Nothing open ---------- */
 
 .empty {

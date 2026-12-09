@@ -74,6 +74,11 @@ export interface AdminBranch {
   /** What the branch's restaurant's package includes ("inventory"…); none from the mock. */
   features?: string[];
   /**
+   * The preparation stations the signed-in staff member works here (Settings › Staff), by id;
+   * absent for every station. Only with `prepStations`; the kitchen screen offers just these.
+   */
+  stations?: string[];
+  /**
    * The restaurant's package as its staff see it (restaurant-backend › ADR-051); null or absent:
    * none set (no limits, nothing to show).
    */
@@ -120,7 +125,14 @@ export interface BranchPlan {
     dishes?: Record<string, string[]>;
   };
   /** Staff and branches across the restaurant; floors, tables and dishes at this branch. */
-  usage: { staff: number; branches: number; floors: number; tables: number; dishes: number };
+  usage: {
+    staff: number;
+    branches: number;
+    floors: number;
+    tables: number;
+    dishes: number;
+    stations: number;
+  };
   /** The platform's contact for upgrading or renewing ('' where none is set). */
   support: { phone: string; whatsapp: string; email: string };
   /** The platform's whole feature catalog, in order, each with whether this client has it. */
@@ -157,6 +169,8 @@ export interface AdminReadyRound {
   readyAt: string;
   /** What to carry: each dish with how many (missing from a server older than 2026-12-02). */
   items?: { name: string; quantity: number }[];
+  /** Preparation stations: one station's part of the round ("Bar ready"), served on its own. */
+  station?: { id: string; name: string };
 }
 
 /** A round of an order (cancelled ones left out) and where it is. */
@@ -667,6 +681,8 @@ export interface Reservation {
  */
 interface ReservationDeposit {
   amount: Price;
+  /** Used by the party's bills so far (a balance across them); none: nothing yet. */
+  used?: Price;
   method: string;
   at: string;
   by?: string;
@@ -793,6 +809,11 @@ export interface AdminStaffMember {
   off?: { reason: string; at: string; by?: string };
   /** Still to choose their own password. */
   mustChangePassword: boolean;
+  /**
+   * The preparation stations they work here, by id, in the branch's order; absent for every
+   * station (backend only, plan feature `prepStations`; never for the restaurant's admins).
+   */
+  stations?: string[];
   /** The one looking: their own role and status can't be changed. */
   you: boolean;
 }

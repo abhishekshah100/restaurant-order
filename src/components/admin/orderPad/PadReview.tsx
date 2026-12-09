@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useContent } from '@/api/hooks';
-import { Icon, Input, QuantityStepper, Textarea, VegMark } from '@/components/ui';
+import { Icon, Input, OptionRow, QuantityStepper, Textarea, VegMark } from '@/components/ui';
 import { lineVeg } from '@/lib/vegMarks';
 import { describeInstructions, describeOptionsShort, type CartLineLabels } from '@/lib/cartLine';
 import type { MenuCatalog } from '@/lib/menu';
@@ -37,6 +37,7 @@ export function PadReview({
   onKitchenNote,
   details,
   shortBy,
+  printTickets,
 }: {
   target: PadTarget;
   menu: MenuCatalog;
@@ -57,6 +58,8 @@ export function PadReview({
   details?: ReactNode;
   /** How far the items are from the minimum order (a phone order), in words. */
   shortBy?: string | undefined;
+  /** Print the station tickets on this device when sent (kept on the device). */
+  printTickets?: { on: boolean; onChange: (on: boolean) => void };
 }) {
   const t = useContent('common');
   const cart = useContent('cart');
@@ -135,6 +138,17 @@ export function PadReview({
         value={kitchenNote}
         onChange={(event) => onKitchenNote(event.target.value)}
       />
+
+      {printTickets && (
+        <OptionRow
+          id="pad-print-tickets"
+          type="checkbox"
+          checked={printTickets.on}
+          onChange={() => printTickets.onChange(!printTickets.on)}
+          label={t('adminOrderPad.printTickets.label')}
+          sub={t('adminOrderPad.printTickets.hint')}
+        />
+      )}
 
       {shortBy && (
         <p className={styles.removed} role="status">

@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
-import { useRemoveDish, useSaveDish } from '@/api/mutations';
-import { Button, Dialog } from '@/components/ui';
+import { useAssignStations, useRemoveDish, useSaveDish } from '@/api/mutations';
+import { Button, Dialog, Select } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import {
   dishForm,
@@ -23,13 +23,15 @@ import { ChoicesSection } from './editor/ChoicesSection';
 import { DetailsSection } from './editor/DetailsSection';
 import { LeaveOutSection } from './editor/LeaveOutSection';
 import { PriceSection } from './editor/PriceSection';
+import { useMenuStations } from './useMenuStations';
 import styles from './editor/Editor.module.css';
 
 /**
  * Adding a dish, or editing one: the basics (name, description, category, veg, picture) and the
  * price or sizes always open; choices, extras, what guests can leave out and details are "+ Add"
  * buttons until a dish uses them. Whether it's available is set from the Menu list (the dish's
- * switch), so it's not here. Problems show when saving, in the section they're in. An existing
+ * switch), so it's not here. With preparation stations, where it's made (its category's station
+ * unless picked here; saved right after the dish). Problems show when saving, in the section they're in. An existing
  * dish can be removed from the menu.
  */
 export function DishEditor({
@@ -50,6 +52,11 @@ export function DishEditor({
   const { showToast } = useToast();
   const saveDish = useSaveDish();
   const refusal = usePlanRefusal();
+  const stations = useMenuStations();
+  const assign = useAssignStations();
+  // The station picked here ('' = its category's); null until changed.
+  const [station, setStation] = useState<string | null>(null);
+  const savedStation = (dish && stations?.dishes[dish.slug]) ?? '';
   const [form, setForm] = useState<DishForm>(() => dishForm(dish, category));
   const [tried, setTried] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -68,13 +75,29 @@ export function DishEditor({
       { branchId: branch.id, slug: dish?.slug, body: dishInputOf(form, dish?.availability) },
       {
         onSuccess: (saved) => {
-          showToast(
-            dish
-              ? t('adminMenu.editor.saved', { dish: saved.name })
-              : t('adminMenu.editor.added', { dish: saved.name }),
-            { tone: 'success' },
+          const done = () => {
+            showToast(
+              dish
+                ? t('adminMenu.editor.saved', { dish: saved.name })
+                : t('adminMenu.editor.added', { dish: saved.name }),
+              { tone: 'success' },
+            );
+            onClose();
+          };
+          if (!stations || station === null || station === savedStation) {
+            done();
+            return;
+          }
+          assign.mutate(
+            { branchId: branch.id, body: { dishes: { [saved.slug]: station || null } } },
+            {
+              onSuccess: done,
+              onError: () => {
+                showToast(t('adminMenu.editor.stationFailed'), { tone: 'error' });
+                onClose();
+              },
+            },
           );
-          onClose();
         },
         onError: (error) =>
           showToast(refusal(error) ?? failedMessage(t, error, t('adminMenu.failed')), {
@@ -101,7 +124,11 @@ export function DishEditor({
             <Button variant="secondary" onClick={onClose}>
               {t('adminMenu.editor.cancel')}
             </Button>
-            <Button iconStart="check" loading={saveDish.isPending} onClick={submit}>
+            <Button
+              iconStart="check"
+              loading={saveDish.isPending || assign.isPending}
+              onClick={submit}
+            >
               {dish ? t('adminMenu.editor.save') : t('adminMenu.editor.add')}
             </Button>
           </div>
@@ -115,7 +142,30 @@ export function DishEditor({
             submit();
           }}
         >
-          <BasicsSection form={form} set={set} menu={menu} nameError={message('name')} />
+          <BasicsSection form={form} set={set} menu={menu} nameError={message('name')}>
+            {stations && (
+              <Select
+                id="dish-station"
+                label={t('adminMenu.editor.station')}
+                value={station ?? savedStation}
+                onChange={(event) => setStation(event.target.value)}
+              >
+                <option value="">
+                  {t('adminMenu.editor.stationCategory', {
+                    station:
+                      stations.stations.find(
+                        (s) => s.id === (stations.categories[form.categoryId] ?? stations.mainId),
+                      )?.name ?? '',
+                  })}
+                </option>
+                {stations.stations.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </BasicsSection>
           <PriceSection
             form={form}
             set={set}

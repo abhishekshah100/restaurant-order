@@ -28,6 +28,28 @@ export interface HistoryTransaction {
   status?: 'started' | 'done';
   /** Staff refunds: the dishes it was for (Order › payment › transactions › items). */
   items?: RefundedItem[];
+  /**
+   * Paid from a booking's advance (method `deposit`): the booking, and how its advance was paid.
+   * Not in the sums: the advance was counted when taken.
+   */
+  advance?: { booking?: string; method?: string };
+  /** ISO. */
+  at: string;
+}
+
+/**
+ * A booking's advance taken (on the day staff recorded it, the way the guest paid), or what was
+ * left of it given back: money on that day, in the sums. Always in person.
+ */
+export interface HistoryAdvance {
+  /** "R1001". */
+  booking: string;
+  kind: 'payment' | 'refund';
+  guestName: string;
+  table: number;
+  method: string;
+  amount: number;
+  by?: string;
   /** ISO. */
   at: string;
 }
@@ -64,6 +86,8 @@ export interface PaymentHistoryResponse {
     }[];
   };
   transactions: HistoryTransaction[];
+  /** Every advance taken or given back on those days matching the filters, newest first. */
+  advances?: HistoryAdvance[];
   matching: number;
   next?: string;
 }

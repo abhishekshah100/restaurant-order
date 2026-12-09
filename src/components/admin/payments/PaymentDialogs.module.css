@@ -135,6 +135,12 @@
   font: var(--font-meta);
 }
 
+/* "(Bar)" after a dish. */
+.billItemStation {
+  color: var(--ink-3);
+  font: var(--font-meta);
+}
+
 .billItemQty {
   color: var(--ink-3);
   font-variant-numeric: tabular-nums;

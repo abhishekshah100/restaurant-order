@@ -133,12 +133,15 @@ describe('kitchen outbox', () => {
     const good = step();
     expect(parseOutbox([good, { kind: 'step', step: 'cook' }, null, 3])).toEqual([good]);
     expect(parseOutbox('nope')).toEqual([]);
+    // A station's step keeps its station; a station that isn't text is dropped.
+    const atBar = { ...step(), station: 'bar' };
+    expect(parseOutbox([atBar, { ...step(), station: 3 }])).toEqual([atBar]);
   });
 });
 
 describe('stations and the pass', () => {
   const CATEGORY: Record<string, string> = { naan: 'breads', kebab: 'tandoor', curry: 'mains' };
-  const categoryOf: CategoryOf = (slug) => CATEGORY[slug];
+  const categoryOf: CategoryOf = (item) => CATEGORY[item.dishSlug];
   const ticket = {
     items: [
       item('naan', { plated: true }),

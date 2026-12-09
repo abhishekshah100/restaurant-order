@@ -88,6 +88,7 @@ function send(token: string, entry: OutboxEntry) {
     ? api.setKitchenStatus(token, entry.branchId, entry.orderId, entry.round, {
         status: entry.step,
         ...(entry.back ? { back: true } : {}),
+        ...(entry.station ? { station: entry.station } : {}),
       })
     : api.setPlated(token, entry.branchId, entry.orderId, entry.round, entry.index, {
         plated: entry.plated,

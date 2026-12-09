@@ -26,7 +26,12 @@ export function useQueueActions() {
     (item: QueueItem) => {
       if (item.kind === 'ready') {
         serve.mutate(
-          { branchId: branch.id, orderId: item.order.id, round: item.ready.round },
+          {
+            branchId: branch.id,
+            orderId: item.order.id,
+            round: item.ready.round,
+            ...(item.ready.station ? { station: item.ready.station.id } : {}),
+          },
           { onError: failed },
         );
       } else {

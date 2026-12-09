@@ -14,13 +14,14 @@ import { useQueryParam } from '@/hooks/useQueryParam';
 import { ADMIN_LINKS, floorPath, settingsPath, tableHistoryPath } from '@/lib/adminNav';
 import { legendOf } from '@/lib/adminTables';
 import { cx } from '@/lib/cx';
-import { editableRound, roundOpenForStaff } from '@/lib/adminOrders';
+import { dueOn, editableRound, roundOpenForStaff } from '@/lib/adminOrders';
 import type { AdminTableDetail } from '@/types/admin';
 import type { Order } from '@/types/order';
 import type { PadTarget } from '../orderPad/OrderPad';
 import type { OrderDialogView } from '../orders/OrderDetailDialog';
 import type { EditorTarget } from '../reservations/ReservationEditor';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { DepositLeft } from '../reservations/DepositLeft';
 import { TableBookings } from './TableBookings';
 import { hasFeature } from '@/lib/adminPlan';
 import { TableOrderCard } from './TableOrderCard';
@@ -269,7 +270,10 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
             className={styles.collectTable}
             onClick={() => setCollectingTable(true)}
           >
-            {t('adminTables.detail.collectTable', { amount: money.format(detail.due) })}
+            {/* Each order is its own bill (its card's Collect); several: one guest pays them all. */}
+            {detail.orders.filter((o) => dueOn(o) > 0).length > 1
+              ? t('adminTables.detail.payTogether', { amount: money.format(detail.due) })
+              : t('adminTables.detail.collectTable', { amount: money.format(detail.due) })}
           </Button>
         )}
         <dl className={styles.stats} aria-label={t('adminTables.detail.stats.label')}>
@@ -304,6 +308,9 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
           {t('adminTables.detail.outOfService.body')}
         </Banner>
       )}
+
+      {/* The party has paid here: what's left of their deposit, to refund or keep. */}
+      {detail.due === 0 && detail.reservations.map((r) => <DepositLeft key={r.id} booking={r} />)}
 
       <TableNoteCard detail={detail} />
 

@@ -24,6 +24,7 @@ import { useReservationStatus } from './useReservationStatus';
 import { useReservationText } from './useReservationText';
 import styles from './ReservationDialog.module.css';
 import extras from './ReservationExtras.module.css';
+import { DepositLeft } from './DepositLeft';
 
 const DepositDialog = dynamic(() => import('./DepositDialog').then((m) => m.DepositDialog), {
   ssr: false,
@@ -280,16 +281,40 @@ function ReservationFacts({
             <dt>{t('adminReservations.deposit.title')}</dt>
             <dd className={styles.history}>
               <span>
-                {deposit.status === 'applied' && !deposit.order
-                  ? t('adminReservations.deposit.status.appliedNoOrder', {
+                {(deposit.status === 'refunded' || deposit.status === 'kept') && deposit.used
+                  ? t('adminReservations.deposit.status.usedPart', {
                       amount: money.format(deposit.amount),
-                    })
-                  : t(`adminReservations.deposit.status.${deposit.status}`, {
-                      amount: money.format(deposit.amount),
+                      used: money.format(deposit.used),
                       method: methodName(deposit.method),
-                      order: deposit.order ?? '',
-                    })}
+                    })
+                  : deposit.status === 'held' && deposit.used
+                    ? t('adminReservations.deposit.status.heldUsed', {
+                        amount: money.format(deposit.amount),
+                        used: money.format(deposit.used),
+                        left: money.format(deposit.amount - deposit.used),
+                        method: methodName(deposit.method),
+                      })
+                    : deposit.status === 'applied' && !deposit.order
+                      ? t('adminReservations.deposit.status.appliedNoOrder', {
+                          amount: money.format(deposit.amount),
+                        })
+                      : t(`adminReservations.deposit.status.${deposit.status}`, {
+                          amount: money.format(deposit.amount),
+                          method: methodName(deposit.method),
+                          order: deposit.order ?? '',
+                        })}
               </span>
+              {(deposit.status === 'refunded' || deposit.status === 'kept') &&
+                deposit.used !== undefined && (
+                  <span>
+                    {t(
+                      deposit.status === 'refunded'
+                        ? 'adminReservations.deposit.refundedLeft'
+                        : 'adminReservations.deposit.keptLeft',
+                      { amount: money.format(deposit.amount - deposit.used), id: r.id },
+                    )}
+                  </span>
+                )}
               {deposit.by && (
                 <span>
                   {t('adminReservations.deposit.by', {
@@ -306,6 +331,8 @@ function ReservationFacts({
           </div>
         )}
       </dl>
+
+      <DepositLeft booking={r} />
 
       {r.status === 'booked' && !canSeat(r, now) && (
         <p className={styles.hint}>

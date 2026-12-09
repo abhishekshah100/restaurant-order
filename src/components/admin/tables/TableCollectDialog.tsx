@@ -17,6 +17,8 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
  * The whole table's payment taken in person, at any point of the meal, on the collect form staff
  * see everywhere (CollectFields): each order with something to pay and every charge on it, what's
  * due, how they paid and, for cash, the change. Every one of those orders is then paid in full.
+ * Each order stays a bill of its own (collected from its card, or in Payments); this is Pay all
+ * together, for one guest paying them all.
  */
 export function TableCollectDialog({
   detail,

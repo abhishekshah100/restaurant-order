@@ -109,6 +109,11 @@
   white-space: nowrap;
 }
 
+/* "(Bar)" after a dish. */
+.station {
+  color: var(--ink-3);
+}
+
 .more {
   color: var(--ink-3);
   font: var(--font-meta-strong);

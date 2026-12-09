@@ -2,7 +2,8 @@
   "meta": {
     "board": "Kitchen · Admin",
     "activity": "Kitchen activity · Admin",
-    "stock": "Kitchen stock · Admin"
+    "stock": "Kitchen stock · Admin",
+    "printDesk": "Print desk · Admin"
   },
   "descriptor": "Kitchen",
   "homeLink": "{name} kitchen dashboard",
@@ -11,7 +12,8 @@
     "label": "Kitchen",
     "board": "Dashboard",
     "activity": "Activity",
-    "stock": "Stock"
+    "stock": "Stock",
+    "printDesk": "Print desk"
   },
   "bar": {
     "branch": "Current branch",
@@ -373,7 +375,14 @@
     "quantity": "{count}×",
     "round": "Round {round}",
     "note": "Note: {note}",
-    "printed": "Printed {time}"
+    "printed": "Printed {time}",
+    "titleStation": "{station} order",
+    "changed": "CHANGED",
+    "cancelled": "CANCELLED",
+    "removed": "Taken off",
+    "added": "Added",
+    "now": "Now on this ticket",
+    "copy": "COPY"
   },
   "message": {
     "title": "Message the waiters",
@@ -450,5 +459,28 @@
     },
     "doneLabel": "Mark this station's dishes on order {order} done",
     "finished": "Your dishes are done – waiting on other stations"
+  },
+  "printDesk": {
+    "title": "Print desk",
+    "intro": "This device prints the tickets (KOT, BOT…) for the stations you pick as orders come in, change or are cancelled. Keep this page open next to the printer.",
+    "on": "Print tickets on this device",
+    "onHint": "Each ticket prints once: if another screen already printed it, this one doesn't. After a lost connection it prints what it missed today.",
+    "stations": "Prints for",
+    "allStations": "All stations",
+    "printing": "Printing: new tickets print here as they come in.",
+    "waiting": {
+      "one": "{count} ticket waiting. Turn printing on to print it.",
+      "other": "{count} tickets waiting. Turn printing on to print them."
+    },
+    "nothingWaiting": "Nothing waiting to print.",
+    "test": "Test print",
+    "testNote": "Printer test: if you can read this, tickets will print here.",
+    "log": "Printed here",
+    "logEmpty": "Tickets printed on this device show here, each to print again.",
+    "reprint": "Print again",
+    "setup": "Printer set-up",
+    "setupPrinter": "Make the ticket printer this device's default printer.",
+    "setupKiosk": "To print without the print dialog, start Chrome with --kiosk-printing.",
+    "setupOpen": "Keep this page open: the screen stays on while it is."
   }
 }

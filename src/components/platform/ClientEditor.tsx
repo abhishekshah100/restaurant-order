@@ -334,7 +334,7 @@ function ClientForm({
           </p>
         )}
         <div className={styles.limits}>
-          {LIMITS.map(({ id, step }) => (
+          {LIMITS.map(({ id, step, min, max }) => (
             <LimitField
               key={id}
               id={`limit-${id}`}
@@ -344,6 +344,9 @@ function ClientForm({
               {...(id === 'reportDays'
                 ? { presets: HISTORY_PRESETS, about: t('platform.limits.historyHint') }
                 : {})}
+              {...(id === 'stations' ? { about: t('platform.limits.stationsHint') } : {})}
+              {...(min !== undefined ? { min } : {})}
+              {...(max !== undefined ? { max } : {})}
               packageValue={pkg?.limits[id] ?? null}
               used={usageOf(client.usage, id)}
               onChange={(value) => set({ limits: { ...draft.limits, [id]: value } })}

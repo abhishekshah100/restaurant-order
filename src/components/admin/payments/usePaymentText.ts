@@ -6,6 +6,7 @@ import type { IconName } from '@/components/ui';
 import { minutesSince } from '@/lib/adminService';
 import type { Money } from '@/lib/money';
 import { PAYMENT_METHODS, isPaymentMethodId } from '@/lib/payments';
+import type { LedgerLine } from '@/lib/adminPayments';
 import type { Price } from '@/types/menu';
 import type { Order } from '@/types/order';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -32,6 +33,20 @@ export function usePaymentWords(money: Money) {
       amount: (value: Price) =>
         Number.isInteger(value) ? money.format(value) : money.formatMinor(money.toMinor(value)),
       methodName: (method: string) => names[method] ?? method,
+      /**
+       * How a row's money was paid: its method ("Cash"); an advance taken, "Cash · booking
+       * advance"; a bill's part paid from an advance, the advance's way ("Cash · from advance").
+       */
+      lineMethod: (line: Pick<LedgerLine, 'method' | 'advance' | 'bookingAdvance'>) => {
+        const name = (method: string) => names[method] ?? method;
+        if (line.bookingAdvance) {
+          return t('adminPayments.entry.advanceTaken', { method: name(line.method) });
+        }
+        if (line.method === 'deposit' && line.advance?.method) {
+          return t('adminPayments.entry.fromAdvance', { method: name(line.advance.method) });
+        }
+        return name(line.method);
+      },
       where: (order: Pick<Order, 'mode' | 'table'>) =>
         order.mode === 'dineIn' && order.table !== undefined
           ? t('adminHome.queue.where.table', { table: order.table })

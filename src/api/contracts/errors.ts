@@ -127,6 +127,10 @@ export type ApiErrorCode =
   | 'discount_limit'
   /** 409: the booking already has a deposit (one at most). */
   | 'deposit_exists'
+  /** 409: the booking has no advance held to change. */
+  | 'no_deposit'
+  /** 409: someone changed the advance meanwhile. */
+  | 'deposit_changed'
   /** 409: another ingredient or category has that name (`field`). */
   | 'name_taken'
   /** 409: opening stock was already entered for these (`ingredients`): adjust instead. */
@@ -239,7 +243,7 @@ export interface ApiErrorBody {
   /** return_exceeds: how much each line can still take back. */
   lines?: { receiptLineId: string; available: number }[];
   /** plan_limit: which of the package's limits, what it allows, and how many there are now. */
-  limit?: 'staff' | 'branches' | 'floors' | 'tables' | 'dishes' | 'reportDays';
+  limit?: 'staff' | 'branches' | 'floors' | 'tables' | 'dishes' | 'stations' | 'reportDays';
   max?: number;
   used?: number;
 }

@@ -18,8 +18,14 @@ import {
   boardTickets,
   laneTickets,
   modeCounts,
+  changeSlips,
   newTicketsOutsideStation,
   nextKitchenStep,
+  slipsFor,
+  roundKey,
+  ticketAtStation,
+  ticketsByStation,
+  ticketLabels,
   type KitchenLane,
   type KitchenTicket,
   type StationFilter,
@@ -35,13 +41,13 @@ import { useTicketWhere } from '../useTicketWhere';
 import { AllDayList } from './AllDayList';
 import { BoardStats } from './BoardStats';
 import { TicketCard } from './TicketCard';
-import { useKotPrint } from './KotPrint';
-import { useArrivals, useTicketActions } from './useTicketActions';
+import { useSlipHeading } from './KotPrint';
+import { useSlipPrinter } from './useSlipPrinter';
+import { useArrivals, useTicketActions, type TicketChange } from './useTicketActions';
 import { useBoardKeyboard } from './useBoardKeyboard';
 import { useConnection } from './useConnection';
 import { useWaitingReminder } from './useWaitingReminder';
 import { useDismissTicket } from '@/api/mutations';
-import type { CategoryId } from '@/types/menu';
 import styles from './KitchenBoard.module.css';
 
 // Popups: each downloaded the first time it opens.
@@ -62,7 +68,9 @@ const LANE_ICONS = { new: 'bell', cooking: 'flame', ready: 'cloche' } as const;
 /**
  * /admin/kitchen-dashboard/: the kitchen display, dark like a kitchen screen. Every round guests
  * and waiters send is a ticket, oldest first, in three lanes — New, Cooking, Ready — under one
- * row of tools: order type, station (a menu category), search, the late and to-cook counts, and
+ * row of tools: order type, station (a menu category, or with Preparation stations one of the
+ * branch's own: each then sees, steps, prints and hears only its part), search, the late and
+ * to-cook counts, and
  * All day (a side panel). From 1024px the lanes sit side by side in three equal columns, each
  * scrolling on its own. Below
  * 1024px one lane at a time, picked from tabs. Start cooking and Mark ready move a ticket on at
@@ -76,15 +84,27 @@ export function KitchenBoard() {
   const t = useContent('kitchen');
   const common = useContent('common');
   const kitchen = useKitchenTickets();
-  const { tickets, categories, categoryOf, dishOf } = kitchen;
+  const {
+    tickets: allTickets,
+    stations,
+    stationsOn,
+    restricted,
+    categoryOf,
+    dishOf,
+    ticketName,
+    prepNameOf,
+    stationOrder,
+  } = kitchen;
   const now = useNow(BOARD_REFRESH_MS);
   const actions = useTicketActions();
   const { branch, clock } = useAdminWorkspace();
   const [prefs, updatePrefs] = useKitchenPrefs();
   const themeClass = useKitchenThemeClass();
   const whereOf = useTicketWhere();
-  const kot = useKotPrint(dishOf);
-  const printKot = kot.print;
+  // A printed slip: "Bar order" and "BOT 11" (one kitchen: "Kitchen order", "KOT 23").
+  const slipHeading = useSlipHeading({ ticketName, prepNameOf, stationsOn });
+  const kot = useSlipPrinter(dishOf, slipHeading);
+  const { print: printKot, printClaimed } = kot;
   const soundBlocked = useSoundUnlock(prefs.sound);
   const connection = useConnection(kitchen.updatedAt, kitchen.failing, now);
   const [mode, setMode] = useState<ModeFilter>('all');
@@ -102,30 +122,71 @@ export function KitchenBoard() {
     stationTaken.current = true;
     updatePrefs({ station: stationParam });
   }, [stationParam, updatePrefs]);
-  // A station gone from the menu since shows everything.
+  // A station gone since (from the menu, or removed) shows everything; someone given stations
+  // (Settings › Staff) sees one of theirs instead, never everything or the pass.
   const station: StationFilter =
-    prefs.station === PASS_STATION
+    prefs.station === PASS_STATION && !restricted
       ? PASS_STATION
-      : (categories.find((c) => c.id === prefs.station)?.id ?? 'all');
+      : (stations.find((c) => c.id === prefs.station)?.id ??
+        (restricted ? (stations[0]?.id ?? 'all') : 'all'));
   const setStation = (next: StationFilter) => updatePrefs({ station: next });
+  // A preparation station's own screen: each ticket in the lane of that station's part, its
+  // steps for that station only.
+  const atStation = stationsOn && station !== 'all' && station !== PASS_STATION;
+  const tickets = useMemo(
+    () => (atStation ? allTickets?.map((t) => ticketAtStation(t, station)) : allTickets),
+    [allTickets, atStation, station],
+  );
+  // What this screen prints of tickets: a station's own dishes on its screen; on All stations
+  // or the Pass, one slip per station (KOT, BOT…); with one kitchen, the whole ticket.
+  const slipsOf = useCallback(
+    (list: readonly KitchenTicket[]) =>
+      // A station's card on All stations prints its own slip, under the round's own key.
+      list.flatMap((t) =>
+        slipsFor(
+          { ...t, key: roundKey(t) },
+          t.station ?? station,
+          stationsOn,
+          categoryOf,
+          stationOrder,
+        ),
+      ),
+    [categoryOf, station, stationOrder, stationsOn],
+  );
   const [lane, setLane] = useState<KitchenLane>('new');
   const [allDayOpen, setAllDayOpen] = useState(false);
   // The dish a cook is taking off the menu from a ticket (the Menu page's own dialog).
   // The item the kitchen can't make: its ticket and place on it.
   const [cantMake, setCantMake] = useState<{ key: string; index: number } | null>(null);
   // New tickets: a chime, and a printed ticket where this screen prints them.
+  // A preparation station hears and prints only tickets with its dishes, and only those.
   const onArrive = useCallback(
     (arrived: KitchenTicket[]) => {
+      const mine = slipsOf(arrived);
+      if (mine.length === 0) return;
       if (prefs.sound) playChime('arrival');
-      if (prefs.autoPrint) printKot(arrived);
+      if (prefs.autoPrint) void printClaimed(mine);
     },
-    [prefs.sound, prefs.autoPrint, printKot],
+    [slipsOf, prefs.sound, prefs.autoPrint, printClaimed],
   );
-  // A ticket changed or cancelled: the arrival chime, as it may be on the stove already.
-  const onAlert = useCallback(() => {
-    if (prefs.sound) playChime('arrival');
-  }, [prefs.sound]);
-  useArrivals(tickets, actions.setAnnouncement, onArrive, onAlert);
+  // A ticket changed or cancelled: the arrival chime, as it may be on the stove already, and a
+  // CHANGED / CANCELLED slip where this screen prints. A station hears only of its own dishes.
+  const onChange = useCallback(
+    (changes: TicketChange[]) => {
+      const touched = changes.map((change) => ({
+        change,
+        slips: changeSlips(change, station, stationsOn, categoryOf, stationOrder),
+      }));
+      const slips = touched.flatMap((c) => c.slips);
+      if (slips.length > 0) {
+        if (prefs.sound) playChime('arrival');
+        if (prefs.autoPrint) void printClaimed(slips);
+      }
+      return touched.filter((c) => c.slips.length > 0).map((c) => c.change.ticket);
+    },
+    [categoryOf, prefs.autoPrint, prefs.sound, printClaimed, station, stationOrder, stationsOn],
+  );
+  useArrivals(tickets, actions.setAnnouncement, onArrive, onChange);
   // A cancelled ticket the kitchen has seen and put away: off every kitchen screen (the server
   // keeps it), or it goes by itself after a while.
   const { mutate: dismissTicket } = useDismissTicket();
@@ -149,7 +210,9 @@ export function KitchenBoard() {
   const view = useMemo(() => {
     if (!tickets) return null;
     const filters = { mode, station, query };
-    const shown = boardTickets(tickets, filters, categoryOf, now ?? undefined);
+    // All stations: a round made at several stations shows a card per station, in its lane.
+    const cards = stationsOn && station === 'all' ? ticketsByStation(tickets) : tickets;
+    const shown = boardTickets(cards, filters, categoryOf, now ?? undefined);
     return {
       shown,
       lanes: laneTickets(shown),
@@ -158,16 +221,16 @@ export function KitchenBoard() {
       allDay: allDay(
         boardTickets(tickets, { mode, station, query: '' }, categoryOf),
         categoryOf,
-        categories.map((c) => c.id),
+        stations.map((c) => c.id),
       ),
     };
-  }, [categories, categoryOf, mode, now, query, station, tickets]);
+  }, [stations, categoryOf, mode, now, query, station, stationsOn, tickets]);
   const stats = useMemo(() => (tickets && now ? boardStats(tickets, now) : null), [now, tickets]);
   const hiddenNewTickets = useMemo(
     () => newTicketsOutsideStation(tickets ?? [], station, categoryOf),
     [categoryOf, station, tickets],
   );
-  const selectedStation = categories.find((category) => category.id === station);
+  const selectedStation = stations.find((s) => s.id === station);
   const selectedStationName = selectedStation?.shortName ?? selectedStation?.name ?? '';
 
   // The keyboard picks tickets in the order they're shown: New, then Cooking, then Ready.
@@ -182,22 +245,24 @@ export function KitchenBoard() {
       if (next) step(ticket, next);
     },
     onOpen: (ticket) => setOpenKey(ticket.key),
-    onPrint: (ticket) => printKot([ticket]),
+    onPrint: (ticket) => printKot(slipsOf([ticket])),
     onUndo: actions.undoLast,
   });
-  const openTicket = openKey ? tickets?.find((ticket) => ticket.key === openKey) : undefined;
-  const messageTicket = messageKey
-    ? tickets?.find((ticket) => ticket.key === messageKey)
-    : undefined;
-  const cantMakeTicket = cantMake
-    ? tickets?.find((ticket) => ticket.key === cantMake.key)
-    : undefined;
+  // A card's ticket: a station's own card on All stations, else the round's.
+  const ticketOf = (key: string | null | undefined) =>
+    key
+      ? (view?.shown.find((ticket) => ticket.key === key) ??
+        tickets?.find((ticket) => ticket.key === key))
+      : undefined;
+  const openTicket = ticketOf(openKey);
+  const messageTicket = ticketOf(messageKey);
+  const cantMakeTicket = ticketOf(cantMake?.key);
   const stationNameOf = useCallback(
-    (id: CategoryId | undefined) => {
-      const category = categories.find((c) => c.id === id);
-      return category ? (category.shortName ?? category.name) : t('pass.other');
+    (id: string | undefined) => {
+      const found = stations.find((c) => c.id === id);
+      return found ? (found.shortName ?? found.name) : t('pass.other');
     },
-    [categories, t],
+    [stations, t],
   );
   const { setPlated } = actions;
   const onStationDone = useCallback(
@@ -215,9 +280,16 @@ export function KitchenBoard() {
     onDismiss: dismiss,
     onMessage: setMessageKey,
     onStep: actions.step,
-    waiting: actions.waiting.has(ticket.key),
+    waiting: actions.waiting.has(roundKey(ticket)),
     stationNameOf,
     onStationDone,
+    numbers: ticketLabels(
+      ticket,
+      ticket.station ?? station,
+      stationsOn,
+      ticketName,
+      stationOrder,
+    ).join(' · '),
   });
 
   let content;
@@ -251,11 +323,11 @@ export function KitchenBoard() {
             value={station}
             onChange={(event) => setStation(event.target.value as StationFilter)}
           >
-            <option value="all">{t('board.filters.allStations')}</option>
-            <option value={PASS_STATION}>{t('board.filters.pass')}</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.shortName ?? category.name}
+            {!restricted && <option value="all">{t('board.filters.allStations')}</option>}
+            {!restricted && <option value={PASS_STATION}>{t('board.filters.pass')}</option>}
+            {stations.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.shortName ?? s.name}
               </option>
             ))}
           </Select>
@@ -300,7 +372,7 @@ export function KitchenBoard() {
           </Button>
         </div>
 
-        {station !== 'all' && station !== PASS_STATION && hiddenNewTickets > 0 && (
+        {!restricted && station !== 'all' && station !== PASS_STATION && hiddenNewTickets > 0 && (
           <div className={cx(styles.banner, styles.stationWarning)} data-tone="warn" role="status">
             <Icon name="alert" size="sm" />
             <span className={styles.stationWarningMessage}>
@@ -416,7 +488,7 @@ export function KitchenBoard() {
             description={t('board.allDay.subtitle')}
             presentation="panel"
           >
-            <AllDayList groups={view.allDay} categories={categories} />
+            <AllDayList groups={view.allDay} categories={stations} />
           </Dialog>
         )}
 
@@ -432,7 +504,7 @@ export function KitchenBoard() {
               <Button
                 variant="secondary"
                 iconStart="printer"
-                onClick={() => printKot([openTicket])}
+                onClick={() => printKot(slipsOf([openTicket]))}
               >
                 {t('ticket.print')}
               </Button>

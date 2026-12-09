@@ -17,6 +17,7 @@ import {
 import { cx } from '@/lib/cx';
 import { mobileError } from '@/lib/phone';
 import { isPasswordLongEnough, temporaryPassword } from '@/lib/staffPassword';
+import { sameStations, toggleStation } from '@/lib/staffStations';
 import type { AdminStaffMember, RemovedStaffMember } from '@/types/admin';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import styles from './StaffManager.module.css';
@@ -215,12 +216,15 @@ const nationalPhone = (phone: string, dialCode: string) =>
 export function EditStaffDialog({
   member,
   roles,
+  stations,
   saving,
   onSave,
   onClose,
 }: {
   member: AdminStaffMember;
   roles: Roles;
+  /** The branch's preparation stations, when staff can be given some (else no Works at). */
+  stations?: readonly { id: string; name: string }[];
   saving: boolean;
   onSave: (body: UpdateStaffRequest) => void;
   onClose: () => void;
@@ -233,7 +237,11 @@ export function EditStaffDialog({
   const [email, setEmail] = useState(member.email);
   const [phone, setPhone] = useState(startPhone);
   const [roleId, setRoleId] = useState(member.role.id);
+  const [worksAt, setWorksAt] = useState<string[] | null>(member.stations ?? null);
   const [tried, setTried] = useState(false);
+  // Works at: only for a role of this branch that works the kitchen.
+  const role = roles.find((r) => r.id === roleId);
+  const picksStations = stations !== undefined && role?.scope === 'branch' && role.kitchen === true;
   const errors = {
     name: name.trim() ? undefined : t('adminSettings.staff.dialog.nameRequired'),
     email: EMAIL.test(email.trim()) ? undefined : t('adminSettings.staff.dialog.emailInvalid'),
@@ -254,6 +262,9 @@ export function EditStaffDialog({
       ...(newEmail ? { email: email.trim() } : {}),
       ...(newPhone ? { phone } : {}),
       ...(!member.you && roleId !== member.role.id ? { roleId } : {}),
+      ...(picksStations && !sameStations(worksAt, member.stations ?? null)
+        ? { stations: worksAt }
+        : {}),
     });
   };
 
@@ -322,8 +333,45 @@ export function EditStaffDialog({
             ))}
           </Select>
         )}
+        {picksStations && stations && (
+          <WorksAt stations={stations} value={worksAt} onChange={setWorksAt} />
+        )}
       </div>
     </Dialog>
+  );
+}
+
+/** Works at: All stations, or the stations ticked (their kitchen screen shows only those). */
+function WorksAt({
+  stations,
+  value,
+  onChange,
+}: {
+  stations: readonly { id: string; name: string }[];
+  value: string[] | null;
+  onChange: (next: string[] | null) => void;
+}) {
+  const t = useContent('common');
+  const all = stations.map((s) => s.id);
+  return (
+    <fieldset className={styles.worksAt}>
+      <legend className={styles.worksAtTitle}>{t('adminSettings.staff.dialog.worksAt')}</legend>
+      <div className={styles.picks}>
+        <Chip pressed={value === null} onClick={() => onChange(null)}>
+          {t('adminSettings.staff.dialog.allStations')}
+        </Chip>
+        {stations.map((station) => (
+          <Chip
+            key={station.id}
+            pressed={value?.includes(station.id) ?? false}
+            onClick={() => onChange(toggleStation(value, station.id, all))}
+          >
+            {station.name}
+          </Chip>
+        ))}
+      </div>
+      <p className={styles.note}>{t('adminSettings.staff.dialog.worksAtHint')}</p>
+    </fieldset>
   );
 }
 

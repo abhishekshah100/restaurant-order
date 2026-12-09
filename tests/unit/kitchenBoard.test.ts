@@ -11,6 +11,10 @@ import {
 import {
   allDay,
   boardStats,
+  changeSlips,
+  itemChanges,
+  slipsFor,
+  ticketLabels,
   boardTickets,
   elapsedMinutes,
   isScheduled,
@@ -19,15 +23,21 @@ import {
   justCancelled,
   justChanged,
   laneTickets,
+  roundKey,
   newTicketsOutsideStation,
+  stationProgress,
+  ticketAtStation,
+  ticketsByStation,
   ticketUrgency,
   withKitchenStep,
   withDismissed,
   withPlated,
   type CategoryOf,
   type KitchenTicket,
+  type KotSlip,
 } from '@/lib/kitchenBoard';
 import { activeKitchenNavId } from '@/lib/kitchenNav';
+import { claimOf, jobSlips, lastRound, refKey, slipKey, waitingSlips } from '@/lib/ticketPrinting';
 import { adminPage } from '@/lib/adminBranches';
 import type { Order, OrderItem, OrderRound, OrderStatus } from '@/types/order';
 import { testBranch } from '../apiState';
@@ -89,7 +99,7 @@ function order(id: string, rounds: OrderRound[], over: Partial<Order> = {}): Ord
 }
 
 const CATEGORY: Record<string, string> = { naan: 'breads-rice', kebab: 'starters', curry: 'mains' };
-const categoryOf: CategoryOf = (slug) => CATEGORY[slug] as ReturnType<CategoryOf>;
+const categoryOf: CategoryOf = (item) => CATEGORY[item.dishSlug];
 
 describe('kitchen tickets', () => {
   it('makes a ticket of every round, oldest first, in its lane', () => {
@@ -395,11 +405,330 @@ describe('kitchen activity', () => {
   });
 });
 
+describe('preparation stations', () => {
+  const coffee = { ...item('cold-coffee'), station: 'bar' };
+  const parts = (bar: string, kitchen: string) =>
+    [
+      { id: 'kitchen', name: 'Kitchen', status: kitchen },
+      { id: 'bar', name: 'Bar', status: bar },
+    ] as NonNullable<OrderRound['stations']>;
+  const withParts = (status: OrderStatus, bar: string, kitchen: string) => {
+    const r = round(1, 10, status, [item('curry'), coffee]);
+    r.stations = parts(bar, kitchen);
+    return order('A1', [r], { status });
+  };
+  const stationOf: CategoryOf = (i) => i.station ?? 'kitchen';
+
+  it("puts a ticket in the lane of the station's own part", () => {
+    const [ticket] = kitchenTickets([withParts('preparing', 'ready', 'cooking')], branch);
+    expect(ticket.stage).toBe('cooking');
+    const atBar = ticketAtStation(ticket, 'bar');
+    expect(atBar).toMatchObject({ stage: 'ready', station: 'bar' });
+    expect(ticketAtStation(ticket, 'kitchen').stage).toBe('cooking');
+    // Taken by a waiter: off the bar's screen.
+    const [taken] = kitchenTickets([withParts('preparing', 'handedOver', 'cooking')], branch);
+    expect(ticketAtStation(taken, 'bar').stage).toBe('done');
+    expect(
+      boardTickets(
+        [ticketAtStation(taken, 'bar')],
+        { mode: 'all', station: 'bar', query: '' },
+        stationOf,
+      ),
+    ).toEqual([]);
+  });
+
+  it('on All stations shows a card per station in its own lane, one card once all are ready', () => {
+    // The kitchen started, the bar hasn't: the drinks stay in New.
+    const [ticket] = kitchenTickets([withParts('preparing', 'new', 'cooking')], branch);
+    const cards = ticketsByStation([ticket]);
+    expect(cards.map((c) => [c.key, c.station, c.stage])).toEqual([
+      ['A1:1@kitchen', 'kitchen', 'cooking'],
+      ['A1:1@bar', 'bar', 'new'],
+    ]);
+    expect(laneTickets(cards).new.map((c) => c.key)).toEqual(['A1:1@bar']);
+    expect(roundKey(cards[1])).toBe('A1:1');
+    const [ready] = kitchenTickets([withParts('ready', 'ready', 'ready')], branch);
+    expect(ticketsByStation([ready])).toEqual([ready]);
+    const [kitchenOnly] = kitchenTickets(
+      [order('A2', [round(1, 5, 'preparing', [item('curry')])])],
+      branch,
+    );
+    expect(ticketsByStation([kitchenOnly])).toEqual([kitchenOnly]);
+  });
+
+  it('a round made at the main kitchen alone keeps its own stage', () => {
+    const [ticket] = kitchenTickets(
+      [order('A2', [round(1, 5, 'preparing', [item('curry')])])],
+      branch,
+    );
+    expect(ticketAtStation(ticket, 'kitchen')).toMatchObject({
+      stage: 'cooking',
+      station: 'kitchen',
+    });
+  });
+
+  it("steps one station's part, and the round follows its parts", () => {
+    const orders = [withParts('received', 'new', 'new')];
+    const barReady = withKitchenStep(orders, 'A1', 1, 'ready', 'bar');
+    expect(barReady[0].rounds?.[0].stations?.map((p) => p.status)).toEqual(['new', 'ready']);
+    expect(barReady[0].rounds?.[0].status).toBe('preparing');
+    const allReady = withKitchenStep(barReady, 'A1', 1, 'ready', 'kitchen');
+    expect(allReady[0].rounds?.[0].status).toBe('ready');
+    expect(allReady[0].status).toBe('ready');
+    // A recall at the bar takes the round back.
+    const recalled = withKitchenStep(allReady, 'A1', 1, 'preparing', 'bar', true);
+    expect(recalled[0].rounds?.[0].stations?.map((p) => p.status)).toEqual(['ready', 'cooking']);
+    expect(recalled[0].rounds?.[0].status).toBe('preparing');
+    // The whole round at once (the pass) moves every part.
+    const whole = withKitchenStep(orders, 'A1', 1, 'ready');
+    expect(whole[0].rounds?.[0].stations?.map((p) => p.status)).toEqual(['ready', 'ready']);
+  });
+
+  it('the pass counts a station that marked its part ready as done', () => {
+    const [ticket] = kitchenTickets([withParts('preparing', 'ready', 'cooking')], branch);
+    expect(stationProgress(ticket, stationOf)).toEqual([
+      { station: 'kitchen', done: 0, total: 1 },
+      { station: 'bar', done: 1, total: 1 },
+    ]);
+  });
+});
+
+describe('station tickets', () => {
+  const coffee = { ...item('cold-coffee'), station: 'bar' };
+  const stationOf: CategoryOf = (i) => i.station ?? 'kitchen';
+  const ticketOf = (items: OrderItem[], tickets?: Record<string, number>) => {
+    const r = round(1, 10, 'received', items);
+    if (tickets) r.tickets = tickets;
+    return kitchenTickets([order('A1', [r])], branch)[0] as KitchenTicket;
+  };
+  const slugs = (items: OrderItem[]) => items.map((i) => `${String(i.quantity)}×${i.dishSlug}`);
+  const ORDER = ['kitchen', 'bar'];
+
+  it('prints one slip per station on All stations, its own at a station, all with one kitchen', () => {
+    const ticket = ticketOf([coffee, item('curry')]);
+    expect(
+      slipsFor(ticket, 'all', true, stationOf, ORDER).map((s) => [
+        s.station,
+        slugs(s.ticket.items),
+      ]),
+    ).toEqual([
+      ['kitchen', ['1×curry']],
+      ['bar', ['1×cold-coffee']],
+    ]);
+    expect(slipsFor(ticket, 'bar', true, stationOf, ORDER).map((s) => s.station)).toEqual(['bar']);
+    expect(slipsFor(ticketOf([item('curry')]), 'bar', true, stationOf, ORDER)).toEqual([]);
+    const one = slipsFor(ticket, 'all', false, stationOf);
+    expect(one.map((s) => [s.station, s.ticket.items.length])).toEqual([['kitchen', 2]]);
+  });
+
+  it('works out what a change added and took off', () => {
+    const { added, removed } = itemChanges(
+      [item('curry', 2), item('naan')],
+      [item('curry', 1), item('lassi')],
+    );
+    expect(slugs(added)).toEqual(['1×lassi']);
+    expect(slugs(removed)).toEqual(['1×curry', '1×naan']);
+  });
+
+  it('prints a change only at the stations whose dishes changed', () => {
+    const before = [item('curry'), coffee];
+    const changed = ticketOf([item('curry', 2), coffee]);
+    const slips = changeSlips(
+      { ticket: changed, kind: 'changed', before },
+      'all',
+      true,
+      stationOf,
+      ORDER,
+    );
+    expect(slips.map((s) => [s.station, s.kind, slugs(s.added ?? [])])).toEqual([
+      ['kitchen', 'changed', ['1×curry']],
+    ]);
+    // The bar's screen hears nothing of it.
+    expect(
+      changeSlips({ ticket: changed, kind: 'changed', before }, 'bar', true, stationOf, ORDER),
+    ).toEqual([]);
+    // The drink taken off: the bar's ticket is cancelled.
+    const noDrink = ticketOf([item('curry')]);
+    const bar = changeSlips(
+      { ticket: noDrink, kind: 'changed', before },
+      'bar',
+      true,
+      stationOf,
+      ORDER,
+    );
+    expect(bar.map((s) => [s.kind, slugs(s.ticket.items)])).toEqual([
+      ['cancelled', ['1×cold-coffee']],
+    ]);
+  });
+
+  it('prints a cancelled round at each station that had dishes in it', () => {
+    const ticket = ticketOf([item('curry'), coffee]);
+    const slips = changeSlips({ ticket, kind: 'cancelled' }, 'all', true, stationOf, ORDER);
+    expect(slips.map((s) => [s.station, s.kind])).toEqual([
+      ['kitchen', 'cancelled'],
+      ['bar', 'cancelled'],
+    ]);
+  });
+
+  it('labels the numbers as the stations call them', () => {
+    const name = (id: string) => (id === 'bar' ? 'BOT' : 'KOT');
+    const ticket = ticketOf([item('curry'), coffee], { bar: 11, kitchen: 23 });
+    expect(ticketLabels(ticket, 'all', true, name, ORDER)).toEqual(['KOT 23', 'BOT 11']);
+    expect(ticketLabels(ticket, 'bar', true, name, ORDER)).toEqual(['BOT 11']);
+    expect(ticketLabels(ticket, 'all', false, name)).toEqual(['KOT 23']);
+    expect(ticketLabels(ticketOf([item('curry')]), 'all', true, name)).toEqual([]);
+  });
+});
+
 describe('kitchen pages', () => {
   it('knows the kitchen page from the address, and guards it like the dashboard', () => {
     expect(activeKitchenNavId('/admin/kitchen-dashboard/')).toBe('board');
     expect(activeKitchenNavId('/admin/kitchen-dashboard/activity')).toBe('activity');
     expect(adminPage('/admin/kitchen-dashboard')).toBe('dashboard');
     expect(adminPage('/admin/kitchen-dashboard/activity/')).toBe('dashboard');
+  });
+});
+
+describe('printing without a station screen', () => {
+  const coffee = { ...item('cold-coffee'), station: 'bar' };
+  const stationOf: CategoryOf = (i) => i.station ?? 'kitchen';
+  const V1 = '2026-10-14T14:00:00.000Z';
+  const V2 = '2026-10-14T14:05:00.000Z';
+  const ticketOf = (
+    items: OrderItem[],
+    printing: Record<string, { version: string; printed: string | null }>,
+    over: Partial<OrderRound> = {},
+  ) => {
+    const r = { ...round(1, 10, 'received', items), printing, tickets: { kitchen: 3, bar: 7 } };
+    return kitchenTickets([order('A1', [{ ...r, ...over }])], branch)[0] as KitchenTicket;
+  };
+  const kinds = (slips: KotSlip[]) =>
+    slips.map((s) => [s.station, s.kind, s.ticket.items.map((i) => i.dishSlug).join()]);
+
+  it('prints each station’s slip not printed yet, for the stations picked', () => {
+    const ticket = ticketOf([item('curry'), coffee], {
+      kitchen: { version: V1, printed: null },
+      bar: { version: V1, printed: null },
+    });
+    expect(
+      kinds(waitingSlips([ticket], 'all', true, stationOf, new Map(), ['kitchen', 'bar'])),
+    ).toEqual([
+      ['kitchen', 'new', 'curry'],
+      ['bar', 'new', 'cold-coffee'],
+    ]);
+    expect(kinds(waitingSlips([ticket], ['bar'], true, stationOf))).toEqual([
+      ['bar', 'new', 'cold-coffee'],
+    ]);
+    // One kitchen: the whole ticket on one slip.
+    const one = ticketOf([item('curry'), item('naan')], {
+      kitchen: { version: V1, printed: null },
+    });
+    expect(kinds(waitingSlips([one], 'all', false, categoryOf))).toEqual([
+      ['kitchen', 'new', 'curry,naan'],
+    ]);
+  });
+
+  it('skips what was printed, served, or cancelled before it printed', () => {
+    const printed = ticketOf([item('curry')], { kitchen: { version: V1, printed: V1 } });
+    const served = ticketOf(
+      [item('curry')],
+      { kitchen: { version: V1, printed: null } },
+      {
+        status: 'served',
+        timeline: [
+          { status: 'received', time: '', at: ago(10) },
+          { status: 'served', time: '', at: ago(1) },
+        ],
+      },
+    );
+    const cancelled = ticketOf(
+      [item('curry')],
+      { kitchen: { version: V2, printed: null } },
+      {
+        status: 'cancelled',
+        timeline: [
+          { status: 'received', time: '', at: ago(10) },
+          { status: 'cancelled', time: '', at: ago(1) },
+        ],
+      },
+    );
+    expect(waitingSlips([printed, served, cancelled], 'all', true, stationOf)).toEqual([]);
+  });
+
+  it('prints CHANGED with what came on and off, CANCELLED once printed', () => {
+    const changed = ticketOf([item('curry', 2)], { kitchen: { version: V2, printed: V1 } });
+    const before = new Map([[slipKey(changed, 'kitchen'), [item('curry')]]]);
+    const [slip] = waitingSlips([changed], 'all', true, stationOf, before);
+    expect(slip?.kind).toBe('changed');
+    expect(slip?.added?.map((i) => i.quantity)).toEqual([1]);
+    // Unknown before (a reload): the dishes now, marked changed.
+    expect(waitingSlips([changed], 'all', true, stationOf)[0]?.added).toBeUndefined();
+    // The bar's drink taken off after its slip printed: the bar's slip is cancelled.
+    const noDrink = ticketOf([item('curry')], {
+      kitchen: { version: V1, printed: V1 },
+      bar: { version: V2, printed: V1 },
+    });
+    const drinks = new Map([[slipKey(noDrink, 'bar'), [coffee]]]);
+    expect(kinds(waitingSlips([noDrink], 'all', true, stationOf, drinks))).toEqual([
+      ['bar', 'cancelled', 'cold-coffee'],
+    ]);
+  });
+
+  it('claims a slip at its version, and none without the backend', () => {
+    const ticket = ticketOf([coffee], { bar: { version: V1, printed: null } });
+    const [slip] = waitingSlips([ticket], 'all', true, stationOf);
+    expect(slip && claimOf(slip)).toEqual({ order: 'A1', round: 1, station: 'bar', version: V1 });
+    expect(
+      claimOf({ ticket: { ...ticket, printing: undefined }, station: 'bar', kind: 'new' }),
+    ).toBeUndefined();
+    expect(refKey({ order: 'A1', round: 1, station: 'bar' })).toBe('A1:1:bar');
+  });
+});
+
+describe('printing from the order pad', () => {
+  const coffee = { ...item('cold-coffee'), station: 'bar' };
+  const stationOf: CategoryOf = (i) => i.station ?? 'kitchen';
+  const ORDER = ['kitchen', 'bar'];
+  const twoRounds = order('A7', [
+    round(1, 20, 'preparing', [item('curry')]),
+    round(2, 2, 'received', [item('naan', 2), coffee]),
+  ]);
+  const kinds = (slips: KotSlip[]) =>
+    slips.map((s) => [s.ticket.round, s.station, s.kind, s.copy ?? false]);
+
+  it('prints the round just sent, one slip per station, claimed', () => {
+    expect(lastRound(twoRounds)).toBe(2);
+    const { slips, claim } = jobSlips(
+      { kind: 'sent', order: twoRounds, round: 2 },
+      branch,
+      true,
+      stationOf,
+      ORDER,
+    );
+    expect(claim).toBe(true);
+    expect(kinds(slips)).toEqual([
+      [2, 'kitchen', 'new', false],
+      [2, 'bar', 'new', false],
+    ]);
+  });
+
+  it('prints a change only where the dishes changed', () => {
+    const { slips } = jobSlips(
+      { kind: 'changed', order: twoRounds, round: 2, before: [item('naan'), coffee] },
+      branch,
+      true,
+      stationOf,
+      ORDER,
+    );
+    expect(kinds(slips)).toEqual([[2, 'kitchen', 'changed', false]]);
+  });
+
+  it('prints every round again as COPY, without claiming', () => {
+    const { slips, claim } = jobSlips({ kind: 'copy', order: twoRounds }, branch, false, stationOf);
+    expect(claim).toBe(false);
+    expect(kinds(slips)).toEqual([
+      [1, 'kitchen', 'new', true],
+      [2, 'kitchen', 'new', true],
+    ]);
   });
 });

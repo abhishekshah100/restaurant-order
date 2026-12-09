@@ -51,7 +51,7 @@ const basic: PackagePlan = {
   name: 'Basic',
   position: 2,
   prices: { yearly: 9000, halfYearly: 5000, extraBranch: null },
-  limits: { staff: 5, branches: 1, floors: 2, tables: 20, dishes: 300, reportDays: 30 },
+  limits: { staff: 5, branches: 1, floors: 2, tables: 20, dishes: 300, stations: null, reportDays: 30 },
   features: ['ordering', 'takeaway', 'reports'],
   hidden: false,
 };
@@ -67,6 +67,7 @@ const platinum: PackagePlan = {
     floors: null,
     tables: null,
     dishes: null,
+    stations: null,
     reportDays: null,
   },
   features: ['ordering', 'takeaway', 'reports', 'inventory', 'reservations'],
@@ -99,7 +100,7 @@ const client: ClientDetail = {
   locked: { branches: 0, staff: 0, tables: 0, dishes: 0 },
   daysLeft: null,
   limits: { ...platinum.limits },
-  usage: { staff: 12, branches: 1, floors: 2, tables: 18, dishes: 240 },
+  usage: { staff: 12, branches: 1, floors: 2, tables: 18, dishes: 240, stations: 1 },
   features: [...platinum.features],
   price: 36000,
   listPrice: 36000,
@@ -271,6 +272,7 @@ describe('the feature catalog', () => {
       cashRegister: 'ordering',
       kitchenStock: 'ordering',
       kitchenActivity: 'ordering',
+      prepStations: 'ordering',
       salesAdvanced: 'reports',
     });
   });

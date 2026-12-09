@@ -71,6 +71,7 @@ read from the query string, so new tables or days never need a new build.
 | `/admin/dashboard/audit/`                   | Audit log                         | `admin/audit/AuditLog`             |
 | `/admin/dashboard/settings/*`               | Settings                          | see [settings.md](settings.md)     |
 | `/admin/kitchen-dashboard/`                 | Kitchen board                     | `kitchen/board/KitchenBoard`       |
+| `/admin/kitchen-dashboard/print-desk/`      | Print desk (backend only)         | `kitchen/printDesk/PrintDesk`      |
 | `/admin/kitchen-dashboard/stock/`           | Kitchen stock                     | `kitchen/stock/KitchenStock`       |
 | `/admin/kitchen-dashboard/activity/`        | Kitchen activity                  | `kitchen/activity/KitchenActivity` |
 
@@ -386,7 +387,10 @@ Behaviour:
   Handed over for takeaway) for food. A ready round lists its dishes ("1 × Chicken Momo, 1 × Veg
   Momo"); on an order of several rounds it says which ("Round 1 of 2 ready · Order KAT-005"),
   which rounds are still cooking ("Round 2 still cooking"), and its button is **Serve round 1**
-  (2026-12-02; the service board's `readyRounds[].items` and `rounds`). Actions are optimistic:
+  (2026-12-02; the service board's `readyRounds[].items` and `rounds`). With preparation stations
+  each station's ready part is its own row, "Bar ready · Order KAT-005" with that station's
+  dishes, and Mark served serves only that part (the alert toast: "Table 5 · Bar ready to
+  serve"). Actions are optimistic:
   the item leaves at once and returns with an error toast if the server refuses. A row's age
   turns amber and then red as it waits.
 - **Floor at a glance:** tables and seats taken, free and reserved, then every table as a tile
@@ -463,9 +467,12 @@ allows it):
   ticket for the kitchen) shows only while the order still has something to pay. Once it's paid
   in full the card and the order dialog offer **New order** instead: a new bill at the same table
   with the guest's name filled in, so a paid bill is never reopened.
+- **Each order is its own bill:** Add round puts dishes on the same order's bill, **New order**
+  starts a separate bill; each order card has its own Collect.
 - **Collect from the whole table** (`TableCollectDialog`): pays every order at the table with
   something due, at any point of the meal (`POST .../tables/:table/payment`), on the shared
-  collect form (see [Payments](#payments)).
+  collect form (see [Payments](#payments)). With more than one unpaid order the button reads
+  **Pay all together · ₹…** (one guest paying every bill; the bills stay separate).
 - **Move table** (`tables.move`, `MoveTableDialog`): every free table in service, by area, as
   tiles. The guests' orders, calls, note and phones go with them
   (`POST …/tables/:table/move { to }`) and the page follows them. A table taken meanwhile is
@@ -490,8 +497,10 @@ Order cards show the order number and the day's token.
 - [`FreeTableDialog`](../src/components/admin/tables/FreeTableDialog.tsx) states what is still
   unpaid (it stays on the Orders page) and calls `POST .../tables/:table/free`.
 - The table becomes available; earlier orders and requests are left out of its state. Freeing
-  ends every guest session at the table, so the next scan starts a new visit. The mock stores a
-  freed timestamp per table.
+  ends every guest session at the table, so the next scan starts a new visit. The guest note is
+  cleared, and a seated booking seated before the table was freed leaves its **Bookings today**
+  list (with its note): the party has gone, though the booking itself stays Seated. The mock
+  stores a freed timestamp per table.
 
 ### Out-of-service tables
 
@@ -517,17 +526,15 @@ For guests who do not order on their phone.
 - **Opened from:** the table page, the home's New order and the order dialog on the Orders page;
   **Phone order** on the home and the Orders page (staff with `orders.take`, at a branch with
   takeaway or delivery on).
-
-| Pad target  | Endpoint                                                   | Result                                      |
-| ----------- | ---------------------------------------------------------- | ------------------------------------------- |
-| New order   | `POST /admin/branches/:branchId/tables/:table/orders`      | New dine-in order, own bill                 |
-| Add items   | `POST /admin/branches/:branchId/orders/:id/rounds`         | New round on that order's bill              |
-| Change      | `PATCH /admin/branches/:branchId/orders/:id/rounds/:round` | Round items replaced, tab re-priced         |
-| Phone order | `POST /admin/branches/:branchId/orders/phone`              | Takeaway or delivery order, own token       |
-| Details     | `PATCH /admin/branches/:branchId/orders/:id/details`       | A phone order's name, number, time, address |
-
-Rules:
-
+- **Station tickets** (backend only, 2026-12-07): the review step's **Print tickets on this
+  device when I send** (kept on the device, `usePadPrint`, off by default) prints each station's
+  slip (KOT, BOT…) of what's sent: a new order or round (NEW), a phone order, or a round changed
+  (CHANGED / CANCELLED only at the stations whose dishes changed). On, the request carries
+  `printHere: true`, so the server marks those slips printed as it saves them and no kitchen
+  screen or print desk prints them too. Off, the success toast offers **Print tickets** instead
+  (claimed; a slip another device already printed comes out marked COPY). Printed by the shell's
+  `TicketPrintProvider` (`admin/shell/TicketPrints.tsx`, `lib/ticketPrinting.ts › jobSlips`), so
+  it prints after the pad closes.
 - The pad's menu has search, category chips and one-tap add for dishes without choices; dishes
   with sizes or choice groups open `PadChoose` with defaults pre-selected.
 - The review collects the guest name (new orders), quantities and a kitchen note.
@@ -564,7 +571,10 @@ Rules:
 
 Behaviour:
 
-- Filter by kind: all, waiter, bill, kitchen (with counts). Kitchen messages
+- **Ready to serve** first (filter "Ready to serve"): the food and drinks the kitchen or bar has
+  ready, as on Home's Needs you now (`serviceQueue` ready items, my tables first; "Bar ready ·
+  Order …", Mark served).
+- Filter by kind: all, ready, waiter, bill, kitchen (with counts). Kitchen messages
   (`kind: 'kitchen'`: running late, an item unavailable, a question, with an optional note) come
   from the kitchen board about an order and name it, its table or mode and who sent it
   (`useRequestText › kitchenText`).
@@ -584,7 +594,9 @@ Behaviour:
 - **Components:** [`src/components/admin/orders/`](../src/components/admin/orders/):
   `OrdersBoard`, `OrderHistory`, `OrderListItem`, `OrderDetailDialog`, `OrderSummary`,
   `OrderActionViews` (`CancelOrderView`), `PaymentBadge`; collecting uses the shared
-  `CollectFields`. The dialog's Rush, Add items, Change items and Cancel order are small buttons
+  `CollectFields`. The dialog's Rush, Add items, Change items, **Print tickets** (today's station
+  slips of every round not cancelled, marked COPY, not claimed; backend only, `orders.take` or
+  `kitchen.update`) and Cancel order are small buttons
   sharing one row (icon above the label under 560px). Logic in
   [`src/lib/adminOrders.ts`](../src/lib/adminOrders.ts).
 - **Endpoints:** `GET /admin/branches/:branchId/orders` (today's orders in the branch's time zone,
@@ -609,7 +621,12 @@ Behaviour:
   search by order number, guest name or table.
 - Rows, cards and the order popup show the order number (`UDY-001`) and the day's token. The
   popup's bill (`OrderSummary`) is collapsible: the total, with ⌄ to open every charge
-  (`BillSummary` with `collapsible`).
+  (`BillSummary` with `collapsible`). With Preparation stations, when an order's dishes go to
+  more than one station, each dish shows its station in brackets ("Masala Chai (Bar)",
+  `useDishStation`, from `item.station`, none = the main kitchen) in the order popup, the
+  Orders rows and the Collect payment bill; the popup also shows how far each station is with
+  each round ("Kitchen · Preparing", "Bar · Ready", from `round.stations`). The guest's bill,
+  invoices and the printed bill don't show stations.
 - Each row shows its one next action (`nextAction`): Mark served, Handed over (takeaway) or
   Collect (finished with money due). An order of several rounds shows each round's state
   ("Round 1 · Ready", "Round 2 · Preparing") instead of one status, and a round ready while a
@@ -716,7 +733,10 @@ Behaviour:
   amount, method chips (the branch's at-table methods, cash by default), a "Use {amount}" tap
   when the booking rules ask for one (never filled in by itself), Show QR, and proof photos for
   anything but cash. Saved after the booking (`POST …/reservations/:id/deposit`); if that fails
-  the booking stays and a toast says to record the advance from the booking.
+  the booking stays and a toast says to record the advance from the booking. **Change** on a
+  booking whose advance is held shows its amount to change (how it was paid stays; more than 0,
+  giving it all back is cancelling): `PATCH …/reservations/:id/deposit`; cash moves the
+  difference in or out of the drawer.
 - `TablePicker` blocks tables already booked at that time, fades tables that are too small (still
   allowed) and marks the smallest free table that fits as Best fit. For a booking within the
   hour, tables with guests at them now (eating, waiting, needing a waiter, or paid and still
@@ -732,8 +752,12 @@ Behaviour:
   asked (party size, past no-shows), how much a head, and how long before the booking a
   cancellation is still refunded.
 - **Deposits** (`DepositDialog`): staff record the guest's advance (cash, UPI or card, proof
-  photos for UPI and card, shown on the booking afterwards; "deleted after 90 days" once gone); cash goes into the open cash register. It comes off the bill when the
-  party is seated; a late cancel or no-show keeps it.
+  photos for UPI and card, shown on the booking afterwards; "deleted after 90 days" once gone); cash goes into the open cash register. Once the party is seated it's a
+  balance across their bills at any of the booking's tables ("Use booking deposit R1001: −₹314
+  (₹1,686 left for the party's other bills)"), applied once all used; a late cancel or no-show
+  keeps it. What's left once they've paid (`DepositLeft`, on the table page when nothing is due
+  there, and on the booking): **Refund ₹…** (cash out of the drawer) or **Keep it**
+  (`POST …/reservations/:id/deposit/settle`).
 - **Reminders** (`RemindersPanel`): parties booked in the next 24 hours with a number, each
   reminded on WhatsApp or by SMS in a tap; reminded ones say so.
 - **History:** past days (the last 30 without, up to a year back), counted (bookings, seated,
@@ -786,7 +810,9 @@ Staff shift in and out from Home (My shift) or the kitchen bar's shift button.
   **Day report** (print) and **Excel** at the top. Today's money counts each payment when it was
   taken, whatever day the order was placed.
 - By payment method, with the cash taken.
-- **To collect:** open bills grouped by table (bill requests first) or by takeaway/delivery order.
+- **To collect:** one row per order with money due (a New order at a table is a separate bill),
+  dine-in ones with their table (`dueGroups`); bills whose guests asked first (a guest's
+  request on their own session's orders, else on every order at the table).
 - **Transactions:** every payment and refund today, filterable by channel and method, searchable.
 - **Refunds:** today's refunds.
 - Each order opens with its payments, to collect, refund or print.
@@ -824,7 +850,15 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
 - **Cash needs an open register:** while the cash register is closed, cash is refused
   (409 `register_closed`); the form says so and offers Open register (`cash.manage`). UPI and card
   still work.
-- A seated party's booking deposit can be used against the bill.
+- A seated party's booking deposit can be used against the bill: what's left of it (a balance
+  across the party's bills), up to the bill.
+- **Advances on Payments (2026-12-09, user's rule: "it's part of the money"):** an advance counts
+  on the day it was taken, under the way the guest paid: a row "Card · booking advance ·
+  Booking advance R1004 · Table 17" in Transactions (not openable), in Taken today and By payment
+  method; what's left given back is a refund row ("Advance left over, given back"). The part of a
+  bill it paid shows as "Card · from advance" with "Counted when the advance was taken" and isn't
+  counted again (no "Booking deposit" method any more). Same in History, the day report, Excel
+  and the Sales report (`historyLines.ts › moneyLines`, `usePaymentText › lineMethod`).
 
 ### Refunds
 
@@ -1133,8 +1167,9 @@ Behaviour:
 A separate full-width workspace for the kitchen display, using the same staff sign-in and
 selected branch as the admin dashboard.
 
-- **Routes:** `/admin/kitchen-dashboard/` (board; `?station=<category>` sets this screen's
-  station), `stock/`, `activity/`; navigation in [`src/lib/kitchenNav.ts`](../src/lib/kitchenNav.ts).
+- **Routes:** `/admin/kitchen-dashboard/` (board; `?station=<id>` sets this screen's station: a
+  preparation station with `prepStations`, else a menu category), `print-desk/` (backend only),
+  `stock/`, `activity/`; navigation in [`src/lib/kitchenNav.ts`](../src/lib/kitchenNav.ts).
 - **Shell:** [`KitchenShell`](../src/components/kitchen/shell/KitchenShell.tsx) wraps the pages in
   `WorkspaceGate` (same guard and `AdminWorkspace` as the admin shell), in the device's theme,
   then [`KitchenBar`](../src/components/kitchen/shell/KitchenBar.tsx): brand, branch and its
@@ -1168,7 +1203,7 @@ It also lists the keyboard and bump-bar keys.
 | `awake`     | on      | Keeps the screen from dimming (Screen Wake Lock, `useWakeLock`)         |
 | `textSize`  | medium  | Tickets scaled 0.9 / 1 / 1.15 / 1.3 (`TEXT_SCALE`)                      |
 | `autoPrint` | off     | Prints each new ticket as a KOT                                         |
-| `station`   | `all`   | The station (menu category) this screen shows, or `pass`                |
+| `station`   | `all`   | The station this screen shows (see below), or `pass`                    |
 
 The chimes are made in the browser ([`kitchenSound.ts`](../src/components/kitchen/shell/kitchenSound.ts),
 Web Audio, no sound file). Browsers allow sound only after a touch, so the audio context resumes
@@ -1219,6 +1254,23 @@ Rules:
   plated ("Your dishes are done – waiting on other stations"). A screen set to **Pass** shows
   whole tickets with each station's progress (`stationProgress`, "2/3") and "All dishes done –
   ready for the pass"; the pass still marks the ticket ready by hand.
+- **Preparation stations** (plan feature `prepStations`, backend only): the stations are the
+  branch's own (Kitchen, Bar, Coffee counter…, Settings › Kitchen stations) and each item goes to
+  the one the server stamped on it (`item.station`, none = the main kitchen). A screen set to a
+  station shows each ticket in the lane of **its part** (`ticketAtStation`, from
+  `round.stations`), lists only its dishes ("+1 item at another station"), and Start / Ready step
+  only its part (`station` in the kitchen step, through the outbox); the round's status follows
+  the parts on the server. It chimes and auto-prints only for tickets with its dishes, and the
+  KOT holds only those. On **All stations** a round still being made at more than one station
+  shows a card per station (`ticketsByStation`, key `A105:2@bar`), each in its own part's lane
+  with its own dishes, ticket number and Start / Ready (so the Bar's drinks stay in New while the
+  Kitchen cooks); once every part is ready it's one card again. The Pass keeps whole tickets.
+  Without the feature, stations are menu categories as above.
+  Someone given stations in Settings › Staff (`branch.stations` from `GET /admin/branches`,
+  `restricted` in `useKitchenTickets`) picks only among those: no All stations or Pass, and a
+  saved or `?station=` station not theirs opens their first one. The server refuses the rest (403
+  `forbidden`, `reason: 'station'`). A change by the owner reaches an open screen when the branch
+  list is next read (sign-in, a reload, coming back to the tab).
 - **Can't make an item** (`CantMakeDialog`): how many, and whether the dish goes off the menu too
   (on to start with). It comes off the guest's bill and the waiters are told; or the whole order is
   cancelled as out of stock.
@@ -1233,6 +1285,40 @@ Rules:
   kitchen order tickets 80 mm wide, black on white, one after another with a cut between; where
   it goes, the token and quantities large; no prices. No page margin, so the browser adds no
   header or footer. From a ticket's Print, the `P` key, or every new ticket with `autoPrint`.
+- **Station tickets** (2026-12-07, `lib/kitchenBoard.ts › slipsFor / changeSlips /
+ticketLabels`): each slip is one station's dishes, headed by the station ("Bar order") and its
+  number as the station calls it ("BOT 11"; one kitchen: "Kitchen order", "KOT 23"), from
+  `round.tickets` and the station's ticket name. A station's screen prints its own; **All
+  stations** or the **Pass** prints one slip per station, so one printer still gives the bar its
+  own. The card shows the numbers beside the token ("KOT 23 · BOT 11"). A waiter's change prints
+  **CHANGED** (Taken off / Added / Now on this ticket) and a cancel **CANCELLED**, only at the
+  stations whose dishes changed (`useArrivals` keeps each ticket's dishes to compare); a station
+  left with none of its dishes prints CANCELLED. Change and cancel chimes and announcements are
+  only for this screen's dishes. All of it prints only where `autoPrint` is on; a change seen
+  only after a reload prints nothing. Auto-print claims each slip first
+  (`board/useSlipPrinter.ts`, `POST …/orders/tickets/claim`), so a slip a print desk or another
+  screen already printed doesn't print again; a cook's own Print tap prints as it is. If the
+  claim can't be sent (offline) the slips print anyway.
+
+### Print desk
+
+- **Route:** `/admin/kitchen-dashboard/print-desk/` (kitchen nav, `kitchen.update`, backend only:
+  `KitchenNavItem.backend`).
+- **Component:** [`PrintDesk`](../src/components/kitchen/printDesk/PrintDesk.tsx), helpers in
+  [`src/lib/ticketPrinting.ts`](../src/lib/ticketPrinting.ts).
+- A device beside a printer (a bar with no screen, a counter) prints the station slips of the
+  stations it's set to (**Prints for**: All stations, or one or more; someone given stations
+  prints only theirs), kept on the device (`useKitchenPrefs › deskPrint / deskStations`), off
+  until **Print tickets on this device** is turned on (then it shows how many are waiting).
+- `waitingSlips` gives every round not yet served whose slip at a chosen station isn't printed at
+  its version (`round.printing`): NEW, CHANGED (with Added / Taken off when this desk printed the
+  slip before, else the dishes now), CANCELLED (printed, then cancelled or left with nothing).
+  Each is claimed once per visit and printed if granted, so after a reload or lost connection it
+  prints what it missed today, oldest first, and never what another device printed.
+- **Printed here**: this visit's slips, newest first, each with **Print again** (marked COPY).
+  **Test print** prints a sample slip. **Printer set-up**: default printer, Chrome
+  `--kiosk-printing` for no print dialog, keep the page open.
+- Slips print one dialog at a time (`useKotPrint` queues what comes while the dialog is open).
 - **Keyboard and bump bar** (`useBoardKeyboard`): ↑ ↓ (or ← →) and 1–9 pick a ticket in the
   order shown, Enter moves it on, Backspace takes the last step back, F opens it large, P prints
   it, Esc clears the pick. Keys in a field or with a dialog open are left alone.

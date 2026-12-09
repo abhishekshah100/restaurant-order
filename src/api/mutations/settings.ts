@@ -10,6 +10,7 @@ import type {
   OfferRequest,
   RoleInput,
   SetBranchStatusRequest,
+  StationAssignRequest,
   UpdateBranchSettingsRequest,
   UpdateStaffRequest,
 } from '../contracts';
@@ -213,5 +214,43 @@ export function useRemoveOffer() {
       api.removeOffer(requireToken(token), branchId, id),
     onSettled: (_data, _error, variables) =>
       refreshAfter(client, 'offersChanged', branchOf(variables)),
+  });
+}
+
+/** One change to the preparation stations list. */
+export type StationChange =
+  | { add: string }
+  | { rename: string; name?: string; ticket?: string | null }
+  | { remove: string }
+  | { order: string[] };
+
+/** …/stations: a station added, renamed or removed, or the list put in a new order. */
+export function useStationChange() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: async ({ branchId, change }: { branchId: string; change: StationChange }) => {
+      const auth = requireToken(token);
+      if ('add' in change) await api.addStation(auth, branchId, change.add);
+      else if ('rename' in change) {
+        const { rename, ...body } = change;
+        await api.changeStation(auth, branchId, rename, body);
+      } else if ('remove' in change) await api.removeStation(auth, branchId, change.remove);
+      else await api.orderStations(auth, branchId, change.order);
+    },
+    onSettled: (_data, _error, variables) =>
+      refreshAfter(client, 'stationsChanged', branchOf(variables)),
+  });
+}
+
+/** PATCH …/stations/assignments: which station categories and dishes go to. */
+export function useAssignStations() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({ branchId, body }: { branchId: string; body: StationAssignRequest }) =>
+      api.assignStations(requireToken(token), branchId, body),
+    onSettled: (_data, _error, variables) =>
+      refreshAfter(client, 'stationsChanged', branchOf(variables)),
   });
 }

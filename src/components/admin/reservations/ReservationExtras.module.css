@@ -142,3 +142,10 @@
   font: var(--font-price);
   font-variant-numeric: tabular-nums;
 }
+
+/* Refund / Keep what's left of a seated party's deposit. */
+.depositLeftActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

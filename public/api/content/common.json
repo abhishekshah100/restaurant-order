@@ -42,7 +42,7 @@
     "pickup": "Pay when you pick up",
     "cod": "Cash on delivery",
     "cash": "Cash",
-    "deposit": "Booking deposit"
+    "deposit": "From advance"
   },
   "nav": {
     "label": "Primary",
@@ -561,6 +561,7 @@
       "reservations": "Reservations · Admin",
       "settings": "Settings · Admin",
       "floorPlan": "Floor plan · Settings · Admin",
+      "stations": "Kitchen stations · Settings · Admin",
       "branchDetails": "Branch details · Settings · Admin",
       "helpPage": "Help page · Settings · Admin",
       "modules": "Modules · Settings · Admin",
@@ -684,6 +685,8 @@
       "needsTap": "Alerts on: tap anywhere once so the browser lets the sound play.",
       "readyTable": "Table {table} · round {round} ready to serve",
       "readyOrder": "Order {order} ready to hand over",
+      "readyTableStation": "Table {table} · {station} ready to serve",
+      "readyOrderStation": "Order {order} · {station} ready to hand over",
       "waiter": "Table {table} needs a waiter",
       "bill": "Table {table} wants the bill",
       "kitchen": "Message from the kitchen about order {order}",
@@ -826,7 +829,9 @@
         },
         "roundTitle": "Round {round} of {total} ready · Order {order}",
         "stillCooking": "Round {round} still cooking",
-        "stillCookingMany": "Rounds {rounds} still cooking"
+        "stillCookingMany": "Rounds {rounds} still cooking",
+        "stationTitle": "{station} ready · Order {order}",
+        "stationRoundTitle": "{station} ready · Round {round} of {total} · Order {order}"
       },
       "note": "“{note}”",
       "table": "Table",
@@ -1157,6 +1162,7 @@
       "takeOrder": "Take order",
       "newOrder": "New order",
       "collectTable": "Collect {amount}",
+      "payTogether": "Pay all together · {amount}",
       "history": {
         "action": "Order history",
         "title": "Table {table} · Order history",
@@ -1326,6 +1332,9 @@
     },
     "round": "Round {round} · {time}",
     "roundKitchenNote": "Kitchen note: {note}",
+    "stations": "Each station's progress",
+    "stationStatus": "{station} · {status}",
+    "itemStation": "({station})",
     "itemNote": "Note: {note}",
     "kitchenNote": "Kitchen note",
     "bill": "Bill",
@@ -1402,7 +1411,8 @@
       "pickupGone": "That takeaway time isn't available any more. Pick another.",
       "areaNotServed": "We don't deliver to that area.",
       "closed": "This order is finished, so its details can't be changed."
-    }
+    },
+    "printTickets": "Print tickets"
   },
   "adminOrderPad": {
     "titleNew": "New order · Table {table}",
@@ -1507,6 +1517,11 @@
         "mode_unavailable": "The branch isn't taking these orders right now."
       },
       "tag": "Phone"
+    },
+    "printTickets": {
+      "label": "Print tickets on this device when I send",
+      "hint": "For a counter with its own printer: each station's ticket (KOT, BOT…) prints here, and not again on a kitchen screen or print desk.",
+      "action": "Print tickets"
     }
   },
   "adminRequests": {
@@ -1545,9 +1560,14 @@
     "filters": {
       "label": "Show",
       "all": "All",
+      "ready": "Ready to serve",
       "waiter": "Waiter calls",
       "bill": "Bills",
       "kitchen": "Kitchen"
+    },
+    "ready": {
+      "title": "Ready to serve",
+      "subtitle": "Food and drinks ready at the kitchen or bar"
     },
     "waiting": {
       "title": "Waiting",
@@ -1579,6 +1599,7 @@
       "body": "Waiter calls and bill requests from guests show up here as they come in."
     },
     "emptyFilter": {
+      "ready": "Nothing ready to serve right now.",
       "waiter": "No waiter calls right now.",
       "bill": "No bill requests right now.",
       "kitchen": "No messages from the kitchen right now."
@@ -3669,6 +3690,9 @@
       }
     },
     "editor": {
+      "station": "Made at",
+      "stationCategory": "Same as its category ({station})",
+      "stationFailed": "The dish was saved, but its station wasn't. Try again.",
       "titleNew": "Add a dish",
       "titleEdit": "Edit {dish}",
       "name": "Dish name",
@@ -3854,6 +3878,7 @@
       }
     },
     "categoriesDialog": {
+      "station": "Made at",
       "title": "Categories",
       "subtitle": "The sections guests see on the menu, in this order.",
       "name": "Name",
@@ -4218,19 +4243,32 @@
         "error": "Enter an amount more than 0, or leave it empty",
         "summary": "{amount} advance",
         "recorded": "{booking}. Advance of {amount} recorded.",
-        "notRecorded": "Booking {id} is saved, but the advance wasn't recorded. {reason} Record it from the booking."
+        "notRecorded": "Booking {id} is saved, but the advance wasn't recorded. {reason} Record it from the booking.",
+        "heldHint": "Advance already taken. Change the amount if the guest paid more or got some back.",
+        "heldError": "Enter an amount more than 0. To give it all back, cancel the booking.",
+        "changed": "{booking}. Advance is now {amount}.",
+        "notChanged": "Booking {id} is saved, but the advance wasn't changed. {reason}"
       }
     },
     "deposit": {
       "title": "Deposit",
       "status": {
         "held": "{amount} deposit held · {method}",
+        "heldUsed": "{amount} deposit · {used} used, {left} left · {method}",
+        "usedPart": "{amount} deposit · {used} used on the party's bills · {method}",
         "applied": "{amount} deposit taken off the bill of #{order}",
         "appliedNoOrder": "{amount} deposit taken off the bill",
         "refunded": "{amount} deposit refunded",
         "kept": "{amount} deposit kept"
       },
       "by": "Taken by {name} · {time}",
+      "left": "{id} has {amount} of its deposit left",
+      "leftHint": "Everyone has paid? Refund what's left to the guest, or keep it.",
+      "refundLeft": "Refund {amount}",
+      "keepLeft": "Keep it",
+      "refundedLeft": "{amount} of the deposit refunded to {id}",
+      "keptLeft": "{amount} of the deposit kept",
+      "settleFailed": "Couldn't settle the deposit. Try again.",
       "record": "Record deposit",
       "dialogTitle": "Deposit for {id}",
       "amount": "Amount",
@@ -4491,6 +4529,10 @@
         "other": "{count} proof photos"
       },
       "ref": "Ref {ref}",
+      "advanceWhere": "Booking advance {order} · {where}",
+      "advanceTaken": "{method} · booking advance",
+      "fromAdvance": "{method} · from advance",
+      "advanceCounted": "Counted when the advance was taken",
       "tip": "+{amount} tip",
       "left": "{amount} left · {reason}",
       "online": "Online",
@@ -4504,7 +4546,8 @@
         "goodwill": "Goodwill",
         "other": "Other",
         "cancelled": "Order cancelled",
-        "changed": "Order changed"
+        "changed": "Order changed",
+        "advance": "Advance left over, given back"
       },
       "waiveReasons": {
         "noChange": "No change",
@@ -4597,6 +4640,7 @@
       "paidSoFar": "Paid so far",
       "toCollect": "To collect",
       "deposit": "Use booking deposit {id}: −{amount}",
+      "depositAfter": "({amount} left for the party's other bills)",
       "summary": {
         "bill": "Bill {amount}",
         "paid": "{amount} paid",
@@ -4840,6 +4884,10 @@
         "title": "Floor plan",
         "description": "Your floor plan: areas, tables and seats."
       },
+      "kitchen": {
+        "title": "Kitchen stations",
+        "description": "Where dishes are made (kitchen, bar, coffee) and which station makes what."
+      },
       "ordering": {
         "title": "How guests order",
         "description": "Dine-in, takeaway and delivery: which ones you offer, takeaway times, delivery zones and fees."
@@ -4913,6 +4961,10 @@
         "title": "Floor plan",
         "description": "Areas and tables: add, rename, move or remove them.",
         "summary": "{areas} · {tables} · {seats}"
+      },
+      "stations": {
+        "title": "Kitchen stations",
+        "description": "Where dishes are made (kitchen, bar, coffee) and which station makes what."
       },
       "tax": {
         "title": "Tax & service charge",
@@ -5017,6 +5069,43 @@
         "one": "{count} branch",
         "other": "{count} branches"
       }
+    },
+    "stations": {
+      "subtitle": "The places this branch makes dishes, such as the kitchen, the bar or a coffee counter. Each kitchen screen picks its station and sees, prints and readies only its own dishes.",
+      "loading": "Loading stations…",
+      "failed": "The stations couldn't be loaded.",
+      "retry": "Try again",
+      "listTitle": "Stations",
+      "listHint": "Dishes go to the main kitchen unless their category or the dish says otherwise.",
+      "main": "Main",
+      "name": "Station name",
+      "rename": "Rename",
+      "save": "Save",
+      "cancel": "Cancel",
+      "remove": "Remove",
+      "keep": "Keep it",
+      "removeBody": "Remove {name}? Its categories and dishes go back to {main}. Orders already sent keep where they were made.",
+      "removed": "{name} removed",
+      "addLabel": "Add a station",
+      "addPlaceholder": "e.g. Bar, Coffee counter",
+      "add": "Add",
+      "added": "{name} added",
+      "nameError": "Type a name for the station.",
+      "taken": "There's already a station with this name.",
+      "full": "You can have up to {max} stations.",
+      "inUse": "This station still has dishes to make or serve for open orders. Remove it once they're served.",
+      "saveFailed": "That didn't save. Try again.",
+      "makesTitle": "Which station makes what",
+      "makesHint": "Pick a station for each category. To send one dish somewhere else, open it in Menu and pick its station.",
+      "stationFor": "Station for {category}",
+      "noCategories": "No categories on the menu yet.",
+      "movedTitle": "Dishes made somewhere else than their category",
+      "movedDish": "{dish} → {station}",
+      "useCategory": "Use its category's",
+      "ticket": "Ticket name",
+      "ticketHint": "Printed with each ticket's number, like BOT 11. Leave empty for the default.",
+      "ticketError": "Use 2 to 6 letters or numbers.",
+      "ticketTaken": "Another station's tickets already have this name."
     },
     "floorPlan": {
       "title": "Floor plan",
@@ -5948,7 +6037,10 @@
         "add": "Add staff",
         "save": "Save changes",
         "contactNote": "Changing the email or mobile number signs them out. They sign in again with the new one.",
-        "youContactNote": "Changing your email or mobile number signs you out on your other devices."
+        "youContactNote": "Changing your email or mobile number signs you out on your other devices.",
+        "worksAt": "Works at",
+        "allStations": "All stations",
+        "worksAtHint": "Their kitchen screen shows only these stations, and they can work only on these dishes."
       },
       "reset": {
         "title": "New password for {name}",
@@ -7295,6 +7387,7 @@
         "floors": "Floors per branch",
         "tables": "Tables per branch",
         "dishes": "Dishes per branch",
+        "stations": "Stations per branch",
         "reportDays": "History days"
       },
       "package": "Package {value}",
@@ -7306,7 +7399,8 @@
       "infinity": "∞",
       "presets": "Quick choice",
       "days": "{count} days",
-      "historyHint": "How far back every history goes: orders, payments, bookings, requests, cash register, activity log, sales report. Tax invoices are always kept."
+      "historyHint": "How far back every history goes: orders, payments, bookings, requests, cash register, activity log, sales report. Tax invoices are always kept.",
+      "stationsHint": "Kitchen, Bar, Coffee…: the main Kitchen counts, so at least 1. Only with Preparation stations."
     },
     "features": {
       "title": "Features",
@@ -7329,6 +7423,7 @@
         "cashRegister": "Cash register",
         "kitchenStock": "Kitchen stock",
         "kitchenActivity": "Kitchen activity",
+        "prepStations": "Preparation stations",
         "salesAdvanced": "Advanced sales report",
         "delivery": "Delivery",
         "reservations": "Reservations",
@@ -7350,6 +7445,7 @@
         "cashRegister": "Open and close the cash drawer with a count, cash in and out, day sign-off and cash reports",
         "kitchenStock": "The kitchen's Stock tab: dishes on and off, ingredients to use first",
         "kitchenActivity": "The kitchen's Activity tab: today's tickets, times and top dishes",
+        "prepStations": "Several places that make dishes (kitchen, bar, coffee): each sees, prints and readies only its own",
         "salesAdvanced": "Charts by day and hour, branch comparison, Excel and PDF export, print",
         "delivery": "Delivery zones and fees",
         "reservations": "Bookings, deposits and reminders",

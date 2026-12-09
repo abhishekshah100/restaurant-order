@@ -1,20 +1,31 @@
 import type { ReactNode } from 'react';
 import { useContent } from '@/api/hooks';
-import { StatusPill, Tag, VegMark } from '@/components/ui';
+import { StatusPill, Tag, VegMark, type TagVariant } from '@/components/ui';
 import { amountDue } from '@/lib/lifecycle';
 import { orderBill } from '@/lib/orders';
 import { formatMobile } from '@/lib/phone';
-import type { Order, OrderRound } from '@/types/order';
+import type { Order, OrderRound, OrderStatus, RoundStationPart } from '@/types/order';
+import { useStationNames } from '../../kitchen/useStationNames';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { useDishStation } from './useDishStation';
 import { BillSummary, billRows } from '../../cart/PriceSummary';
 import { PaymentBadge } from './PaymentBadge';
 import { cx } from '@/lib/cx';
 import styles from './OrderDetailDialog.module.css';
 
+/** A station's part in the words of the order's own status, and its tag's colour. */
+const PART_STATUS: Record<RoundStationPart['status'], { word: OrderStatus; tag: TagVariant }> = {
+  new: { word: 'received', tag: 'plain' },
+  cooking: { word: 'preparing', tag: 'warn' },
+  ready: { word: 'ready', tag: 'ok' },
+  handedOver: { word: 'pickedUp', tag: 'ok' },
+};
+
 /**
  * Everything on one order, for staff: its kitchen and payment state, where it goes (pickup
  * time, delivery address and rider), each dish with its choices and note (by round, on a
- * running order), the kitchen note, the bill (its total; ⌄ opens each charge: discounts,
+ * running order), with Preparation stations where each dish is made and how far each station
+ * is with each round (Kitchen · Preparing, Bar · Ready), the kitchen note, the bill (its total; ⌄ opens each charge: discounts,
  * service charge, taxes, round off), what's paid and still to pay, how it's paid and its
  * progress.
  */
@@ -34,12 +45,21 @@ export function OrderSummary({
   const due = amountDue(order);
   const paid = order.total - due;
   const itemCount = order.items.reduce((n, item) => n + item.quantity, 0);
+  // Preparation stations (more than one): each dish's station, each round's parts.
+  const { stationsOn, prep, prepNameOf } = useStationNames();
+  const mainId = prep?.stations.find((s) => s.main)?.id;
+  const stationsShown = stationsOn && (prep?.stations.length ?? 0) > 1;
+  const stationName = (id: string | undefined) => prepNameOf(id ?? mainId ?? '') ?? '';
+  const dishStation = useDishStation(order.items);
   // A running order lists its rounds (when each went to the kitchen, its status, who took it).
   const rounds = (order.rounds ?? []).filter((r) => r.status !== 'cancelled');
   const groups =
     rounds.length > 1
       ? rounds.map((round) => ({ key: `round-${round.number}`, round, items: round.items }))
       : [{ key: 'items', round: undefined, items: order.items }];
+  // How far each station is with a round ("Bar · Ready"), with more than one station in it.
+  const partsOf = (round: OrderRound | undefined) =>
+    stationsShown && round?.stations && round.stations.length > 1 ? round.stations : [];
 
   return (
     <div className={styles.detail}>
@@ -88,6 +108,18 @@ export function OrderSummary({
                 )}
               </div>
             )}
+            {partsOf(group.round ?? rounds[0]).length > 0 && (
+              <div className={styles.roundStations} aria-label={t('adminOrder.stations')}>
+                {partsOf(group.round ?? rounds[0]).map((part) => (
+                  <Tag key={part.id} variant={PART_STATUS[part.status].tag} icon={null}>
+                    {t('adminOrder.stationStatus', {
+                      station: part.name ?? stationName(part.id),
+                      status: t(`orderStatus.${PART_STATUS[part.status].word}`),
+                    })}
+                  </Tag>
+                ))}
+              </div>
+            )}
             <ul className={styles.items}>
               {group.items.map((item, index) => (
                 <li
@@ -99,7 +131,12 @@ export function OrderSummary({
                     {item.quantity === 0 ? item.unavailable : item.quantity}
                   </span>
                   <span className={styles.itemBody}>
-                    <span className={styles.itemName}>{item.name}</span>
+                    <span className={styles.itemName}>
+                      {item.name}
+                      {dishStation(item) && (
+                        <span className={styles.itemStation}>{dishStation(item)}</span>
+                      )}
+                    </span>
                     {item.unavailable ? (
                       <span className={styles.unavailableNote}>
                         {t.plural('adminOrder.unavailable', item.unavailable)}

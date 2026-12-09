@@ -23,6 +23,8 @@ export function LimitField({
   used,
   presets,
   about,
+  min = 0,
+  max = MAX,
   onChange,
 }: {
   id: string;
@@ -37,6 +39,9 @@ export function LimitField({
   presets?: readonly number[];
   /** What the limit covers, under its name. */
   about?: string;
+  /** The lowest and highest number it takes (0 and 100,000 unless said). */
+  min?: number;
+  max?: number;
   onChange: (value: number | null) => void;
 }) {
   const t = useContent('common');
@@ -49,7 +54,7 @@ export function LimitField({
   }
   const unlimited = value === null;
   const over = used != null && value !== null && used > value;
-  const set = (n: number) => onChange(Math.min(Math.max(n, 0), MAX));
+  const set = (n: number) => onChange(Math.min(Math.max(n, min), max));
 
   const hint = [
     packageValue !== undefined
@@ -79,7 +84,7 @@ export function LimitField({
         <button
           type="button"
           aria-label={t('platform.limits.lower', { name })}
-          disabled={unlimited || value <= 0}
+          disabled={unlimited || value <= min}
           onClick={() => value !== null && set(value - step)}
         >
           <Icon name="minus" size="sm" />
@@ -88,8 +93,8 @@ export function LimitField({
           id={id}
           type="number"
           inputMode="numeric"
-          min={0}
-          max={MAX}
+          min={min}
+          max={max}
           value={text}
           placeholder={t('platform.limits.infinity')}
           disabled={unlimited}
@@ -104,7 +109,7 @@ export function LimitField({
         <button
           type="button"
           aria-label={t('platform.limits.raise', { name })}
-          disabled={unlimited || value >= MAX}
+          disabled={unlimited || value >= max}
           onClick={() => value !== null && set(value + step)}
         >
           <Icon name="plus" size="sm" />
@@ -115,7 +120,7 @@ export function LimitField({
           type="checkbox"
           checked={unlimited}
           onChange={(event) =>
-            onChange(event.target.checked ? null : (packageValue ?? used ?? step))
+            event.target.checked ? onChange(null) : set(packageValue ?? used ?? step)
           }
         />
         {t('platform.limits.unlimited')}

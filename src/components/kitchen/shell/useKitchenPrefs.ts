@@ -28,6 +28,10 @@ export interface KitchenPrefs {
   autoPrint: boolean;
   /** The station this screen shows ("all", or a menu category's id). */
   station: string;
+  /** Print desk: this device prints station tickets as they come in. */
+  deskPrint: boolean;
+  /** Print desk: the stations it prints for (none: every one). */
+  deskStations: string[];
 }
 
 const DEFAULTS: KitchenPrefs = {
@@ -37,7 +41,11 @@ const DEFAULTS: KitchenPrefs = {
   textSize: 'medium',
   autoPrint: false,
   station: 'all',
+  deskPrint: false,
+  deskStations: [],
 };
+
+const STATION_ID = /^[a-z0-9-]{1,64}$/;
 
 /** What's stored, field by field: anything missing or wrong takes its default. */
 function parse(stored: Record<string, unknown> | null): KitchenPrefs {
@@ -51,9 +59,15 @@ function parse(stored: Record<string, unknown> | null): KitchenPrefs {
     autoPrint: bool('autoPrint'),
     textSize: TEXT_SIZES.find((s) => s === stored.textSize) ?? DEFAULTS.textSize,
     station:
-      typeof stored.station === 'string' && /^[a-z0-9-]{1,64}$/.test(stored.station)
+      typeof stored.station === 'string' && STATION_ID.test(stored.station)
         ? stored.station
         : DEFAULTS.station,
+    deskPrint: bool('deskPrint'),
+    deskStations: Array.isArray(stored.deskStations)
+      ? stored.deskStations.filter(
+          (id): id is string => typeof id === 'string' && STATION_ID.test(id),
+        )
+      : DEFAULTS.deskStations,
   };
 }
 

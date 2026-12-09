@@ -106,6 +106,11 @@ export interface OrderItem {
   veg: boolean;
   /** Ticked off as plated in the kitchen (every kitchen screen shows it). */
   plated?: boolean;
+  /**
+   * Staff only, with Preparation stations: the station it's made at (its id, "bar") when not
+   * the main kitchen. Set when the round was sent; menu changes don't move it.
+   */
+  station?: string;
   /** What's still being made: 0 when the kitchen couldn't make any of it. */
   quantity: number;
   /** How many the kitchen couldn't make (sold out): off the bill, shown struck through. */
@@ -241,6 +246,38 @@ export interface OrderRound {
   takenBy?: string;
   /** Taken back: when, by the guest or the restaurant, why (worded), and (staff) who. */
   cancelled?: RoundCancel;
+  /**
+   * Staff only, with Preparation stations: each station with dishes in the round and how far
+   * its part is. Only when the round goes beyond the main kitchen (or a station stepped it).
+   */
+  stations?: RoundStationPart[];
+  /**
+   * Staff only (backend): its ticket number at each station it was sent to, by station id
+   * (`{ kitchen: 23, bar: 11 }` → "KOT 23", "BOT 11"), from 1 each day per station.
+   */
+  tickets?: Record<string, number>;
+  /**
+   * Staff only (backend), with `tickets`: each station's slip for printing, its version now and
+   * the version a device printed (ISO; null: never). A slip prints once per version.
+   */
+  printing?: Record<string, TicketPrinting>;
+}
+
+/** A station's slip for printing: its version (placed, changed or cancelled at) and printed. */
+export interface TicketPrinting {
+  version: string;
+  printed: string | null;
+}
+
+/** A station's part of a round: its own New, Cooking, Ready, then handed over to a waiter. */
+export interface RoundStationPart {
+  /** The station's id ("bar"); the main kitchen's is "kitchen". */
+  id: string;
+  /** Its name, once it has stepped its part (the stations list has every name). */
+  name?: string;
+  status: 'new' | 'cooking' | 'ready' | 'handedOver';
+  /** ISO: when it was ready. */
+  readyAt?: string;
 }
 
 /** A round taken back. Older rounds have only `at`. */

@@ -76,11 +76,22 @@ export function useServiceAlerts(service: AdminBranchService | undefined, on: bo
     for (const order of service.orders) {
       if (theirs(order.table)) continue;
       for (const r of order.readyRounds) {
+        // One station's part ("Table 5 · Bar ready"), or the whole round.
         now.set(
-          `ready:${order.id}:${r.round}`,
-          order.table !== undefined
-            ? t('adminShell.alerts.readyTable', { table: order.table, round: r.round })
-            : t('adminShell.alerts.readyOrder', { order: order.id }),
+          `ready:${order.id}:${r.round}${r.station ? `:${r.station.id}` : ''}`,
+          r.station
+            ? order.table !== undefined
+              ? t('adminShell.alerts.readyTableStation', {
+                  table: order.table,
+                  station: r.station.name,
+                })
+              : t('adminShell.alerts.readyOrderStation', {
+                  order: order.id,
+                  station: r.station.name,
+                })
+            : order.table !== undefined
+              ? t('adminShell.alerts.readyTable', { table: order.table, round: r.round })
+              : t('adminShell.alerts.readyOrder', { order: order.id }),
         );
       }
     }

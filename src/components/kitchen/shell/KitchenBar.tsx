@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { useContent } from '@/api/hooks';
+import { isBackendEnabled } from '@/api/backend';
 import { useBranchEvents } from '@/api/liveEvents';
 import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
 import { BranchStatusControl } from '@/components/admin/shell/BranchStatusControl';
@@ -85,18 +86,20 @@ export function KitchenBar() {
 
       <nav className={styles.nav} aria-label={t('nav.label')}>
         <ul>
-          {kitchenNavFor(can, (feature) => hasFeature(branch, feature)).map((item) => (
-            <li key={item.id}>
-              <Link
-                href={item.href}
-                className={cx(styles.tab, active === item.id && styles.active)}
-                aria-current={active === item.id ? 'page' : undefined}
-              >
-                <Icon name={item.icon} size="sm" />
-                {t(`nav.${item.id}`)}
-              </Link>
-            </li>
-          ))}
+          {kitchenNavFor(can, (feature) => hasFeature(branch, feature), isBackendEnabled()).map(
+            (item) => (
+              <li key={item.id}>
+                <Link
+                  href={item.href}
+                  className={cx(styles.tab, active === item.id && styles.active)}
+                  aria-current={active === item.id ? 'page' : undefined}
+                >
+                  <Icon name={item.icon} size="sm" />
+                  {t(`nav.${item.id}`)}
+                </Link>
+              </li>
+            ),
+          )}
           {/* Back to the waiter / admin pages in one tap (also in the account menu). */}
           {adminHome && (
             <li className={styles.adminItem}>

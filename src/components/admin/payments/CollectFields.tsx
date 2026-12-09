@@ -29,6 +29,7 @@ import { AmountInput, RadioTiles, SumRows, parseAmount } from './PaymentFields';
 import { methodIcon, usePaymentText } from './usePaymentText';
 import { PaymentPartsFields } from './PaymentPartsFields';
 import { ShowQrButton } from './PaymentQrView';
+import { useDishStation } from '../orders/useDishStation';
 import { ProofPicker } from './ProofPicker';
 import { useProofPhotos } from './useProofPhotos';
 import styles from './PaymentDialogs.module.css';
@@ -72,6 +73,7 @@ export function useCollectChoice(orders: readonly Order[]) {
     (r) =>
       r.status === 'seated' &&
       r.deposit?.status === 'held' &&
+      r.deposit.amount > (r.deposit.used ?? 0) &&
       (r.tables ?? [r.table]).some((n) => tables.has(n)),
   );
   const [useDeposit, setUseDeposit] = useState(true);
@@ -100,9 +102,11 @@ export function useCollectChoice(orders: readonly Order[]) {
   const leaveTooMuch = leaveAmount !== null && leaveAmount > due;
   const leaveReady = leaveAmount === null || (!leaveTooMuch && leaveReason !== null);
   const left = leaveAmount !== null && !leaveTooMuch ? leaveAmount : 0;
-  // The booking's deposit, up to what's left of the bill.
+  // The booking's deposit is a balance across the party's bills: what's left of it, up to what's
+  // left of this bill.
+  const depositLeft = booking?.deposit ? booking.deposit.amount - (booking.deposit.used ?? 0) : 0;
   const depositUsed =
-    booking?.deposit && useDeposit ? Math.min(booking.deposit.amount, Math.max(0, due - left)) : 0;
+    booking?.deposit && useDeposit ? Math.min(depositLeft, Math.max(0, due - left)) : 0;
   const toCollect = Math.max(0, Math.round((due - left - depositUsed) * 100) / 100);
 
   // Untouched, the cash box shows the exact amount (as the Exact tap), following the bill as
@@ -265,7 +269,13 @@ export function useCollectChoice(orders: readonly Order[]) {
     /** The request for POST …/payment (an order's or a table's). */
     /** A seated party's held deposit, and whether it pays its part (the staff's choice). */
     deposit: booking?.deposit
-      ? { id: booking.id, amount: booking.deposit.amount, used: depositUsed, on: useDeposit }
+      ? {
+          id: booking.id,
+          amount: depositLeft,
+          used: depositUsed,
+          on: useDeposit,
+          after: Math.round((depositLeft - depositUsed) * 100) / 100,
+        }
       : undefined,
     setUseDeposit,
     body: {
@@ -359,6 +369,14 @@ export function CollectFields({
                 id: choice.deposit.id,
                 amount: format(choice.deposit.on ? choice.deposit.used : choice.deposit.amount),
               })}
+              {choice.deposit.on && choice.deposit.after > 0 && (
+                <>
+                  {' '}
+                  {t('adminPayments.collect.depositAfter', {
+                    amount: format(choice.deposit.after),
+                  })}
+                </>
+              )}
             </span>
           </label>
         )}
@@ -555,6 +573,7 @@ export function BillBreakdown({
                 <li key={`${item.dishSlug}-${index}`} className={styles.billItem}>
                   <span className={styles.billItemName}>
                     {item.name}
+                    <DishStation items={order.items} item={item} />
                     {item.variant && <span className={styles.billItemVariant}>{item.variant}</span>}
                   </span>
                   <span className={styles.billItemQty}>×{item.quantity}</span>
@@ -695,4 +714,10 @@ export function LeaveCard({ choice }: { choice: CollectChoice }) {
       </div>
     </section>
   );
+}
+
+/** "(Bar)" after a dish on the bill being collected, when the order goes to several stations. */
+function DishStation({ items, item }: { items: Order['items']; item: Order['items'][number] }) {
+  const text = useDishStation(items)(item);
+  return text ? <span className={styles.billItemStation}> {text}</span> : null;
 }

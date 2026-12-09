@@ -1,6 +1,7 @@
 import type { IconName } from '@/components/ui/Icon/iconNames';
 import type { PlanFeature } from '@/api/contracts/platform';
 import type { StaffPermission } from '@/types/admin';
+import { isBackendEnabled } from '@/api/backend';
 import { settingsPath } from './adminNav';
 
 /*
@@ -15,7 +16,16 @@ type SettingsGroupId = 'branch' | 'money' | 'restaurant';
 
 /** A section of the menu. */
 type SettingsTopicId =
-  'info' | 'hours' | 'tables' | 'ordering' | 'billing' | 'offers' | 'team' | 'branches' | 'plan';
+  | 'info'
+  | 'hours'
+  | 'tables'
+  | 'kitchen'
+  | 'ordering'
+  | 'billing'
+  | 'offers'
+  | 'team'
+  | 'branches'
+  | 'plan';
 
 /** A page (a tab of its section). */
 export type SettingsSectionId =
@@ -23,6 +33,7 @@ export type SettingsSectionId =
   | 'help'
   | 'hours'
   | 'floorPlan'
+  | 'stations'
   | 'tax'
   | 'payments'
   | 'paymentQrs'
@@ -46,6 +57,8 @@ export interface SettingsSection {
   platformOnly?: true;
   /** Part of a feature the package can leave out: without it, the page is hidden (adminPlan). */
   feature?: PlanFeature;
+  /** Needs the server (the mock keeps none of it): hidden without NEXT_PUBLIC_BACKEND_URL. */
+  backendOnly?: true;
 }
 
 interface SettingsTopic {
@@ -83,6 +96,19 @@ const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         id: 'tables',
         icon: 'table',
         pages: [{ id: 'floorPlan', href: settingsPath('floor-plan'), needs: 'tables.manage' }],
+      },
+      {
+        id: 'kitchen',
+        icon: 'chef',
+        pages: [
+          {
+            id: 'stations',
+            href: settingsPath('stations'),
+            needs: MANAGE,
+            feature: 'prepStations',
+            backendOnly: true,
+          },
+        ],
       },
     ],
   },
@@ -164,7 +190,10 @@ export const canOpenPage = (
   platform = false,
   has: (feature: PlanFeature) => boolean = () => true,
 ): boolean =>
-  can(page.needs) && (!page.platformOnly || platform) && (!page.feature || has(page.feature));
+  can(page.needs) &&
+  (!page.platformOnly || platform) &&
+  (!page.feature || has(page.feature)) &&
+  (!page.backendOnly || isBackendEnabled());
 
 /**
  * The groups and sections a staff member may open (`can` from useAdminWorkspace; `platform`: a

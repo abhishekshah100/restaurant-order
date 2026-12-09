@@ -29,6 +29,7 @@ import { useShellActions } from './useShellActions';
 import { useAlertsSetting, useServiceAlerts } from './useServiceAlerts';
 import { IdleSignOut } from './IdleSignOut';
 import { SessionRenewal } from './SessionRenewal';
+import { TicketPrintProvider } from './TicketPrints';
 import styles from './AdminShell.module.css';
 import { useBranchEvents } from '@/api/liveEvents';
 
@@ -194,7 +195,9 @@ export function WorkspaceGate({
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <WorkspaceGate>
-      <ShellFrame>{children}</ShellFrame>
+      <TicketPrintProvider>
+        <ShellFrame>{children}</ShellFrame>
+      </TicketPrintProvider>
     </WorkspaceGate>
   );
 }

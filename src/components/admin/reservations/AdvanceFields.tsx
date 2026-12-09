@@ -42,6 +42,7 @@ export function AdvanceFields({
   rules,
   error,
   proofs,
+  held,
 }: {
   value: AdvanceInput;
   onChange: (value: AdvanceInput) => void;
@@ -51,6 +52,8 @@ export function AdvanceFields({
   rules?: ReservationRules;
   error: boolean;
   proofs: ReturnType<typeof useProofPhotos>;
+  /** Editing a booking whose advance is held: its amount can change, not how it was paid. */
+  held?: { method: string };
 }) {
   const t = useContent('common');
   const { region, money } = useAdminWorkspace();
@@ -63,9 +66,19 @@ export function AdvanceFields({
       <div className={styles.headingRow}>
         <h3 id="res-advance" className={styles.heading}>
           {t('adminReservations.editor.advance.title')}
-          <span className={styles.optional}>{t('adminReservations.editor.advance.optional')}</span>
+          {!held && (
+            <span className={styles.optional}>
+              {t('adminReservations.editor.advance.optional')}
+            </span>
+          )}
         </h3>
-        <p className={styles.hint}>{t('adminReservations.editor.advance.hint')}</p>
+        <p className={styles.hint}>
+          {t(
+            held
+              ? 'adminReservations.editor.advance.heldHint'
+              : 'adminReservations.editor.advance.hint',
+          )}
+        </p>
       </div>
       <div className={styles.fields}>
         <AmountInput
@@ -73,7 +86,15 @@ export function AdvanceFields({
           label={t('adminReservations.editor.advance.amount')}
           symbol={region.currency.symbol}
           value={value.amountText}
-          error={error ? t('adminReservations.editor.advance.error') : undefined}
+          error={
+            error
+              ? t(
+                  held
+                    ? 'adminReservations.editor.advance.heldError'
+                    : 'adminReservations.editor.advance.error',
+                )
+              : undefined
+          }
           onChange={(amountText) => onChange({ ...value, amountText })}
           hint={
             asked > 0 && rules
@@ -85,30 +106,41 @@ export function AdvanceFields({
               : undefined
           }
         />
-        <div role="radiogroup" aria-labelledby="res-advance-method" className={styles.lengthField}>
-          <span id="res-advance-method" className={styles.label}>
-            {t('adminReservations.editor.advance.method')}
-          </span>
-          <div className={payments.quick}>
-            {methods.map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={value.method === m}
-                className={payments.quickButton}
-                onClick={() => {
-                  if (m === 'cash') proofs.drop(ADVANCE_PROOFS);
-                  onChange({ ...value, method: m });
-                }}
-              >
-                {methodName(m)}
-              </button>
-            ))}
+        {held ? (
+          <p className={styles.lengthField}>
+            <span className={styles.label}>{t('adminReservations.editor.advance.method')}</span>
+            <span>{methodName(held.method)}</span>
+          </p>
+        ) : (
+          <div
+            role="radiogroup"
+            aria-labelledby="res-advance-method"
+            className={styles.lengthField}
+          >
+            <span id="res-advance-method" className={styles.label}>
+              {t('adminReservations.editor.advance.method')}
+            </span>
+            <div className={payments.quick}>
+              {methods.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={value.method === m}
+                  className={payments.quickButton}
+                  onClick={() => {
+                    if (m === 'cash') proofs.drop(ADVANCE_PROOFS);
+                    onChange({ ...value, method: m });
+                  }}
+                >
+                  {methodName(m)}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
-      {asked > 0 && value.amountText.trim() === '' && (
+      {!held && asked > 0 && value.amountText.trim() === '' && (
         <button
           type="button"
           className={styles.useAsked}
@@ -117,8 +149,8 @@ export function AdvanceFields({
           {t('adminReservations.editor.advance.useAsked', { amount: money.format(asked) })}
         </button>
       )}
-      {amount > 0 && <ShowQrButton method={value.method} amount={amount} />}
-      {amount > 0 && value.method !== 'cash' && (
+      {!held && amount > 0 && <ShowQrButton method={value.method} amount={amount} />}
+      {!held && amount > 0 && value.method !== 'cash' && (
         <ProofPicker
           id="res-advance-proofs"
           photos={proofs.photosOf(ADVANCE_PROOFS)}

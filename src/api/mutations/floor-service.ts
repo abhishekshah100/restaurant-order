@@ -7,6 +7,7 @@ import { withAcknowledged, withoutReadyRound, withoutRequest } from '@/lib/admin
 import type { AdminBranchService, AdminServiceRequest } from '@/types/admin';
 import type {
   CancelRoundRequest,
+  ClaimTicketsRequest,
   ItemUnavailableRequest,
   KitchenMessageRequest,
   OrderDetailsRequest,
@@ -78,14 +79,21 @@ export const useResolveRequest = () =>
   );
 
 /**
- * POST /admin/orders/:id/served: the round (every ready round without one) is at the table or
- * handed over. It leaves the queue at once (back if the server refuses); orders refresh.
+ * POST /admin/orders/:id/served: the round (every ready round without one; one station's ready
+ * part with `station`) is at the table or handed over. It leaves the queue at once (back if the
+ * server refuses); orders refresh.
  */
 export const useMarkServed = () =>
   useOptimisticService(
-    (token, { orderId, round }: { branchId: string; orderId: string; round?: number }) =>
-      api.markOrderServed(token, orderId, { round }),
-    (service, { orderId, round }) => withoutReadyRound(service, orderId, round),
+    (
+      token,
+      {
+        orderId,
+        round,
+        station,
+      }: { branchId: string; orderId: string; round?: number; station?: string },
+    ) => api.markOrderServed(token, orderId, { round, ...(station ? { station } : {}) }),
+    (service, { orderId, round, station }) => withoutReadyRound(service, orderId, round, station),
     'served',
   );
 
@@ -206,6 +214,18 @@ export function useMarkUnavailable() {
           }),
     onSettled: (_data, _error, variables) =>
       refreshAfter(client, 'itemUnavailable', branchOf(variables)),
+  });
+}
+
+/**
+ * POST …/orders/tickets/claim: station slips this device is about to print; answers the ones it
+ * may (the first to claim each). Nothing is refreshed: the next read shows them printed.
+ */
+export function useClaimTickets() {
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({ branchId, ...body }: ClaimTicketsRequest & { branchId: string }) =>
+      api.claimTickets(requireToken(token), branchId, body),
   });
 }
 

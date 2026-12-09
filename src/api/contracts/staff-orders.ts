@@ -130,6 +130,11 @@ export interface RefundRequest {
 export interface EditRoundRequest {
   kitchenNote?: string;
   lines: OrderLineRequest[];
+  /**
+   * This device prints the station slips (KOT, BOT…): marked printed with the round, so no
+   * kitchen screen or print desk prints them too (a change: only the slips it changed).
+   */
+  printHere?: boolean;
 }
 
 /**
@@ -182,6 +187,11 @@ export interface CancelByStaffRequest {
 export interface StaffRoundRequest {
   kitchenNote?: string;
   lines: OrderLineRequest[];
+  /**
+   * This device prints the station slips (KOT, BOT…): marked printed with the round, so no
+   * kitchen screen or print desk prints them too (a change: only the slips it changed).
+   */
+  printHere?: boolean;
 }
 
 /**
@@ -216,6 +226,8 @@ export interface ResolveRequestResponse {
  */
 export interface MarkServedRequest {
   round?: number;
+  /** Preparation stations: only this station's ready part (drinks before the food). */
+  station?: string;
 }
 
 export type MarkServedResponse = Order;

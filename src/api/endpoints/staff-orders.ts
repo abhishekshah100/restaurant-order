@@ -6,6 +6,8 @@ import type {
   AdminOrdersResponse,
   CancelByStaffRequest,
   CancelRoundRequest,
+  ClaimTicketsRequest,
+  ClaimTicketsResponse,
   CollectPaymentRequest,
   CollectTableRequest,
   EditRoundRequest,
@@ -188,6 +190,12 @@ export const staffOrdersApi = {
   ) =>
     apiPatch<SetKitchenStatusResponse>(
       `admin/branches/${seg(branchId)}/orders/${seg(orderId)}/rounds/${round}/items/${position}/plated`,
+      body,
+      bearer(token),
+    ),
+  claimTickets: (token: string, branchId: string, body: ClaimTicketsRequest) =>
+    apiPost<ClaimTicketsResponse>(
+      `admin/branches/${seg(branchId)}/orders/tickets/claim`,
       body,
       bearer(token),
     ),

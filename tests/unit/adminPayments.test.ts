@@ -176,33 +176,61 @@ describe('to collect', () => {
     balance: 250,
   };
 
-  it('groups dine-in by table, tables that asked for the bill first, then oldest first', () => {
+  it('makes each order its own bill, with its table; asked for the bill first, then oldest first', () => {
     const groups = dueGroups(all, [asked]);
-    expect(groups.map((g) => g.key)).toEqual(['table-7', 'order-A107', 'table-12']);
-    const twelve = groups[2];
-    expect(twelve).toMatchObject({ kind: 'table', due: 800, paid: 100 });
-    expect(twelve.kind === 'table' && twelve.orders.map((o) => o.id)).toEqual(['A104', 'A105']);
+    expect(groups.map((g) => g.key)).toEqual([
+      'table-7-A106',
+      'order-A107',
+      'table-12-A104',
+      'table-12-A105',
+    ]);
+    // Two orders at table 12 (a New order): two bills, not one.
+    expect(groups[3]).toMatchObject({ kind: 'table', table: 12, due: 200, paid: 100 });
+    expect(groups[3].kind === 'table' && groups[3].orders.map((o) => o.id)).toEqual(['A105']);
     expect(groups[0]).toMatchObject({ request: asked });
+  });
+
+  it("puts a guest's bill request on their own orders, else on every order at the table", () => {
+    const mine = order('A110', { table: 4, sessionId: 'g1', placedAt: '2026-10-15T13:00:00.000Z' });
+    const theirs = order('A111', {
+      table: 4,
+      sessionId: 'g2',
+      placedAt: '2026-10-15T13:10:00.000Z',
+    });
+    const fromG1 = { ...asked, id: 'R2', table: 4, sessionId: 'g1' };
+    expect(
+      dueGroups([mine, theirs], [fromG1]).map((g) => [g.key, g.kind === 'table' && g.request?.id]),
+    ).toEqual([
+      ['table-4-A110', 'R2'],
+      ['table-4-A111', undefined],
+    ]);
+    const fromStaff = { ...fromG1, sessionId: 'nobody' };
+    expect(
+      dueGroups([mine, theirs], [fromStaff]).map((g) => g.kind === 'table' && g.request?.id),
+    ).toEqual(['R2', 'R2']);
   });
 
   it("collects a dine-in bill left from days ago on its own, not with the table's", () => {
     const groups = dueGroups(all, [], (o) => o.id !== 'A104');
     expect(groups.map((g) => g.key)).toContain('order-A104');
-    const twelve = groups.find((g) => g.key === 'table-12');
+    const twelve = groups.find((g) => g.key === 'table-12-A105');
     expect(twelve?.kind === 'table' && twelve.orders.map((o) => o.id)).toEqual(['A105']);
     expect(
       filterGroups(groups, '12')
         .map((g) => g.key)
         .sort(),
-    ).toEqual(['order-A104', 'table-12']);
+    ).toEqual(['order-A104', 'table-12-A105']);
   });
 
   it('searches by table, order or guest', () => {
     const groups = dueGroups(all);
-    expect(filterGroups(groups, '12').map((g) => g.key)).toEqual(['table-12']);
+    expect(filterGroups(groups, '12').map((g) => g.key)).toEqual([
+      'table-12-A104',
+      'table-12-A105',
+    ]);
     expect(filterGroups(groups, 'meera').map((g) => g.key)).toEqual(['order-A107']);
-    expect(filterGroups(groups, 'a105').map((g) => g.key)).toEqual(['table-12']);
-    expect(filterGroups(groups, '')).toHaveLength(3);
+    expect(filterGroups(groups, 'a105').map((g) => g.key)).toEqual(['table-12-A105']);
+    expect(filterGroups(groups, '')).toHaveLength(4);
   });
 });
 
@@ -269,9 +297,9 @@ describe('the bills to collect, grouped', () => {
 
   it('puts asked first, then today, then earlier days, and totals every bill', () => {
     const s = dueSections(dueGroups(all, [request]), earlier);
-    expect(s.asked.map((g) => g.key)).toEqual(['table-3']);
-    expect(s.today.map((g) => g.key)).toEqual(['table-5', 'order-A3']);
-    expect(s.earlier.map((g) => g.key)).toEqual(['table-9']);
+    expect(s.asked.map((g) => g.key)).toEqual(['table-3-A2']);
+    expect(s.today.map((g) => g.key)).toEqual(['table-5-A4', 'order-A3']);
+    expect(s.earlier.map((g) => g.key)).toEqual(['table-9-A1']);
     // To collect is the whole list (1,100), not only today's orders.
     expect(s.total).toBe(1100);
     expect(s.earlierTotal).toBe(400);

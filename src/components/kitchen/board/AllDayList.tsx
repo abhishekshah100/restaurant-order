@@ -1,7 +1,7 @@
 import { useContent } from '@/api/hooks';
 import { VegMark } from '@/components/ui';
 import type { AllDayGroup } from '@/lib/kitchenBoard';
-import type { Category } from '@/types/menu';
+import type { BoardStation } from '../useKitchenTickets';
 import styles from './AllDayList.module.css';
 
 /**
@@ -13,7 +13,8 @@ export function AllDayList({
   categories,
 }: {
   groups: readonly AllDayGroup[];
-  categories: readonly Category[];
+  /** The board's stations (menu categories, or preparation stations). */
+  categories: readonly BoardStation[];
 }) {
   const t = useContent('kitchen');
   if (groups.length === 0) return <p className={styles.empty}>{t('board.allDay.empty')}</p>;
