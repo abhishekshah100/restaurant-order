@@ -7,6 +7,7 @@ import { BottomNav } from '@/components/layout/BottomNav';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Page } from '@/components/layout/Shells';
 import { SiteHeader } from '@/components/layout/SiteHeader';
+import { LegalLinks } from '@/components/legal/LegalLinks';
 import { Icon } from '@/components/ui';
 import { VisitPill } from '@/components/layout/VisitPill';
 import { useBranch, useContent, useHelpTopics, useRegion } from '@/api/hooks';
@@ -246,6 +247,7 @@ export function HelpView() {
             </div>
           </div>
         </div>
+        <LegalLinks className={styles.legal} />
       </main>
       <BottomNav />
       {topicOpen && (

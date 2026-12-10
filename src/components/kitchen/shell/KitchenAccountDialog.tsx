@@ -17,7 +17,8 @@ export function KitchenAccountDialog({
   canSwitch,
   onClose: close,
   onSwitchBranch,
-  onChangePassword,
+  // Change password is parked here until it gets a new place (2026-12-10).
+  // onChangePassword,
   onSignOut,
 }: {
   adminName: string | undefined;
@@ -76,6 +77,7 @@ export function KitchenAccountDialog({
             <Icon name="chev" size="xs" className={styles.chev} />
           </button>
         )}
+        {/* Change password: hidden until it gets a new place (2026-12-10), as in the sidebar.
         <button
           type="button"
           className={styles.row}
@@ -90,6 +92,7 @@ export function KitchenAccountDialog({
           <span className={styles.rowLabel}>{t('account.password')}</span>
           <Icon name="chev" size="xs" className={styles.chev} />
         </button>
+        */}
         <button
           type="button"
           className={cx(styles.row, styles.signOut)}

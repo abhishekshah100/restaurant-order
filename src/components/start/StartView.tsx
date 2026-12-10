@@ -9,6 +9,7 @@ import { useBranchConfig, useBranchSummary, useBranches, useContent } from '@/ap
 import { branchConfigQuery } from '@/api/queries';
 import { useBrandName } from '@/hooks/useBrandName';
 import { BrandPanel } from '@/components/home/BrandPanel';
+import { LegalLinks } from '@/components/legal/LegalLinks';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Banner, Button, Dialog, Icon, Skeleton } from '@/components/ui';
 import { useGuestSession, useVisit, useVisitActions } from '@/context/GuestSessionContext';
@@ -254,6 +255,7 @@ export function StartView() {
               {cta}
             </Button>
           </div>
+          <LegalLinks />
           <div className={cx(styles.actionbar, 'hide-desktop')}>
             <Button type="submit" block iconEnd="arrow" disabled={!validMode} loading={busy}>
               {cta}

@@ -221,6 +221,12 @@ function DetailsForm({ initialName, initialPhone }: { initialName: string; initi
         </span>
         <span className={styles.price}>{money.format(bill.total)}</span>
       </Link>
+      <p className={styles.agree}>
+        {t.rich('details.agree', {
+          terms: (text) => <Link href="/terms/">{text}</Link>,
+          privacy: (text) => <Link href="/privacy/">{text}</Link>,
+        })}
+      </p>
       <div className={cx(styles.desktopFoot, styles.desktopFootFull, 'hide-mobile')}>
         <Button type="submit" block iconEnd="arrow">
           {sendLabel}

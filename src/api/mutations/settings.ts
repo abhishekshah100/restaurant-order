@@ -7,6 +7,7 @@ import type {
   AddStaffRequest,
   ChangePasswordRequest,
   CreateBranchRequest,
+  LegalDoc,
   OfferRequest,
   RoleInput,
   SetBranchStatusRequest,
@@ -225,6 +226,17 @@ export type StationChange =
   | { order: string[] };
 
 /** …/stations: a station added, renamed or removed, or the list put in a new order. */
+/** PATCH /admin/branches/:branchId/legal/:doc: the restaurant's own text (empty: Restova's again). */
+export function useSaveRestaurantLegal() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({ branchId, doc, body }: { branchId: string; doc: LegalDoc; body: string }) =>
+      api.saveRestaurantLegal(requireToken(token), branchId, doc, body),
+    onSettled: () => refreshAfter(client, 'legalChanged'),
+  });
+}
+
 export function useStationChange() {
   const client = useQueryClient();
   const token = useAdminToken();

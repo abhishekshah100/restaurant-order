@@ -212,13 +212,15 @@ Each person sees only the pages their role opens (`navFor`).
 
 - **Sidebar** (1024px and up): Home, then each group under a small heading (**Service**,
   **Money**, **Manage**, **Reports**; `navGroups`, empty groups left out), and Settings at the
-  foot above the signed-in admin (a lock button for **Change password**, then Sign out).
+  foot above the signed-in admin and Sign out (its **Change password** lock button is commented
+  out since 2026-12-10, until the feature gets another place).
 - **Phone** (below 1024px): the bottom bar holds the role's first four pages in that order
   (`splitTabs`: a waiter's Home, Tables, Orders, Requests; a cashier's Payments, Cash
   register…), never Settings, then More. **More** is a sheet: the admin's name and branch (status,
   Switch branch) at the top, the other pages as icon tiles under the same group headings with
-  their badges, Settings, then Change password and Sign out. **Change password**
-  (`components/admin/ChangePasswordDialog`, also in the kitchen's account menu): the current
+  their badges, Settings, then Sign out. **Change password** (hidden everywhere since 2026-12-10,
+  its buttons in the sidebar, More and the kitchen's account menu commented out until it gets a
+  new place; `components/admin/ChangePasswordDialog`): the current
   password, then the new one twice (PATCH /admin/sessions/current/password); this device stays
   signed in, every other one is signed out. A forgotten password: a manager resets a staff
   member's (Settings › Staff), the platform console an owner's (client page › Owners).

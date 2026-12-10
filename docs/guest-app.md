@@ -51,6 +51,7 @@ requests) goes through `src/api`; in this build the in-browser mock server in
 | `/help`                  | Help, Payment help and FAQ dialogs, Follow us                                                       | `service/HelpView`        |
 | `/help/bill`             | Request the bill                                                                                    | `service/BillRequestView` |
 | `/help/bill/pay`         | Pay my bill                                                                                         | `service/PayBillView`     |
+| `/privacy`, `/terms`     | Privacy notice and terms of use: open to anyone, outside the guest gate                             | `legal/LegalPage`         |
 | `/help/waiter-requested` | Waiter requested                                                                                    | `service/WaiterRequested` |
 | `/help/bill-requested`   | Bill requested                                                                                      | `service/BillRequested`   |
 
@@ -213,6 +214,22 @@ Where it lives:
   shows why, as the menu banner does, and offers no way to order (P2e, 2026-12-10).
 - Staff share each outlet's takeaway and delivery link (`?branch=<id>&mode=takeaway|delivery`,
   `lib/scan › orderingLink`) and its QR code from Settings › Services › Ordering links.
+
+### Privacy and terms
+
+- `/privacy/` and `/terms/` (P2f, 2026-12-10) sit outside the `(guest)` group (`app/(legal)`), so
+  they open with no visit and never wait for an outlet. Written as the restaurant's notice: they
+  name the outlet this device last visited (`olive.last-outlet.v1`) and its phone, else "the
+  restaurant you order from", and name Restova as the service it uses.
+- The text is editable (2026-12-10, backend ADR-071): the page reads `GET /legal/:doc?branchId=`
+  (the restaurant's own text, else Restova's) and fills in `{restaurant}` `{phone}` `{company}`
+  `{address}` `{email}` (`lib/legalText`: `## ` heading, `- ` bullet; a paragraph whose fill-in
+  has no value is left out). The mock build, or a server that doesn't answer, shows the built-in
+  copy of Restova's text in `public/api/content/legal.json` (read only by their layout).
+- Linked under the checkout's name and phone ("By continuing you agree to…",
+  `checkout › details.agree`) and, as `legal/LegalLinks`, at the foot of the start screen, the
+  scan prompt and Help. The verify step says what the number is for: confirming orders and
+  finding them again on the next visit.
 - The header pill shows the table for dine-in and "Takeaway · Thamel" style text otherwise. It
   opens `ModeSwitchDialog`: switching mode is immediate and keeps the cart; "Change outlet" goes to
   the start screen, which asks before emptying the cart (`SwitchOutletDialog`).

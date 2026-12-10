@@ -471,7 +471,8 @@ The Help dialogs (Payment help, Allergens and FAQs).
 ### GET /content/:namespace
 
 Screen copy for one area: `common`, `home`, `menu`, `cart`, `checkout`, `orders`, `service`,
-`status`, `kitchen`.
+`status`, `kitchen`, `legal` (the privacy notice and terms pages' words and the built-in copy
+of Restova's text, read only by `/privacy/` and `/terms/`).
 
 - **Auth:** none.
 - **Request:** none.
@@ -1932,6 +1933,8 @@ kept in the client's history. Types: `src/api/contracts/platform.ts`.
 | POST     | `/platform/clients/:id/resume`                      | `{ by }` → `ClientDetail`                                                                                                                                                                                                                    |
 | GET      | `/platform/settings`                                | `PlatformSettings`: new clients' trial (days, package), support contact                                                                                                                                                                      |
 | PATCH    | `/platform/settings`                                | `UpdatePlatformSettingsRequest` → `PlatformSettings`                                                                                                                                                                                         |
+| GET      | `/platform/legal`                                   | `PlatformLegal`: Restova's privacy notice and terms (`LegalText` or null), the newest save of each                                                                                                                                           |
+| PATCH    | `/platform/legal/:doc`                              | `SavePlatformLegalRequest` `{ body, by }` (`doc` privacy\|terms; 1–30,000 characters) → `LegalText`; every save kept                                                                                                                         |
 | POST     | `/platform/clients/:id/payments`                    | `RecordPaymentRequest` → `201 ClientDetail` (`extend`: one more term)                                                                                                                                                                        |
 | POST     | `…/payments/:paymentId/remove`                      | `{ by, reason }` → `ClientDetail` (the term stays as it is)                                                                                                                                                                                  |
 | GET      | `…/payments/:paymentId/receipt`                     | The receipt photo (bytes; 404 without one)                                                                                                                                                                                                   |

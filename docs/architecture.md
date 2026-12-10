@@ -506,6 +506,7 @@ flowchart LR
 | `/help`                            | `service/HelpView`                      |
 | `/help/bill`                       | `service/BillRequestView`               |
 | `/help/bill/pay`                   | `service/PayBillView`                   |
+| `/privacy`, `/terms`               | `legal/LegalPage`                       |
 | `/help/waiter-requested`           | `service/WaiterRequested`               |
 | `/help/bill-requested`             | `service/BillRequested`                 |
 | `/styleguide`                      | `app/styleguide/Styleguide`             |

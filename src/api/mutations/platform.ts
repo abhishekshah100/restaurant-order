@@ -11,6 +11,8 @@ import type {
   UpdateFeatureRequest,
   UpdatePackageRequest,
   UpdatePlatformSettingsRequest,
+  LegalDoc,
+  SavePlatformLegalRequest,
 } from '../contracts';
 import { api } from '../endpoints';
 import { refreshAfter } from '../refreshAfter';
@@ -71,6 +73,16 @@ export function useUpdatePlatformSettings(key: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: UpdatePlatformSettingsRequest) => api.updatePlatformSettings(key, body),
+    onSettled: () => refreshAfter(client, 'platformChanged'),
+  });
+}
+
+/** PATCH /platform/legal/:doc: a new version of Restova's default page. */
+export function useSavePlatformLegal(key: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ doc, body }: { doc: LegalDoc; body: SavePlatformLegalRequest }) =>
+      api.savePlatformLegal(key, doc, body),
     onSettled: () => refreshAfter(client, 'platformChanged'),
   });
 }

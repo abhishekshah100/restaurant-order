@@ -360,3 +360,8 @@
     grid-template-columns: minmax(0, 1fr) 320px;
   }
 }
+
+/* Privacy and terms, at the foot of the page. */
+.legal {
+  margin-top: 24px;
+}

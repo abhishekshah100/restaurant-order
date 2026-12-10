@@ -50,6 +50,7 @@ import {
   platformFeaturesQuery,
   platformAddonsQuery,
   platformSettingsQuery,
+  platformLegalQuery,
   devSetupTemplatesQuery,
   devSetupClientsQuery,
   adminOffersQuery,
@@ -84,6 +85,7 @@ import {
   suppliersQuery,
   featuresQuery,
   stationsQuery,
+  restaurantLegalQuery,
   purchaseOrdersQuery,
   purchaseOrderQuery,
   receiptsQuery,
@@ -669,6 +671,9 @@ export const useFeatures = (branchId: string | undefined, enabled = true) =>
 export const useStations = (branchId: string | undefined, enabled = true) =>
   useQuery({ ...stationsQuery(useAdminToken(), branchId), enabled });
 
+export const useRestaurantLegal = (branchId: string | undefined) =>
+  useQuery(restaurantLegalQuery(useAdminToken(), branchId));
+
 /* Purchasing (backend only): `enabled` false reads nothing. */
 
 export const useSuppliers = (branchId: string | undefined, enabled = true) =>
@@ -899,6 +904,11 @@ export function usePlatformFeatures(key: string | null) {
 /** The add-on catalog (GET /platform/addons). */
 export function usePlatformAddons(key: string | null) {
   return useQuery(platformAddonsQuery(key));
+}
+
+/** Restova's default privacy notice and terms (GET /platform/legal). */
+export function usePlatformLegal(key: string | null) {
+  return useQuery(platformLegalQuery(key));
 }
 
 /** The platform's settings (GET /platform/settings). */

@@ -34,6 +34,10 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['GET', 'branches'],
   ['GET', 'branches/:branchId/config'],
   ['GET', 'branches/:branchId/status'],
+  // The privacy notice and terms of use (ADR-071); the mock build shows the built-in text.
+  ['GET', 'legal/:doc'],
+  ['GET', 'admin/branches/:branchId/legal'],
+  ['PATCH', 'admin/branches/:branchId/legal/:doc'],
   ['GET', 'branches/:branchId/floors'],
   // The menu: what everyone reads, and staff changing it.
   ['GET', 'branches/:branchId/menu'],
@@ -290,6 +294,8 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['POST', 'platform/clients/:id/plan-change/cancel'],
   ['GET', 'platform/settings'],
   ['PATCH', 'platform/settings'],
+  ['GET', 'platform/legal'],
+  ['PATCH', 'platform/legal/:doc'],
   ['POST', 'platform/clients/:id/payments'],
   ['POST', 'platform/clients/:id/payments/:paymentId/remove'],
   ['GET', 'platform/clients/:id/payments/:paymentId/receipt'],

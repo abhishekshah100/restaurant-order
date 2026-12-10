@@ -411,6 +411,16 @@
   }
 }
 
+/* "By continuing you agree to the Terms of use and the Privacy notice." */
+.agree {
+  color: var(--ink-3);
+  font: var(--font-small);
+}
+.agree a {
+  color: var(--brand-600);
+  font-weight: 600;
+}
+
 /* Trust notes under the details form (web) */
 .trust {
   list-style: none;

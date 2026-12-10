@@ -1,0 +1,15 @@
+/* The privacy and terms links: one quiet line. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font: var(--font-small);
+}
+
+.links a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

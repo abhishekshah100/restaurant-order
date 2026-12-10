@@ -340,6 +340,8 @@
       "menu_dishRemoved": "Removed {dish} from the menu",
       "menu_availabilityChanged": "{dish}: {before} → {after}",
       "settings_changed": "Changed settings: {sections}",
+      "legal_changed": "Changed the restaurant's own {doc}",
+      "legal_reset": "{doc}: back to Restova's text",
       "staff_added": "Added {name} as {role}",
       "staff_changed": "Changed {name}: {changes}",
       "staff_removed": "Removed {name} ({role})",
@@ -590,7 +592,8 @@
       "teamRequests": "Requests · Shifts & attendance · Admin",
       "sales": "Sales · Admin",
       "photos": "Proof photos",
-      "plan": "My plan · Settings · Admin"
+      "plan": "My plan · Settings · Admin",
+      "legal": "Privacy & terms · Settings · Admin"
     },
     "loading": "Loading your workspace",
     "noAccess": {
@@ -4919,7 +4922,7 @@
     "topics": {
       "info": {
         "title": "Restaurant info",
-        "description": "Name, address, phone and photo, plus what guests see on the Help page: Wi-Fi, social links and FAQs."
+        "description": "Name, address, phone and photo, what guests see on the Help page (Wi-Fi, social links, FAQs), and your privacy and terms pages."
       },
       "hours": {
         "title": "Opening hours",
@@ -4972,7 +4975,8 @@
       "roles": "Roles & permissions",
       "branches": "Branches",
       "modules": "Modules",
-      "photos": "Proof photos"
+      "photos": "Proof photos",
+      "legal": "Privacy & terms"
     },
     "sections": {
       "details": {
@@ -5078,6 +5082,10 @@
       "plan": {
         "title": "My plan",
         "description": "Your Restova package: what it includes, its limits and when it ends."
+      },
+      "legal": {
+        "title": "Privacy & terms",
+        "description": "The privacy notice and terms of use guests read. Restova's text, or your own."
       }
     },
     "open": "Manage",
@@ -6432,6 +6440,16 @@
         "saved": "Saved: what you picked stays in use",
         "failed": "Couldn't save. Try again."
       }
+    },
+    "legal": {
+      "loading": "Loading your privacy and terms pages",
+      "subtitle": "What guests read from the links on your ordering pages, at every branch. Restova's text fits most restaurants; you can write your own instead.",
+      "ownLabel": "Use our own text",
+      "usingRestova": "Guests read Restova's text, shown below. Restova keeps it up to date.",
+      "usingOwn": "Guests read your text. Turn this off to use Restova's again.",
+      "textLabel": "Your text",
+      "noDefault": "Restova hasn't written this page yet. Turn on your own text to write it.",
+      "note": "Your own text replaces Restova's at every branch, and Restova's later updates won't reach it. Have it checked against the law of your country."
     }
   },
   "masters": {
@@ -8029,6 +8047,33 @@
       },
       "emptyMenu": "Empty menu",
       "loadMenu": "Load menu"
+    },
+    "legal": {
+      "title": "Privacy and terms pages",
+      "hint": "Restova's privacy notice and terms of use. Guests of every client read these until the client writes its own."
     }
+  },
+  "legal": {
+    "privacy": "Privacy notice",
+    "terms": "Terms of use",
+    "label": "Privacy and terms"
+  },
+  "adminLegal": {
+    "pages": "Page",
+    "help": "Write ## before a heading and - before a bullet. Leave an empty line between paragraphs.",
+    "fillIns": "Fill-ins, replaced with the outlet's details:",
+    "preview": "Preview",
+    "restaurantFallback": "the restaurant you order from",
+    "example": {
+      "restaurant": "Spice Route",
+      "phone": "+977 1 4123456"
+    },
+    "savedOn": "Last saved {date} by {name}",
+    "never": "Not saved yet.",
+    "empty": "Write the text of this page.",
+    "save": "Save page",
+    "savedToast": "Page saved",
+    "failed": "Couldn't save the page. Try again.",
+    "loadFailed": "Couldn't load the pages. Reload to try again."
   }
 }

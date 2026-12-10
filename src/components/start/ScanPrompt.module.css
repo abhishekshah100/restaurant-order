@@ -5,3 +5,8 @@
   place-items: center;
   background: var(--bg);
 }
+
+.body {
+  display: grid;
+  gap: 24px;
+}

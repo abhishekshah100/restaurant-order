@@ -21,6 +21,7 @@ import { reportsApi } from './endpoints/reports';
 import { devSetupApi } from './endpoints/dev-setup';
 import { platformApi } from './endpoints/platform';
 import { stationsApi } from './endpoints/stations';
+import { legalApi } from './endpoints/legal';
 
 /** Every request the app makes, by area (./endpoints): `api.placeOrder(…)`. */
 export const api = {
@@ -41,4 +42,5 @@ export const api = {
   ...devSetupApi,
   ...platformApi,
   ...stationsApi,
+  ...legalApi,
 };

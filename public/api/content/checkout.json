@@ -45,6 +45,7 @@
     "phoneHint": "For order verification. We'll send a 6-digit code by SMS.",
     "orderRowSub": "Incl. taxes · tap to review",
     "submit": "Send OTP",
+    "agree": "By continuing you agree to the <terms>Terms of use</terms> and the <privacy>Privacy notice</privacy>.",
     "errors": {
       "nameRequired": "Please enter your name",
       "nameTooShort": "Enter your full name",
@@ -107,7 +108,7 @@
     "canResendIn": "You can request a new code in {seconds} seconds.",
     "submit": "Verify & continue",
     "changeNumber": "Change mobile number",
-    "trust": "Your number is only used for this order.",
+    "trust": "Used to confirm your orders and to find them again on your next visit.",
     "toast": {
       "resent": "New code sent to {phone}",
       "call": "You'll get a call on {phone} with the code shortly"

@@ -33,6 +33,8 @@ type AuditAction =
   | 'menu.availabilityChanged'
   | 'menu.dishRemoved'
   | 'settings.changed'
+  /** The restaurant's own privacy notice or terms saved (`doc`; `own` false: back to Restova's). */
+  | 'legal.changed'
   /** The system deleted proof photos past the restaurant's time for keeping them (`count`, `days`). */
   | 'proofs.deleted'
   | 'staff.added'

@@ -12,6 +12,7 @@ import { apiGet, isRemovedProof } from './client';
 import type {
   AdminBranchesResponse,
   AdminOrdersFilter,
+  LegalDoc,
   OrderLineRequest,
   ReservationsFilter,
 } from './contracts';
@@ -26,6 +27,7 @@ import type orders from '../../public/api/content/orders.json';
 import type service from '../../public/api/content/service.json';
 import type status from '../../public/api/content/status.json';
 import type kitchen from '../../public/api/content/kitchen.json';
+import type legal from '../../public/api/content/legal.json';
 
 /* ---------- Screen copy: GET /content/<namespace> ---------- */
 
@@ -40,6 +42,7 @@ export const CONTENT_NAMESPACES = [
   'service',
   'status',
   'kitchen',
+  'legal',
 ] as const;
 export type ContentNamespace = (typeof CONTENT_NAMESPACES)[number];
 
@@ -54,6 +57,7 @@ export interface ContentMap {
   service: typeof service;
   status: typeof status;
   kitchen: typeof kitchen;
+  legal: typeof legal;
 }
 
 export const contentQuery = <N extends ContentNamespace>(ns: N) =>
@@ -371,6 +375,14 @@ export const platformSettingsQuery = (key: string | null) =>
   queryOptions({
     queryKey: ['platform', 'settings', key] as const,
     queryFn: key ? () => api.platformSettings(key) : skipToken,
+    retry: false,
+  });
+
+/** GET /platform/legal */
+export const platformLegalQuery = (key: string | null) =>
+  queryOptions({
+    queryKey: ['platform', 'legal', key] as const,
+    queryFn: key ? () => api.platformLegal(key) : skipToken,
     retry: false,
   });
 
@@ -697,6 +709,22 @@ export const stationsQuery = (token: string | null, branchId: string | undefined
   queryOptions({
     queryKey: ['admin', 'stations', branchId, token] as const,
     queryFn: token && branchId ? () => api.stations(token, branchId) : skipToken,
+  });
+
+/** GET /admin/branches/:branchId/legal (the restaurant's, so any of its branches answers). */
+export const restaurantLegalQuery = (token: string | null, branchId: string | undefined) =>
+  queryOptions({
+    queryKey: ['admin', 'legal', branchId, token] as const,
+    queryFn: token && branchId ? () => api.restaurantLegal(token, branchId) : skipToken,
+  });
+
+/** GET /legal/:doc?branchId= (backend only; the page falls back to its built-in text). */
+export const guestLegalQuery = (doc: LegalDoc, branchId: string | null) =>
+  queryOptions({
+    queryKey: ['legal', doc, branchId] as const,
+    queryFn: () => api.guestLegal(doc, branchId),
+    retry: 1,
+    staleTime: 60_000,
   });
 
 /* Purchasing (backend only): everything under ['admin', 'purchasing', branchId]. */

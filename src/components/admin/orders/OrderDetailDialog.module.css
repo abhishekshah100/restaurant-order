@@ -316,8 +316,11 @@
 
 .actions {
   flex: 1;
+  /* Never wider than the dialog: the buttons wrap instead of running off its edge. */
+  min-width: 0;
   display: grid;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
 }
 
 .actions > button {
@@ -326,27 +329,30 @@
   gap: 6px;
 }
 
-/* Rush, Add items, Change items, Cancel: small buttons sharing one row. */
+/* Rush, Add round, Change items, Print tickets, Cancel: small buttons of one width, as many
+   to a row as fit, the rest on the next row (never cut off). */
 .secondary {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 6px;
 }
 
 .secondary > * {
-  flex: 1 1 0;
   min-width: 0;
   padding-inline: 8px;
   gap: 6px;
   white-space: nowrap;
 }
 
-/* On a phone the icon sits above the label, so all four still fit on the row. */
+/* On a phone the icon sits above the label, so they all still fit on one row. */
 @media (max-width: 559px) {
   .secondary {
+    display: flex;
     gap: 4px;
   }
 
   .secondary > * {
+    flex: 1 1 0;
     height: auto;
     min-height: 48px;
     padding: 6px 2px;
@@ -354,6 +360,9 @@
     gap: 2px;
     font-size: 11px;
     line-height: 1.2;
+    /* "Change items" on two lines rather than touching the edges. */
+    white-space: normal;
+    text-align: center;
   }
 }
 

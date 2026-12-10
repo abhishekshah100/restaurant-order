@@ -346,15 +346,16 @@ Each report needs a read endpoint in the backend (aggregation belongs on the ser
 
 The backend serves every server-owned endpoint; these remain before real guests use it:
 
-| Today                                                       | Replace with                                                                                                                 |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| OTP is a fixed code in development (`123456`)               | An SMS OTP service (the backend refuses to start in production without one)                                                  |
-| Payments via `POST /payments/:id/simulate` and test buttons | A payment partner (eSewa, Khalti, Fonepay, UPI): checkout and webhooks; build with `NEXT_PUBLIC_PAYMENT_TEST_CONTROLS=false` |
-| Demo login (shown while `NEXT_PUBLIC_API_MOCK` is on)       | Real staff accounts; no demo login                                                                                           |
-| Placeholders in the seeded branches                         | Real phone, address and payment partner details                                                                              |
-| `GET /restaurant`, `/help`, `/content/*` static             | Fine as static files, or served by the backend                                                                               |
-| Photos (dishes, payment proofs, invoices) on Render's disk  | Object storage or a persistent disk: Render's disk is wiped on redeploy                                                      |
-| Migrations run by hand on Neon (deploys don't run them)     | Run `prisma migrate status`, then `migrate deploy`, as each API release goes live                                            |
+| Today                                                       | Replace with                                                                                                                    |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| OTP is a fixed code in development (`123456`)               | An SMS OTP service (the backend refuses to start in production without one)                                                     |
+| Payments via `POST /payments/:id/simulate` and test buttons | A payment partner (eSewa, Khalti, Fonepay, UPI): checkout and webhooks; build with `NEXT_PUBLIC_PAYMENT_TEST_CONTROLS=false`    |
+| Demo login (shown while `NEXT_PUBLIC_API_MOCK` is on)       | Real staff accounts; no demo login                                                                                              |
+| Placeholders in the seeded branches                         | Real phone, address and payment partner details                                                                                 |
+| `GET /restaurant`, `/help`, `/content/*` static             | Fine as static files, or served by the backend                                                                                  |
+| Photos (dishes, payment proofs, invoices) on Render's disk  | Object storage or a persistent disk: Render's disk is wiped on redeploy                                                         |
+| Migrations run by hand on Neon (deploys don't run them)     | Run `prisma migrate status`, then `migrate deploy`, as each API release goes live                                               |
+| Privacy notice and terms are a draft                        | Fill in the business name, address and support email (console › Settings); a lawyer reviews the text in Privacy and terms pages |
 
 Done (2026-12-09, audit Phase 2 · P2b): the `?status=` preview works only in the demo build; the
 `/styleguide` page is left out of a live build (`scripts/drop-demo-pages.mjs`); on the live API
@@ -364,7 +365,7 @@ and Pay now shows only where the branch takes an online way to pay.
 
 Done (2026-12-10, audit Phase 2 · P2d): error tracking with Sentry (ADR-070, backend
 `docs/decisions.md`). Set `SENTRY_DSN` on Render and `NEXT_PUBLIC_SENTRY_DSN` on Vercel; without
-them nothing is loaded or sent. Owners change their own password from the account menu and the
+them nothing is loaded or sent. Owners change their own password (hidden for now, 2026-12-10) and the
 platform console resets an owner's (P2c, ADR-069).
 
 Done (2026-12-10, audit Phase 2 · P2e): the start screen's outlet and mode chooser is back (it
@@ -373,6 +374,11 @@ links, can start ordering again; dine-in-only and menu-only outlets say why ther
 choose. Settings › Services shares each outlet's takeaway and delivery link and QR code. Online
 takeaway and delivery still verify phones with the fixed code until SMS is live: owners switch
 the services off if they worry.
+
+Done (2026-12-10, audit Phase 2 · P2f): `/privacy/` and `/terms/` for guests, linked from
+checkout, Help, the start screen and the scan prompt (see the row above for what's left). Their
+text is editable (ADR-071): Restova's default in the platform console › Settings › Privacy and
+terms pages, a restaurant's own in Settings › Restaurant info › Privacy & terms (the owner).
 
 Hosting requirements (security headers, caching) are in the root
 [README](../README.md#deploying).

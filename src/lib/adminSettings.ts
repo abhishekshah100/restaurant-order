@@ -31,6 +31,7 @@ type SettingsTopicId =
 export type SettingsSectionId =
   | 'details'
   | 'help'
+  | 'legal'
   | 'hours'
   | 'floorPlan'
   | 'stations'
@@ -85,6 +86,13 @@ const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         pages: [
           { id: 'details', href: settingsPath('branch'), needs: MANAGE },
           { id: 'help', href: settingsPath('help-page'), needs: MANAGE },
+          // The restaurant's privacy notice and terms, for every branch: the owner's.
+          {
+            id: 'legal',
+            href: settingsPath('legal'),
+            needs: 'branches.manage',
+            backendOnly: true,
+          },
         ],
       },
       {

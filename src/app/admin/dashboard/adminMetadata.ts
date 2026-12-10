@@ -31,6 +31,7 @@ type AdminPage =
   | 'stations'
   | 'branchDetails'
   | 'helpPage'
+  | 'legal'
   | 'modules'
   | 'photos'
   | 'openingHours'

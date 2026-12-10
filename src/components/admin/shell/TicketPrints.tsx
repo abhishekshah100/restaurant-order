@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Suspense,
   createContext,
   useCallback,
   useContext,
@@ -46,7 +47,13 @@ export function TicketPrintProvider({ children }: { children: ReactNode }) {
   return (
     <TicketPrintsContext.Provider value={value}>
       {children}
-      {(prepared || jobs.length > 0) && <TicketPrinter jobs={jobs} />}
+      {/* Its own boundary: the slips' words (GET /content/kitchen) may not be read yet on the
+          admin pages, and suspending outside one froze the whole page (2026-12-10). */}
+      {(prepared || jobs.length > 0) && (
+        <Suspense fallback={null}>
+          <TicketPrinter jobs={jobs} />
+        </Suspense>
+      )}
     </TicketPrintsContext.Provider>
   );
 }

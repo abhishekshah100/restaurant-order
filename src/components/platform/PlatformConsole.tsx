@@ -22,6 +22,7 @@ import { NewClientDialog } from './NewClientDialog';
 import { PlatformOverview } from './PlatformOverview';
 import { CatalogTab } from './CatalogTab';
 import { PlatformSettingsForm } from './PlatformSettingsForm';
+import { PlatformLegalEditor } from './PlatformLegalEditor';
 import styles from './Platform.module.css';
 
 type KeyProblem = 'wrong' | 'tooMany' | 'failed';
@@ -252,12 +253,15 @@ export function PlatformConsole({ initialTab = 'overview' }: { initialTab?: Tab 
           ) : tab === 'packages' ? (
             <CatalogTab platformKey={key} by={by} />
           ) : settings.data ? (
-            <PlatformSettingsForm
-              platformKey={key}
-              by={by}
-              settings={settings.data}
-              packages={packages.data}
-            />
+            <>
+              <PlatformSettingsForm
+                platformKey={key}
+                by={by}
+                settings={settings.data}
+                packages={packages.data}
+              />
+              <PlatformLegalEditor platformKey={key} by={by} settings={settings.data} />
+            </>
           ) : null}
         </>
       )}

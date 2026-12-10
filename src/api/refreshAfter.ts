@@ -51,6 +51,9 @@ export const READS = {
   purchasing: ofBranch(['admin', 'purchasing']),
   features: ofBranch(['admin', 'features']),
   stations: ofBranch(['admin', 'stations']),
+  /** The privacy notice and terms: a restaurant's own (every branch) and what guests read. */
+  legal: under('admin', 'legal'),
+  guestLegal: under('legal'),
   offers: ofBranch(['admin', 'offers']),
   staff: under('admin', 'staff'),
   roles: under('admin', 'roles'),
@@ -149,6 +152,8 @@ export const AFTER = {
   menuChanged: ['menu', 'adminBranches'],
   /** Preparation stations added, renamed, ordered or removed; categories and dishes moved. */
   stationsChanged: ['stations'],
+  /** A restaurant's own privacy notice or terms saved. */
+  legalChanged: ['legal', 'guestLegal'],
   searchSuggestionsChanged: ['searchSuggestions', 'menu'],
   cartSuggestionsChanged: ['cartSuggestions', 'menu'],
   offersChanged: ['offers', 'promotions'],

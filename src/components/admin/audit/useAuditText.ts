@@ -310,6 +310,13 @@ export function useAuditText() {
           ...(changes.length > 0 ? { changes } : {}),
         };
       }
+      case 'legal.changed':
+        // The restaurant's own privacy notice or terms (Settings › Restaurant info).
+        return {
+          title: say(d.own === false ? 'legal_reset' : 'legal_changed', {
+            doc: t(`legal.${d.doc === 'terms' ? 'terms' : 'privacy'}`),
+          }),
+        };
       case 'proofs.deleted':
         // The day's photos past the time they're kept (Settings › Proof photos), by the system.
         return {

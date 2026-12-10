@@ -45,6 +45,7 @@ of sections; a section with several pages shows them as tabs.
 | ----------------- | ---------------- | -------------------- | ------------- | ------------------------------- | ------------------------ | -------------------- |
 | Your branch       | Restaurant info  | Details              | `branch/`     | `details/BranchDetailsEditor`   | `branch.settings.manage` | `details`            |
 | Your branch       | Restaurant info  | Guest info           | `help-page/`  | `help/HelpPageEditor`           | `branch.settings.manage` | `help`               |
+| Your branch       | Restaurant info  | Privacy & terms      | `legal/`      | `legal/LegalSettings`           | `branches.manage`        | `.../legal/:doc`     |
 | Your branch       | Opening hours    | Opening hours        | `hours/`      | `hours/OpeningHoursEditor`      | `branch.settings.manage` | `hours`              |
 | Your branch       | Floor plan       | Floor plan           | `floor-plan/` | `floorPlan/FloorPlanEditor`     | `tables.manage`          | `PATCH .../floors`   |
 | Your branch       | Kitchen stations | Kitchen stations     | `stations/`   | `stations/StationsManager`      | `branch.settings.manage` | `.../stations`       |
@@ -320,6 +321,22 @@ Three cards, in the order guests see them:
 - **Questions and answers:** up to 20, reordered with Move up / Move down, shown under
   "Allergens & FAQs". Opening hours and the address are added for guests from the branch's
   settings.
+
+## Privacy & terms
+
+Purpose: the privacy notice and terms of use guests read (`/privacy/`, `/terms/`), for every
+branch of the restaurant (backend ADR-071). Needs the server (hidden in the mock build).
+
+- **Route:** `/admin/dashboard/settings/legal/` (Restaurant info › Privacy & terms); the owner
+  (`branches.manage`).
+- **Component:** [`LegalSettings`](../src/components/admin/settings/legal/LegalSettings.tsx), with
+  the shared [`LegalTextEditor`](../src/components/admin/settings/legal/LegalTextEditor.tsx) (also
+  in the platform console).
+- A tab per page. **Use our own text** off: guests read Restova's text, shown below. On: the box
+  starts from Restova's text (or the restaurant's last own one), with a live preview; `## ` starts
+  a heading, `- ` a bullet, a blank line a new paragraph; fill-ins `{restaurant}` `{phone}`
+  `{company}` `{address}` `{email}`. Save page keeps a new version; turning it off and saving goes
+  back to Restova's. Each save is in the activity log (`legal.changed`).
 
 ## Opening hours
 
@@ -750,6 +767,7 @@ does not manage. Shapes are in [api-contract.md](api-contract.md) and
 | `GET`, `PATCH /admin/branches/:branchId/features`                | Optional modules (super admin)       | 403                                |
 | `GET`, `POST /admin/branches/:branchId/stations`, `POST …/order` | Kitchen stations, add, reorder       | 400, 403 `feature_disabled`, 409   |
 | `PATCH`, `DELETE …/stations/:station`, `PATCH …/assignments`     | Rename, remove; categories / dishes  | 400, 404, 409 `conflict`           |
+| `GET /admin/branches/:branchId/legal`, `PATCH …/legal/:doc`      | Privacy & terms: own and Restova's   | 400, 403 (owner only)              |
 
 ## Related
 

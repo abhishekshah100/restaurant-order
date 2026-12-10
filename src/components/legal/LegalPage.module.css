@@ -1,0 +1,70 @@
+/* Privacy notice and terms: one readable column on the page background. */
+
+.page {
+  min-height: 100dvh;
+  padding: 24px 20px 48px;
+  background: var(--bg);
+}
+
+.doc {
+  display: grid;
+  gap: 12px;
+  max-width: 68ch;
+  margin: 0 auto;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--brand-600);
+  font: var(--font-small-strong);
+  cursor: pointer;
+}
+
+.title {
+  font: var(--font-h1);
+}
+
+.updated {
+  color: var(--ink-3);
+  font: var(--font-small);
+}
+
+.heading {
+  margin-top: 12px;
+  font: var(--font-h3);
+}
+
+.text,
+.list {
+  color: var(--ink-2);
+  font: var(--font-body);
+}
+
+.list {
+  display: grid;
+  gap: 6px;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.other {
+  margin-top: 20px;
+  font: var(--font-small);
+}
+
+.other a {
+  color: var(--brand-600);
+  font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .page {
+    padding: 48px 32px 64px;
+  }
+}
