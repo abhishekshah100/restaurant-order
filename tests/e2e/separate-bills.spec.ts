@@ -1,5 +1,14 @@
 import type { Browser, Page, TestInfo } from '@playwright/test';
-import { expect, test, dishSlug, waitForSavedCart, scan, startAtLunchtime } from './helpers';
+import {
+  expect,
+  test,
+  dishSlug,
+  payEachRound,
+  sendDetails,
+  waitForSavedCart,
+  scan,
+  startAtLunchtime,
+} from './helpers';
 
 /**
  * Separate bills: two guests at one table order and pay separately. Ananya pays online at
@@ -55,14 +64,10 @@ async function orderAndCheckout(page: Page, dish: string, name: string, pay: 'on
     await expect(stepper).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 15_000 });
   await waitForSavedCart(page, dishSlug(dish));
-  await page.goto('/checkout/details/');
-  await page.getByLabel('Full name').fill(name);
-  await page.getByLabel('Mobile number').fill('9876543210');
-  await visible(page, 'button', 'Send OTP').click();
-  await page.getByLabel('Digit 1 of 6').fill('123456');
-  await visible(page, 'button', 'Verify & continue').click();
-  await expect(page).toHaveURL(/\/checkout\/payment\/$/);
-  if (pay === 'online') {
+  // Paid at the end of the meal, the order goes straight to the kitchen (no payment screen).
+  if (!(await sendDetails(page, name, '9876543210'))) {
+    expect(pay).toBe('counter');
+  } else if (pay === 'online') {
     await visible(page, 'button', /^Pay ₹/).click();
     await visible(page, 'button', 'Approve payment').click();
   } else {
@@ -86,6 +91,9 @@ test('two guests at one table pay separate bills', async ({ browser }, testInfo)
   test.slow();
   const ananya = await newGuest(browser, testInfo);
   const rohan = await newGuest(browser, testInfo);
+  // Ananya pays online as she orders: the branch takes payment with each round.
+  await payEachRound(ananya);
+  await payEachRound(rohan);
 
   // Dahi Kebab ₹289 + 5% GST = ₹303 (paid online) · Hara Bhara Kebab ₹259 + 5% = ₹272 (counter).
   await orderAndCheckout(ananya, 'Dahi Kebab', 'Ananya Rao', 'online');

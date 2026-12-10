@@ -23,12 +23,17 @@ export interface OtpChallenge {
   attemptsLeft: number;
   /** Tries each code allows. */
   maxAttempts: number;
-  /** True when this number is already verified in this session (re-sending keeps it verified). */
+  /**
+   * True when this number is already verified in this session: no code is texted, and the
+   * guest goes straight on (a second order in the same visit).
+   */
   verified: boolean;
+  /** With `verified`: the remembered-guest pass for the number (below). */
+  pass?: string;
 }
 
 /**
- * `POST /otp/verify` — check the code. 200 → `{ verified: true }`. Errors: 409 otp_not_sent,
+ * `POST /otp/verify` — check the code. 200 → VerifyOtpResponse. Errors: 409 otp_not_sent,
  * 422 otp_wrong_code (`attemptsLeft`), 423 otp_locked (`attemptsLeft: 0`).
  */
 export interface VerifyOtpRequest {
@@ -39,4 +44,20 @@ export interface VerifyOtpRequest {
 
 export interface VerifyOtpResponse {
   verified: true;
+  phone: string;
+  /**
+   * The remembered-guest pass (restaurant-backend › ADR-072): kept on this device, it confirms
+   * the number on later orders and visits at this restaurant without a code. About 180 days.
+   */
+  pass: string;
+}
+
+/**
+ * `POST /otp/pass` — a remembered guest: the pass confirms its number in this session with no
+ * code. 200 → VerifyOtpResponse (a fresh pass). Errors: 422 guest_pass_invalid (expired,
+ * another restaurant's, or from before real codes): confirm with a code again.
+ */
+export interface GuestPassRequest {
+  sessionId: string;
+  pass: string;
 }

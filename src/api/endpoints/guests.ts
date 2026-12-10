@@ -26,6 +26,7 @@ import type {
   UpdateSessionRequest,
   ValidatePromoRequest,
   VerifyOtpRequest,
+  GuestPassRequest,
   VerifyOtpResponse,
 } from '../contracts';
 import { seg } from './shared';
@@ -42,6 +43,8 @@ export const guestsApi = {
   validatePromo: (body: ValidatePromoRequest) => apiPost<PromoQuote>('promos/validate', body),
   sendOtp: (body: SendOtpRequest) => apiPost<OtpChallenge>('otp', body),
   verifyOtp: (body: VerifyOtpRequest) => apiPost<VerifyOtpResponse>('otp/verify', body),
+  /** POST /otp/pass: a remembered guest's number confirmed without a code. */
+  redeemGuestPass: (body: GuestPassRequest) => apiPost<VerifyOtpResponse>('otp/pass', body),
   placeOrder: (body: PlaceOrderRequest) => apiPost<OrderResponse>('orders', body),
   getOrder: (id: string) => apiGet<OrderResponse>(`orders/${seg(id)}${guestQuery()}`),
   addRound: (id: string, body: AddRoundRequest) =>

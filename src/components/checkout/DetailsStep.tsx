@@ -8,6 +8,7 @@ import { Button, Icon, Input, PhoneInput } from '@/components/ui';
 import { useCheckout } from '@/context/CheckoutContext';
 import { useVisit, useVisitActions } from '@/context/GuestSessionContext';
 import { useCheckoutGuard } from '@/hooks/useCheckoutGuard';
+import { useAfterConfirmed } from '@/hooks/usePlaceOrder';
 import { useOrderBill } from '@/hooks/useFulfilment';
 import { useRequestFailed } from '@/hooks/useRequestFailed';
 import { useSavedAddresses } from '@/hooks/useSavedAddresses';
@@ -30,7 +31,7 @@ const minutesUntil = (time: number) => Math.max(1, Math.ceil((time - Date.now())
 /** Step 1 — name and mobile number (09 · w09); the pickup time or delivery address when ordering that way. */
 export function DetailsStep() {
   const ready = useCheckoutGuard('details');
-  const { session } = useCheckout();
+  const { session, remembered } = useCheckout();
   const visit = useVisitLabel();
   const branch = useBranch();
   const t = useContent('checkout');
@@ -46,8 +47,13 @@ export function DetailsStep() {
         />
       }
     >
+      {/* A remembered guest (lib/guestPass): their name and number filled in. */}
       {ready && (
-        <DetailsForm key={session.phone} initialName={session.name} initialPhone={session.phone} />
+        <DetailsForm
+          key={`${session.phone}|${remembered?.phone ?? ''}`}
+          initialName={session.name || (remembered?.name ?? '')}
+          initialPhone={session.phone || (remembered?.phone ?? '')}
+        />
       )}
     </CheckoutFrame>
   );
@@ -59,7 +65,8 @@ function DetailsForm({ initialName, initialPhone }: { initialName: string; initi
   const { mode, deliveryArea } = useVisit();
   const { update } = useVisitActions();
   const { bill } = useOrderBill();
-  const { session, submitDetails, setFulfilment } = useCheckout();
+  const { session, submitDetails, setFulfilment, remembered, forgetMe } = useCheckout();
+  const { straightToKitchen, next, placing } = useAfterConfirmed();
   const t = useContent('checkout');
   const cartText = useContent('cart');
   const branch = useBranch();
@@ -138,7 +145,10 @@ function DetailsForm({ initialName, initialPhone }: { initialName: string; initi
       ? await submitDetails(name, phone)
       : ({ status: 'failed' } as const);
     sending.current = false;
-    if (result.status === 'sent') {
+    if (result.status === 'verified') {
+      // Confirmed already (remembered, or earlier in this visit): no code.
+      next(name.trim());
+    } else if (result.status === 'sent') {
       router.push('/checkout/verify/');
     } else if (result.status === 'tooSoon') {
       setCodesWait(minutesUntil(result.resendAt));
@@ -148,7 +158,13 @@ function DetailsForm({ initialName, initialPhone }: { initialName: string; initi
     }
   };
 
-  const sendLabel = t('details.submit');
+  // A number already confirmed on this phone needs no code.
+  const known = remembered !== null && remembered.phone === phone;
+  const sendLabel = !known
+    ? t('details.submit')
+    : straightToKitchen
+      ? t('details.sendToKitchen')
+      : t('details.continue');
 
   return (
     <form className={styles.stack} onSubmit={onSubmit} noValidate>
@@ -158,6 +174,14 @@ function DetailsForm({ initialName, initialPhone }: { initialName: string; initi
           {t('frame.backToCart')}
         </Link>
         <h1 className={styles.title}>{t('details.title')}</h1>
+        {remembered && (
+          <p className={styles.remembered}>
+            {t('details.remembered')}{' '}
+            <button type="button" className={styles.notYou} onClick={forgetMe}>
+              {t('details.notYou')}
+            </button>
+          </p>
+        )}
       </div>
 
       <div className={styles.form}>
@@ -228,13 +252,13 @@ function DetailsForm({ initialName, initialPhone }: { initialName: string; initi
         })}
       </p>
       <div className={cx(styles.desktopFoot, styles.desktopFootFull, 'hide-mobile')}>
-        <Button type="submit" block iconEnd="arrow">
+        <Button type="submit" block iconEnd="arrow" loading={placing}>
           {sendLabel}
         </Button>
       </div>
 
       <div className={cx(styles.formFoot, 'hide-desktop')}>
-        <Button type="submit" block iconEnd="arrow">
+        <Button type="submit" block iconEnd="arrow" loading={placing}>
           {sendLabel}
         </Button>
       </div>

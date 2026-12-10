@@ -1,7 +1,14 @@
 import { ORDER_TYPES } from '@/config/masters';
-import type { Branch, BranchModeFlags, DeliveryZone, OrderMode } from '@/types/branch';
+import type {
+  Branch,
+  BranchModeFlags,
+  DeliveryZone,
+  OrderMode,
+  PaymentMethodId,
+} from '@/types/branch';
 import type { Price } from '@/types/menu';
 import { sessionsBetween } from './branchHours';
+import { isOnlineMethod } from './payments';
 
 /*
  * Order modes: which a branch offers, takeaway pickup slots and delivery zones. Pure: the
@@ -24,6 +31,20 @@ export const branchModes = (branch: { modes: BranchModeFlags }): OrderMode[] =>
 /** The checkout payment methods for a mode: dine-in's own list, or the mode's. */
 export const modePayments = (branch: Pick<Branch, 'modes' | 'payments'>, mode: OrderMode) =>
   mode === 'dineIn' ? branch.payments.checkout : branch.modes[mode].payments;
+
+/**
+ * The way a dine-in guest pays when the branch takes payment at the end of the meal: its first
+ * in-person method ("pay at the counter"). The order then goes straight to the kitchen with no
+ * payment screen; the guest pays from the bill later. Null when there's a payment screen to
+ * show: takeaway and delivery, paying for each round, or no in-person way to pay.
+ */
+export function payLaterMethod(
+  branch: Pick<Branch, 'modes' | 'payments' | 'ordering'>,
+  mode: OrderMode,
+): PaymentMethodId | null {
+  if (mode !== 'dineIn' || branch.ordering.dineInPayment !== 'endOfMeal') return null;
+  return modePayments(branch, mode).find((o) => !isOnlineMethod(o.id))?.id ?? null;
+}
 
 /* ---------- Delivery ---------- */
 

@@ -380,6 +380,13 @@ checkout, Help, the start screen and the scan prompt (see the row above for what
 text is editable (ADR-071): Restova's default in the platform console › Settings › Privacy and
 terms pages, a restaurant's own in Settings › Restaurant info › Privacy & terms (the owner).
 
+Done (2026-12-10, audit Phase 3a · fewer guest steps, ADR-072): the code is asked once per phone,
+not once per visit. A signed guest pass (180 days, per restaurant) is kept on the device, so a
+returning guest orders with ADD → cart → **Send to kitchen**. The code checks itself on the 6th
+digit; dine-in at end-of-meal branches has no payment screen (paid from the bill); name and number
+stay between orders; **Not you?** forgets the guest. Every order still has a confirmed number
+(ready for CRM and loyalty). Next: staff step cuts (3c–3d).
+
 Hosting requirements (security headers, caching) are in the root
 [README](../README.md#deploying).
 

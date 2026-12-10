@@ -63,6 +63,9 @@ export const useSendOtp = () => useMutation({ mutationFn: api.sendOtp });
 /** POST /otp/verify: check the code. */
 export const useVerifyOtp = () => useMutation({ mutationFn: api.verifyOtp });
 
+/** POST /otp/pass: a remembered guest's pass confirms the number (no code). */
+export const useRedeemGuestPass = () => useMutation({ mutationFn: api.redeemGuestPass });
+
 /**
  * POST /promos/validate when the guest applies a code: the answer is cached as the cart's quote
  * for the code the server names, so the bill shows the discount at once.

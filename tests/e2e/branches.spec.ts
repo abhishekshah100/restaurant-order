@@ -1,5 +1,13 @@
 import type { Page } from '@playwright/test';
-import { expect, test, fixClock, scan, waitForSavedCart } from './helpers';
+import {
+  expect,
+  test,
+  fixClock,
+  payEachRound,
+  scan,
+  sendDetails,
+  waitForSavedCart,
+} from './helpers';
 
 /**
  * Branches and regions: a QR code for the Nepal branch (Thamel, Kathmandu) gives NPR prices,
@@ -29,6 +37,8 @@ test('a Nepal QR code: NPR prices, service charge + VAT, +977 and Nepali payment
   // Kathmandu is UTC+5:45: 14:00 UTC is 7:45 PM there (7:30 PM in India).
   await fixClock(page, new Date('2026-10-03T14:00:00Z'));
 
+  // Paying with each order shows the payment screen and Nepal's ways to pay.
+  await payEachRound(page);
   await scan(page, 'branch=ktm-thamel&table=5');
   await expect(visible(page, 'Table 5')).toBeVisible();
   await expect(visible(page, 'The Olive Table — Thamel')).toBeVisible();
@@ -73,7 +83,6 @@ test('a Nepal QR code: NPR prices, service charge + VAT, +977 and Nepali payment
   await expect(page).toHaveURL(/\/checkout\/verify\/$/);
   await expect(visible(page, '+977 984-1234567')).toBeVisible();
   await page.getByLabel('Digit 1 of 6').fill('123456');
-  await page.getByRole('button', { name: 'Verify & continue' }).filter({ visible: true }).click();
 
   // Payment methods: eSewa (default), Khalti, Fonepay, card, counter — no UPI.
   await expect(page).toHaveURL(/\/checkout\/payment\/$/);
@@ -116,17 +125,8 @@ test('Nepal: pay at the counter, then pay the bill with Khalti; the copy names N
   }).toPass({ timeout: 15_000 });
   await waitForSavedCart(page, 'dahi-kebab');
 
-  await page.goto('/checkout/details/');
-  await page.getByLabel('Full name').fill('Asha Gurung');
-  await page.getByLabel('Mobile number').fill('9841234567');
-  await page.getByRole('button', { name: 'Send OTP' }).filter({ visible: true }).click();
-  await page.getByLabel('Digit 1 of 6').fill('123456');
-  await page.getByRole('button', { name: 'Verify & continue' }).filter({ visible: true }).click();
-  await page.getByRole('radio', { name: /Pay at the counter/ }).click();
-  await page
-    .getByRole('button', { name: /Place order/ })
-    .filter({ visible: true })
-    .click();
+  // Paid at the end of the meal: straight to the kitchen, the bill paid later.
+  expect(await sendDetails(page, 'Asha Gurung', '9841234567')).toBe(false);
   await expect(page).toHaveURL(/\/order\/confirmed\/\?id=[A-Z]+-?\d+$/);
 
   // The bill hint and the payment help name Nepal's ways to pay and its VAT invoice.

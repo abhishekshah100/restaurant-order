@@ -8,7 +8,9 @@ import {
   hideTrackStatus,
   installClock,
   allowGuestChanges,
+  payEachRound,
   scan,
+  sendDetails,
   waitForSavedCart,
 } from './helpers';
 
@@ -39,16 +41,15 @@ async function addDish(page: Page, category: string, dish: string) {
   await waitForSavedCart(page, dishSlug(dish));
 }
 
-/** Checks out the cart as a first order: details, OTP, then online or at the counter. */
+/**
+ * Checks out the cart as a first order: details, OTP, then online (the branch must pay each
+ * round: {@link payEachRound}) or at the counter (paid at the end of the meal: no payment screen).
+ */
 async function checkout(page: Page, phone: string, pay: 'online' | 'counter') {
-  await page.goto('/checkout/details/');
-  await page.getByLabel('Full name').fill('Ananya Rao');
-  await page.getByLabel('Mobile number').fill(phone);
-  await visible(page, 'button', 'Send OTP').click();
-  await page.getByLabel('Digit 1 of 6').fill('123456');
-  await visible(page, 'button', 'Verify & continue').click();
-  await expect(page).toHaveURL(/\/checkout\/payment\/$/);
-  if (pay === 'online') {
+  const paymentScreen = await sendDetails(page, 'Ananya Rao', phone);
+  if (!paymentScreen) {
+    expect(pay).toBe('counter');
+  } else if (pay === 'online') {
     await visible(page, 'button', /^Pay /).click();
     await visible(page, 'button', 'Approve payment').click();
   } else {
@@ -123,6 +124,8 @@ test('dine-in: a second round goes on the order without checkout, and the bill s
 
 test('cancel within the window', async ({ page }) => {
   test.slow();
+  // Paid online with the order: the branch takes payment each round.
+  await payEachRound(page);
   await scan(page, 'table=12');
   await addDish(page, 'starters', 'Dahi Kebab');
   await checkout(page, '9876543210', 'online');
@@ -146,6 +149,8 @@ test('cancel within the window', async ({ page }) => {
 
 test('change within the window updates the items and the total', async ({ page }) => {
   test.slow();
+  // Paid online with the order: the branch takes payment each round.
+  await payEachRound(page);
   await scan(page, 'table=12');
   await addDish(page, 'starters', 'Dahi Kebab');
   await checkout(page, '9876543210', 'online');

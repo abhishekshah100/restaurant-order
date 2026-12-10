@@ -61,6 +61,7 @@ sections further down. The full list the backend serves is `BACKEND_ROUTES` in
 | PATCH  | [`/sessions/:id`](#patch-sessionsid)                                                                                                              | Guest session and OTP            |
 | POST   | [`/otp`](#post-otp)                                                                                                                               | Guest session and OTP            |
 | POST   | [`/otp/verify`](#post-otpverify)                                                                                                                  | Guest session and OTP            |
+| POST   | [`/otp/pass`](#post-otppass)                                                                                                                      | Guest session and OTP            |
 | GET    | [`/restaurant`](#get-restaurant)                                                                                                                  | Menu and reference data          |
 | GET    | [`/branches`](#get-branches)                                                                                                                      | Menu and reference data          |
 | GET    | [`/branches/:id/config`](#get-branchesidconfig)                                                                                                   | Menu and reference data          |
@@ -193,6 +194,7 @@ where listed.
 | `otp_resend_too_soon` | 429       | Cooldown not over; extra `resendAt`                     |
 | `otp_wrong_code`      | 422       | Wrong code; extra `attemptsLeft` (mock also `resendAt`) |
 | `otp_locked`          | 423       | No attempts left; extra `attemptsLeft: 0`               |
+| `guest_pass_invalid`  | 422       | The guest pass is not valid here; ask for a code        |
 | `phone_not_verified`  | 403       | The session's mobile number is not verified             |
 | `qr_invalid`          | 403       | The table link's QR token is missing, forged or another |
 
@@ -322,7 +324,8 @@ Texts a one-time code to the guest's mobile number for this session.
   - A first send, or a new number, always goes out.
   - `resend: true` re-sends to the same number (`409 otp_not_sent` for a different one) and is
     refused until the cooldown ends (mock: 30 s), except straight after a wrong code.
-  - A number already verified in this session stays verified when sent again.
+  - A number already verified in this session stays verified when sent again: nothing is texted
+    and the answer is `verified: true` with a fresh `pass`.
 
 ### POST /otp/verify
 
@@ -330,12 +333,29 @@ Checks the code.
 
 - **Auth:** none.
 - **Request:** [`VerifyOtpRequest`](../src/api/contracts.ts) `{ sessionId, phone, code }`.
-- **Response:** `200` [`VerifyOtpResponse`](../src/api/contracts.ts) `{ verified: true }`.
+- **Response:** `200` [`VerifyOtpResponse`](../src/api/contracts.ts) `{ verified: true, phone, pass }`.
 - **Errors:** `400 invalid_request`, `404 session_not_found`, `409 otp_not_sent`,
   `422 otp_wrong_code` (`attemptsLeft`), `423 otp_locked` (`attemptsLeft: 0`).
 - **Rules:**
   - A fixed number of attempts per code (mock: 3); then a new code must be requested.
   - Verification is per session and number; it gates `POST /orders` and `POST /orders/:id/rounds`.
+  - `pass` is the guest pass for this number at this restaurant (180 days; restaurant-backend ›
+    ADR-072); the website keeps it on the device.
+
+### POST /otp/pass
+
+Confirms the number with a guest pass from an earlier visit, so no code is texted.
+
+- **Auth:** none.
+- **Request:** [`GuestPassRequest`](../src/api/contracts.ts) `{ sessionId, pass }`.
+- **Response:** `200` [`VerifyOtpResponse`](../src/api/contracts.ts) `{ verified: true, phone, pass }`.
+- **Errors:** `400 invalid_request`, `404 session_not_found`, `422 guest_pass_invalid`.
+- **Rules:**
+  - The pass must be signed by the server, unexpired, for the session's restaurant, and its number
+    valid for the branch. Then the session's number counts as verified.
+  - A pass given while the fixed test code is on is refused once real SMS is on.
+  - On `guest_pass_invalid` the website forgets the pass and asks for a code.
+  - Mock: the pass is `mock.<restaurantId>.<phone>`.
 
 ## Menu and reference data
 

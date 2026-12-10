@@ -33,6 +33,8 @@ export type ApiErrorCode =
   | 'otp_wrong_code'
   /** 423: no attempts left; request a new code. */
   | 'otp_locked'
+  /** 422: the remembered-guest pass no longer confirms the number: send a code. */
+  | 'guest_pass_invalid'
   /** 403: the session's mobile number hasn't been verified. */
   | 'phone_not_verified'
   /** 422: nothing orderable in the order (empty, or no dish on the menu). */

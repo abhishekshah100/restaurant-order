@@ -8,14 +8,23 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { isApiError } from '@/api/client';
 import type { OtpChallenge, Payment } from '@/api/contracts';
-import { useSendOtp, useVerifyOtp } from '@/api/mutations';
+import { useBranchSummary } from '@/api/hooks';
+import { useRedeemGuestPass, useSendOtp, useVerifyOtp } from '@/api/mutations';
 import type { PaymentMethodId } from '@/types/branch';
 import type { DeliveryAddress } from '@/types/order';
 import { isDeliveryAddress } from '@/lib/addresses';
+import {
+  forgetGuest,
+  guestSnapshot,
+  rememberGuest,
+  rememberedGuest,
+  subscribeGuests,
+} from '@/lib/guestPass';
 import { isPaymentMethodId } from '@/lib/payments';
 import { STORAGE_KEYS, readJSON, removeKey, writeJSON } from '@/lib/storage';
 import { useGuestSession } from './GuestSessionContext';
@@ -59,13 +68,14 @@ export type FulfilmentChoice = Pick<CheckoutSession, 'pickupAt' | 'address'>;
 
 type Action =
   | { type: 'hydrate'; session: CheckoutSession; guestSessionId: string }
-  | { type: 'details'; name: string; phone: string; otp: OtpState; verified: boolean }
+  | { type: 'details'; name: string; phone: string; otp: OtpState | null; verified: boolean }
   | { type: 'otp'; otp: OtpState }
   | { type: 'verified' }
   | { type: 'method'; method: PaymentMethodId }
   | { type: 'payment'; payment: PendingPayment }
   | { type: 'fulfilment'; choice: FulfilmentChoice }
-  | { type: 'reset' };
+  | { type: 'reset' }
+  | { type: 'forget' };
 
 interface State {
   session: CheckoutSession;
@@ -103,7 +113,15 @@ function reducer(state: State, action: Action): State {
     case 'fulfilment':
       return { ...state, session: { ...s, ...action.choice } };
     case 'reset':
-      return { ...state, session: EMPTY_SESSION };
+      // An order placed: the next one in this visit asks for nothing (still confirmed).
+      return {
+        ...state,
+        session: s.verified
+          ? { ...EMPTY_SESSION, name: s.name, phone: s.phone, verified: true }
+          : EMPTY_SESSION,
+      };
+    case 'forget':
+      return { ...state, session: { ...s, name: '', phone: '', otp: null, verified: false } };
     default:
       return state;
   }
@@ -150,11 +168,15 @@ export type VerifyResult =
   { status: 'verified' } | { status: 'wrong'; attemptsLeft: number } | { status: 'failed' };
 
 /**
- * What sending the first code came to: sent, refused until `resendAt` (this number has had too
- * many codes lately), or no answer.
+ * What submitting the details came to: confirmed already (a remembered guest, or confirmed
+ * earlier in this visit: no code), a code sent, refused until `resendAt` (this number has had
+ * too many codes lately), or no answer.
  */
 export type SendResult =
-  { status: 'sent' } | { status: 'tooSoon'; resendAt: number } | { status: 'failed' };
+  | { status: 'verified' }
+  | { status: 'sent' }
+  | { status: 'tooSoon'; resendAt: number }
+  | { status: 'failed' };
 
 /** What a resend came to: sent, refused (cooldown still running) or no answer. */
 export type ResendResult = 'sent' | 'tooSoon' | 'failed';
@@ -162,8 +184,15 @@ export type ResendResult = 'sent' | 'tooSoon' | 'failed';
 interface CheckoutContextValue {
   session: CheckoutSession;
   hydrated: boolean;
-  /** Saves the name and number and texts a code (POST /otp). */
+  /**
+   * Saves the name and number. A guest remembered on this device with that number is confirmed
+   * by their pass (POST /otp/pass); otherwise a code is texted (POST /otp).
+   */
   submitDetails: (name: string, phone: string) => Promise<SendResult>;
+  /** The guest remembered at this restaurant on this device; null if none. */
+  remembered: { name: string; phone: string } | null;
+  /** "Not you?": forgets the remembered guest and empties the name and number. */
+  forgetMe: () => void;
   /** Sends a new code; refused (and nothing changes) while the resend cooldown is running. */
   resendOtp: () => Promise<ResendResult>;
   /** Checks the code with the server (POST /otp/verify). */
@@ -206,9 +235,27 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   });
   const sessionRef = useRef(state.session);
   const guestId = useGuestSession()?.id;
+  const { restaurantId } = useBranchSummary();
   const { mutateAsync: sendOtp } = useSendOtp();
   const { mutateAsync: checkOtp } = useVerifyOtp();
+  const { mutateAsync: redeemPass } = useRedeemGuestPass();
   const resending = useRef(false);
+  // The device's storage (none while prerendering): the guest remembered at this restaurant.
+  const rememberedText = useSyncExternalStore(
+    subscribeGuests,
+    () => guestSnapshot(restaurantId),
+    () => '',
+  );
+  const remembered = useMemo(
+    () => (rememberedText ? (JSON.parse(rememberedText) as { name: string; phone: string }) : null),
+    [rememberedText],
+  );
+  const keep = useCallback(
+    (name: string, phone: string, pass: string | undefined) => {
+      if (pass) rememberGuest(restaurantId, { name: name.trim(), phone, pass });
+    },
+    [restaurantId],
+  );
 
   useEffect(() => {
     if (guestId)
@@ -226,6 +273,21 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   const submitDetails = useCallback(
     async (name: string, phone: string): Promise<SendResult> => {
       if (!guestId) return { status: 'failed' };
+      // Remembered with this number: the pass confirms it, no code.
+      const saved = rememberedGuest(restaurantId);
+      const confirmedHere = sessionRef.current.verified && sessionRef.current.phone === phone;
+      if (saved?.phone === phone && !confirmedHere) {
+        try {
+          const answer = await redeemPass({ sessionId: guestId, pass: saved.pass });
+          keep(name, phone, answer.pass);
+          dispatch({ type: 'details', name, phone, otp: null, verified: true });
+          return { status: 'verified' };
+        } catch (error) {
+          // No longer good (expired, or from before real codes): a code instead, as anyone.
+          if (!isApiError(error, 'guest_pass_invalid')) return { status: 'failed' };
+          forgetGuest(restaurantId);
+        }
+      }
       try {
         const challenge = await sendOtp({ sessionId: guestId, phone });
         dispatch({
@@ -235,7 +297,9 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
           otp: otpState(challenge),
           verified: challenge.verified,
         });
-        return { status: 'sent' };
+        if (!challenge.verified) return { status: 'sent' };
+        keep(name, phone, challenge.pass);
+        return { status: 'verified' };
       } catch (error) {
         const resendAt = isApiError(error, 'otp_resend_too_soon')
           ? error.body?.resendAt
@@ -243,7 +307,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
         return resendAt ? { status: 'tooSoon', resendAt } : { status: 'failed' };
       }
     },
-    [guestId, sendOtp],
+    [guestId, restaurantId, sendOtp, redeemPass, keep],
   );
 
   const resendOtp = useCallback(async (): Promise<ResendResult> => {
@@ -264,10 +328,11 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
 
   const verifyCode = useCallback(
     async (code: string): Promise<VerifyResult> => {
-      const { phone, otp } = sessionRef.current;
+      const { name, phone, otp } = sessionRef.current;
       if (!guestId || !otp) return { status: 'failed' };
       try {
-        await checkOtp({ sessionId: guestId, phone, code });
+        const answer = await checkOtp({ sessionId: guestId, phone, code });
+        keep(name, phone, answer.pass);
         dispatch({ type: 'verified' });
         return { status: 'verified' };
       } catch (error) {
@@ -280,7 +345,7 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
         return { status: 'wrong', attemptsLeft };
       }
     },
-    [guestId, checkOtp],
+    [guestId, checkOtp, keep],
   );
 
   const setMethod = useCallback(
@@ -296,12 +361,18 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
     [],
   );
   const reset = useCallback(() => dispatch({ type: 'reset' }), []);
+  const forgetMe = useCallback(() => {
+    forgetGuest(restaurantId);
+    dispatch({ type: 'forget' });
+  }, [restaurantId]);
 
   const value = useMemo(
     () => ({
       session: state.session,
       hydrated: state.guestSessionId !== null,
       submitDetails,
+      remembered,
+      forgetMe,
       resendOtp,
       verifyCode,
       setMethod,
@@ -309,7 +380,18 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
       setFulfilment,
       reset,
     }),
-    [state, submitDetails, resendOtp, verifyCode, setMethod, setPayment, setFulfilment, reset],
+    [
+      state,
+      submitDetails,
+      remembered,
+      forgetMe,
+      resendOtp,
+      verifyCode,
+      setMethod,
+      setPayment,
+      setFulfilment,
+      reset,
+    ],
   );
 
   return <CheckoutContext.Provider value={value}>{children}</CheckoutContext.Provider>;

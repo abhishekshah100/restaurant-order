@@ -252,3 +252,21 @@
     margin: 24px auto 0;
   }
 }
+
+/* A remembered guest sends straight from the cart; "Not you?" asks again. */
+.orderingAs {
+  margin: 0;
+  color: var(--ink-2);
+  font: var(--font-small);
+}
+.notYou {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-600);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

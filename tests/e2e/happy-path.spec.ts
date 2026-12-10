@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test, waitForSavedCart, scan } from './helpers';
+import { expect, test, addDish, payEachRound, waitForSavedCart, scan, visible } from './helpers';
 
 /**
  * Happy path: menu → dish → cart → checkout → confirmation.
@@ -19,6 +19,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('order a dish and pay online', async ({ page }) => {
+  // The branch takes payment with each order, so checkout has a payment screen.
+  await payEachRound(page);
   // A table's QR code goes straight to the menu, the table in its header.
   await scan(page, 'table=7');
   await expect(page).toHaveURL(/\/menu\/$/);
@@ -65,14 +67,12 @@ test('order a dish and pay online', async ({ page }) => {
   await page.getByLabel('Mobile number').fill('9876543210');
   await page.getByRole('button', { name: 'Send OTP' }).filter({ visible: true }).click();
 
-  // OTP — a wrong code first, then the mock code
+  // OTP — a wrong code first, then the mock code; each checks itself on the 6th digit.
   await expect(page).toHaveURL(/\/checkout\/verify\/$/);
   await expect(page.getByText('98765 43210').filter({ visible: true }).first()).toBeVisible();
   await page.getByLabel('Digit 1 of 6').fill('111111');
-  await page.getByRole('button', { name: 'Verify & continue' }).filter({ visible: true }).click();
   await expect(page.getByRole('alert').filter({ hasText: '2 attempts left' })).toBeVisible();
   await page.getByLabel('Digit 1 of 6').fill('123456');
-  await page.getByRole('button', { name: 'Verify & continue' }).filter({ visible: true }).click();
 
   // Payment
   await expect(page).toHaveURL(/\/checkout\/payment\/$/);
@@ -99,6 +99,7 @@ test('order a dish and pay online', async ({ page }) => {
 });
 
 test('a failed payment keeps the cart', async ({ page }) => {
+  await payEachRound(page);
   await page.goto('/menu/');
   await page.getByRole('button', { name: 'Add Dahi Kebab' }).click();
   // Wait until the cart has registered the item (it's saved to the device right after).
@@ -110,7 +111,6 @@ test('a failed payment keeps the cart', async ({ page }) => {
   await page.getByLabel('Mobile number').fill('9876543210');
   await page.getByRole('button', { name: 'Send OTP' }).filter({ visible: true }).click();
   await page.getByLabel('Digit 1 of 6').fill('123456');
-  await page.getByRole('button', { name: 'Verify & continue' }).filter({ visible: true }).click();
   await page
     .getByRole('button', { name: /^Pay ₹/ })
     .filter({ visible: true })
@@ -119,6 +119,47 @@ test('a failed payment keeps the cart', async ({ page }) => {
   await expect(page.getByRole('heading', { name: "Payment didn't go through" })).toBeVisible();
   await page.getByRole('link', { name: 'Back to order' }).filter({ visible: true }).click();
   await expect(page.getByText('Dahi Kebab').filter({ visible: true }).first()).toBeVisible();
+});
+
+test('paid at the end of the meal: the code once, then straight from the cart', async ({
+  page,
+}) => {
+  test.slow();
+  const confirmed = /\/order\/confirmed\/\?id=[A-Z]+-?\d+$/;
+  // First order: details, the code (it checks itself), then the kitchen — no payment screen.
+  await addDish(page, 'starters', 'Dahi Kebab');
+  await page.goto('/checkout/details/');
+  await page.getByLabel('Full name').fill('Ananya Rao');
+  await page.getByLabel('Mobile number').fill('9876543210');
+  await visible(page, 'button', 'Send OTP').click();
+  await expect(page).toHaveURL(/\/checkout\/verify\/$/);
+  await page.getByLabel('Digit 1 of 6').fill('123456');
+  await expect(page).toHaveURL(confirmed);
+
+  // A new visit on this phone (another table): the cart knows the guest and sends the order
+  // straight to the kitchen, with no code.
+  const newVisit = async (table: number) => {
+    await page.evaluate(() => {
+      localStorage.removeItem('olive.session.v1');
+      localStorage.removeItem('olive.cart.v2');
+    });
+    await scan(page, `table=${table}`);
+    await addDish(page, 'starters', 'Hara Bhara Kebab');
+    await page.goto('/cart/');
+  };
+  await newVisit(9);
+  await expect(page.getByText('Ordering as Ananya Rao')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Checkout' })).toHaveCount(0);
+  await visible(page, 'button', 'Send to kitchen').click();
+  await expect(page).toHaveURL(confirmed);
+
+  // "Not you?" forgets the guest: checkout asks for the details again.
+  await newVisit(10);
+  await page.getByRole('button', { name: 'Not you?' }).click();
+  await visible(page, 'link', 'Checkout').click();
+  await expect(page).toHaveURL(/\/checkout\/details\/$/);
+  await expect(page.getByLabel('Full name')).toHaveValue('');
+  await expect(visible(page, 'button', 'Send OTP')).toBeVisible();
 });
 
 test('quick-add opens for a dish without a photo', async ({ page }) => {

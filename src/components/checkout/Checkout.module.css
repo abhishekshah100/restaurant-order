@@ -421,6 +421,23 @@
   font-weight: 600;
 }
 
+/* A remembered guest: their details filled in, with "Not you?" to start again. */
+.remembered {
+  color: var(--ink-2);
+  font: var(--font-small);
+}
+.notYou {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-600);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 /* Trust notes under the details form (web) */
 .trust {
   list-style: none;

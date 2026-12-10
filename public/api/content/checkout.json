@@ -45,6 +45,10 @@
     "phoneHint": "For order verification. We'll send a 6-digit code by SMS.",
     "orderRowSub": "Incl. taxes · tap to review",
     "submit": "Send OTP",
+    "sendToKitchen": "Send to kitchen",
+    "continue": "Continue",
+    "notYou": "Not you?",
+    "remembered": "Welcome back. Your number is already confirmed on this phone.",
     "agree": "By continuing you agree to the <terms>Terms of use</terms> and the <privacy>Privacy notice</privacy>.",
     "errors": {
       "nameRequired": "Please enter your name",

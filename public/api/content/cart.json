@@ -24,6 +24,9 @@
     "etaAfterOrder": "Ready in about {time} after you order",
     "totalLabel": "Total",
     "checkout": "Checkout",
+    "sendToKitchen": "Send to kitchen",
+    "orderingAs": "Ordering as <b>{name}</b>",
+    "notYou": "Not you?",
     "etaMode": {
       "takeaway": "Ready for pickup in about {minutes} min",
       "delivery": "Delivered in about {minutes} min"

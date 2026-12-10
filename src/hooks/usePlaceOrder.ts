@@ -2,12 +2,13 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useContent } from '@/api/hooks';
+import { useBranch, useContent } from '@/api/hooks';
 import { useCreateOrder } from '@/api/mutations';
 import { useCheckout } from '@/context/CheckoutContext';
 import { useGuestSession } from '@/context/GuestSessionContext';
 import { useToast } from '@/context/ToastContext';
 import { orderLine } from '@/lib/cartLine';
+import { payLaterMethod } from '@/lib/fulfilment';
 import { orderPath } from '@/lib/orders';
 import { STORAGE_KEYS, readJSON, removeKey, writeJSON } from '@/lib/storage';
 import type { FulfilmentRequest } from '@/api/contracts';
@@ -30,7 +31,8 @@ import { useOrderRejected } from './useOrderRejected';
  * "empty cart → /cart" redirect before navigation completes.
  */
 export function usePlaceOrderState(): {
-  placeOrder: (method: PaymentMethodId, paymentId?: string) => void;
+  /** `customerName`: the name just entered, before the checkout has saved it. */
+  placeOrder: (method: PaymentMethodId, paymentId?: string, customerName?: string) => void;
   placing: boolean;
 } {
   const router = useRouter();
@@ -52,11 +54,12 @@ export function usePlaceOrderState(): {
       fulfilment: FulfilmentRequest,
       method: PaymentMethodId,
       paymentId?: string,
+      customerName?: string,
     ) => {
       try {
         const order = await createOrder({
           sessionId,
-          customerName: session.name,
+          customerName: customerName ?? session.name,
           method,
           kitchenNote,
           lines: lines.map(orderLine),
@@ -78,11 +81,11 @@ export function usePlaceOrderState(): {
   );
 
   const placeOrder = useCallback(
-    (method: PaymentMethodId, paymentId?: string) => {
+    (method: PaymentMethodId, paymentId?: string, customerName?: string) => {
       if (inFlight.current || lines.length === 0 || !sessionId || !fulfilment) return;
       inFlight.current = true;
       setPlacing(true);
-      void place(sessionId, fulfilment, method, paymentId);
+      void place(sessionId, fulfilment, method, paymentId, customerName);
     },
     [lines.length, sessionId, fulfilment, place],
   );
@@ -103,4 +106,28 @@ export function useFinishPlacedOrder(orderId: string | null | undefined) {
     clear();
     reset();
   }, [hydrated, orderId, clear, reset]);
+}
+
+/**
+ * What follows a confirmed number: where the guest pays at the end of the meal (dine-in), the
+ * order goes straight to the kitchen; otherwise on to the payment step.
+ */
+export function useAfterConfirmed(): {
+  /** True when the next step is the kitchen, not the payment screen. */
+  straightToKitchen: boolean;
+  /** `name`: the guest's name as just entered. */
+  next: (name: string) => void;
+  placing: boolean;
+} {
+  const router = useRouter();
+  const branch = useBranch();
+  const { mode } = useOrderBill();
+  const later = payLaterMethod(branch, mode);
+  const { placeOrder, placing } = usePlaceOrderState();
+  const next = useCallback(
+    (name: string) =>
+      later ? placeOrder(later, undefined, name) : router.push('/checkout/payment/'),
+    [later, placeOrder, router],
+  );
+  return { straightToKitchen: later !== null, next, placing };
 }

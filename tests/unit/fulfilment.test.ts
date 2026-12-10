@@ -15,6 +15,7 @@ import {
   isPickupSlot,
   minimumOrder,
   modePayments,
+  payLaterMethod,
   pickupOptions,
   quoteDelivery,
 } from '@/lib/fulfilment';
@@ -80,6 +81,31 @@ describe('minimum order and ETA', () => {
     expect(modePayments(india, 'dineIn').map((o) => o.id)).toEqual(['online', 'counter']);
     expect(modePayments(india, 'takeaway').map((o) => o.id)).toEqual(['online', 'pickup']);
     expect(modePayments(nepal, 'delivery').map((o) => o.id)).toContain('cod');
+  });
+
+  it('sends dine-in straight to the kitchen when the guest pays at the end of the meal', () => {
+    const endOfMeal = {
+      ...india,
+      ordering: { ...india.ordering, dineInPayment: 'endOfMeal' as const },
+    };
+    expect(payLaterMethod(endOfMeal, 'dineIn')).toBe('counter');
+    // Takeaway, delivery and paying each round keep the payment screen.
+    expect(payLaterMethod(endOfMeal, 'takeaway')).toBeNull();
+    expect(payLaterMethod(endOfMeal, 'delivery')).toBeNull();
+    const perRound = {
+      ...india,
+      ordering: { ...india.ordering, dineInPayment: 'perRound' as const },
+    };
+    expect(payLaterMethod(perRound, 'dineIn')).toBeNull();
+    // Online-only: there's nothing to pay later with.
+    const onlineOnly = {
+      ...endOfMeal,
+      payments: {
+        ...india.payments,
+        checkout: india.payments.checkout.filter((o) => o.id === 'online'),
+      },
+    };
+    expect(payLaterMethod(onlineOnly, 'dineIn')).toBeNull();
   });
 });
 

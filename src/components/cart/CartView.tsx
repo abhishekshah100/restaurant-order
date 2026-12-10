@@ -2,6 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useRef } from 'react';
 import { useBranch, useContent, useRegion } from '@/api/hooks';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Button, Icon, Skeleton } from '@/components/ui';
@@ -10,9 +12,12 @@ import { Columns } from '@/components/layout/Shells';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { OrderingBanner } from '@/components/status/OrderingBanner';
 import { Breadcrumbs } from '@/components/menu/Breadcrumbs';
+import { useCheckout } from '@/context/CheckoutContext';
 import { useCart } from '@/hooks/useCart';
 import { useCartAction } from '@/hooks/useCartAction';
 import { useOrderBill } from '@/hooks/useFulfilment';
+import { useAfterConfirmed } from '@/hooks/usePlaceOrder';
+import { useOpenTab } from '@/hooks/useRunningOrder';
 import { cx } from '@/lib/cx';
 import { etaMinutes } from '@/lib/fulfilment';
 import { CartLineItem } from './CartLineItem';
@@ -42,6 +47,23 @@ export function CartView() {
   const branch = useBranch();
   const prepTime = usePrepTime();
   const { money } = useRegion();
+  const router = useRouter();
+  const { remembered, submitDetails, forgetMe } = useCheckout();
+  const { straightToKitchen, next, placing } = useAfterConfirmed();
+  const sending = useRef(false);
+  // Until the table's open bill is read the cart might belong on it as a round: wait for it.
+  const tabKnown = useOpenTab() !== undefined;
+  // A remembered guest at a pay-at-the-end table: straight to the kitchen (lib/guestPass).
+  const quickSend = action.kind === 'checkout' && remembered !== null && straightToKitchen;
+  const sendNow = async () => {
+    if (!remembered || sending.current) return;
+    sending.current = true;
+    const result = await submitDetails(remembered.name, remembered.phone);
+    sending.current = false;
+    if (result.status === 'verified') next(remembered.name);
+    else if (result.status === 'sent') router.push('/checkout/verify/');
+    else router.push('/checkout/details/');
+  };
   const eta =
     mode === 'dineIn'
       ? {
@@ -102,7 +124,19 @@ export function CartView() {
   }
 
   let checkout;
-  if (action.kind === 'checkout') {
+  if (quickSend) {
+    checkout = (
+      <Button
+        block
+        iconEnd="arrow"
+        disabled={action.disabled || !tabKnown}
+        loading={placing}
+        onClick={() => void sendNow()}
+      >
+        {t('page.sendToKitchen')}
+      </Button>
+    );
+  } else if (action.kind === 'checkout') {
     checkout = (
       <Button href="/checkout/details/" block iconEnd="arrow" disabled={action.disabled}>
         {t('page.checkout')}
@@ -141,6 +175,14 @@ export function CartView() {
             </Button>
           </div>
           <CartModeBanner action={action} />
+          {quickSend && (
+            <p className={styles.orderingAs}>
+              {t.rich('page.orderingAs', { b: (c) => <b>{c}</b> }, { name: remembered.name })} ·{' '}
+              <button type="button" className={styles.notYou} onClick={forgetMe}>
+                {t('page.notYou')}
+              </button>
+            </p>
+          )}
           {mode === 'delivery' && <DeliveryCard id="cart-area" />}
           <MinimumOrderNotice />
           <section aria-labelledby="cart-items">

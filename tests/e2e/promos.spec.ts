@@ -84,12 +84,8 @@ test('India: WELCOME10 off the cart, through checkout to the receipt', async ({ 
   await page.getByLabel('Full name').fill('Ananya Rao');
   await page.getByLabel('Mobile number').fill('9876543210');
   await visible(page, 'button', 'Send OTP').click();
+  // The code checks itself; paid at the end of the meal, the order goes straight in.
   await page.getByLabel('Digit 1 of 6').fill('123456');
-  await visible(page, 'button', 'Verify & continue').click();
-  await expect(page).toHaveURL(/\/checkout\/payment\/$/);
-  await expect(billRow(page, 'Promo WELCOME10')).toContainText('−₹64.80');
-  await page.getByRole('radio', { name: /Pay at the counter/ }).click();
-  await visible(page, 'button', 'Place order · ₹612').click();
 
   await expect(page).toHaveURL(/\/order\/confirmed\/\?id=[A-Z]+-?\d+$/);
   await expect(text(page, 'You saved ₹64.80 with WELCOME10')).toBeVisible();

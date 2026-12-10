@@ -81,7 +81,7 @@ import {
   placeOrder,
   sessionWifi,
 } from './handlers/orders';
-import { sendOtp, verifyOtp } from './handlers/otp';
+import { redeemGuestPass, sendOtp, verifyOtp } from './handlers/otp';
 import { createPayment, simulatePayment } from './handlers/payments';
 import {
   cancelServiceRequest,
@@ -163,6 +163,7 @@ const ROUTES: [HttpMethod, string, Handler][] = [
   ['POST', 'promos/validate', validatePromo],
   ['POST', 'otp', sendOtp],
   ['POST', 'otp/verify', verifyOtp],
+  ['POST', 'otp/pass', redeemGuestPass],
   ['POST', 'orders', placeOrder],
   ['GET', 'orders/:id', getOrder],
   ['PATCH', 'orders/:id', changeOrder],

@@ -152,20 +152,40 @@ export async function scan(page: Page, query: string) {
  * backend the branch's own setting stands.
  */
 export async function allowGuestChanges(page: Page) {
+  await setOrdering(page, { guestChanges: true });
+}
+
+/**
+ * Dine-in guests pay for each round as they order (Settings › Services), so checkout shows the
+ * payment screen; the demo branches pay at the end of the meal, which sends the order straight to
+ * the kitchen. Mock only, like {@link allowGuestChanges}; the next page load picks it up.
+ */
+export async function payEachRound(page: Page) {
+  await setOrdering(page, { dineInPayment: 'perRound' });
+}
+
+/** Saves the demo branches with these ordering rules on top of what's saved already (mock only). */
+async function setOrdering(page: Page, rules: Record<string, unknown>) {
   if (againstBackend) return;
-  await page.evaluate(async () => {
-    const branches = (await (await fetch('/api/branches.json')).json()) as {
-      id: string;
-      ordering: Record<string, unknown>;
-    }[];
+  await page.evaluate(async (rules) => {
+    type Branch = { id: string; ordering: Record<string, unknown> };
+    const stored = localStorage.getItem('olive.mock.branches.v1');
+    const before = stored
+      ? (JSON.parse(stored) as { saved: Record<string, Branch> }).saved
+      : Object.fromEntries(
+          ((await (await fetch('/api/branches.json')).json()) as Branch[]).map((b) => [b.id, b]),
+        );
     const saved = Object.fromEntries(
-      branches.map((b) => [b.id, { ...b, ordering: { ...b.ordering, guestChanges: true } }]),
+      Object.entries(before).map(([id, b]) => [
+        id,
+        { ...b, ordering: { ...b.ordering, ...rules } },
+      ]),
     );
     localStorage.setItem(
       'olive.mock.branches.v1',
       JSON.stringify({ saved, added: [], removed: [] }),
     );
-  });
+  }, rules);
 }
 
 /** The first visible element with this role and name (mobile and desktop render both). */
@@ -193,16 +213,31 @@ export async function addDish(page: Page, category: string, dish: string) {
  * pass a mobile of the test's own: codes sent to one number are limited.
  */
 export async function orderAtCounter(page: Page, mobile = '9876543210'): Promise<string> {
-  await page.goto('/checkout/details/');
-  await page.getByLabel('Full name').fill('Ananya Rao');
-  await page.getByLabel('Mobile number').fill(mobile);
-  await visible(page, 'button', 'Send OTP').click();
-  await page.getByLabel('Digit 1 of 6').fill('123456');
-  await visible(page, 'button', 'Verify & continue').click();
-  await page.getByRole('radio', { name: /Pay at the counter/ }).click();
-  await visible(page, 'button', /^Place order/).click();
+  if (await sendDetails(page, 'Ananya Rao', mobile)) {
+    await page.getByRole('radio', { name: /Pay at the counter/ }).click();
+    await visible(page, 'button', /^Place order/).click();
+  }
   await expect(page).toHaveURL(/\/order\/confirmed\/\?id=[A-Z]+-?\d+$/);
   return new URL(page.url()).searchParams.get('id') ?? '';
+}
+
+/**
+ * Checkout details: name, number and, the first time on this phone, the code, which checks
+ * itself on the 6th digit (restaurant-backend › ADR-072). Ends on the payment screen (returns
+ * true) or, for dine-in paid at the end of the meal, on the order's confirmation (false).
+ */
+export async function sendDetails(page: Page, name: string, mobile: string): Promise<boolean> {
+  await page.goto('/checkout/details/');
+  await page.getByLabel('Full name').fill(name);
+  await page.getByLabel('Mobile number').fill(mobile);
+  await visible(page, 'button', /^(Send OTP|Send to kitchen|Continue)$/).click();
+  const after = /\/checkout\/payment\/$|\/order\/confirmed\//;
+  await expect(page).toHaveURL(new RegExp(`/checkout/verify/$|${after.source}`));
+  if (/\/checkout\/verify\/$/.test(page.url())) {
+    await page.getByLabel('Digit 1 of 6').fill('123456');
+    await expect(page).toHaveURL(after);
+  }
+  return /\/checkout\/payment\/$/.test(page.url());
 }
 
 /** Calls a waiter from Help: needs water, with a note. */

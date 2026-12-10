@@ -87,8 +87,11 @@ flowchart TD
     Category --> Cart
     Dish --> Cart
     Cart -->|"first order"| Details["Details /checkout/details"]
+    Cart -->|"remembered guest, dine-in paid at the end"| Confirmed
     Details --> Verify["OTP /checkout/verify"]
+    Details -->|"number already confirmed"| Payment
     Verify --> Payment["Payment /checkout/payment"]
+    Verify -->|"dine-in paid at the end of the meal"| Confirmed
     Payment -->|"online method"| Processing["Processing /checkout/processing"]
     Processing -->|"failure or cancel"| Payment
     Processing -->|"success"| Confirmed["Confirmed /order/confirmed"]
@@ -494,23 +497,34 @@ flowchart LR
 1. **Details**: the name is required; the mobile number must match the branch's `mobile` rules
    ([`src/lib/phone.ts`](../src/lib/phone.ts), validation in
    [`src/lib/checkout.ts`](../src/lib/checkout.ts)). Takeaway adds the pickup time; delivery adds
-   the address. **Send OTP** calls `submitDetails` → `POST /otp`.
+   the address. **Send OTP** calls `submitDetails` → `POST /otp`. A guest remembered on this
+   device ([`src/lib/guestPass.ts`](../src/lib/guestPass.ts), restaurant-backend › ADR-072) has
+   the name and number filled in and **Not you?** to forget them; for that number
+   `submitDetails` sends the pass (`POST /otp/pass`) and skips the code. The button then reads
+   **Send to kitchen** (dine-in paid at the end of the meal) or **Continue**.
 2. **Verify**: the server checks the code. The mock accepts `123456`, allows 3 attempts
    (`OTP_ATTEMPTS`) and unlocks resend after 30 s (`OTP_RESEND_SECONDS`) or after a wrong code; an
-   early resend is refused with `otp_resend_too_soon`. The app only checks that six digits are
-   entered. A number verified earlier in the session stays verified. The number is shown with
+   early resend is refused with `otp_resend_too_soon`. The code checks itself on the 6th digit;
+   the server's `pass` is kept on the device with the name (per restaurant). A number verified earlier in the session stays verified. The number is shown with
    a pencil button that goes back to Details to change it.
-3. **Payment**: the bill is shown in full above the methods (the mobile pay card in
+3. **No payment screen at end-of-meal dine-in**: when the branch takes payment at the end of the
+   meal (`ordering.dineInPayment = endOfMeal`), `useAfterConfirmed` places a dine-in order with
+   `payLaterMethod` (the first in-person method, [`src/lib/fulfilment.ts`](../src/lib/fulfilment.ts))
+   straight after the number is confirmed; the guest pays from the bill. With a remembered guest
+   the cart's Checkout becomes **Send to kitchen** with "Ordering as {name} · Not you?"; it waits
+   until the table's open bill is read (a running order takes a round instead). Name and number
+   stay after an order.
+4. **Payment** (takeaway, delivery, `perRound` dine-in): the bill is shown in full above the methods (the mobile pay card in
    `PaymentStep`, the desktop aside `OrderSummaryPanel`): every charge, then the amount payable.
    The methods come from `modePayments(branch, mode)`: `payments.checkout` for
    dine-in, the mode's own list otherwise. An online method calls `usePayCheckout().start` →
    `POST /payments { purpose: 'order', … }`; the server prices the cart and opens a 4:32 window
    (`PAYMENT_WINDOW_SECONDS`). An in-person method (`counter`, `pickup`, `cod`) places the order
    immediately.
-4. **Processing**: "Prototype: success" and "Prototype: failure" stand in for the payment partner
+5. **Processing**: "Prototype: success" and "Prototype: failure" stand in for the payment partner
    (`POST /payments/:id/simulate`). The request also fails when the window runs out. **Cancel
    payment** shows the cancelled state; **Try again** opens a new request.
-5. **Placing**: `usePlaceOrderState()` ([`src/hooks/usePlaceOrder.ts`](../src/hooks/usePlaceOrder.ts))
+6. **Placing**: `usePlaceOrderState()` ([`src/hooks/usePlaceOrder.ts`](../src/hooks/usePlaceOrder.ts))
    sends `POST /orders`; the server takes the table from the session, prices the lines from its
    menu and checks the payment covers exactly that amount. The guest lands on
    `/order/confirmed/?id=…`, which empties the cart (`useFinishPlacedOrder`).

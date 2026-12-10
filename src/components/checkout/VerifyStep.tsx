@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { useBranch, useContent, useRegion } from '@/api/hooks';
 import { Button, Icon, OtpInput } from '@/components/ui';
 import { useCheckout } from '@/context/CheckoutContext';
 import { useToast } from '@/context/ToastContext';
 import { useCheckoutGuard } from '@/hooks/useCheckoutGuard';
+import { useAfterConfirmed } from '@/hooks/usePlaceOrder';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useRequestFailed } from '@/hooks/useRequestFailed';
 import { useVisitLabel } from '@/hooks/useVisitLabel';
@@ -50,10 +50,10 @@ export function VerifyStep() {
 }
 
 function OtpForm() {
-  const router = useRouter();
   const { showToast } = useToast();
   const t = useContent('checkout');
   const { session, resendOtp, verifyCode } = useCheckout();
+  const { next, placing } = useAfterConfirmed();
   const { mobile } = useRegion();
   const requestFailed = useRequestFailed();
   const [code, setCode] = useState('');
@@ -88,7 +88,8 @@ function OtpForm() {
       );
       return;
     }
-    router.push('/checkout/payment/');
+    // Pays at the end of the meal: straight to the kitchen; otherwise the payment step.
+    next(session.name);
   };
 
   const onSubmit = (event: FormEvent) => {
@@ -183,12 +184,20 @@ function OtpForm() {
             error={error ?? undefined}
             disabled={locked}
             autoFocus
+            // The 6th digit checks the code: no extra tap.
+            onComplete={(value) => void verify(value)}
           />
         </div>
 
         <div className={styles.resend}>{resendControls}</div>
 
-        <Button type="submit" block iconEnd={error ? undefined : 'arrow'} disabled={locked}>
+        <Button
+          type="submit"
+          block
+          iconEnd={error ? undefined : 'arrow'}
+          disabled={locked}
+          loading={placing}
+        >
           {t('verify.submit')}
         </Button>
 

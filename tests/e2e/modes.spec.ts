@@ -33,7 +33,6 @@ async function verify(page: Page, name: string, phone: string) {
   await page.getByLabel('Mobile number').fill(phone);
   await visible(page, 'Send OTP').click();
   await page.getByLabel('Digit 1 of 6').fill('123456');
-  await visible(page, 'Verify & continue').click();
   await expect(page).toHaveURL(/\/checkout\/payment\/$/);
 }
 
@@ -131,7 +130,6 @@ test('Nepal delivery: zone fee, minimum order, eSewa and tracking to out for del
   await page.getByLabel('House / flat and street').fill('Flat 3B, 12 Lake Road');
   await visible(page, 'Send OTP').click();
   await page.getByLabel('Digit 1 of 6').fill('123456');
-  await visible(page, 'Verify & continue').click();
 
   await expect(page.getByRole('radio', { name: /Cash on delivery/ })).toBeVisible();
   await page.getByRole('radio', { name: /eSewa/ }).click();

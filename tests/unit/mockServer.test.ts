@@ -166,13 +166,26 @@ describe('OTP', () => {
     expect((await call('POST', 'otp', { sessionId, phone, resend: true })).status).toBe(200);
 
     const ok = await call('POST', 'otp/verify', { sessionId, phone, code: '123456' });
-    expect(ok).toEqual({ status: 200, body: { verified: true } });
+    expect(ok).toEqual({
+      status: 200,
+      body: { verified: true, phone, pass: 'mock.olive-table.9876543210' },
+    });
     // Sending to the same number again keeps it verified; another number doesn't.
     expect((await call('POST', 'otp', { sessionId, phone })).body).toMatchObject({
       verified: true,
     });
     const other = await call('POST', 'otp', { sessionId, phone: '9123456780' });
     expect(other.body).toMatchObject({ verified: false });
+
+    // The pass confirms the number at the next visit with no code (ADR-072).
+    const { id: nextVisit } = await openSession();
+    const redeemed = await call('POST', 'otp/pass', {
+      sessionId: nextVisit,
+      pass: (ok.body as { pass: string }).pass,
+    });
+    expect(redeemed.body).toMatchObject({ verified: true, phone });
+    const refused = await call('POST', 'otp/pass', { sessionId: nextVisit, pass: 'mock.x.1' });
+    expect(refused.status).toBe(422);
   });
 
   it('locks after the last wrong code and checks the number against the branch', async () => {

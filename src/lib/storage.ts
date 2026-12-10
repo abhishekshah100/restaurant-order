@@ -76,6 +76,11 @@ export const STORAGE_KEYS = {
   lastOutlet: 'olive.last-outlet.v1',
   checkout: 'olive.checkout.v1',
   justPlaced: 'olive.just-placed.v1',
+  /**
+   * Guests remembered on this device, per restaurant: the name, the confirmed number and its
+   * pass (lib/guestPass), so later orders ask for nothing.
+   */
+  guestPass: 'olive.guest-pass.v1',
   /** Delivery addresses remembered on this device, per branch. */
   addresses: 'olive.addresses.v1',
   statusPreview: 'olive.status-preview.v1',

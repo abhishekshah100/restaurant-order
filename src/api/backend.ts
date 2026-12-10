@@ -181,6 +181,7 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['PATCH', 'sessions/:id'],
   ['POST', 'otp'],
   ['POST', 'otp/verify'],
+  ['POST', 'otp/pass'],
   ['GET', 'admin/branches/:branchId/tables/qr-codes'],
   ['POST', 'admin/branches/:branchId/tables/qr-codes'],
   ['GET', 'admin/branches/:branchId/tables/:table/qr'],
