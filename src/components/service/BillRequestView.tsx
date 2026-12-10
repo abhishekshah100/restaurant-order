@@ -25,7 +25,7 @@ export function BillRequestView() {
   const { money, clock } = useRegion();
   const { table, sessionId, orders, hydrated } = useTableVisit();
   const { requests, sendBillRequest } = useServiceRequest();
-  const { paymentMethods } = useRegionCopy();
+  const { paymentMethods, onlineMethods } = useRegionCopy();
   const [picked, setPicked] = useState<BillScope>('table');
 
   const mine = billFor(orders, 'mine', sessionId);
@@ -84,7 +84,8 @@ export function BillRequestView() {
 
   // Only "Just my orders" can be paid in the app; the whole table's bill is paid to the server.
   // So "Just my orders" offers two ways (pay here, or ask for the bill), the table one.
-  const canPay = scope === 'mine' && bill.payableTotal > 0;
+  // Paying from the phone needs a way to pay online at this branch (none: ask for the bill).
+  const canPay = scope === 'mine' && bill.payableTotal > 0 && onlineMethods !== '';
   const ask = pending ? (
     <Button
       href={SERVICE_PATHS.bill}
@@ -110,7 +111,7 @@ export function BillRequestView() {
         <Button href={PAY_BILL_PATH} block iconStart="lock">
           {t('shared.payNow', { amount: money.format(bill.payableTotal) })}
         </Button>
-        <span className={styles.payNowSub}>{t('billRequest.payNowSub')}</span>
+        <span className={styles.payNowSub}>{t('billRequest.payNowSub', { onlineMethods })}</span>
       </div>
       <p className={styles.or} aria-hidden="true">
         <span>{t('billRequest.or')}</span>
@@ -145,7 +146,7 @@ export function BillRequestView() {
       <p className={styles.hint}>
         <Icon name="info" size="xs" className={styles.hintIcon} />
         {canPay
-          ? t('billRequest.hintPay', { paymentMethods })
+          ? t('billRequest.hintPay', { paymentMethods, onlineMethods })
           : t('billRequest.hint', { paymentMethods })}
       </p>
       {scope === 'table' && mine.payableTotal > 0 && (

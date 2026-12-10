@@ -106,7 +106,7 @@ function CopyLink({ link, table }: { link: string; table: number }) {
  * The older way to copy, for pages the clipboard API refuses (opened over plain http, as on a
  * tablet reaching a dev server by its network address): select the text and copy it.
  */
-function copyBySelecting(text: string): boolean {
+export function copyBySelecting(text: string): boolean {
   const area = document.createElement('textarea');
   area.value = text;
   area.setAttribute('readonly', '');

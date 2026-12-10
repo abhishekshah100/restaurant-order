@@ -13,7 +13,7 @@ import styles from './MobileNav.module.css';
 /**
  * The phone navigation's More sheet: who's signed in and where (switch branch), then the pages
  * not on the bottom bar as icon tiles under their group's heading (Service, Money, Manage,
- * Reports; Settings last), each with its count, and Sign out.
+ * Reports; Settings last), each with its count, then Change password and Sign out.
  */
 export function MobileNavMore({
   active,
@@ -21,6 +21,7 @@ export function MobileNavMore({
   adminName,
   onClose: close,
   onSwitchBranch,
+  onChangePassword,
   onSignOut,
 }: {
   active: AdminNavId | undefined;
@@ -28,6 +29,7 @@ export function MobileNavMore({
   adminName: string | undefined;
   onClose: () => void;
   onSwitchBranch: () => void;
+  onChangePassword: () => void;
   onSignOut: () => void;
 }) {
   const t = useContent('common');
@@ -117,6 +119,19 @@ export function MobileNavMore({
           </section>
         ))}
 
+        <button
+          type="button"
+          className={styles.row}
+          onClick={() => {
+            close();
+            onChangePassword();
+          }}
+        >
+          <span className={styles.rowIcon}>
+            <Icon name="lock" size="sm" />
+          </span>
+          <span className={styles.rowLabel}>{t('adminShell.account.password')}</span>
+        </button>
         <button
           type="button"
           className={cx(styles.row, styles.signOut)}

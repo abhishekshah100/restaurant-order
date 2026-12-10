@@ -37,22 +37,22 @@ async function verify(page: Page, name: string, phone: string) {
   await expect(page).toHaveURL(/\/checkout\/payment\/$/);
 }
 
-// Skipped while the start screen's outlet and mode chooser is parked (a placeholder since 2026-12-05).
-test.skip('India takeaway, as soon as possible, paid at pickup', async ({ page }) => {
-  // A takeaway link without an outlet: the start screen, with takeaway chosen.
-  await page.goto('/?mode=takeaway');
+test('India takeaway, as soon as possible, paid at pickup', async ({ page }) => {
+  // An outlet's link without a way to order: the start screen, at that outlet (a link naming
+  // no outlet shows the scan prompt: one site serves every restaurant).
+  await page.goto('/?branch=blr-indiranagar');
   await expect(
     page.getByRole('heading', { level: 1, name: 'How would you like to order?' }),
   ).toBeVisible();
-  await page.locator('[data-branch="blr-indiranagar"]').click();
+  await expect(page.locator('[data-branch="blr-indiranagar"]')).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
   await expect(page.getByRole('radio', { name: /^Dine-in/ })).toHaveAttribute(
     'aria-disabled',
     'true',
   );
-  await expect(page.getByRole('radio', { name: /^Takeaway/ })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
+  await page.getByRole('radio', { name: /^Takeaway/ }).click();
   await visible(page, 'Continue with Takeaway').click();
   await expect(page).toHaveURL(/\/menu\/$/);
   await expect(visible(page, /Takeaway from Udyog Vihar/).first()).toBeVisible();
@@ -173,8 +173,7 @@ test('Nepal delivery: zone fee, minimum order, eSewa and tracking to out for del
   ).toBeVisible();
 });
 
-// Skipped while the start screen's outlet and mode chooser is parked (a placeholder since 2026-12-05).
-test.skip('switching mode at the same outlet keeps the cart', async ({ page }) => {
+test('switching mode at the same outlet keeps the cart', async ({ page }) => {
   await scan(page, 'table=12');
   await addDish(page, 'starters', 'Dahi Kebab');
 
@@ -201,8 +200,7 @@ test.skip('switching mode at the same outlet keeps the cart', async ({ page }) =
   await expect(page.getByText('Dahi Kebab').filter({ visible: true }).first()).toBeVisible();
 });
 
-// Skipped while the start screen's outlet and mode chooser is parked (a placeholder since 2026-12-05).
-test.skip('switching outlet empties the cart, after asking', async ({ page }) => {
+test('switching outlet empties the cart, after asking', async ({ page }) => {
   await page.goto('/?branch=blr-indiranagar&mode=takeaway');
   await expect(page.getByText('Takeaway', { exact: true }).first()).toBeVisible();
   await addDish(page, 'starters', 'Dahi Kebab');
@@ -224,4 +222,26 @@ test.skip('switching outlet empties the cart, after asking', async ({ page }) =>
   await expect(visible(page, /Takeaway from Thamel/).first()).toBeVisible();
   await page.goto('/cart/');
   await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
+});
+
+test('an outlet that takes dine-in only asks for the table QR code', async ({ page }) => {
+  test.skip(againstBackend, "Changes the branch's services");
+  await adminSignIn(page, 'Udyog Vihar');
+  await page.goto('/admin/dashboard/settings/services/');
+  await page.getByRole('switch', { name: 'Takeaway' }).uncheck();
+  await page.getByRole('switch', { name: 'Delivery' }).uncheck();
+  await page
+    .getByRole('region', { name: 'Unsaved changes' })
+    .getByRole('button', { name: 'Save changes' })
+    .click();
+  await expect(page.getByRole('status').filter({ hasText: 'Services saved' })).toBeVisible();
+
+  await page.goto('/?branch=blr-indiranagar');
+  await expect(page.getByRole('radio', { name: /^Dine-in/ })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await expect(page.getByRole('radio', { name: /^Takeaway/ })).toHaveCount(0);
+  await expect(page.getByText('This outlet takes orders at the table').first()).toBeVisible();
+  await expect(visible(page, 'Start ordering')).toBeDisabled();
 });

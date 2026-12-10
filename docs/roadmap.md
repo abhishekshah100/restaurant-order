@@ -287,6 +287,10 @@ Delivery history, by phase:
   UPI in India) under Settings › Payment QR codes, with a line saying who it pays; staff tap
   "Show … QR" while collecting (orders, tables, split parts, deposits) to show it full screen with
   the amount. A Fonepay QR stands in for eSewa and Khalti without their own.
+- **Order tracking and promo codes by package (2026-12-09, audit Phase 2 · P2a):** plan
+  features `orderTracking` (part of ordering) and `promoCodes` (part of offers), in no package
+  until the platform owner ticks them; guests see the order steps / the cart's code box only
+  where on (restaurant-backend › ADR-068).
 - **Preparation stations (2026-12-07):** plan feature `prepStations` (above Basic). ST1 backend
   (stations, items sent to their station, each station readies its own part, waiters serve a
   ready part first), ST2 admin (Settings › Kitchen stations; Made at on categories and dishes)
@@ -348,10 +352,27 @@ The backend serves every server-owned endpoint; these remain before real guests 
 | Payments via `POST /payments/:id/simulate` and test buttons | A payment partner (eSewa, Khalti, Fonepay, UPI): checkout and webhooks; build with `NEXT_PUBLIC_PAYMENT_TEST_CONTROLS=false` |
 | Demo login (shown while `NEXT_PUBLIC_API_MOCK` is on)       | Real staff accounts; no demo login                                                                                           |
 | Placeholders in the seeded branches                         | Real phone, address and payment partner details                                                                              |
-| `?status=` preview parameter                                | Remove, or restrict to staff                                                                                                 |
 | `GET /restaurant`, `/help`, `/content/*` static             | Fine as static files, or served by the backend                                                                               |
 | Photos (dishes, payment proofs, invoices) on Render's disk  | Object storage or a persistent disk: Render's disk is wiped on redeploy                                                      |
 | Migrations run by hand on Neon (deploys don't run them)     | Run `prisma migrate status`, then `migrate deploy`, as each API release goes live                                            |
+
+Done (2026-12-09, audit Phase 2 · P2b): the `?status=` preview works only in the demo build; the
+`/styleguide` page is left out of a live build (`scripts/drop-demo-pages.mjs`); on the live API
+only Dev-setup demos take online payment (ADR-067), so the test buttons appear only there; guest
+and staff copy names each branch's own ways to pay, never "UPI" where the branch doesn't take it,
+and Pay now shows only where the branch takes an online way to pay.
+
+Done (2026-12-10, audit Phase 2 · P2d): error tracking with Sentry (ADR-070, backend
+`docs/decisions.md`). Set `SENTRY_DSN` on Render and `NEXT_PUBLIC_SENTRY_DSN` on Vercel; without
+them nothing is loaded or sent. Owners change their own password from the account menu and the
+platform console resets an owner's (P2c, ADR-069).
+
+Done (2026-12-10, audit Phase 2 · P2e): the start screen's outlet and mode chooser is back (it
+was a placeholder from 2026-12-05), so guests whose visit ended, and takeaway and delivery
+links, can start ordering again; dine-in-only and menu-only outlets say why there's nothing to
+choose. Settings › Services shares each outlet's takeaway and delivery link and QR code. Online
+takeaway and delivery still verify phones with the fixed code until SMS is live: owners switch
+the services off if they worry.
 
 Hosting requirements (security headers, caching) are in the root
 [README](../README.md#deploying).

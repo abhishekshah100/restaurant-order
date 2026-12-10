@@ -24,6 +24,7 @@ export interface MobileNavProps {
   moreOpen: boolean;
   onMoreOpenChange: (open: boolean) => void;
   onSwitchBranch: () => void;
+  onChangePassword: () => void;
   onSignOut: () => void;
 }
 
@@ -39,6 +40,7 @@ export function MobileNav({
   moreOpen,
   onMoreOpenChange,
   onSwitchBranch,
+  onChangePassword,
   onSignOut,
 }: MobileNavProps) {
   const t = useContent('common');
@@ -92,6 +94,7 @@ export function MobileNav({
           adminName={adminName}
           onClose={close}
           onSwitchBranch={onSwitchBranch}
+          onChangePassword={onChangePassword}
           onSignOut={onSignOut}
         />
       )}

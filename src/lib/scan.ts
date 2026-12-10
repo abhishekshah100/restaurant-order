@@ -34,6 +34,10 @@ const TABLE = /^[1-9]\d{0,3}$/;
 
 const LINK_MODES = new Set<string>(['takeaway', 'delivery']);
 
+/** The link staff share to order takeaway or delivery from a branch (Settings › Services). */
+export const orderingLink = (origin: string, branchId: string, mode: 'takeaway' | 'delivery') =>
+  `${origin}/?branch=${encodeURIComponent(branchId)}&mode=${mode}`;
+
 /**
  * Reads `?branch=<id>&table=<n>&qr=<token>&mode=<mode>`. A table that isn't a number, or a mode
  * the branch doesn't offer, is ignored. The table itself (the branch's, in service, the QR code

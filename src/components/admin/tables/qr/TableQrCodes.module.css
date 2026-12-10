@@ -120,8 +120,12 @@
   cursor: pointer;
 }
 
-.download {
+.cardActions {
   justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
 }
 
 .tip {

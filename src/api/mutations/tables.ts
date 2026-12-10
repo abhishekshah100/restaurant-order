@@ -133,3 +133,19 @@ export function useClearSections() {
       refreshAfter(client, 'tableChanged', branchOf(variables)),
   });
 }
+
+/**
+ * POST …/tables/:table/qr (one table) or …/tables/qr-codes (every table): new QR codes; the
+ * printed ones stop working. The codes on screen are read again.
+ */
+export function useRenewQrCodes() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: async ({ branchId, table }: { branchId: string; table?: number }) => {
+      if (table === undefined) await api.renewQrCodes(requireToken(token), branchId);
+      else await api.renewQrCode(requireToken(token), branchId, table);
+    },
+    onSettled: (_data, _error, variables) => refreshAfter(client, 'qrRenewed', branchOf(variables)),
+  });
+}

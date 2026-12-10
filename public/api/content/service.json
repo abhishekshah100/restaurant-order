@@ -142,8 +142,8 @@
     "table": "Whole table",
     "tableSub": "{orders} at Table {table}",
     "hint": "Your server will bring the bill to your table. You can pay them by {paymentMethods}.",
-    "hintPay": "Pay from your phone by UPI or card, or ask for the bill and pay your server by {paymentMethods}.",
-    "payNowSub": "On your phone, by UPI or card",
+    "hintPay": "Pay from your phone by {onlineMethods}, or ask for the bill and pay your server by {paymentMethods}.",
+    "payNowSub": "On your phone, by {onlineMethods}",
     "or": "or",
     "tablePayNote": "Want to pay only your own orders from your phone? Choose “Just my orders” above.",
     "payShort": "Pay {amount}",
@@ -237,7 +237,7 @@
       "requestSent": "Payment request sent",
       "waiting": "Waiting for approval",
       "settling": "Marking your orders as paid",
-      "secure": "Secure payment. We never see your card number or UPI PIN.",
+      "secure": "Secure payment. We never see your card number or PIN.",
       "cancel": "Cancel payment"
     },
     "failed": {

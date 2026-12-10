@@ -60,6 +60,14 @@ export type TableQrCodesResponse = AdminTableQrCodes;
 export type TableQrCodeResponse = TableQrCode;
 
 /**
+ * `POST /admin/branches/:branchId/tables/:table/qr` — a new QR code for the table (backend only,
+ * `tables.manage`): the code printed before stops opening it at once (403 qr_invalid for
+ * guests who scan it). Audited (`table.qrRenewed`). 200 → `TableQrCodeResponse`. Errors: 401,
+ * 403, 404. `POST …/tables/qr-codes`: new codes for every table, answered like GET (ADR-067).
+ */
+export type RenewQrCodeResponse = TableQrCodeResponse;
+
+/**
  * `POST /admin/branches/:branchId/tables/:table/free` — the guests have left: the table's
  * `freed` flag is set, so it's available on the floor plan whatever its earlier orders say
  * (those still unpaid stay on GET …/orders to collect). The backend clears the flag with the

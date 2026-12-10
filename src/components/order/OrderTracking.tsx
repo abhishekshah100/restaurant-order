@@ -3,7 +3,6 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { useBranch, useContent, useRegion } from '@/api/hooks';
-import { hideTrackStatus } from '@/config/featureFlags';
 import type { ContentMap } from '@/api/queries';
 import type { Translator } from '@/api/translator';
 import { Icon, StatusPill, type IconName } from '@/components/ui';
@@ -36,6 +35,7 @@ import { useLiveOrder } from './useLiveOrders';
 import { useOrderId } from './useOrderId';
 import styles from './OrderTracking.module.css';
 import { usePrepTime } from '@/hooks/useBranchTimes';
+import { useOrderTracking } from '@/hooks/useOrderTracking';
 
 const STEP_ICON: Record<TrackStep, IconName> = {
   received: 'check',
@@ -207,6 +207,7 @@ function TrackingView({
   live: boolean;
   now: Date;
 }) {
+  const tracking = useOrderTracking();
   const t = useContent('orders');
   const steps = trackSteps(order);
   const branch = useBranch();
@@ -248,7 +249,7 @@ function TrackingView({
           ]}
         />
 
-        {!hideTrackStatus && (
+        {tracking && (
           <section className={cx(styles.card, styles.hero)} aria-label={t('shared.orderStatus')}>
             <StatusPill status={order.status} className={styles.heroPill} />
             {!finished && <Freshness live={live} now={now} />}
@@ -268,7 +269,7 @@ function TrackingView({
           </section>
         )}
 
-        {!hideTrackStatus && <TrackStepper entries={progress} note={currentNote} />}
+        {tracking && <TrackStepper entries={progress} note={currentNote} />}
 
         <UnavailableNotice order={order} />
         <ChangeWindow order={order} />

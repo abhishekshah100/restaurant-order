@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { createTranslator } from '@/api/translator';
 import { ErrorScreen } from '@/components/layout/ErrorScreen';
+import { reportError } from '@/lib/errorTracking';
 import { fontVariables } from '@/fonts';
 import '@/styles/globals.css';
 /*
@@ -28,6 +29,7 @@ interface Props {
 export default function GlobalError({ error, reset }: Props) {
   useEffect(() => {
     console.error(error);
+    reportError(error, 'layout');
   }, [error]);
 
   return (

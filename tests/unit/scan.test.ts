@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   fitsBranches,
   namesUnknownBranch,
+  orderingLink,
   parseScan,
   refusedScan,
   resolveBranch,
@@ -69,6 +70,14 @@ describe('parseScan', () => {
     // Dine-in comes only with a table QR code.
     expect(parse('?mode=dineIn')).toBeNull();
     expect(parse('?mode=drive-through')).toBeNull();
+  });
+
+  it('reads the ordering links staff share back as that branch and mode', () => {
+    for (const mode of ['takeaway', 'delivery'] as const) {
+      const link = new URL(orderingLink('https://order.example', 'ktm-thamel', mode));
+      expect(link.origin + link.pathname).toBe('https://order.example/');
+      expect(parse(link.search)).toEqual({ branchId: 'ktm-thamel', table: null, mode });
+    }
   });
 
   it('keeps a well-formed QR token only', () => {

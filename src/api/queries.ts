@@ -326,6 +326,14 @@ export const platformClientQuery = (key: string | null, id: string | null) =>
     retry: false,
   });
 
+/** GET /platform/clients/:id/owners: its restaurant-wide logins. */
+export const platformOwnersQuery = (key: string | null, id: string | null) =>
+  queryOptions({
+    queryKey: ['platform', 'owners', id, key] as const,
+    queryFn: key && id ? () => api.platformClientOwners(key, id) : skipToken,
+    retry: false,
+  });
+
 /** GET /platform/plans: the packages. */
 export const platformPackagesQuery = (key: string | null) =>
   queryOptions({

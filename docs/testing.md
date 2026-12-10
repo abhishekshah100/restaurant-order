@@ -221,9 +221,10 @@ Configuration is in [`playwright.config.ts`](../playwright.config.ts):
   outside CI. `.env` and `.env.local` set `NEXT_PUBLIC_BACKEND_URL`, so for the mock build
   run `NEXT_PUBLIC_BACKEND_URL= npm run build`; otherwise guest pages call a backend that isn't
   there and show "Something went wrong".
-- Checks of something switched off in `src/config/featureFlags.ts` (guests' order tracking
-  status: `hideTrackStatus`) are wrapped in `if (!hideTrackStatus)`, so they run again once it's
-  back on. The start screen's outlet and mode chooser is parked; its tests are `test.skip`.
+- Guests' order tracking is a package feature (`orderTracking`): the mock build has it, so its
+  checks run there; against a backend (`hideTrackStatus` in `tests/e2e/helpers.ts`) they're
+  skipped, as the client's package may not have it. The start screen's tests (`modes.spec.ts`) open an outlet's link (`/?branch=…`): a link
+  naming no outlet shows the scan prompt.
 - Two projects run every spec: `mobile` (Pixel 7, 390 x 844) and `desktop` (Desktop Chrome,
   1280 x 900).
 - The browser channel is the installed Google Chrome. Set `PW_CHANNEL=chromium` on CI.

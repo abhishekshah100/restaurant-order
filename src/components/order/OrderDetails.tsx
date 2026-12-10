@@ -8,9 +8,9 @@ import { useBillDownload } from '@/components/admin/payments/PaymentPrint';
 import { useBranch, useContent, useRegion } from '@/api/hooks';
 import type { ContentMap } from '@/api/queries';
 import type { Translator } from '@/api/translator';
-import { hideTrackStatus } from '@/config/featureFlags';
 import { cx } from '@/lib/cx';
 import { useVisitWords } from '@/hooks/useVisitLabel';
+import { useOrderTracking } from '@/hooks/useOrderTracking';
 import { useToast } from '@/context/ToastContext';
 import { amountDue, hasRounds, paidAmount } from '@/lib/lifecycle';
 import { isFinished, orderBill, orderPath, unpaidLabel } from '@/lib/orders';
@@ -108,6 +108,7 @@ function ItemRows({ items }: { items: OrderItem[] }) {
 }
 
 function DetailsView({ order }: { order: Order }) {
+  const tracking = useOrderTracking();
   const branch = useBranch();
   const { money, clock } = useRegion();
   // The invoice: the same bill staff print from Payments, saved as a PDF.
@@ -156,7 +157,7 @@ function DetailsView({ order }: { order: Order }) {
               })}
             </p>
           </div>
-          {!hideTrackStatus && !(isFinished(order) && order.payment.status !== 'unpaid') && (
+          {tracking && !(isFinished(order) && order.payment.status !== 'unpaid') && (
             <Button
               href={orderPath(order.id, 'track')}
               variant="secondary"

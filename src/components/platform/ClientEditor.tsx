@@ -49,6 +49,7 @@ import {
 import { ClientHistory } from './ClientHistory';
 import { ClientBranches } from './ClientBranches';
 import { ClientAddons } from './ClientAddons';
+import { ClientOwners } from './ClientOwners';
 import { ClientPayments } from './ClientPayments';
 import { RemindButton } from './RemindButton';
 import { FeatureToggles } from './FeatureToggles';
@@ -286,6 +287,8 @@ function ClientForm({
       )}
 
       <ClientBranches client={client} onLoadMenu={onLoadMenu} />
+
+      <ClientOwners platformKey={platformKey} by={by} clientId={client.id} />
 
       <SettingsCard title={t('platform.package.title')} hint={t('platform.package.hint')}>
         <div className={styles.row} role="group" aria-label={t('platform.term.cycle')}>

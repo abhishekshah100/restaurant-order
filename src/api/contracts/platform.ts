@@ -12,6 +12,7 @@
 export type PlanFeature =
   | 'ordering'
   | 'waiterRequests'
+  | 'orderTracking'
   | 'refunds'
   | 'takeaway'
   | 'reports'
@@ -27,6 +28,7 @@ export type PlanFeature =
   | 'delivery'
   | 'reservations'
   | 'offers'
+  | 'promoCodes'
   | 'inventory'
   | 'shifts'
   | 'activityLog';
@@ -289,6 +291,28 @@ export interface ClientDetail extends ClientSummary {
   payments: ClientPayment[];
   /** What it has on top of its package, oldest first. */
   addons: ClientAddon[];
+}
+
+/** GET /platform/clients/:id/owners: one of its restaurant-wide logins, by name. */
+export interface ClientOwner {
+  id: string;
+  name: string;
+  email: string;
+  /** The national digits they sign in with. */
+  phone: string;
+  /** Its role's name ("Admin"). */
+  role: string;
+  active: boolean;
+  lastSignInAt: string | null;
+}
+
+/**
+ * POST /platform/clients/:id/owners/:staffId/password (`{ by }`): a new random password, shown
+ * once; they choose their own at the next sign-in and every device is signed out. 404: not one of
+ * its owners; 409 account_elsewhere: a platform login (restaurant-backend › ADR-068).
+ */
+export interface OwnerPasswordReset {
+  password: string;
 }
 
 /**

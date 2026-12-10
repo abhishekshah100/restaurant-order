@@ -84,13 +84,14 @@ export function NewPasswordStep({
   );
 }
 
-/** A new-password input with the same show/hide eye as the sign-in form. */
-function PasswordInput({
+/** A password input with the same show/hide eye as the sign-in form (a new one by default). */
+export function PasswordInput({
   id,
   label,
   toggleLabel,
   value,
   error,
+  autoComplete = 'new-password',
   onChange,
 }: {
   id: string;
@@ -98,6 +99,7 @@ function PasswordInput({
   toggleLabel: string;
   value: string;
   error?: string;
+  autoComplete?: 'new-password' | 'current-password';
   onChange: (value: string) => void;
 }) {
   const [visible, setVisible] = useState(false);
@@ -107,7 +109,7 @@ function PasswordInput({
         id={id}
         type={visible ? 'text' : 'password'}
         icon="lock"
-        autoComplete="new-password"
+        autoComplete={autoComplete}
         label={label}
         value={value}
         error={error}

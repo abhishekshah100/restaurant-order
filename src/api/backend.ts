@@ -178,7 +178,9 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['POST', 'otp'],
   ['POST', 'otp/verify'],
   ['GET', 'admin/branches/:branchId/tables/qr-codes'],
+  ['POST', 'admin/branches/:branchId/tables/qr-codes'],
   ['GET', 'admin/branches/:branchId/tables/:table/qr'],
+  ['POST', 'admin/branches/:branchId/tables/:table/qr'],
   // Orders: the guest's checkout, rounds, changes and cancellations, their orders and bill.
   ['POST', 'orders'],
   ['GET', 'orders/:id'],
@@ -309,6 +311,8 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['PATCH', 'platform/addons/:code'],
   ['POST', 'platform/clients/:id/addons'],
   ['POST', 'platform/clients/:id/addons/:addonId/remove'],
+  ['GET', 'platform/clients/:id/owners'],
+  ['POST', 'platform/clients/:id/owners/:staffId/password'],
 ];
 
 /** Whether the backend is configured (NEXT_PUBLIC_BACKEND_URL). */

@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -33,6 +34,13 @@ import { SessionRenewal } from './SessionRenewal';
 import { TicketPrintProvider } from './TicketPrints';
 import styles from './AdminShell.module.css';
 import { useBranchEvents } from '@/api/liveEvents';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
+
+// Downloaded the first time it opens.
+const ChangePasswordDialog = dynamic(
+  () => import('../ChangePasswordDialog').then((m) => m.ChangePasswordDialog),
+  { ssr: false, loading: () => <LoadingSignal /> },
+);
 
 /** The frame inside the workspace: navigation for every screen size, the bar and the page. */
 function ShellFrame({ children }: { children: ReactNode }) {
@@ -66,6 +74,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
   const alertsNeedTap = useServiceAlerts(service, alertsOn);
   const now = useNow();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const active = activeNavId(pathname);
   const time = now ? clock.time(now) : null;
   // A page opened by its link that their role here doesn't include.
@@ -100,6 +109,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
           time={time}
           adminName={adminName}
           onSwitchBranch={switchBranch}
+          onChangePassword={() => setPasswordOpen(true)}
           onSignOut={signOut}
         />
         <div className={styles.body}>
@@ -133,8 +143,10 @@ function ShellFrame({ children }: { children: ReactNode }) {
           moreOpen={moreOpen}
           onMoreOpenChange={setMoreOpen}
           onSwitchBranch={switchBranch}
+          onChangePassword={() => setPasswordOpen(true)}
           onSignOut={signOut}
         />
+        {passwordOpen && <ChangePasswordDialog onClose={() => setPasswordOpen(false)} />}
       </div>
     </ShellBackProvider>
   );

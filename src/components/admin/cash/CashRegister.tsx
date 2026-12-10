@@ -42,7 +42,7 @@ const CashSessionDialog = dynamic(
  * with its order) and gave back, and the cash added or taken out by hand. Orders' amounts only
  * come with the drawer's sums (`orderCash`): a cashier counting blind sees how many there were.
  * Entries added by hand show a correction ("Edited by Asha · was ₹500") and a reversal (struck
- * through, who and why); with `onEdit` / `onReverse` (the open drawer, for staff who run it)
+ * through, who and why); with `onEdit` / `onReverse` (the open drawer, for staff who run and review it)
  * each one but a booking's deposit has Edit and Reverse.
  */
 export function MovementList({
@@ -370,6 +370,8 @@ export function CashRegister() {
   const backend = isBackendEnabled();
   const query = useCashRegister(branch.id, backend);
   const runs = can('cash.manage');
+  // Undoing or correcting an entry, or the opening balance: a manager's too (cash.review).
+  const corrects = runs && can('cash.review');
   const [tab, setTab] = useState<'today' | 'history'>('today');
   const [moving, setMoving] = useState<'in' | 'out' | null>(null);
   // A cash in or out, or the opening balance, being corrected (its dialog open).
@@ -436,7 +438,7 @@ export function CashRegister() {
 
             <OpeningBalance
               session={current}
-              onEdit={runs ? () => setEditingFloat(true) : undefined}
+              onEdit={corrects ? () => setEditingFloat(true) : undefined}
             />
 
             {stale && (
@@ -499,8 +501,8 @@ export function CashRegister() {
             )}
             <MovementList
               session={current}
-              onEdit={runs ? setEditing : undefined}
-              onReverse={runs ? setReversing : undefined}
+              onEdit={corrects ? setEditing : undefined}
+              onReverse={corrects ? setReversing : undefined}
             />
           </section>
         ) : runs ? (

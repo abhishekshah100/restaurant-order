@@ -51,7 +51,15 @@ const basic: PackagePlan = {
   name: 'Basic',
   position: 2,
   prices: { yearly: 9000, halfYearly: 5000, extraBranch: null },
-  limits: { staff: 5, branches: 1, floors: 2, tables: 20, dishes: 300, stations: null, reportDays: 30 },
+  limits: {
+    staff: 5,
+    branches: 1,
+    floors: 2,
+    tables: 20,
+    dishes: 300,
+    stations: null,
+    reportDays: 30,
+  },
   features: ['ordering', 'takeaway', 'reports'],
   hidden: false,
 };
@@ -264,6 +272,7 @@ describe('the feature catalog', () => {
   it("knows the parts of ordering and of the report (the backend's FEATURE_PARENT)", () => {
     expect(FEATURE_PARENT).toEqual({
       waiterRequests: 'ordering',
+      orderTracking: 'ordering',
       refunds: 'ordering',
       assignWaiter: 'ordering',
       splitPayment: 'ordering',
@@ -274,6 +283,7 @@ describe('the feature catalog', () => {
       kitchenActivity: 'ordering',
       prepStations: 'ordering',
       salesAdvanced: 'reports',
+      promoCodes: 'offers',
     });
   });
 });

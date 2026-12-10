@@ -208,7 +208,7 @@
     "timeLeft": " left",
     "sendingMobile": "Sending order to the kitchen",
     "sendingDesktop": "Sending to the kitchen",
-    "secure": "Secure payment. We never see your card number or UPI PIN.",
+    "secure": "Secure payment. We never see your card number or PIN.",
     "cancel": "Cancel payment",
     "test": {
       "label": "For testing",

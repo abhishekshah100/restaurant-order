@@ -11,6 +11,7 @@
  *
  * What a <meta> policy can't say (who may frame the site) is in vercel.json's headers.
  * Another host to allow (a separate image host, say): CSP_EXTRA_ORIGINS="https://a https://b".
+ * Error reports (NEXT_PUBLIC_SENTRY_DSN, ADR-070) may go to Sentry's address: requests only.
  */
 import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
@@ -35,8 +36,9 @@ const apiOrigins = [
   ...(process.env.CSP_EXTRA_ORIGINS ?? '').split(/\s+/).flatMap(originOf),
 ];
 const allowed = [...new Set(apiOrigins)];
+const reports = originOf(process.env.NEXT_PUBLIC_SENTRY_DSN).filter((o) => !allowed.includes(o));
 // Everything over https: ask the browser to upgrade any plain-http address too.
-const allHttps = allowed.every((origin) => origin.startsWith('https:'));
+const allHttps = [...allowed, ...reports].every((origin) => origin.startsWith('https:'));
 
 /** The policy for a page whose inline scripts have these fingerprints. */
 function policy(hashes) {
@@ -47,7 +49,7 @@ function policy(hashes) {
     "style-src 'self' 'unsafe-inline'",
     ['img-src', "'self'", 'data:', 'blob:', ...allowed].join(' '),
     "font-src 'self' data:",
-    ['connect-src', "'self'", ...allowed].join(' '),
+    ['connect-src', "'self'", ...allowed, ...reports].join(' '),
     "media-src 'self' data: blob:",
     "worker-src 'self' blob:",
     "frame-src 'self' blob:",
@@ -98,5 +100,5 @@ for await (const file of htmlFiles(OUT)) {
 
 if (pages === 0) throw new Error(`No pages in ${OUT}/: run next build first.`);
 console.log(
-  `Content-Security-Policy added to ${pages} pages (${scripts} inline scripts allowed by fingerprint; API: ${allowed.join(' ') || 'this site only'}).`,
+  `Content-Security-Policy added to ${pages} pages (${scripts} inline scripts allowed by fingerprint; API: ${allowed.join(' ') || 'this site only'}${reports.length ? `; error reports: ${reports.join(' ')}` : ''}).`,
 );

@@ -84,11 +84,13 @@ Why a static export with no server:
   change.
 - Because there is no request-time server, nothing can depend on per-request rendering. Dynamic
   data (orders, sessions, live branch status) is read in the browser after hydration.
-- `npm run build` is `next build && node scripts/add-csp.mjs`. A static site can't send its own
+- `npm run build` is `next build && node scripts/add-csp.mjs && node scripts/drop-demo-pages.mjs`
+  (the last leaves `/styleguide` out of a build against a server). A static site can't send its own
   headers, so the post-build step writes a Content-Security-Policy `<meta>` into every page in
   `out/`: scripts only from the site and its own inline scripts (each allowed by its SHA-256),
   requests and images only to the site and the API's origin (`NEXT_PUBLIC_BACKEND_URL`, plus
-  `CSP_EXTRA_ORIGINS`). [`vercel.json`](../vercel.json) adds what a meta tag can't say
+  `CSP_EXTRA_ORIGINS`; error reports may also go to the `NEXT_PUBLIC_SENTRY_DSN` origin, requests
+  only). [`vercel.json`](../vercel.json) adds what a meta tag can't say
   (`frame-ancestors`, `X-Frame-Options`, `nosniff`, referrer and permissions policies) and
   publishes `out/` (`framework: null`, `outputDirectory: out`). zod runs `jitless`, so nothing
   needs `eval`.

@@ -27,6 +27,8 @@ function renderCopy() {
         branch: useBranch().id,
         region,
         hint: service('billRequest.hint', region),
+        hintPay: service('billRequest.hintPay', region),
+        payNowSub: service('billRequest.payNowSub', region),
         cart: common('cart.summaryLabel', { items: '2 items', total: 578, ...region }),
         help: payment.slice(2).join(' '),
       };
@@ -42,6 +44,10 @@ describe('region-neutral copy', () => {
     expect(result.current.hint).toBe(
       'Your server will bring the bill to your table. You can pay them by card, UPI or cash.',
     );
+    expect(result.current.hintPay).toBe(
+      'Pay from your phone by UPI or card, or ask for the bill and pay your server by card, UPI or cash.',
+    );
+    expect(result.current.payNowSub).toBe('On your phone, by UPI or card');
     expect(result.current.cart).toBe('Cart, 2 items, 578 rupees');
     expect(result.current.help).toBe(
       'Request the bill and your server will bring it to the table. You can pay by card, UPI or cash. Ask your server for a GST invoice when you request the bill.',
@@ -56,7 +62,9 @@ describe('region-neutral copy', () => {
       currencyName: 'Nepali rupees',
       taxInvoice: 'VAT invoice',
       paymentMethods: 'card, eSewa, Khalti, Fonepay QR or cash',
+      onlineMethods: 'eSewa, Khalti, Fonepay QR or card',
     });
+    expect(result.current.payNowSub).toBe('On your phone, by eSewa, Khalti, Fonepay QR or card');
     const text = Object.values(result.current).join(' ');
     expect(text).not.toMatch(/UPI|GST/);
   });

@@ -7,7 +7,6 @@ import { useBranch, useContent, useRegion } from '@/api/hooks';
 import { useFinishPlacedOrder } from '@/hooks/usePlaceOrder';
 import { cx } from '@/lib/cx';
 import { TRACK_STEPS, orderPath, stepKey, unpaidLabel } from '@/lib/orders';
-import { hideTrackStatus } from '@/config/featureFlags';
 import type { Order } from '@/types/order';
 import { ChangeWindow } from './ChangeWindow';
 import { UnavailableNotice } from './UnavailableNotice';
@@ -17,6 +16,7 @@ import { useLiveOrder } from './useLiveOrders';
 import { useOrderId } from './useOrderId';
 import styles from './OrderConfirmed.module.css';
 import { usePrepTime } from '@/hooks/useBranchTimes';
+import { useOrderTracking } from '@/hooks/useOrderTracking';
 
 function PaymentTag({ order }: { order: Order }) {
   const t = useContent('orders');
@@ -118,6 +118,7 @@ function ConfirmedFromAddress() {
 }
 
 function Confirmed({ order }: { order: Order }) {
+  const tracking = useOrderTracking();
   const branch = useBranch();
   const { money, clock } = useRegion();
   const t = useContent('orders');
@@ -157,7 +158,7 @@ function Confirmed({ order }: { order: Order }) {
               <PaymentTag order={order} />
             </dd>
           </div>
-          {!hideTrackStatus && (
+          {tracking && (
             <div className={styles.well}>
               <dt className="t-caption c3">{wells.last[0]}</dt>
               <dd>{wells.last[1]}</dd>
@@ -170,7 +171,7 @@ function Confirmed({ order }: { order: Order }) {
         <UnavailableNotice order={order} className={styles.change} />
         <ChangeWindow order={order} className={styles.change} />
 
-        {!hideTrackStatus && (
+        {tracking && (
           <div className={styles.progress}>
             <div className={styles.seg} aria-hidden="true">
               <i className={styles.cur} />
@@ -193,7 +194,7 @@ function Confirmed({ order }: { order: Order }) {
         )}
 
         <div className={styles.desktopActions}>
-          {!hideTrackStatus && (
+          {tracking && (
             <Button href={trackHref} iconEnd="arrow">
               {t('confirmed.trackOrder')}
             </Button>
@@ -211,7 +212,7 @@ function Confirmed({ order }: { order: Order }) {
         </p>
       </main>
       <div className={styles.foot}>
-        {!hideTrackStatus && (
+        {tracking && (
           <Button href={trackHref} block iconEnd="arrow">
             {t('confirmed.trackOrder')}
           </Button>

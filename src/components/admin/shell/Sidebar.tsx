@@ -24,13 +24,14 @@ export interface SidebarProps {
   time: string | null;
   adminName: string | undefined;
   onSwitchBranch: () => void;
+  onChangePassword: () => void;
   onSignOut: () => void;
 }
 
 /**
  * The desktop navigation (1024px and up): brand, current branch, then the pages — Home, the
  * groups under small headings (Service, Money, Manage, Reports), Settings at the foot — and the
- * signed-in admin.
+ * signed-in admin (Change password, Sign out).
  */
 export function Sidebar({
   active,
@@ -38,6 +39,7 @@ export function Sidebar({
   time,
   adminName,
   onSwitchBranch,
+  onChangePassword,
   onSignOut,
 }: SidebarProps) {
   const t = useContent('common');
@@ -121,6 +123,15 @@ export function Sidebar({
             </span>
             <span aria-hidden="true">{adminName}</span>
           </span>
+          <button
+            type="button"
+            className={styles.signOut}
+            onClick={onChangePassword}
+            aria-label={t('adminShell.account.password')}
+            title={t('adminShell.account.password')}
+          >
+            <Icon name="lock" size="sm" />
+          </button>
           <button
             type="button"
             className={styles.signOut}

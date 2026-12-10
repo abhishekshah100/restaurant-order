@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useContent } from '@/api/hooks';
 import { ErrorScreen } from '@/components/layout/ErrorScreen';
+import { reportError } from '@/lib/errorTracking';
 
 interface Props {
   error: Error & { digest?: string };
@@ -17,6 +18,7 @@ export default function ErrorPage({ error, reset }: Props) {
   const t = useContent('common');
   useEffect(() => {
     console.error(error);
+    reportError(error, 'page');
   }, [error]);
 
   return <ErrorScreen t={t} reset={reset} />;

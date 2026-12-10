@@ -172,6 +172,11 @@ export type ApiErrorCode =
   | 'role_system'
   | 'role_in_use'
   | 'staff_exists'
+  /**
+   * 409: the login also works at another restaurant (or is the platform's): not given a role
+   * here, brought back, or its password, email, mobile, name or on/off changed here.
+   */
+  | 'account_elsewhere'
   | 'shift_type_exists'
   | 'colleague_busy'
   | 'swap_open'

@@ -506,6 +506,10 @@ Rules:
 - Takeaway and delivery are listed only when the package has them (`planModes`); one it leaves
   out is hidden here, from the Services summary, and from Payment methods (its card), and
   isn't checked on save.
+- **Ordering links** (`OrderingLinks`, 2026-12-10): for takeaway and delivery as saved, the
+  guest link (`/?branch=<id>&mode=…`, `lib/scan › orderingLink`) with **Copy link** and **QR
+  code** (a PNG with the restaurant's name and the service, for the counter or a flyer, drawn
+  like table QR codes: `lib/tableQr › qrPng`).
 
 ## Delivery zones
 
@@ -568,6 +572,13 @@ Rules:
 - The server keeps the rules: nobody changes their own role or status or removes themselves, the
   restaurant keeps at least one active admin, and staff can only give roles whose permissions
   they hold themselves.
+- **One login, one restaurant to look after it** (ADR-066): an email whose login works at
+  another restaurant (or is the platform's) can't be added ("This email's login is used by another
+  restaurant. Use a different email.", 409 `account_elsewhere`). Someone's login (new password,
+  name, email, mobile, sign-in on or off) changes only when they work at this restaurant alone,
+  and only by someone who could give every role they hold here, at each of their branches (a
+  branch manager can't take over another branch's manager). Adding back someone who works at
+  another restaurant since is refused too. The platform's staff aren't bound by this.
 - **Works at** (preparation stations, plan feature `prepStations`, backend only, more than the
   main kitchen): in Edit, for branch staff whose role works the kitchen (`roles[].kitchen`),
   **All stations** (the default) or the stations ticked (`stations` on `PATCH …/staff/:id`;

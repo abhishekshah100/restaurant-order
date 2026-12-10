@@ -60,6 +60,20 @@ export const tablesApi = {
     apiGet<TableDetailResponse>(`admin/branches/${seg(branchId)}/tables/${table}`, bearer(token)),
   tableQrCodes: (token: string, branchId: string) =>
     apiGet<TableQrCodesResponse>(`admin/branches/${seg(branchId)}/tables/qr-codes`, bearer(token)),
+  /** POST …/tables/qr-codes: new codes for every table (the printed ones stop working). */
+  renewQrCodes: (token: string, branchId: string) =>
+    apiPost<TableQrCodesResponse>(
+      `admin/branches/${seg(branchId)}/tables/qr-codes`,
+      undefined,
+      bearer(token),
+    ),
+  /** POST …/tables/:table/qr: a new code for one table (the printed one stops working). */
+  renewQrCode: (token: string, branchId: string, table: number) =>
+    apiPost<TableQrCodeResponse>(
+      `admin/branches/${seg(branchId)}/tables/${table}/qr`,
+      undefined,
+      bearer(token),
+    ),
   tableQrCode: (token: string, branchId: string, table: number) =>
     apiGet<TableQrCodeResponse>(
       `admin/branches/${seg(branchId)}/tables/${table}/qr`,

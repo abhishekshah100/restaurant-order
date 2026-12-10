@@ -1,13 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { waitForSavedCart, scan, expect, test } from './helpers';
+import { againstBackend, waitForSavedCart, scan, expect, test } from './helpers';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import type { Branch } from '../../src/types/branch';
 
 /**
  * Restaurant states: closed (s01 · ws01), ordering paused (s02 · ws02) and offline (s03 · ws03).
- * Previewed with ?status=, which is remembered for the tab. Runs at 390px and 1280px.
+ * Previewed with ?status=, which is remembered for the tab (the demo build only: a live site
+ * ignores it). Runs at 390px and 1280px.
  */
+test.skip(againstBackend, 'The status preview works only in the demo build.');
 
 /** The default branch (India) in the dummy GET /branches the site is built with. */
 const [restaurant] = JSON.parse(

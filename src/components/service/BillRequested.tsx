@@ -21,7 +21,7 @@ export function BillRequested() {
   const { table, sessionId, orders, hydrated: ordersReady } = useTableVisit();
   const t = useContent('service');
   const { money } = useRegion();
-  const { paymentMethods } = useRegionCopy();
+  const { paymentMethods, onlineMethods } = useRegionCopy();
   const request = requests.bill;
 
   if (!hydrated || !ordersReady) return <RequestLoading />;
@@ -39,7 +39,8 @@ export function BillRequested() {
 
   const bill = billFor(orders, request.scope, sessionId);
   // As drawn in 21 · w21, but only for "Just my orders": the server brings the whole table's bill.
-  const canPay = bill.payableTotal > 0;
+  // Paying here needs a way to pay online at this branch; else the server brings the bill.
+  const canPay = bill.payableTotal > 0 && onlineMethods !== '';
 
   return (
     <>

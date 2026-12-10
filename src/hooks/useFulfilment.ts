@@ -82,8 +82,10 @@ export function useOrderBill(): OrderBill {
   const { data: quote, isFetching } = useDeliveryQuote(area, cartBill.itemTotal);
   const current = quote && quote.area === area ? quote : undefined;
   const offerLines = useOfferLines(lines);
-  // A first order only: rounds and changes are priced with the order's own code.
-  const code = applied && !editing && tab === null ? applied : undefined;
+  // A first order only: rounds and changes are priced with the order's own code. Without promo
+  // codes in the package, a code kept from before is left alone (ADR-068).
+  const codesOn = branch.promoCodes !== false;
+  const code = codesOn && applied && !editing && tab === null ? applied : undefined;
   const requestLines = useMemo(() => lines.map(orderLine), [lines]);
   const promoQuery = usePromoQuote(sessionId, code, requestLines);
 

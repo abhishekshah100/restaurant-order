@@ -15,12 +15,15 @@ import { useVisit } from '@/context/GuestSessionContext';
 import { statusFor } from '@/lib/branchHours';
 import { recheckOnline, useOnlineStatus } from './useOnlineStatus';
 import { useQueryParam } from './useQueryParam';
+import { isBackendEnabled } from '@/api/backend';
 
 /**
  * Preview of the restaurant states for demos and tests: `?status=closed|paused|offline`
  * on any page is remembered for the tab (sessionStorage), so it persists while browsing.
- * `?status=open` clears it.
+ * `?status=open` clears it. The demo build only: a live site ignores it, so nobody can make a
+ * restaurant look closed with a link.
  */
+const PREVIEWS = !isBackendEnabled();
 
 const listeners = new Set<() => void>();
 let saved: StatusPreview | null | undefined;
@@ -37,6 +40,8 @@ function setSaved(next: StatusPreview | null) {
   listeners.forEach((l) => l());
 }
 
+const noPreview = (): null => null;
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -44,8 +49,9 @@ function subscribe(listener: () => void) {
 
 /** The active preview, or null. Always null during prerender and hydration. */
 function useStatusPreview(): StatusPreview | null {
-  const fromUrl = parseStatusPreview(useQueryParam('status'));
-  const stored = useSyncExternalStore(subscribe, getSaved, () => null);
+  const param = useQueryParam('status');
+  const fromUrl = PREVIEWS ? parseStatusPreview(param) : null;
+  const stored = useSyncExternalStore(subscribe, PREVIEWS ? getSaved : noPreview, noPreview);
   useEffect(() => {
     if (fromUrl) setSaved(fromUrl);
   }, [fromUrl]);

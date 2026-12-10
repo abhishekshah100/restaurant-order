@@ -350,7 +350,9 @@
       "role_removed": "Deleted the role {name}",
       "session_signedIn": "Signed in",
       "session_signedOut": "Signed out",
-      "table_qrShown": "Showed the QR code for table {table}"
+      "table_qrShown": "Showed the QR code for table {table}",
+      "table_qrRenewed": "Made a new QR code for table {table}",
+      "table_qrRenewedAll": "Made new QR codes for every table"
     },
     "details": {
       "bill": "Bill {before} → {after}",
@@ -645,7 +647,20 @@
     "account": {
       "label": "Signed in as {name}",
       "signOut": "Sign out",
+      "password": "Change password",
       "menu": "Account and more"
+    },
+    "password": {
+      "title": "Change your password",
+      "hint": "At least 8 characters. You stay signed in here; your other devices are signed out.",
+      "current": "Current password",
+      "currentMissing": "Type your current password",
+      "wrong": "That's not your current password",
+      "same": "Choose a different password from your current one",
+      "save": "Save password",
+      "cancel": "Cancel",
+      "done": "Password changed",
+      "failed": "Couldn't change your password. Try again."
     },
     "more": {
       "title": "More",
@@ -4084,7 +4099,22 @@
     "dialogTitle": "QR code for Table {table}",
     "dialogHint": "Print or download this QR code.",
     "linkLabel": "Link",
-    "tip": "Tip: print on card and laminate it, or use a stand. Reprints show the same code.",
+    "tip": "Tip: print on card and laminate it, or use a stand. Reprints show the same code until you make a new one.",
+    "renew": {
+      "button": "New code",
+      "buttonLabel": "Make a new QR code for Table {table}",
+      "allButton": "New codes for all tables",
+      "titleOne": "New QR code for Table {table}?",
+      "bodyOne": "The code printed on Table {table} stops working at once. Print the new one and replace it. Use this if the code was copied or photographed.",
+      "titleAll": "New QR codes for every table?",
+      "bodyAll": "Every printed QR code stops working at once. Print the new codes and replace them on every table.",
+      "confirmOne": "Make new code",
+      "confirmAll": "Make new codes",
+      "keep": "Keep the old code",
+      "doneOne": "Table {table} has a new QR code. Print it and replace the old one.",
+      "doneAll": "Every table has a new QR code. Print them and replace the old ones.",
+      "failed": "Couldn't make a new code. Try again."
+    },
     "loading": "Loading the QR codes",
     "failed": "Couldn't make the file. Try again.",
     "oneFailed": "Couldn't load this table's QR code. Close and try again."
@@ -4696,13 +4726,13 @@
     },
     "register": {
       "closed": "The cash register is closed",
-      "closedBody": "Open it to take cash. UPI and card still work.",
+      "closedBody": "Open it to take cash. Other ways to pay still work.",
       "open": "Open register"
     },
     "parts": {
       "start": "Split payment",
-      "startHint": "Part cash, part UPI or card",
-      "payRest": "Pay {amount} by UPI, card…",
+      "startHint": "Part cash, part another way",
+      "payRest": "Pay {amount} another way",
       "title": "Split payment",
       "way": "Payment {n}",
       "restBadge": "Remaining balance",
@@ -5707,6 +5737,13 @@
         "label": "Clean tables before the next guests",
         "on": "Free table marks it Needs cleaning. Staff tap Mark clean when it's ready, then it shows as free. Guests who sit there first are served all the same.",
         "off": "Free table makes it available straight away."
+      },
+      "links": {
+        "card": "Ordering links",
+        "hint": "Share these on Instagram, Google or WhatsApp, or print the QR code for your counter. Guests open them to order takeaway or delivery from this branch.",
+        "qr": "QR code",
+        "copyLabel": "Copy the {mode} link",
+        "qrLabel": "Download the {mode} QR code"
       }
     },
     "offers": {
@@ -5883,7 +5920,7 @@
         },
         "payments_collect": {
           "label": "Collect payments",
-          "hint": "Cash, card or UPI at the table or counter."
+          "hint": "Cash and the other ways to pay, at the table or counter."
         },
         "cash_manage": {
           "label": "Run the cash register",
@@ -6027,6 +6064,8 @@
       "rolesLink": "Roles & permissions",
       "errors": {
         "emailExists": "Someone with this email is already on the staff here.",
+        "elsewhereAdd": "This email's login is used by another restaurant. Use a different email.",
+        "elsewhere": "This person also works at another restaurant, so only they can change their login (name, email, mobile, password, on or off).",
         "phoneTaken": "This mobile number belongs to someone else.",
         "phone": "Enter a valid mobile number.",
         "ownAccount": "You can't change your own role, turn off your own sign-in, or remove yourself.",
@@ -6346,7 +6385,7 @@
     },
     "photos": {
       "loading": "Loading the proof photo setting…",
-      "subtitle": "Photos staff take as proof (a UPI screen, a card slip, a deposit, a supplier's invoice). Bills, invoices and payment records are always kept; only the photos are deleted.",
+      "subtitle": "Photos staff take as proof (a payment app screen, a card slip, a deposit, a supplier's invoice). Bills, invoices and payment records are always kept; only the photos are deleted.",
       "card": "Keeping proof photos",
       "cardHint": "The same for every branch of the restaurant.",
       "label": "Delete proof photos after 90 days",
@@ -7435,6 +7474,7 @@
       "names": {
         "ordering": "Ordering and billing",
         "waiterRequests": "Waiter requests",
+        "orderTracking": "Order tracking",
         "refunds": "Refunds",
         "takeaway": "Takeaway",
         "reports": "Sales reports",
@@ -7449,7 +7489,8 @@
         "salesAdvanced": "Advanced sales report",
         "delivery": "Delivery",
         "reservations": "Reservations",
-        "offers": "Offers and promo codes",
+        "offers": "Offers",
+        "promoCodes": "Promo codes",
         "inventory": "Inventory and purchasing",
         "shifts": "Shifts and attendance",
         "activityLog": "Activity log"
@@ -7457,11 +7498,12 @@
       "hints": {
         "ordering": "QR ordering, waiter app, kitchen board, bills and payments",
         "waiterRequests": "Guests call a waiter or ask for the bill from the QR menu",
+        "orderTracking": "Guests follow their order's steps: received, preparing, ready, served",
         "refunds": "Money back on an order, and cancelling a paid order",
         "takeaway": "Takeaway orders and their times",
         "reports": "Sales report: totals, money statement and top dishes (within History days)",
         "assignWaiter": "Waiters' sections: who covers which tables",
-        "splitPayment": "One bill paid in shares, by items or in several ways (cash and UPI)",
+        "splitPayment": "One bill paid in shares, by items or in several ways (part cash, part card)",
         "billOptions": "Leave part of a bill unpaid; business (tax) invoice",
         "discounts": "Money off a bill or an item by hand, with a reason",
         "cashRegister": "Open and close the cash drawer with a count, cash in and out, day sign-off and cash reports",
@@ -7471,7 +7513,8 @@
         "salesAdvanced": "Charts by day and hour, branch comparison, Excel and PDF export, print",
         "delivery": "Delivery zones and fees",
         "reservations": "Bookings, deposits and reminders",
-        "offers": "Happy hours, automatic offers and promo codes",
+        "offers": "Happy hours and automatic offers",
+        "promoCodes": "Codes guests type in the cart for money off",
         "inventory": "Stock, recipes, wastage, suppliers and purchase orders",
         "shifts": "Clock-in, rota and time off",
         "activityLog": "Who did what: refunds, discounts, voids, settings"
@@ -7869,6 +7912,24 @@
       "next": "Next: their menu (Menu in their admin, or the Dev setup tab), their tables' QR codes, and their contact on this client's page.",
       "done": "Done",
       "open": "Open client"
+    },
+    "owners": {
+      "title": "Owners",
+      "hint": "Their sign-ins for the whole restaurant. Locked out? Give one a new password and send it to them: they choose their own when they sign in.",
+      "none": "No owner sign-ins yet.",
+      "who": "{role} · {email} · {phone}",
+      "lastSignIn": "Last signed in {date}",
+      "never": "Never signed in",
+      "off": "Sign-in off",
+      "reset": "New password",
+      "resetFor": "New password for {name}",
+      "askTitle": "New password for {name}?",
+      "askBody": "Their current password stops working at once, and every device they're signed in on is signed out. The new one is shown here only once.",
+      "keep": "Cancel",
+      "confirm": "Make new password",
+      "madeTitle": "New password for {name}",
+      "copyText": "Namaste {name}, here's a new password for Restova.\nSign in: {link}\nUser: {login}\nPassword: {password}\nYou'll choose your own password when you sign in.",
+      "failed": "Couldn't make a new password. Try again."
     },
     "catalog": {
       "label": "Packages, features and add-ons",

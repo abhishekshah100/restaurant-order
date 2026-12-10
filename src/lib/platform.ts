@@ -51,6 +51,7 @@ export const FEATURE_GROUP_IDS: FeatureGroup[] = ['essentials', 'advanced', 'ser
  */
 export const FEATURE_PARENT: Partial<Record<string, PlanFeature>> = {
   waiterRequests: 'ordering',
+  orderTracking: 'ordering',
   refunds: 'ordering',
   assignWaiter: 'ordering',
   splitPayment: 'ordering',
@@ -61,6 +62,7 @@ export const FEATURE_PARENT: Partial<Record<string, PlanFeature>> = {
   kitchenActivity: 'ordering',
   prepStations: 'ordering',
   salesAdvanced: 'reports',
+  promoCodes: 'offers',
 };
 
 /** The features the console offers for packages and clients: hidden ones left out. */

@@ -18,6 +18,7 @@ const GROUPS = ['essentials', 'advanced', 'services'] as const;
 const BUILT_IN: PlanFeature[] = [
   'ordering',
   'waiterRequests',
+  'orderTracking',
   'refunds',
   'takeaway',
   'reports',
@@ -33,12 +34,20 @@ const BUILT_IN: PlanFeature[] = [
   'delivery',
   'reservations',
   'offers',
+  'promoCodes',
   'inventory',
   'shifts',
   'activityLog',
 ];
 
-const ESSENTIALS: PlanFeature[] = ['ordering', 'waiterRequests', 'refunds', 'takeaway', 'reports'];
+const ESSENTIALS: PlanFeature[] = [
+  'ordering',
+  'waiterRequests',
+  'orderTracking',
+  'refunds',
+  'takeaway',
+  'reports',
+];
 
 const LIMITS: Exclude<PlanLimit, 'reportDays'>[] = [
   'staff',

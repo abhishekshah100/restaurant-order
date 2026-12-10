@@ -208,6 +208,11 @@ Where it lives:
   session's, else the outlet this device last had a session at (`lastOutlet` in storage). With
   none of these there's no restaurant to show: it asks to scan the table's QR code or open the
   restaurant's link (`ScanPrompt`), and names no brand.
+- An outlet that takes orders only at the table says so ("scan the QR code on your table"); a
+  menu-only one (package without ordering, suspended, or locked over the package's branches)
+  shows why, as the menu banner does, and offers no way to order (P2e, 2026-12-10).
+- Staff share each outlet's takeaway and delivery link (`?branch=<id>&mode=takeaway|delivery`,
+  `lib/scan › orderingLink`) and its QR code from Settings › Services › Ordering links.
 - The header pill shows the table for dine-in and "Takeaway · Thamel" style text otherwise. It
   opens `ModeSwitchDialog`: switching mode is immediate and keeps the cart; "Change outlet" goes to
   the start screen, which asks before emptying the cart (`SwitchOutletDialog`).
@@ -657,6 +662,7 @@ branch's `status` with `navigator.onLine` (`resolveOrdering` in
   the headers of menu, category, search, cart and food detail.
 - Preview any state with `?status=closed|paused|offline` (kept for the tab in sessionStorage
   `olive.status-preview.v1`); `?status=open` clears it. The prerendered HTML is always open.
+  The demo build only: a build against a server ignores `?status=`.
 
 ### Hours and staff overrides
 

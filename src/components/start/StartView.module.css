@@ -75,11 +75,6 @@
   margin-top: -40px;
   position: relative;
 }
-.placeholderMain {
-  align-items: center;
-  justify-content: center;
-  margin-top: 0;
-}
 .form {
   display: flex;
   flex-direction: column;

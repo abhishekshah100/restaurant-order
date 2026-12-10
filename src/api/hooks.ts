@@ -43,6 +43,7 @@ import {
   adminBranchesQuery,
   devSetupRestaurantsQuery,
   platformClientQuery,
+  platformOwnersQuery,
   platformClientsQuery,
   platformPackagesQuery,
   platformPaymentsQuery,
@@ -873,6 +874,11 @@ export function usePlatformClients(key: string | null) {
 /** One client in full (GET /platform/clients/:id). */
 export function usePlatformClient(key: string | null, id: string | null) {
   return useQuery(platformClientQuery(key, id));
+}
+
+/** One client's owners, its restaurant-wide logins (GET /platform/clients/:id/owners). */
+export function usePlatformOwners(key: string | null, id: string | null) {
+  return useQuery(platformOwnersQuery(key, id));
 }
 
 /** The packages (GET /platform/plans). */

@@ -44,7 +44,7 @@ npm run dev
 | http://localhost:3000/?table=12    | Guest at table 12 of the default branch             |
 | http://localhost:3000/start/       | Guest without a table: choose outlet and order type |
 | http://localhost:3000/admin/login/ | Staff: choose **Use demo account**                  |
-| http://localhost:3000/styleguide/  | Design-system board                                 |
+| http://localhost:3000/styleguide/  | Design-system board (not in a live build)           |
 
 The OTP in development is `123456` (backend and mock). In a mock-only build, data lives in the
 browser's storage: clear site data to reset it.
@@ -82,6 +82,7 @@ All variables are read at build time, like every `NEXT_PUBLIC_` variable.
 | `NEXT_PUBLIC_API_MOCK_LATENCY_MS`   | `200-400` | Mock response time: a range or a single number            |
 | `NEXT_PUBLIC_PAYMENT_TEST_CONTROLS` | on        | `false` hides the payment test buttons (live site only)   |
 | `NEXT_PUBLIC_ADMIN_DEMO`            | on in dev | `false` hides the mock's sample floor under `npm run dev` |
+| `NEXT_PUBLIC_SENTRY_DSN`            | unset     | Sentry key: crashes reported, loaded when idle (ADR-070)  |
 | `CSP_EXTRA_ORIGINS`                 | unset     | More origins the build's CSP allows (space-separated)     |
 
 Connecting restaurant-backend while it's being built (copy `.env.example` to `.env.local`):
@@ -98,7 +99,8 @@ Connecting restaurant-backend while it's being built (copy `.env.example` to `.e
 
 ## Preview parameters
 
-States that are hard to reach by hand can be opened directly, for demos and reviews:
+States that are hard to reach by hand can be opened directly, for demos and reviews (`?status=`
+works only in the demo build, without `NEXT_PUBLIC_BACKEND_URL`):
 
 | Parameter                           | Where                  | Effect                                    |
 | ----------------------------------- | ---------------------- | ----------------------------------------- |

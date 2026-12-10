@@ -157,6 +157,13 @@ export function useAuditText() {
         return { title: say('table_freed', { table: target }) };
       case 'table.qrShown':
         return { title: say('table_qrShown', { table: target }) };
+      case 'table.qrRenewed':
+        return {
+          title:
+            event.target?.id === 'all'
+              ? say('table_qrRenewedAll', {})
+              : say('table_qrRenewed', { table: target }),
+        };
       case 'table.moved': {
         const why = event.reason && known('adminTables.detail.move.reasons', event.reason);
         return {

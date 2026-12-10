@@ -14,6 +14,7 @@ type AuditAction =
   | 'table.freed'
   | 'table.moved'
   | 'table.qrShown'
+  | 'table.qrRenewed'
   | 'invoice.issued'
   | 'invoice.creditNoteIssued'
   | 'invoice.printed'

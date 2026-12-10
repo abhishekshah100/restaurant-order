@@ -69,7 +69,7 @@ export function Styleguide() {
   return (
     <main id="main" className={styles.page}>
       <header className={styles.header}>
-        <p className="t-caption c3">The Olive Table · Design system</p>
+        <p className="t-caption c3">Restova · Design system</p>
         <h1 className={styles.title}>Styleguide</h1>
         <p className="t-body c2">
           Tokens and components ported from olive-core.css and olive-web.css. Every control here is

@@ -8,6 +8,7 @@ import { servicesErrors } from '@/lib/branchSettings';
 import type { OrderMode } from '@/types/branch';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { SettingsCard, SettingsEditor, ToggleRow } from '../shared/SettingsEditor';
+import { OrderingLinks } from './OrderingLinks';
 import styles from './ServicesEditor.module.css';
 
 /** Where each service is set up in more detail (dine-in: the floor plan). */
@@ -21,7 +22,8 @@ const SETUP = {
  * Settings › Services: which ways guests can order at the branch — dine-in (table QR codes and
  * waiters' table orders), takeaway and delivery — at least one of them, and delivery only with
  * a zone to deliver to. Guests see only those that are on. Then whether guests can change or
- * cancel an order for the branch's few minutes after placing it (off by default: only staff).
+ * cancel an order for the branch's few minutes after placing it (off by default: only staff),
+ * and the takeaway and delivery links to share (OrderingLinks).
  */
 export function ServicesEditor() {
   const t = useContent('common');
@@ -37,7 +39,7 @@ export function ServicesEditor() {
       subtitle={t('adminSettings.services.subtitle')}
       check={(value, data) => servicesErrors(value, data.settings.delivery.zones.length, modes)}
     >
-      {({ value, set }) => (
+      {({ value, saved, set }) => (
         <>
           <SettingsCard
             title={t('adminSettings.services.card')}
@@ -64,6 +66,10 @@ export function ServicesEditor() {
               ))}
             </ul>
           </SettingsCard>
+          {/* Links to share, for the services on as saved. */}
+          <OrderingLinks
+            modes={modes.filter((m): m is 'takeaway' | 'delivery' => m !== 'dineIn' && saved[m])}
+          />
           <SettingsCard
             title={t('adminSettings.services.afterCard')}
             hint={t('adminSettings.services.afterCardHint')}

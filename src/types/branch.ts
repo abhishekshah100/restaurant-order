@@ -336,6 +336,16 @@ export interface BranchConfig {
    */
   waiterRequests?: boolean;
   /**
+   * False: the package has no order tracking, so guests see no order steps, status or Track
+   * order (restaurant-backend › ADR-068). Absent: they do.
+   */
+  orderTracking?: boolean;
+  /**
+   * False: the package has no promo codes (or no offers), so the cart has no code box and the
+   * server ignores a code (ADR-068). Absent: it has.
+   */
+  promoCodes?: boolean;
+  /**
    * The restaurant is over its package's branches and this one is locked (ADR-056): guests read
    * the menu only (with `menuOnly`). Absent: not locked.
    */

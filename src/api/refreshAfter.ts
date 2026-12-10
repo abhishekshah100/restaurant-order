@@ -61,6 +61,9 @@ export const READS = {
   platform: under('platform'),
   /** Everything staff read. */
   allAdmin: under('admin'),
+  /** The tables' QR codes to print, and one table's (Show QR). */
+  qrCodes: under('admin', 'qr-codes'),
+  qrCode: under('admin', 'qr-code'),
   menu: ofBranch(['branches'], ['menu']),
   searchSuggestions: ofBranch(['branches'], ['search-suggestions']),
   cartSuggestions: ofBranch(['branches'], ['cart-suggestions']),
@@ -131,6 +134,8 @@ export const AFTER = {
   tableChanged: ['floor', 'guestOrders'],
   /** Floors and tables redrawn: every staff page, and the tables guests can scan. */
   floorPlanChanged: ['allAdmin', 'branchList'],
+  /** New QR codes made: the old ones no longer work. */
+  qrRenewed: ['qrCodes', 'qrCode'],
 
   /* Team */
   shiftChanged: ['shifts', 'rota', 'floor'],

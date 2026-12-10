@@ -11,6 +11,7 @@ import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
 import { BranchStatusControl } from '@/components/admin/shell/BranchStatusControl';
 import { useShellActions } from '@/components/admin/shell/useShellActions';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
+import { useKitchenThemeClass } from './useKitchenTheme';
 import { Icon } from '@/components/ui';
 import { useAdminName } from '@/hooks/useAdminSession';
 import { useNow } from '@/hooks/useNow';
@@ -26,6 +27,10 @@ import styles from './KitchenBar.module.css';
 // Downloaded the first time it opens.
 const KitchenAccountDialog = dynamic(
   () => import('./KitchenAccountDialog').then((m) => m.KitchenAccountDialog),
+  { ssr: false, loading: () => <LoadingSignal /> },
+);
+const ChangePasswordDialog = dynamic(
+  () => import('@/components/admin/ChangePasswordDialog').then((m) => m.ChangePasswordDialog),
   { ssr: false, loading: () => <LoadingSignal /> },
 );
 const KitchenSettingsDialog = dynamic(
@@ -59,6 +64,8 @@ export function KitchenBar() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const now = useNow(CLOCK_REFRESH_MS);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const themeClass = useKitchenThemeClass();
   const active = activeKitchenNavId(pathname);
   const time = now ? clock.time(now) : null;
   const close = () => setMenuOpen(false);
@@ -186,8 +193,12 @@ export function KitchenBar() {
           canSwitch={canSwitch}
           onClose={close}
           onSwitchBranch={switchBranch}
+          onChangePassword={() => setPasswordOpen(true)}
           onSignOut={signOut}
         />
+      )}
+      {passwordOpen && (
+        <ChangePasswordDialog className={themeClass} onClose={() => setPasswordOpen(false)} />
       )}
     </header>
   );

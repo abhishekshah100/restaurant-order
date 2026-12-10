@@ -98,7 +98,7 @@ sections further down. The full list the backend serves is `BACKEND_ROUTES` in
 | GET    | [`/admin/branches/:branchId/tables/qr-codes`](#get-adminbranchesbranchidtablesqr-codes)                                                           | Admin floor, tables and QR codes |
 | GET    | [`/admin/branches/:branchId/tables/:table`](#get-adminbranchesbranchidtablestable)                                                                | Admin floor, tables and QR codes |
 | POST   | [`/admin/branches/:branchId/tables/:table/free`](#post-adminbranchesbranchidtablestablefree)                                                      | Admin floor, tables and QR codes |
-| POST   | `/admin/branches/:branchId/tables/:table/clean` (see Free table)                                                                                   | Admin floor, tables and QR codes |
+| POST   | `/admin/branches/:branchId/tables/:table/clean` (see Free table)                                                                                  | Admin floor, tables and QR codes |
 | GET    | [`/admin/branches/:branchId/floors`](#get-adminbranchesbranchidfloors)                                                                            | Admin floor, tables and QR codes |
 | PATCH  | [`/admin/branches/:branchId/floors`](#patch-adminbranchesbranchidfloors)                                                                          | Admin floor, tables and QR codes |
 | GET    | [`/admin/branches/:branchId/orders`](#get-adminbranchesbranchidorders)                                                                            | Admin orders and payments        |
@@ -246,29 +246,29 @@ where listed.
 
 All are backend only. The extras each carries are in its JSDoc.
 
-| Code                                                                                    | Status | Meaning                                                       |
-| --------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------- |
-| `bill_open`                                                                             | 409    | The table still owes money (`due`)                            |
-| `register_closed`, `register_open`                                                      | 409    | No cash register is open / one already is                     |
-| `count_differs`                                                                         | 409    | The close count differs (`expected`, `difference`, `methods`) |
-| `day_open`, `day_signed_off`                                                            | 409    | A session that day is open / the day is signed off            |
-| `invoice_issued`                                                                        | 409    | The tax invoice is issued: the buyer can't change             |
-| `table_occupied`, `nothing_to_move`                                                     | 409    | The table to move to has guests / nobody to move              |
-| `bill_paid`                                                                             | 409    | Paid in full: money back is a refund, not a discount          |
-| `discount_limit`                                                                        | 403    | More off than the giver's limit (`limit`)                     |
-| `deposit_exists`                                                                        | 409    | The booking already has a deposit                             |
-| `feature_disabled`                                                                      | 403    | The restaurant doesn't have this module (`feature`)           |
-| `plan_limit`                                                                            | 403    | The package allows no more (`limit`, `max`, `used`)           |
-| `plan_locked`                                                                           | 403    | The plan ended (past grace) or is suspended (`status`)        |
-| `name_taken`, `opening_done`, `not_tracked`, `ingredient_in_use`                        | 409    | Inventory conflicts                                           |
-| `count_open`, `count_closed`, `count_needs_notes`, `transfer_closed`                    | 409    | Stock counts and transfers                                    |
-| `expiry_required`                                                                       | 400    | These items track expiry: give the date (`ingredients`)       |
-| `po_not_editable`, `po_not_approved`, `po_closed`, `return_exceeds`, `supplier_in_use`  | 409    | Purchasing                                                    |
-| `role_system`, `role_in_use`, `staff_exists`, `own_account`, `last_admin`               | 409    | Staff and roles                                               |
-| `wrong_password`                                                                        | 401    | The current password is wrong (changing one's own)            |
-| `password_change_required`                                                              | 403    | Choose your own password before going on                      |
-| `shift_type_exists`, `shift_overlap`, `time_off_overlap`, `colleague_busy`, `swap_open` | 409    | Rota and shifts                                               |
-| `offer_scope_unknown`                                                                   | 422    | An offer names categories or dishes the menu lacks            |
+| Code                                                                                           | Status | Meaning                                                       |
+| ---------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------- |
+| `bill_open`                                                                                    | 409    | The table still owes money (`due`)                            |
+| `register_closed`, `register_open`                                                             | 409    | No cash register is open / one already is                     |
+| `count_differs`                                                                                | 409    | The close count differs (`expected`, `difference`, `methods`) |
+| `day_open`, `day_signed_off`                                                                   | 409    | A session that day is open / the day is signed off            |
+| `invoice_issued`                                                                               | 409    | The tax invoice is issued: the buyer can't change             |
+| `table_occupied`, `nothing_to_move`                                                            | 409    | The table to move to has guests / nobody to move              |
+| `bill_paid`                                                                                    | 409    | Paid in full: money back is a refund, not a discount          |
+| `discount_limit`                                                                               | 403    | More off than the giver's limit (`limit`)                     |
+| `deposit_exists`                                                                               | 409    | The booking already has a deposit                             |
+| `feature_disabled`                                                                             | 403    | The restaurant doesn't have this module (`feature`)           |
+| `plan_limit`                                                                                   | 403    | The package allows no more (`limit`, `max`, `used`)           |
+| `plan_locked`                                                                                  | 403    | The plan ended (past grace) or is suspended (`status`)        |
+| `name_taken`, `opening_done`, `not_tracked`, `ingredient_in_use`                               | 409    | Inventory conflicts                                           |
+| `count_open`, `count_closed`, `count_needs_notes`, `transfer_closed`                           | 409    | Stock counts and transfers                                    |
+| `expiry_required`                                                                              | 400    | These items track expiry: give the date (`ingredients`)       |
+| `po_not_editable`, `po_not_approved`, `po_closed`, `return_exceeds`, `supplier_in_use`         | 409    | Purchasing                                                    |
+| `role_system`, `role_in_use`, `staff_exists`, `account_elsewhere`, `own_account`, `last_admin` | 409    | Staff and roles                                               |
+| `wrong_password`                                                                               | 401    | The current password is wrong (changing one's own)            |
+| `password_change_required`                                                                     | 403    | Choose your own password before going on                      |
+| `shift_type_exists`, `shift_overlap`, `time_off_overlap`, `colleague_busy`, `swap_open`        | 409    | Rota and shifts                                               |
+| `offer_scope_unknown`                                                                          | 422    | An offer names categories or dishes the menu lacks            |
 
 Extras: `attemptsLeft` (number), `resendAt` (epoch ms), `shortBy` and `amountDue` (`Price`),
 `items` (dish names), `reservation` (`{ id, guestName, at }`), `tables`
@@ -1519,6 +1519,8 @@ Types in [`contracts/staff.ts`](../src/api/contracts/staff.ts).
   (24) after sign-in. The app calls it every 30 minutes while a sign-in is in use
   (`SessionRenewal`). `401` once the session has ended.
 - **Errors:** `role_system` and `role_in_use` (`staff`), `staff_exists` (`field`),
+  `account_elsewhere` (the login also works at another restaurant or is the platform's: not added,
+  brought back, or its password, name, email, mobile or sign-in changed here; ADR-066),
   `own_account`, `last_admin`, `wrong_password`,
   `offer_scope_unknown`; a switched-off module answers `403 feature_disabled` (`feature`).
 
@@ -1533,12 +1535,17 @@ Backend only. Types in [`contracts/floor-service.ts`](../src/api/contracts/floor
 | DELETE | `/admin/branches/:branchId/tables/sections`    | Clear every section                                                                                                               |
 | PATCH  | `/admin/branches/:branchId/tables/:table/note` | The guests' note at a table for the visit                                                                                         |
 | GET    | `/admin/branches/:branchId/tables/:table/qr`   | One table's QR link                                                                                                               |
+| POST   | `/admin/branches/:branchId/tables/:table/qr`   | A new QR code for the table: the printed one stops working (`tables.manage`)                                                      |
+| POST   | `/admin/branches/:branchId/tables/qr-codes`    | New QR codes for every table (`tables.manage`), answered like `GET …/qr-codes`                                                    |
 | POST   | `/admin/branches/:branchId/tables/:table/move` | Move the guests to another table (`{ to, reason?, note? }`; reason: `guestAsked`, `moreGuests`, `comfort`, `forBooking`, `other`) |
 
 - **`…/tables/:table/qr`** answers `TableQrCodeResponse` (one entry of the QR codes list), for
   staff who may show it (`tables.qr`: a torn sticker, a guest who can't scan) or manage tables.
   Each one shown is in the audit log. `404` for no such table, or one not in use. Route it before
   `…/tables/:table`.
+- **New QR codes** (ADR-067): a table's code number moves on, so a code printed before answers
+  `403 qr_invalid` at `POST /sessions`. Audited (`table.qrRenewed`; target `all` for every table).
+  `404` for no such table.
 - **Move** answers the new table (`AdminTableDetail`). `409 table_occupied` (`status`) when the other table has guests,
   `409 nothing_to_move` when nobody is at the table. Recorded in the audit log.
 - `table_taken` here means another waiter covers the table.
@@ -1936,6 +1943,8 @@ kept in the client's history. Types: `src/api/contracts/platform.ts`.
 | GET/POST | `/platform/features`, `PATCH …/:key`                | `FeatureInfo[]`: the catalog (built-in and the platform's own); `…/remove`, `…/order`                                                                                                                                                        |
 | GET/POST | `/platform/addons`, `PATCH …/:code`                 | `AddonInfo[]`: priced per term, raise a limit or switch a feature on; `…/order`                                                                                                                                                              |
 | POST     | `/platform/clients/:id/addons`, `…/:addonId/remove` | `{ by, addon, quantity }` → `ClientDetail` (limits, features and price follow)                                                                                                                                                               |
+| GET      | `/platform/clients/:id/owners`                      | `ClientOwner[]`: its restaurant-wide logins (name, email, phone, role, on/off, last sign-in)                                                                                                                                                 |
+| POST     | `/platform/clients/:id/owners/:staffId/password`    | `{ by }` → `{ password }`, shown once: they choose their own at the next sign-in, every device signed out; `404` not its owner, `409 account_elsewhere` a platform login (ADR-069)                                                           |
 
 - Limits are whole numbers or `null` (unlimited); floors, tables, dishes and `stations`
   (preparation stations, at least 1, at most 30: the main kitchen counts) count per branch,
@@ -1958,13 +1967,19 @@ kept in the client's history. Types: `src/api/contracts/platform.ts`.
   `amount` short of the bill), `billOptions` (`waive`, `PATCH …/orders/:id/buyer`),
   `discounts`, `kitchenStock` and `kitchenActivity` (the kitchen app's own tabs),
   `prepStations` (2026-12-07: Preparation stations, `…/stations` and the `station` field of a
-  kitchen step or a serve; off, one kitchen as before), and
+  kitchen step or a serve; off, one kitchen as before), `orderTracking` (2026-12-09:
+  `orderTracking: false` in `GET /branches/:id/config`; guests see no order steps, status or
+  Track order), and
   `cashRegister` (2026-12-02: the `cash.*` permissions; without it `POST …/cash-register/open`
   and the other drawer actions answer `403`, and cash payments, cash refunds and cash deposits
   are taken with no drawer open: never `409 register_closed`, tied to no session). Part of the
   report: `salesAdvanced` (without it `GET …/reports/sales` has empty `days`, `hours`,
   `byMode`, `slowDishes` and `categories`, and `…/reports/sales/branches` answers `403
-feature_disabled`). Each refusal is `403 feature_disabled` with `{ feature }`.
+feature_disabled`). Part of offers: `promoCodes` (2026-12-09: `promoCodes: false` in
+  `GET /branches/:id/config`, no code box in the cart; the branch's codes are left out of
+  `GET /branches/:id/promotions`, so a code sent anyway answers `promo_invalid`). Both are in no
+  package until the platform owner adds them (ADR-068). Each refusal is `403 feature_disabled`
+  with `{ feature }`.
 - `reportDays` is the client's **History days**: orders (and Table history, Refunds), payments,
   bookings already past, requests, the cash register's days and report (its default 30 days
   shortened to fit), the activity log and the sales report answer `403 plan_limit`

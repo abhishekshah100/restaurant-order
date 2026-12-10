@@ -7,7 +7,7 @@ import type { TableQrCode } from '@/types/admin';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 
 /** "Udyog Vihar" → "udyog-vihar", for the file name. */
-const fileSlug = (text: string) =>
+export const fileSlug = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')

@@ -14,10 +14,10 @@ import {
 export const againstBackend = process.env.E2E_BACKEND === 'true';
 
 /**
- * Guests' order tracking status (time, stepper, Track order) is switched off for now
- * (src/config/featureFlags.ts): checks of it run again once it's back on.
+ * Guests' order tracking (time, stepper, Track order) is a package feature (ADR-068): the demo
+ * build has every feature; a backend client's package may not, so those checks run on the demo.
  */
-export { hideTrackStatus } from '../../src/config/featureFlags';
+export const hideTrackStatus = againstBackend;
 
 /* ---------- One clock for the browser and the server ---------- */
 

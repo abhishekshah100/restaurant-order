@@ -3,7 +3,7 @@ import { Styleguide } from './Styleguide';
 
 export const metadata: Metadata = {
   title: 'Styleguide',
-  description: 'Design tokens and UI components for The Olive Table ordering site.',
+  description: 'Design tokens and UI components for the Restova ordering site.',
   robots: { index: false, follow: false },
 };
 

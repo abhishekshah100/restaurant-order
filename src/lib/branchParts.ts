@@ -39,6 +39,8 @@ export const toBranchConfig = (b: Branch): BranchConfig => ({
   ...(b.menuOnly ? { menuOnly: true } : {}),
   ...(b.suspended ? { suspended: true } : {}),
   ...(b.waiterRequests === false ? { waiterRequests: false } : {}),
+  ...(b.orderTracking === false ? { orderTracking: false } : {}),
+  ...(b.promoCodes === false ? { promoCodes: false } : {}),
   ...(b.branchLocked ? { branchLocked: true } : {}),
   currency: b.currency,
   mobile: b.mobile,

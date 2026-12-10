@@ -1,11 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { isBackendEnabled } from '@/api/backend';
 import { useContent, useTableQrCodes } from '@/api/hooks';
 import { Button, Chip } from '@/components/ui';
 import { ADMIN_LINKS } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
+import { NewQrDialog } from './NewQrDialog';
 import { usePrintSheet } from './PrintSheet';
 import { QrCard } from './QrCard';
 import { useOrigin } from './useOrigin';
@@ -16,17 +18,21 @@ import { ShellBack } from '@/components/admin/shell/ShellBack';
 /**
  * /admin/dashboard/tables/qr/: a QR card for every table, by area. Pick an area, select cards
  * (or all), and print them on A4 — or download one as a PNG. Read from GET
- * /admin/branches/:branchId/tables/qr-codes.
+ * /admin/branches/:branchId/tables/qr-codes. Those who manage the tables can make a new code for
+ * one table or all (backend only): the printed ones stop working (ADR-067).
  */
 export function TableQrCodes() {
   const t = useContent('common');
-  const { branch } = useAdminWorkspace();
+  const { branch, can } = useAdminWorkspace();
   const codes = useTableQrCodes(branch.id);
   const origin = useOrigin();
   const [floor, setFloor] = useState<string | 'all'>('all');
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const { print, sheet } = usePrintSheet(origin);
   const download = useQrDownload(origin);
+  const renews = isBackendEnabled() && can('tables.manage');
+  // The table a new code is being asked for ('all': every table), its dialog open.
+  const [renewing, setRenewing] = useState<number | 'all' | null>(null);
 
   const all = codes.data?.codes ?? [];
   const floors = [...new Map(all.map((c) => [c.floor.id, c.floor])).values()];
@@ -92,6 +98,11 @@ export function TableQrCodes() {
               {t('adminQr.clear')}
             </button>
           )}
+          {renews && all.length > 0 && (
+            <button type="button" className={styles.link} onClick={() => setRenewing('all')}>
+              {t('adminQr.renew.allButton')}
+            </button>
+          )}
         </div>
       </div>
 
@@ -110,16 +121,27 @@ export function TableQrCodes() {
                   />
                 </label>
                 <QrCard code={code} origin={origin} showLink />
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  iconStart="arrow"
-                  className={styles.download}
-                  aria-label={t('adminQr.downloadLabel', { table: code.table })}
-                  onClick={() => void download(code)}
-                >
-                  {t('adminQr.download')}
-                </Button>
+                <div className={styles.cardActions}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    iconStart="arrow"
+                    aria-label={t('adminQr.downloadLabel', { table: code.table })}
+                    onClick={() => void download(code)}
+                  >
+                    {t('adminQr.download')}
+                  </Button>
+                  {renews && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={t('adminQr.renew.buttonLabel', { table: code.table })}
+                      onClick={() => setRenewing(code.table)}
+                    >
+                      {t('adminQr.renew.button')}
+                    </Button>
+                  )}
+                </div>
               </li>
             );
           })}
@@ -129,6 +151,12 @@ export function TableQrCodes() {
       )}
       <p className={styles.tip}>{t('adminQr.tip')}</p>
       {sheet}
+      {renewing !== null && (
+        <NewQrDialog
+          {...(renewing === 'all' ? {} : { table: renewing })}
+          onClose={() => setRenewing(null)}
+        />
+      )}
     </div>
   );
 }

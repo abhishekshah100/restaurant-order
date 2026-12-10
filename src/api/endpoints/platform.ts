@@ -3,12 +3,14 @@ import type {
   AddonInfo,
   AddonRequest,
   ClientDetail,
+  ClientOwner,
   FeatureGroup,
   FeatureInfo,
   SuspendRequest,
   UpdateFeatureRequest,
   NewClientRequest,
   NewClientResult,
+  OwnerPasswordReset,
   PaymentsOverview,
   RecordPaymentRequest,
   ClientSummary,
@@ -113,6 +115,16 @@ export const platformApi = {
   removeClientAddon: (key: string, id: string, addonId: string, by: string) =>
     apiPost<ClientDetail>(
       `platform/clients/${seg(id)}/addons/${seg(addonId)}/remove`,
+      { by },
+      platformKey(key),
+    ),
+  /** GET /platform/clients/:id/owners: its restaurant-wide logins. */
+  platformClientOwners: (key: string, id: string) =>
+    apiGet<ClientOwner[]>(`platform/clients/${seg(id)}/owners`, platformKey(key)),
+  /** POST /platform/clients/:id/owners/:staffId/password: a new password, shown once. */
+  resetOwnerPassword: (key: string, id: string, staffId: string, by: string) =>
+    apiPost<OwnerPasswordReset>(
+      `platform/clients/${seg(id)}/owners/${seg(staffId)}/password`,
       { by },
       platformKey(key),
     ),

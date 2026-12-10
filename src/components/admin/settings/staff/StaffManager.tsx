@@ -96,16 +96,20 @@ export function StaffManager() {
             : open?.kind === 'edit'
               ? t('adminSettings.staff.errors.emailTaken')
               : t('adminSettings.staff.errors.emailExists')
-          : isApiError(error, 'own_account')
-            ? t('adminSettings.staff.errors.ownAccount')
-            : isApiError(error, 'last_admin')
-              ? t('adminSettings.staff.errors.lastAdmin')
-              : isApiError(error, 'forbidden')
-                ? t('adminSettings.staff.errors.forbidden')
-                : isApiError(error, 'invalid_request') &&
-                    (error.body?.field === 'phone' || invalidFields(error).includes('phone'))
-                  ? t('adminSettings.staff.errors.phone')
-                  : failedMessage(t, error, t('adminSettings.staff.errors.failed'))),
+          : isApiError(error, 'account_elsewhere')
+            ? open?.kind === 'add'
+              ? t('adminSettings.staff.errors.elsewhereAdd')
+              : t('adminSettings.staff.errors.elsewhere')
+            : isApiError(error, 'own_account')
+              ? t('adminSettings.staff.errors.ownAccount')
+              : isApiError(error, 'last_admin')
+                ? t('adminSettings.staff.errors.lastAdmin')
+                : isApiError(error, 'forbidden')
+                  ? t('adminSettings.staff.errors.forbidden')
+                  : isApiError(error, 'invalid_request') &&
+                      (error.body?.field === 'phone' || invalidFields(error).includes('phone'))
+                    ? t('adminSettings.staff.errors.phone')
+                    : failedMessage(t, error, t('adminSettings.staff.errors.failed'))),
       { tone: 'error' },
     );
   type ToastKey = 'added' | 'saved' | 'reset' | 'off' | 'on' | 'removed' | 'restored' | 'signedOut';

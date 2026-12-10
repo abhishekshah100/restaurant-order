@@ -7,13 +7,17 @@ import { cx } from '@/lib/cx';
 import styles from './KitchenBar.module.css';
 import { useKitchenThemeClass } from './useKitchenTheme';
 
-/** The kitchen's account menu: who's signed in, the admin dashboard, switch branch, sign out. */
+/**
+ * The kitchen's account menu: who's signed in, the admin dashboard, switch branch, change
+ * password, sign out.
+ */
 export function KitchenAccountDialog({
   adminName,
   adminHome,
   canSwitch,
   onClose: close,
   onSwitchBranch,
+  onChangePassword,
   onSignOut,
 }: {
   adminName: string | undefined;
@@ -22,6 +26,7 @@ export function KitchenAccountDialog({
   canSwitch: boolean;
   onClose: () => void;
   onSwitchBranch: () => void;
+  onChangePassword: () => void;
   onSignOut: () => void;
 }) {
   const t = useContent('kitchen');
@@ -71,6 +76,20 @@ export function KitchenAccountDialog({
             <Icon name="chev" size="xs" className={styles.chev} />
           </button>
         )}
+        <button
+          type="button"
+          className={styles.row}
+          onClick={() => {
+            close();
+            onChangePassword();
+          }}
+        >
+          <span className={styles.rowIcon}>
+            <Icon name="lock" size="sm" />
+          </span>
+          <span className={styles.rowLabel}>{t('account.password')}</span>
+          <Icon name="chev" size="xs" className={styles.chev} />
+        </button>
         <button
           type="button"
           className={cx(styles.row, styles.signOut)}

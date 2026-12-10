@@ -32,6 +32,7 @@
     "admin": "Admin dashboard",
     "adminSub": "Tables, orders, menu and more",
     "switch": "Switch branch",
+    "password": "Change password",
     "signOut": "Sign out",
     "signedIn": "Signed in as {name}"
   },

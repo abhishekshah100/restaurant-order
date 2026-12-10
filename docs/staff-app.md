@@ -212,12 +212,16 @@ Each person sees only the pages their role opens (`navFor`).
 
 - **Sidebar** (1024px and up): Home, then each group under a small heading (**Service**,
   **Money**, **Manage**, **Reports**; `navGroups`, empty groups left out), and Settings at the
-  foot above the signed-in admin.
+  foot above the signed-in admin (a lock button for **Change password**, then Sign out).
 - **Phone** (below 1024px): the bottom bar holds the role's first four pages in that order
   (`splitTabs`: a waiter's Home, Tables, Orders, Requests; a cashier's Payments, Cash
   register…), never Settings, then More. **More** is a sheet: the admin's name and branch (status,
   Switch branch) at the top, the other pages as icon tiles under the same group headings with
-  their badges, Settings, then Sign out.
+  their badges, Settings, then Change password and Sign out. **Change password**
+  (`components/admin/ChangePasswordDialog`, also in the kitchen's account menu): the current
+  password, then the new one twice (PATCH /admin/sessions/current/password); this device stays
+  signed in, every other one is signed out. A forgotten password: a manager resets a staff
+  member's (Settings › Staff), the platform console an owner's (client page › Owners).
 
 `activeNavId` maps a pathname to its item (sub-pages such as `orders/history/` count as Orders).
 Labels are `common › adminShell.nav.<id>` (plain words: Stock, Purchases, Activity log — also each page's title); group headings `adminShell.nav.groups.<group>`.
@@ -268,6 +272,12 @@ shapes the shell, from [`src/lib/adminPlan.ts`](../src/lib/adminPlan.ts):
   are hidden, even for a role that still holds inventory permissions.
 - **Offers:** without it, Settings › Offers is hidden and the server sends guests and the order
   pad no offers or codes; Home doesn't ask for them, so Offers today never shows.
+- **Promo codes** (part of offers, in no package until the platform owner adds it): without it,
+  guests' carts have no code box and the server ignores codes (GET /branches › `promoCodes:
+false`); the codes stay in Settings › Offers.
+- **Order tracking** (part of ordering, in no package until added): without it, guests see no
+  order status, steps or Track order (GET /branches › `orderTracking: false`). Staff screens
+  are unchanged.
 - **Refunds:** without it, besides the Refunds page, a payment's Refund button is hidden; the
   Refunds figures (Payments' today strip and history, the history's Refunds view, the sales
   report's Refunds tile and refunds by dish) show only when the days had some, from before.
@@ -514,7 +524,7 @@ Order cards show the order number and the day's token.
   move away from) is `cleaning`: amber, "Needs cleaning · Waiting N min", counted as "N to
   clean" on the home's floor, neither free nor busy. **Mark clean** (`CleanTableButton`, staff
   who free tables, `service.respond`) under its home tile and on its page: `POST
-  …/tables/:table/clean`, then available. Guests who sit there first (an order, a QR scan, a
+…/tables/:table/clean`, then available. Guests who sit there first (an order, a QR scan, a
   request, a seated booking, a move) are served all the same: it counts as cleaned. Booking
   form: for a booking within the hour such a table says **Being cleaned** and isn't Best fit
   (still pickable); Move table offers it; New order lists it.
@@ -968,9 +978,11 @@ day and Reports merged into History):
   cash") and the cash added or taken out by hand. The **Cash at start** row shows the opening
   balance with **Edit** (`EditFloatDialog`: the right amount, why required; then "Changed by
   Asha · was ₹200 · typo"). Each hand entry but a booking's deposit has **Edit** (the add dialog
-  prefilled; then "Edited by Asha · was ₹500") and **Reverse** (`cash.manage`, the open drawer
-  only): a dialog asks why (required); the entry stays, struck through with who reversed it and
-  why, and no longer counts (`ReverseMoveDialog`, loaded on first use). The printed close report
+  prefilled; then "Edited by Asha · was ₹500") and **Reverse** (the open drawer only): a dialog
+  asks why (required); the entry stays, struck through with who reversed it and why, and no
+  longer counts (`ReverseMoveDialog`, loaded on first use). Edit, Reverse and the opening
+  balance's Edit need `cash.manage` **and** `cash.review` (ADR-067: a correction is a manager's;
+  waiters open, take cash, pay in and out, and close). The printed close report
   lists the same entries. Under it, **Today so far** (`CashDayEnd` without `onBack`) once a drawer has closed
   today: did the cash match, the cash during the day, card and the other ways, today's drawers
   (all folded) and **Sign off today** (`cash.review`, once every drawer is closed).
@@ -1167,7 +1179,7 @@ roles) and person. Each entry is a sentence with why and the particulars, linkin
   `TableQrCodes`, `QrCard`, `PrintSheet`, `TableQrDialog`, `useQrDownload`, `useOrigin`. Link
   logic in [`src/lib/tableQr.ts`](../src/lib/tableQr.ts).
 - **Endpoints:** `GET /admin/branches/:branchId/tables/qr-codes`; one table's
-  `GET …/tables/:table/qr`.
+  `GET …/tables/:table/qr`. New codes: `POST` either (backend only, `tables.manage`).
 
 Behaviour:
 
@@ -1178,6 +1190,10 @@ Behaviour:
   the site's own origin, so codes printed from the live site open it.
 - The backend signs the token and refuses a dine-in scan with a wrong one (403 `qr_invalid`).
   The mock token (`t<n>.<hash>`, `mockQrToken`) is deterministic and unsigned.
+- **New code** on each card and **New codes for all tables** beside the selection (backend only,
+  `tables.manage`; `NewQrDialog` asks first): the printed code stops working at once (ADR-067),
+  for a code that was copied or photographed. The toast says to print and replace it; the
+  activity log records it (`table.qrRenewed`). A floor-plan save keeps a table's new code.
 
 ## Kitchen workspace
 

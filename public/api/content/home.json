@@ -64,6 +64,7 @@
       },
       "opensAt": "Opens at {time}"
     },
+    "dineInOnly": "This outlet takes orders at the table: scan the QR code on your table to order.",
     "areaLabel": "Delivery area",
     "areaPlaceholder": "Choose your area",
     "areaHint": "{zone} · fee {fee} · minimum order {minimum}",

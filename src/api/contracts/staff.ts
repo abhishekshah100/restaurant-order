@@ -50,7 +50,7 @@ export interface StaffResponse {
  * password (changed at their first sign-in), or an account the email has, given the role here.
  * 201 → `AdminStaffMember`. Errors: 400 (`field`: phone, roleId), 403 (a role with permissions
  * the one adding doesn't hold), 409 staff_exists (`field`: email — already here; phone —
- * someone else's).
+ * someone else's), 409 account_elsewhere (`field`: email — the login is another restaurant's).
  */
 export interface AddStaffRequest {
   name: string;
@@ -67,7 +67,10 @@ export interface AddStaffRequest {
  * (either signs them out everywhere but one's own device), a role here, on or off (off signs
  * them out everywhere and frees their tables). 200 → `AdminStaffMember`. Errors: 400 (`field`:
  * phone), 403, 404, 409 staff_exists (the email or number is someone else's), 409 own_account
- * (one's own role or status), 409 last_admin (the restaurant's only active admin).
+ * (one's own role or status), 409 last_admin (the restaurant's only active admin), 409
+ * account_elsewhere (a change to the login — name, email, mobile, on/off — of someone who also
+ * works at another restaurant; 403 when they hold a role here at a branch, or with permissions,
+ * the one changing it can't give).
  *
  * `POST …/staff/:staffId/remove` (`RemoveStaffRequest`) — removed from the team here (soft: their
  * history stays; signed out and switched off when they have no role anywhere else). 204.
@@ -93,7 +96,7 @@ export interface UpdateStaffRequest {
 /**
  * `POST /admin/branches/:branchId/staff/:staffId/restore` — someone removed from here, back with
  * the role they had (or `roleId`). 200 → `AdminStaffMember`. Errors: 400 roleId (their old role
- * is gone), 403, 404.
+ * is gone), 403, 404, 409 account_elsewhere (they work at another restaurant now).
  */
 export interface RemoveStaffRequest {
   /** Why (3–300 characters). */
@@ -106,7 +109,8 @@ export interface RestoreStaffRequest {
 
 /**
  * `POST /admin/branches/:branchId/staff/:staffId/password` — a new password for them, changed
- * at their next sign-in; signed out everywhere now. 204. Errors: 403, 404, 409 own_account.
+ * at their next sign-in; signed out everywhere now. 204. Errors: 403, 404, 409 own_account, 409
+ * account_elsewhere (they also work at another restaurant).
  * `PATCH /admin/sessions/current/password` (`ChangePasswordRequest`) — one's own: 204; 401
  * wrong_password.
  */

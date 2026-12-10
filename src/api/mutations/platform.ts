@@ -189,3 +189,13 @@ export const useRemoveClientAddon = (key: string) =>
   useCatalogMutation(key, ({ id, addonId, by }: { id: string; addonId: string; by: string }) =>
     api.removeClientAddon(key, id, addonId, by),
   );
+
+/** POST /platform/clients/:id/owners/:staffId/password: a new password for an owner, shown once. */
+export function useResetOwnerPassword(key: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, staffId, by }: { id: string; staffId: string; by: string }) =>
+      api.resetOwnerPassword(key, id, staffId, by),
+    onSettled: () => refreshAfter(client, 'platformChanged'),
+  });
+}
