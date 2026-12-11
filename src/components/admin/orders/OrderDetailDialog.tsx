@@ -22,6 +22,7 @@ import type { Order, OrderRound } from '@/types/order';
 import { hasFeature } from '@/lib/adminPlan';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useTicketPrints } from '../shell/TicketPrints';
+import { useReceiptAfterCollect } from '../shell/ReceiptPrints';
 import { useCollectChoice } from '../payments/CollectFields';
 import { CollectScreen } from '../payments/CollectScreen';
 import screen from '../payments/CollectScreen.module.css';
@@ -90,6 +91,7 @@ function OrderDialog({
   const rush = useSetRush();
   const [view, setView] = useState<OrderDialogView>(initialView);
   const choice = useCollectChoice([order]);
+  const receipt = useReceiptAfterCollect();
   const [reason, setReason] = useState<CancelReason>('outOfStock');
 
   const due = dueOn(order);
@@ -171,8 +173,11 @@ function OrderDialog({
           collect.mutate(
             { ...target, body: choice.body },
             {
-              onSuccess: () => {
-                showToast(t('adminOrder.collect.done', { order: order.id }), { tone: 'success' });
+              onSuccess: (paid) => {
+                showToast(t('adminOrder.collect.done', { order: order.id }), {
+                  tone: 'success',
+                  ...receipt([paid]),
+                });
                 onClose();
               },
               onError: failed,

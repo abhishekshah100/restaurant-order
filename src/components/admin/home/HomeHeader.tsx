@@ -7,7 +7,6 @@ import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Button } from '@/components/ui';
 import { useBranchTimes } from '@/hooks/useBranchTimes';
 import { dayPeriod } from '@/lib/adminService';
-import { ADMIN_LINKS } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
 import { firstName } from '@/lib/service';
 import type { PadTarget } from '../orderPad/OrderPad';
@@ -18,6 +17,10 @@ import { ShiftControl } from './ShiftControl';
 import styles from './HomeHeader.module.css';
 
 // Popups: each downloaded the first time it opens.
+const SoldOutSheet = dynamic(() => import('./SoldOutSheet').then((m) => m.SoldOutSheet), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
 const TablePickDialog = dynamic(() => import('./TablePickDialog').then((m) => m.TablePickDialog), {
   ssr: false,
   loading: () => <LoadingSignal />,
@@ -44,6 +47,7 @@ export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: s
   const [picking, setPicking] = useState(false);
   const [pad, setPad] = useState<PadTarget | null>(null);
   const [booking, setBooking] = useState<EditorTarget | null>(null);
+  const [soldOut, setSoldOut] = useState(false);
   const greeting = now ? t(`adminHome.greeting.${dayPeriod(now, branch.timezone)}`) : null;
   const name = adminName ? firstName(adminName) : '';
 
@@ -96,7 +100,7 @@ export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: s
             </Button>
           )}
           {canSoldOut && (
-            <Button size="sm" variant="secondary" iconStart="xc" href={ADMIN_LINKS.menu}>
+            <Button size="sm" variant="secondary" iconStart="xc" onClick={() => setSoldOut(true)}>
               {t('adminHome.header.soldOut')}
             </Button>
           )}
@@ -113,6 +117,7 @@ export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: s
       )}
       {pad && <OrderPad target={pad} onClose={() => setPad(null)} />}
       {booking && <ReservationEditor target={booking} onClose={() => setBooking(null)} />}
+      {soldOut && <SoldOutSheet onClose={() => setSoldOut(false)} />}
     </header>
   );
 }

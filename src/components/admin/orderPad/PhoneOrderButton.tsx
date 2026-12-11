@@ -1,14 +1,24 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { useContent } from '@/api/hooks';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Button, Dialog, OptionGroup } from '@/components/ui';
 import type { PhoneMode } from '@/lib/orderPad';
 import type { Order } from '@/types/order';
-import { CollectDialog } from '../payments/CollectDialog';
 import { usePaymentPrint } from '../payments/PaymentPrint';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { OrderPad } from './OrderPad';
+
+// Popups: each downloaded the first time it opens.
+const OrderPad = dynamic(() => import('./OrderPad').then((m) => m.OrderPad), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
+const CollectDialog = dynamic(
+  () => import('../payments/CollectDialog').then((m) => m.CollectDialog),
+  { ssr: false, loading: () => <LoadingSignal /> },
+);
 
 /**
  * Phone order, for staff who take orders at a branch with takeaway or delivery on: choose how
@@ -59,13 +69,15 @@ export function PhoneOrderButton({ size = 'sm' }: { size?: 'sm' | 'md' }) {
           />
         </Dialog>
       )}
-      <OrderPad
-        target={mode ? { kind: 'phone', mode } : null}
-        onClose={() => setMode(null)}
-        onPhoneTaken={(order, paidNow) => {
-          if (paidNow && can('payments.collect')) setCollect(order);
-        }}
-      />
+      {mode && (
+        <OrderPad
+          target={{ kind: 'phone', mode }}
+          onClose={() => setMode(null)}
+          onPhoneTaken={(order, paidNow) => {
+            if (paidNow && can('payments.collect')) setCollect(order);
+          }}
+        />
+      )}
       {collect && (
         <CollectDialog
           target={{ kind: 'order', order: collect }}

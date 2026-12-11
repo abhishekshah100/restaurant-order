@@ -8,6 +8,7 @@ import { Button, Dialog, IconButton } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import type { Order } from '@/types/order';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { useReceiptAfterCollect } from '../shell/ReceiptPrints';
 import { useCollectChoice } from './CollectFields';
 import { CollectScreen } from './CollectScreen';
 import { usePaymentText } from './usePaymentText';
@@ -55,6 +56,7 @@ function CollectForm({
   const orders = target.kind === 'order' ? [target.order] : target.orders;
   const choice = useCollectChoice(orders);
   const { body, toCollect } = choice;
+  const receipt = useReceiptAfterCollect();
 
   const busy = collect.isPending || collectTable.isPending;
   const failed = (error: unknown) =>
@@ -66,8 +68,9 @@ function CollectForm({
           : failedMessage(t, error, t('adminPayments.failed')),
       { tone: 'error' },
     );
-  const done = (message: string) => {
-    showToast(message, { tone: 'success' });
+  // The message offers the receipt for what was just paid.
+  const done = (message: string, paid: Order[]) => {
+    showToast(message, { tone: 'success', ...receipt(paid) });
     onClose();
   };
 
@@ -77,12 +80,13 @@ function CollectForm({
     if (!choice.ready) return;
     if (target.kind === 'table') {
       collectTable.mutateAsync({ branchId: branch.id, table: target.table, body }).then(
-        () =>
+        (paid) =>
           done(
             t('adminPayments.collect.doneTable', {
               table: target.table,
               amount: format(toCollect),
             }),
+            paid.orders,
           ),
         failed,
       );
@@ -94,6 +98,7 @@ function CollectForm({
         (order) =>
           done(
             t('adminPayments.collect.doneOrder', { amount: format(toCollect), order: order.id }),
+            [order],
           ),
         failed,
       );

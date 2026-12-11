@@ -15,7 +15,9 @@ import { OffersToday } from './OffersToday';
 import { HomeHeader } from './HomeHeader';
 import { ServiceCounters } from './ServiceCounters';
 import { ServiceQueue } from './ServiceQueue';
+import { SetupChecklist } from './SetupChecklist';
 import { SoldOutTonight } from './SoldOutTonight';
+import { TakenToday } from './TakenToday';
 import { HomeSkeleton } from './HomeSkeleton';
 import styles from './AdminHome.module.css';
 
@@ -27,7 +29,8 @@ const AGE_REFRESH_MS = 20_000;
  * header (until when orders are taken, and quick actions: new order, new booking, sold out);
  * the counts; one queue (oldest first) with the action for each and what was handled lately;
  * the floor at a glance (busy, free, tables that need a look); then the bookings arriving soon,
- * today's offers (happy hour: on now and later today) and what can't be sold tonight; and my shift so far. Each part shows only to staff allowed to
+ * today's offers (happy hour: on now and later today) and what can't be sold tonight;
+ * the money taken today (for those who can open Payments); and my shift so far. Each part shows only to staff allowed to
  * use it. Read from
  * GET …/service, …/tables, …/reservations, the menu and the offers, all polled or refreshed on
  * change.
@@ -49,10 +52,12 @@ export function AdminHome() {
         />
         <div className={styles.columns}>
           <div className={styles.main}>
+            {can('branch.settings.manage') && <SetupChecklist />}
             <ServiceQueue service={service.data} now={now} />
             <FloorGlance now={now} />
           </div>
           <div className={styles.side}>
+            {can('payments.collect', 'reports.view') && <TakenToday now={now} />}
             {can('reservations.manage') && !isOff('reservations') && <ArrivingSoon now={now} />}
             {hasFeature(branch, 'offers') && <OffersToday now={now} />}
             <SoldOutTonight />

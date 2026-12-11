@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useState } from 'react';
 import { useContent } from '@/api/hooks';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Icon } from '@/components/ui';
@@ -9,9 +10,14 @@ import { navFor, splitTabs, type AdminNavId, type NavCounts } from '@/lib/adminN
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from './AdminWorkspace';
 import { NavBadge } from './NavBadge';
+import { usePhoneTabs } from './usePhoneTabs';
 import styles from './MobileNav.module.css';
 
 // Downloaded the first time it opens.
+const EditTabsDialog = dynamic(() => import('./EditTabsDialog').then((m) => m.EditTabsDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
 const MobileNavMore = dynamic(() => import('./MobileNavMore').then((m) => m.MobileNavMore), {
   ssr: false,
   loading: () => <LoadingSignal />,
@@ -31,7 +37,8 @@ export interface MobileNavProps {
 /**
  * The phone and tablet navigation (below 1024px): a bottom tab bar with a role's first four pages
  * (a waiter's Home, Tables, Orders, Requests; a cashier's Payments, Cash register…), and More (a
- * sheet) with the rest as grouped tiles, Switch branch and Sign out.
+ * sheet) with the rest as grouped tiles, Switch branch, Edit tabs (the person's own four, on this
+ * phone) and Sign out.
  */
 export function MobileNav({
   active,
@@ -45,7 +52,9 @@ export function MobileNav({
 }: MobileNavProps) {
   const t = useContent('common');
   const { can, isOff } = useAdminWorkspace();
-  const { tabs, more } = splitTabs(navFor(can, isOff));
+  const [chosen] = usePhoneTabs();
+  const [editing, setEditing] = useState(false);
+  const { tabs, more } = splitTabs(navFor(can, isOff), chosen);
   const inMore = more.some((item) => item.id === active);
   const close = () => onMoreOpenChange(false);
 
@@ -94,10 +103,12 @@ export function MobileNav({
           adminName={adminName}
           onClose={close}
           onSwitchBranch={onSwitchBranch}
+          onEditTabs={() => setEditing(true)}
           onChangePassword={onChangePassword}
           onSignOut={onSignOut}
         />
       )}
+      {editing && <EditTabsDialog onClose={() => setEditing(false)} />}
     </>
   );
 }

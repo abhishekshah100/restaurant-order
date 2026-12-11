@@ -72,10 +72,15 @@ test('collect a bill in cash with change, find it, refund part of it, report and
   await expect(collect.getByRole('button', { name: /^Collect ₹/ })).toBeDisabled();
   await collect.getByRole('button', { name: 'Exact' }).click();
   await collect.getByRole('button', { name: /^Collect ₹/ }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: `collected for order #${atFive}` }),
-  ).toBeVisible();
+  const collected = page.getByRole('status').filter({ hasText: `collected for order #${atFive}` });
+  await expect(collected).toBeVisible();
   await expect(collect).toBeHidden();
+  // The receipt from the message itself, the order shown paid.
+  await collected.getByRole('button', { name: 'Print receipt' }).click();
+  const receipt = page.locator('[data-print-sheet]');
+  await expect(receipt).toContainText(`Bill no.${atFive}`);
+  await expect(receipt).toContainText('Amount due₹0');
+  await expect(receipt).toContainText('PaymentsCash');
   await expect(five).toHaveCount(0);
 
   // Transactions: the cash payment on the order, and who took it.
@@ -93,6 +98,19 @@ test('collect a bill in cash with change, find it, refund part of it, report and
   await rows.click();
   const order = page.getByRole('dialog', { name: `Order #${atFive}` });
   await expect(order).toContainText('Payments on this order');
+
+  // Fix how it was paid: UPI, then back to cash; the amount stays.
+  await order.getByRole('button', { name: 'Fix how it was paid' }).click();
+  const ways = order.getByRole('group', { name: 'How was it really paid?' });
+  await expect(ways.getByRole('button', { name: 'Cash' })).toHaveAttribute('aria-pressed', 'true');
+  await ways.getByRole('button', { name: 'UPI' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Payment changed to UPI' }),
+  ).toBeVisible();
+  await expect(order).toContainText('Payment · UPI');
+  await order.getByRole('button', { name: 'Fix how it was paid' }).click();
+  await ways.getByRole('button', { name: 'Cash' }).click();
+  await expect(order).toContainText('Payment · Cash');
   await order.getByRole('button', { name: 'Refund' }).click();
   const refund = page.getByRole('dialog', { name: `Refund order #${atFive}` });
   await refund.getByRole('radio', { name: 'Wrong item' }).check();

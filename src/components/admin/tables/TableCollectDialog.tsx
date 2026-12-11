@@ -12,6 +12,7 @@ import { useCollectChoice } from '../payments/CollectFields';
 import { CollectScreen } from '../payments/CollectScreen';
 import screen from '../payments/CollectScreen.module.css';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { useReceiptAfterCollect } from '../shell/ReceiptPrints';
 
 /**
  * The whole table's payment taken in person, at any point of the meal, on the collect form staff
@@ -33,6 +34,7 @@ export function TableCollectDialog({
   const collect = useCollectTablePayment();
   const owing = detail.orders.filter((o) => dueOn(o) > 0);
   const choice = useCollectChoice(owing);
+  const receipt = useReceiptAfterCollect();
 
   return (
     <Dialog
@@ -52,9 +54,10 @@ export function TableCollectDialog({
             collect.mutate(
               { branchId: branch.id, table: detail.table, body: choice.body },
               {
-                onSuccess: () => {
+                onSuccess: (paid) => {
                   showToast(t('adminTableCollect.done', { table: detail.table }), {
                     tone: 'success',
+                    ...receipt(paid.orders),
                   });
                   onClose();
                 },

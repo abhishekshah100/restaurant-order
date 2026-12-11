@@ -99,8 +99,13 @@ test('two guests at one table pay separate bills', async ({ browser }, testInfo)
   await orderAndCheckout(ananya, 'Dahi Kebab', 'Ananya Rao', 'online');
   await orderAndCheckout(rohan, 'Hara Bhara Kebab', 'Rohan Mehta', 'counter');
 
-  // Rohan's bill: his own order, unpaid, and nothing of Ananya's.
-  await openMyBill(rohan);
+  // Rohan's bill: his own order, unpaid, and nothing of Ananya's. It opens on his own orders
+  // (he has something to pay), so Pay shows at once.
+  await rohan.goto('/help/bill/');
+  await expect(rohan.getByRole('radio', { name: /Just my orders/ })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
   await expect(billRow(rohan, '₹272')).toContainText('Unpaid');
   await expect(billRow(rohan, '₹303')).toHaveCount(0);
   await expect(balanceDue(rohan)).toContainText('₹272');

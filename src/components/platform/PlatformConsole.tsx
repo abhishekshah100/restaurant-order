@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import { ApiError } from '@/api/client';
@@ -18,12 +20,17 @@ import { SetupImport } from '../devSetup/SetupImport';
 import { SetupRestaurants } from '../devSetup/SetupRestaurants';
 import { ClientEditor } from './ClientEditor';
 import { ClientList } from './ClientList';
-import { NewClientDialog } from './NewClientDialog';
 import { PlatformOverview } from './PlatformOverview';
 import { CatalogTab } from './CatalogTab';
 import { PlatformSettingsForm } from './PlatformSettingsForm';
 import { PlatformLegalEditor } from './PlatformLegalEditor';
 import styles from './Platform.module.css';
+
+// Popups: each downloaded the first time it opens.
+const NewClientDialog = dynamic(() => import('./NewClientDialog').then((m) => m.NewClientDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
 
 type KeyProblem = 'wrong' | 'tooMany' | 'failed';
 type PlatformTab = 'overview' | 'clients' | 'packages' | 'settings' | 'devSetup';

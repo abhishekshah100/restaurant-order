@@ -95,6 +95,7 @@ sections further down. The full list the backend serves is `BACKEND_ROUTES` in
 | GET    | [`/admin/branches/:branchId/settings`](#get-adminbranchesbranchidsettings)                                                                        | Admin settings                   |
 | PATCH  | [`/admin/branches/:branchId/settings`](#patch-adminbranchesbranchidsettings)                                                                      | Admin settings                   |
 | GET    | [`/admin/branches/:branchId/service`](#get-adminbranchesbranchidservice)                                                                          | Admin floor, tables and QR codes |
+| GET    | [`/admin/branches/:branchId/service/summary`](#get-adminbranchesbranchidservicesummary)                                                           | Admin floor, tables and QR codes |
 | GET    | [`/admin/branches/:branchId/tables`](#get-adminbranchesbranchidtables)                                                                            | Admin floor, tables and QR codes |
 | GET    | [`/admin/branches/:branchId/tables/qr-codes`](#get-adminbranchesbranchidtablesqr-codes)                                                           | Admin floor, tables and QR codes |
 | GET    | [`/admin/branches/:branchId/tables/:table`](#get-adminbranchesbranchidtablestable)                                                                | Admin floor, tables and QR codes |
@@ -152,6 +153,9 @@ sections further down. The full list the backend serves is `BACKEND_ROUTES` in
   does not manage is `403 forbidden`.
 - **Permissions.** Staff endpoints check the role's permissions at the branch (`orders.view`,
   `cash.manage`, `reports.view`…); a missing one is `403 forbidden`.
+- **Caching.** The app asks the backend with `cache: 'no-cache'`: the browser always checks, and
+  the guests' public reads (the branch list, a branch's config, status, menu and promotions) carry
+  a weak `ETag`, so an unchanged one comes back `304` with no body. Staff answers are `no-store`.
 - **Files.** CSV exports and private photos are read as bytes with `backendBlob` (backend only).
 - **Errors.** Any failure is a non-2xx status with an [`ApiErrorBody`](../src/api/contracts.ts):
   `{ error, ...extras }`. See [Error codes](#error-codes).
@@ -384,9 +388,12 @@ Every branch in brief: its restaurant, where it is, its week and status, and whi
 takes orders.
 
 - **Auth:** none.
-- **Request:** none.
+- **Request:** optional `?of=<branchId>`: only the outlets of that branch's restaurant (`[]` for an
+  unknown or removed branch). The app sends the branch it knows (`api/branchScope › knownBranchId`:
+  the admin's branch, the link's `?branch=`, the guest's session, else the last outlet) and reads
+  the plain list when it knows none or gets `[]`. The plain list is kept for one release.
 - **Response:** `200` `BranchSummary[]` ([`src/types/branch.ts`](../src/types/branch.ts)).
-- **Errors:** none specified.
+- **Errors:** `400` for a malformed `of`.
 - **Rules:**
   - Data, not words: `schedule` (the week in 24-hour local `HH:MM`, last orders, takeaway's and
     delivery's own weeks, special dates), `status` (what staff set, else what the week says),
@@ -415,6 +422,8 @@ there).
   - `tax` carries the bill's rules: service charge, tax lines (none while the branch does not
     charge tax), rounding, `invoiceKey` (what the bill is called: `gst`, `vat`, or
     `billOfSupply` / `bill` with tax off), and `taxId` / `taxIdKey` (GSTIN, PAN).
+  - `ordering.cleanTables` (2026-12-11): the branch's **Clean tables before the next guests**
+    (Settings › How guests order). Staff screens read it to offer **Free and mark clean**.
   - The screens join it to the summary as one `Branch` (`api/hooks › useBranch`). Trusted as
     long as the branch list (10 minutes, window focus).
 
@@ -950,6 +959,20 @@ What the floor staff need to act on now (the waiter home).
   - Tables with activity today and their stage; the counts. The app polls every 15 s (60 s while
     the branch's events are connected).
 
+### GET /admin/branches/:branchId/service/summary
+
+What the staff bar needs on every page (2026-12-11, audit Phase 4): the service board's badges
+and what its alerts name, without the rest of the board.
+
+- **Auth:** bearer token, like the board.
+- **Request:** none.
+- **Response:** `200` [`ServiceSummaryResponse`](../src/api/contracts.ts): the board's
+  `requests`, `sections`, `counts` and `generatedAt`, and `orders` cut to those with something
+  ready to serve (`id`, `table`, `readyRounds`).
+- **Errors:** `401 unauthorized`, `403 forbidden`.
+- **Rules:** the same floor as the board, read at the same moment (the server builds it once for
+  every screen reading after a change).
+
 ### GET /admin/branches/:branchId/tables
 
 The floor plan with every table's live state.
@@ -1047,8 +1070,11 @@ Today's orders at the branch, every mode and state, in full; or a range of days,
 
 - **Auth:** bearer token.
 - **Request:** optional query [`AdminOrdersFilter`](../src/api/contracts.ts)
-  `?from=YYYY-MM-DD&to=YYYY-MM-DD&table=N`.
+  `?from=YYYY-MM-DD&to=YYYY-MM-DD&table=N`. The app always adds `compact=1`.
 - **Response:** `200` [`AdminOrdersResponse`](../src/api/contracts.ts) (`AdminOrders`).
+  With `compact=1` (backend ADR-075) the orders have no order-level `items` (their active rounds
+  have them), and a line's `config` leaves out the dish and every empty choice; the app puts both
+  back when it reads the answer (`api/orderAdapter`). About a third smaller.
 - **Errors:** `400 invalid_request` (`details.field`: `from`, `to` or `table`),
   `401 unauthorized`, `403 forbidden`.
 - **Rules:**
@@ -1057,7 +1083,7 @@ Today's orders at the branch, every mode and state, in full; or a range of days,
     long (`lib/dayRange`); a range up to today also has yesterday's orders still to pay.
   - Feeds the Orders page, Payments, a table's Order history and the kitchen board; today's is
     polled every 15 s (60 s while the branch's events are connected), past days are not polled.
-  - Mock: today only; it ignores the range.
+  - Mock: today only; it ignores the range and `compact`.
 
 ### POST /admin/branches/:branchId/tables/:table/orders
 
@@ -1589,6 +1615,7 @@ Backend only, unless noted. `…` stands for `/admin/branches/:branchId`.
 | POST   | `…/orders/:id/discounts`                                 | Money off the bill or one item, by hand         |
 | DELETE | `…/orders/:id/discounts/:discountId`                     | Take a manual discount back off                 |
 | POST   | `…/orders/:id/refunds/:seq/received`                     | An online refund reached the guest              |
+| PATCH  | `…/orders/:id/payments/:seq`                             | Fix how a payment in person was paid (ADR-073)  |
 | POST   | `…/payment-proofs`                                       | A photo of a payment (a UPI screen)             |
 | GET    | `…/payments/history`                                     | Payments › History                              |
 | GET    | `…/service-requests/history`                             | Requests › History                              |

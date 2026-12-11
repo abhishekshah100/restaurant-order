@@ -316,6 +316,7 @@
       "order_discountGiven": "Gave {amount} off #{order}",
       "order_discountRemoved": "Took a {amount} discount off #{order}",
       "bill_waived": "Left {waived} off the bill of #{order}",
+      "order_paymentFixed": "Changed how {amount} on #{order} was paid",
       "table_freed": "Freed table {table}",
       "table_moved": "Moved guests from table {table} to table {to}",
       "invoice_issued": "Issued invoice {number} for #{order}",
@@ -357,6 +358,7 @@
       "table_qrRenewedAll": "Made new QR codes for every table"
     },
     "details": {
+      "fromTo": "{from} → {to}",
       "bill": "Bill {before} → {after}",
       "refunded": "{amount} refunded",
       "total": "Total {amount}",
@@ -769,6 +771,16 @@
       },
       "chooseKeep": "Choose what to keep",
       "askBigger": "Hello Restova, {restaurant} would like a bigger plan."
+    },
+    "tabs": {
+      "edit": "Edit tabs",
+      "title": "Your tabs",
+      "body": "Choose up to {count} pages for the bar at the bottom. The rest stay in More. Saved on this phone, just for you.",
+      "question": "Pages on the bar",
+      "hint": "{picked} of {count}",
+      "save": "Save tabs",
+      "reset": "Back to default",
+      "saved": "Your tabs are saved on this phone"
     }
   },
   "adminHome": {
@@ -938,6 +950,7 @@
         "longWait": "Waiting for food",
         "paidLong": "Paid {minutes} min ago · free it?"
       },
+      "freeLabel": "Free Table {table}",
       "due": "{amount} due",
       "next": "Booked {time}",
       "emptyAttention": "Nothing needs a look right now.",
@@ -1077,6 +1090,51 @@
       "reasonLine": "Your reason: {text}",
       "managerNote": "{name}: {text}",
       "managerNoteNoName": "Manager: {text}"
+    },
+    "soldOutSheet": {
+      "title": "Mark sold out",
+      "body": "Find the dish, then choose until when.",
+      "search": "Search dishes",
+      "none": "No dish matches.",
+      "pick": "{dish}: change"
+    },
+    "taken": {
+      "open": "Payments",
+      "total": "Total"
+    },
+    "setup": {
+      "title": "Get ready for your first guests",
+      "progress": "{done} of {total} done",
+      "hide": "Hide this list",
+      "done": "Done",
+      "tick": "Done",
+      "markDone": "Mark “{step}” done",
+      "steps": {
+        "dishes": {
+          "label": "Add your dishes",
+          "hint": "Your menu is empty. Add dishes or load a menu."
+        },
+        "paymentQrs": {
+          "label": "Add your payment QR codes",
+          "hint": "So guests can scan and pay at the table."
+        },
+        "taxId": {
+          "label": "Add your tax number",
+          "hint": "It's printed on every bill (GSTIN, PAN or VAT)."
+        },
+        "photo": {
+          "label": "Add a branch photo",
+          "hint": "Guests see it when they choose where to order."
+        },
+        "staff": {
+          "label": "Add your staff",
+          "hint": "Give each waiter, cashier and cook their own login."
+        },
+        "printQr": {
+          "label": "Print the table QR codes",
+          "hint": "Put one on each table so guests can order."
+        }
+      }
     }
   },
   "adminTables": {
@@ -1238,6 +1296,7 @@
         "keep": "Not yet",
         "done": "Table {table} is free",
         "doneClean": "Table {table} is freed. Mark it clean once it's ready for the next guests.",
+        "andClean": "Free and mark clean",
         "failed": "Couldn't free the table. Try again."
       },
       "clean": {
@@ -3719,7 +3778,9 @@
         "soldOut": "{dish} is sold out",
         "soldOutUntil": "{dish} is sold out until {time}",
         "offToday": "{dish} is off for today"
-      }
+      },
+      "undo": "Undo",
+      "undone": "{dish} is back as it was"
     },
     "editor": {
       "station": "Made at",
@@ -4706,8 +4767,8 @@
       "tipKept": "{amount} tip · no change to return",
       "giveChange": "Give change instead",
       "short": "{amount} short",
-      "leave": "Leave part of the bill",
-      "leaveCancel": "Don't leave",
+      "leave": "Write off part of the bill",
+      "leaveCancel": "Don't write off",
       "leaveAmount": "Or leave an amount",
       "leaveShort": "Leave {amount} · No change",
       "take": "Take {amount}",
@@ -4723,7 +4784,7 @@
       "options": "Bill options",
       "option": {
         "discount": "Discount",
-        "leave": "Leave unpaid",
+        "leave": "Write off part of the bill",
         "business": "Business invoice"
       }
     },
@@ -4806,6 +4867,16 @@
       "refund": "Refund",
       "print": "Print receipt",
       "table": "Open table {table}"
+    },
+    "fix": {
+      "action": "Fix how it was paid",
+      "title": "How was it really paid?",
+      "hint": "Pick the right way. The amount stays the same; the cash drawer follows.",
+      "cancel": "Cancel",
+      "done": "Payment changed to {method}",
+      "late": "Only a manager can change it now.",
+      "drawerClosed": "That drawer is already closed, so this payment can't change.",
+      "failed": "Couldn't change the payment. Try again."
     },
     "receipt": {
       "title": "Bill",

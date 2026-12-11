@@ -18,7 +18,7 @@ import { useStartSession, useUpdateSession } from '@/api/mutations';
 import { isOrderMode } from '@/lib/fulfilment';
 import { isBackendEnabled } from '@/api/backend';
 import { ApiError, isApiError } from '@/api/client';
-import { api } from '@/api/endpoints';
+import { guestsApi as api } from '@/api/endpoints/guests';
 import {
   fitsBranches,
   namesUnknownBranch,

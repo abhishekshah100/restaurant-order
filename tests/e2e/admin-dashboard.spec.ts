@@ -154,3 +154,66 @@ test('the shared navigation, Switch branch and Sign out', async ({ page }, testI
   await page.goto('/admin/dashboard/');
   await expect(page).toHaveURL(/\/admin\/login\/$/);
 });
+
+test('mark a dish sold out from the home, Undo, and the money taken today', async ({ page }) => {
+  await adminSignIn(page);
+  const taken = page.getByRole('region', { name: 'Taken today' });
+  await expect(taken).toContainText('Online');
+  await expect(taken).toContainText('In person');
+
+  // Search, tap the dish, Save (it starts at Sold out); Undo puts it back.
+  await page.getByRole('button', { name: 'Mark sold out' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Mark sold out' });
+  await sheet.getByRole('searchbox', { name: 'Search dishes' }).fill('dahi');
+  await sheet.getByRole('button', { name: 'Dahi Kebab: change' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Dahi Kebab' });
+  await expect(dialog.getByRole('radio', { name: /^Sold out\b/ }).first()).toBeChecked();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  const saved = page.getByRole('status').filter({ hasText: 'Dahi Kebab is sold out' });
+  await expect(saved).toBeVisible();
+  const tonight = page.getByRole('region', { name: /^Not available tonight/ });
+  await expect(tonight).toContainText('Dahi Kebab');
+  await saved.getByRole('button', { name: 'Undo' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Dahi Kebab is back as it was' }),
+  ).toBeVisible();
+  await expect(tonight).not.toContainText('Dahi Kebab');
+
+  await taken.getByRole('link', { name: 'Payments' }).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard\/payments\/\?view=transactions$/);
+});
+
+test('Edit tabs: my own pages on the phone bar, kept after a reload, then back to default', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'The bottom bar is the phone layout');
+  await adminSignIn(page);
+  const nav = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
+  await expect(nav.getByRole('link', { name: 'Requests' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Payments' })).toHaveCount(0);
+
+  await nav.getByRole('button', { name: 'More' }).click();
+  await page
+    .getByRole('dialog', { name: 'More' })
+    .getByRole('button', { name: 'Edit tabs' })
+    .click();
+  const edit = page.getByRole('dialog', { name: 'Your tabs' });
+  // Four already ticked (the default): one off before another goes on.
+  await edit.getByRole('checkbox', { name: 'Requests' }).click();
+  await edit.getByRole('checkbox', { name: 'Payments' }).click();
+  await edit.getByRole('button', { name: 'Save tabs' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Your tabs are saved' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Payments' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Requests' })).toHaveCount(0);
+
+  await page.reload();
+  await expect(nav.getByRole('link', { name: 'Payments' })).toBeVisible();
+  // Requests is in More now.
+  await nav.getByRole('button', { name: 'More' }).click();
+  const more = page.getByRole('dialog', { name: 'More' });
+  await expect(more.getByRole('link', { name: /^Requests/ })).toBeVisible();
+  await more.getByRole('button', { name: 'Edit tabs' }).click();
+  await edit.getByRole('button', { name: 'Back to default' }).click();
+  await expect(nav.getByRole('link', { name: /^Requests/ })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Payments' })).toHaveCount(0);
+});

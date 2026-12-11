@@ -153,6 +153,19 @@ export function useAuditText() {
           ),
           reason,
         };
+      case 'order.paymentFixed':
+        return {
+          title: say('order_paymentFixed', { amount: cash('amount'), order }),
+          detail: join(
+            str('from') &&
+              str('to') &&
+              t('adminAudit.details.fromTo', {
+                from: methodName(str('from') ?? ''),
+                to: methodName(str('to') ?? ''),
+              }),
+            str('transaction'),
+          ),
+        };
       case 'table.freed':
         return { title: say('table_freed', { table: target }) };
       case 'table.qrShown':

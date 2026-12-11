@@ -755,3 +755,37 @@
   font: var(--font-meta);
   color: var(--ink-3);
 }
+
+/* "Open register" on a collect form: the drawer opens here, the payment stays (audit 3c). */
+.openDrawer {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+
+/* "Fix how it was paid" under a payment (audit 3c). */
+.fixLink {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-600);
+  font: var(--font-meta);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.fixGroup {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+.fixChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

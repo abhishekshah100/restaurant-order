@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
@@ -12,8 +14,13 @@ import type { AdminRole } from '@/types/admin';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { SettingsNote, SettingsSkeleton } from '../shared/SettingsEditor';
 import editor from '../shared/SettingsEditor.module.css';
-import { RoleDialog } from './RoleDialog';
 import styles from './RolesManager.module.css';
+
+// Popups: each downloaded the first time it opens.
+const RoleDialog = dynamic(() => import('./RoleDialog').then((m) => m.RoleDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
 
 /** What the dialog is open on: a new role (maybe a copy), one to change, or one to look at. */
 type Open =

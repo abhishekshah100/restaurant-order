@@ -94,4 +94,8 @@ export const STORAGE_KEYS = {
   staffAlerts: 'olive.staff-alerts.v1',
   /** The order pad prints station tickets on this device when an order is sent: "on" or "off". */
   padPrint: 'olive.pad-print.v1',
+  /** Home's setup checklist on this device, per branch: hidden, and table QR codes printed. */
+  setupChecklist: 'olive.setup-checklist.v1',
+  /** The phone tab bar each staff member chose on this device (by staff id). */
+  phoneTabs: 'olive.phone-tabs.v1',
 } as const;

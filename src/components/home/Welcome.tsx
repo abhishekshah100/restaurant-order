@@ -95,7 +95,7 @@ export function Welcome() {
             <span className={styles.eyebrow}>{t('welcome.eyebrow')}</span>{' '}
             <span className={cx('t-display', styles.title)}>{branch.name}</span>
           </h1>
-          <p className={cx('t-body c2', styles.lede)}>
+          <p className={cx('t-body c2', styles.lede, mode !== 'dineIn' && styles.ledeWraps)}>
             {mode === 'dineIn'
               ? t('welcome.lede')
               : t(`welcome.modeCard.lede.${mode}`, { branch: branch.shortName })}

@@ -57,16 +57,16 @@
   height: 52px;
 }
 
-/* Compact stepper (feature cards) */
+/* Compact stepper (dish rows and cards): as tall as the ADD pill it replaces */
 .sm {
-  height: 32px;
-  min-width: 88px;
+  height: 36px;
+  min-width: 96px;
   border-radius: var(--r-pill);
   box-shadow: none;
 }
 .sm button {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--r-pill);
   --hit-inset: -6px -2px;
 }

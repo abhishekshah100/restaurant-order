@@ -206,3 +206,38 @@ test('a branch with bills open today stays', async ({ page }) => {
   await expect(remove).toBeHidden();
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(2);
 });
+
+test("Home's setup checklist: each line opens its page and ticks itself once done", async ({
+  page,
+}) => {
+  await adminSignIn(page);
+  // The demo branch has no GSTIN and no payment QR codes yet.
+  const setup = page.getByRole('region', { name: 'Get ready for your first guests' });
+  await expect(setup).toContainText('2 of 5 done');
+  const step = (name: string) => setup.getByRole('listitem').filter({ hasText: name });
+  await expect(step('Add your tax number')).toContainText('printed on every bill');
+  await expect(step('Add your dishes')).toContainText('Done');
+  // Printing leaves no trace: ticked by hand, on this device.
+  await setup.getByRole('button', { name: 'Mark “Print the table QR codes” done' }).click();
+  await expect(step('Print the table QR codes')).toContainText('Done');
+
+  await step('Add your tax number').getByRole('link').click();
+  await expect(page).toHaveURL(/\/settings\/tax\/$/);
+  await page.getByLabel('GSTIN (optional)').fill('06AAPFU0939F1ZV');
+  await saveChanges(page, 'Tax & service charge saved');
+  await page.goto('/admin/dashboard/');
+  await expect(setup).toContainText('4 of 5 done');
+  await expect(step('Add your tax number')).toContainText('Done');
+  await expect(step('Add your payment QR codes')).toContainText('scan and pay');
+});
+
+test("Home's setup checklist can be hidden on this device", async ({ page }) => {
+  await adminSignIn(page);
+  const setup = page.getByRole('region', { name: 'Get ready for your first guests' });
+  await setup.getByRole('button', { name: 'Hide this list' }).click();
+  await expect(setup).toHaveCount(0);
+  await page.reload();
+  // Still hidden once Home's cards have loaded.
+  await expect(page.getByRole('region', { name: 'Taken today' })).toBeVisible();
+  await expect(setup).toHaveCount(0);
+});

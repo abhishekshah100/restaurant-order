@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { Button, EmptyState, Icon, Skeleton, Tag } from '@/components/ui';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -9,6 +10,7 @@ import { cx } from '@/lib/cx';
 import { TRACK_STEPS, orderPath, stepKey, unpaidLabel } from '@/lib/orders';
 import type { Order } from '@/types/order';
 import { ChangeWindow } from './ChangeWindow';
+import { ConfirmedActions } from './ConfirmedActions';
 import { UnavailableNotice } from './UnavailableNotice';
 import { OrderSavings } from './OrderSavings';
 import { OrderCancelled } from './OrderCancelled';
@@ -124,7 +126,6 @@ function Confirmed({ order }: { order: Order }) {
   const t = useContent('orders');
   const wells = useModeWells(order);
   const placedAt = clock.dateTime(order.placedAt);
-  const trackHref = orderPath(order.id, 'track');
   const steps = TRACK_STEPS[order.mode];
 
   return (
@@ -139,6 +140,11 @@ function Confirmed({ order }: { order: Order }) {
           <h1 className={styles.title}>{t('shared.orderNumber', { id: order.id })}</h1>
           {order.token !== undefined && (
             <p className={styles.token}>{t('shared.token', { token: order.token })}</p>
+          )}
+          {!tracking && (
+            <Link href={orderPath(order.id)} className={styles.viewOrder}>
+              {t('confirmed.viewOrder')}
+            </Link>
           )}
           <p className={cx('t-body c2', styles.lede)}>{t('confirmed.lede')}</p>
         </div>
@@ -194,14 +200,7 @@ function Confirmed({ order }: { order: Order }) {
         )}
 
         <div className={styles.desktopActions}>
-          {tracking && (
-            <Button href={trackHref} iconEnd="arrow">
-              {t('confirmed.trackOrder')}
-            </Button>
-          )}
-          <Button href="/menu/" variant="secondary">
-            {t('confirmed.orderMore')}
-          </Button>
+          <ConfirmedActions order={order} tracking={tracking} />
         </div>
         <p className={cx('t-small c3', styles.byline)}>
           {t('confirmed.byline', {
@@ -212,14 +211,7 @@ function Confirmed({ order }: { order: Order }) {
         </p>
       </main>
       <div className={styles.foot}>
-        {tracking && (
-          <Button href={trackHref} block iconEnd="arrow">
-            {t('confirmed.trackOrder')}
-          </Button>
-        )}
-        <Button href="/menu/" block variant="secondary">
-          {t('confirmed.orderMore')}
-        </Button>
+        <ConfirmedActions order={order} tracking={tracking} block />
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useState } from 'react';
 import { useBranchMenu } from '@/api/adminDashboard';
 import { isApiError } from '@/api/client';
@@ -21,8 +23,13 @@ import type { AutoOffer } from '@/types/promotion';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { SettingsNote, SettingsSkeleton } from '../shared/SettingsEditor';
 import editor from '../shared/SettingsEditor.module.css';
-import { OfferDialog } from './OfferDialog';
 import styles from './OffersManager.module.css';
+
+// Popups: each downloaded the first time it opens.
+const OfferDialog = dynamic(() => import('./OfferDialog').then((m) => m.OfferDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
 
 const STANDING_TAG: Record<OfferStanding, TagVariant> = {
   live: 'ok',

@@ -508,7 +508,7 @@
   background: var(--brand-600);
   color: var(--on-brand);
   box-shadow: 0 0 0 1.5px var(--surface);
-  font: 800 10.5px/18px var(--f-ui);
+  font: 800 12px/18px var(--f-ui);
   text-align: center;
 }
 .sumText {

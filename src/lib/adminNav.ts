@@ -71,8 +71,8 @@ type AdminNavGroup = 'home' | 'service' | 'money' | 'manage' | 'reports' | 'sett
 /** The groups with a heading, in order (Home and Settings stand alone). */
 const NAV_GROUPS = ['service', 'money', 'manage', 'reports'] as const;
 
-/** How many pages the phone's bottom bar holds before More. */
-const TABS = 4;
+/** How many pages the phone's bottom bar holds (More is the fifth button). */
+export const PHONE_TABS = 4;
 
 export interface AdminNavItem {
   id: AdminNavId;
@@ -211,12 +211,21 @@ export const navGroups = (items: readonly AdminNavItem[]) =>
 /**
  * The phone's bottom bar and its More sheet: a role's first pages in nav order (a waiter's
  * Home, Tables, Orders, Requests; a cashier's Payments, Cash register…), the rest in More.
- * Settings is always in More.
+ * Settings is always in More. `chosen`: the pages the staff member put on their bar (Edit tabs,
+ * on this phone); one they can no longer open drops out and the role's next page fills the gap.
+ * The bar keeps nav order.
  */
-export function splitTabs(items: readonly AdminNavItem[]) {
-  const tabs = items.filter((i) => i.group !== 'settings').slice(0, TABS);
+export function splitTabs(items: readonly AdminNavItem[], chosen: readonly AdminNavId[] = []) {
+  const barred = items.filter((i) => i.group !== 'settings');
+  const picked = barred.filter((i) => chosen.includes(i.id)).slice(0, PHONE_TABS);
+  const filled = [...picked, ...barred.filter((i) => !picked.includes(i))].slice(0, PHONE_TABS);
+  const tabs = barred.filter((i) => filled.includes(i));
   return { tabs, more: items.filter((i) => !tabs.includes(i)) };
 }
+
+/** The pages that can go on the phone's bar (Settings can't). */
+export const barChoices = (items: readonly AdminNavItem[]) =>
+  items.filter((i) => i.group !== 'settings');
 
 /**
  * The nav items a staff member may open (`can` from useAdminWorkspace), without those `isOff`

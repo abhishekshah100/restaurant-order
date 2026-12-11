@@ -10,6 +10,7 @@ import type { Order } from '@/types/order';
 import { OrderSummary } from '../orders/OrderSummary';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { methodIcon, usePaymentText } from './usePaymentText';
+import { PaymentFix } from './PaymentFix';
 import { ProofThumbs } from './ProofThumbs';
 import styles from './PaymentDialogs.module.css';
 import { refundedDishes } from '@/lib/refundItems';
@@ -26,12 +27,15 @@ export function PaymentOrderDialog({
   onCollect,
   onRefund,
   onPrint,
+  fixing = false,
 }: {
   order: Order | undefined;
   onClose: () => void;
   onCollect?: (order: Order) => void;
   onRefund?: (order: Order) => void;
   onPrint: (order: Order) => void;
+  /** Payments taken in person can be fixed here (the Payments page; not the audit's view). */
+  fixing?: boolean;
 }) {
   const t = useContent('common');
   const { branch, clock, can } = useAdminWorkspace();
@@ -129,6 +133,7 @@ export function PaymentOrderDialog({
                       {entry.proofs && entry.proofs.length > 0 && (
                         <ProofThumbs proofs={entry.proofs} />
                       )}
+                      {fixing && <PaymentFix order={order} entry={entry} />}
                     </span>
                     <span className={styles.historyAmount}>
                       {amount(refund ? -entry.amount : entry.amount)}

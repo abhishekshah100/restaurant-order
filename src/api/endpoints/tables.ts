@@ -3,6 +3,7 @@ import type { SectionWaiter } from '@/types/admin';
 import { apiDelete, apiGet, apiPatch, apiPost } from '../client';
 import type {
   BranchServiceResponse,
+  ServiceSummaryResponse,
   FloorPlanResponse,
   CleanTableResponse,
   FreeTableResponse,
@@ -21,6 +22,12 @@ export type MoveReason = (typeof MOVE_REASONS)[number];
 export const tablesApi = {
   branchService: (token: string, branchId: string) =>
     apiGet<BranchServiceResponse>(`admin/branches/${seg(branchId)}/service`, bearer(token)),
+  /** The board's counts and what the staff bar's alerts need. */
+  serviceSummary: (token: string, branchId: string) =>
+    apiGet<ServiceSummaryResponse>(
+      `admin/branches/${seg(branchId)}/service/summary`,
+      bearer(token),
+    ),
   floorPlan: (token: string, branchId: string) =>
     apiGet<FloorPlanResponse>(`admin/branches/${seg(branchId)}/tables`, bearer(token)),
   /** Table sections: who can cover tables, with what each covers now. */

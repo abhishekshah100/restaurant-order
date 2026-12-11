@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
@@ -22,12 +24,28 @@ import { OptionsList } from '../OptionsList';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { SettingsNote, SettingsSkeleton } from '../settings/shared/SettingsEditor';
 import editor from '../settings/shared/SettingsEditor.module.css';
-import { RotaShiftDialog, ShiftTypesDialog } from './RotaDialogs';
-import { RotaSettingsDialog, WhatsAppDialog } from './RotaExtras';
 import { useDuration } from './useDuration';
 import styles from './RotaPlanner.module.css';
 import tones from './shiftTones.module.css';
 import { atNoon } from '@/lib/dayRange';
+
+// Popups: each downloaded the first time it opens.
+const RotaShiftDialog = dynamic(() => import('./RotaDialogs').then((m) => m.RotaShiftDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
+const ShiftTypesDialog = dynamic(() => import('./RotaDialogs').then((m) => m.ShiftTypesDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
+const RotaSettingsDialog = dynamic(() => import('./RotaExtras').then((m) => m.RotaSettingsDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
+const WhatsAppDialog = dynamic(() => import('./RotaExtras').then((m) => m.WhatsAppDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
 
 type Open =
   | { kind: 'shift'; person: RotaPerson; day: string; shift?: RotaShift }

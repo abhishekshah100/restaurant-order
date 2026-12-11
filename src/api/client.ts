@@ -149,12 +149,13 @@ const viaFetch = <T>(request: ApiRequest, init?: RequestInit): Promise<T> =>
   http(apiUrl(request.path), request, init, unwrap<T>);
 
 /**
- * The backend, for the endpoints it serves (api/backend.ts). Never from the browser's HTTP
- * cache: TanStack Query is the app's cache, and a stale HTTP copy would show staff the data from
- * before their own change.
+ * The backend, for the endpoints it serves (api/backend.ts). Always asked (`no-cache`): TanStack
+ * Query is the app's cache, and a stale HTTP copy would show staff the data from before their own
+ * change. What a guest's browser already has is sent along, so an unchanged menu or branch comes
+ * back as a bodiless 304 (the backend tags only those; staff data is never stored).
  */
 const viaBackend = <T>(request: ApiRequest, init?: RequestInit): Promise<T> =>
-  http(backendUrl(request.path), request, { cache: 'no-store', ...init }, unwrapEnvelope<T>);
+  http(backendUrl(request.path), request, { cache: 'no-cache', ...init }, unwrapEnvelope<T>);
 
 /**
  * The transport. Endpoints the backend serves go to it when NEXT_PUBLIC_BACKEND_URL is set

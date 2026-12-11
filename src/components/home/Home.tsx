@@ -9,30 +9,36 @@ import { useGuestSession, useVisit } from '@/context/GuestSessionContext';
 import { Welcome } from './Welcome';
 
 /**
- * `/`: where a guest lands. A table's QR code goes straight on to the menu once the table is
- * confirmed (the menu's header shows the table) — the welcome screen was one tap more for
- * nothing. Takeaway and delivery still get the welcome (where they order from, and Change).
+ * `/`: where a guest lands. A table's QR code and a takeaway or delivery link go straight on to
+ * the menu once the server has the visit (the menu's header shows the table or the way of
+ * ordering, with Change; delivery's area is picked in the cart) — the welcome screen was one
+ * tap more for nothing (audit Phase 3b for takeaway and delivery).
  * Closed, paused or offline swaps in the restaurant-state screen; arriving without a QR code
  * shows the start screen, which stays up once shown, until the guest moves on, so it doesn't
  * flash the welcome.
  */
 export function Home() {
-  const { needsStart, mode } = useVisit();
+  const { needsStart } = useVisit();
   const [choosing, setChoosing] = useState(false);
   // Remembered during render (not in an effect), so the welcome never flashes in between.
   if (needsStart && !choosing) setChoosing(true);
   if (needsStart || choosing) return <StartView />;
-  return <OrderingGate>{mode === 'dineIn' ? <ToMenu /> : <Welcome />}</OrderingGate>;
+  return (
+    <OrderingGate>
+      <ToMenu />
+    </OrderingGate>
+  );
 }
 
 /**
- * A table's guests, ordering open: on to the menu as soon as the server has confirmed the table
- * (the scanned link is read, and its session opened, after the page first draws: leaving
- * earlier would lose it). Until then, the welcome with the table still loading.
+ * Ordering open: on to the menu as soon as the server has the visit (a table's, once the table
+ * is confirmed: the scanned link is read, and its session opened, after the page first draws,
+ * so leaving earlier would lose it). Until then, the welcome, still loading.
  */
 function ToMenu() {
   const router = useRouter();
-  const confirmed = useGuestSession()?.table != null;
+  const session = useGuestSession();
+  const confirmed = session != null && (session.mode !== 'dineIn' || session.table != null);
   useEffect(() => {
     if (confirmed) router.replace('/menu/');
   }, [confirmed, router]);

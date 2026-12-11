@@ -24,6 +24,18 @@ import type { DeliveryAddress } from '@/types/order';
 export type BranchServiceResponse = AdminBranchService;
 
 /**
+ * `GET /admin/branches/:branchId/service/summary` — what the staff bar needs on every page: the
+ * board's counts (its badges), the open requests, the sections and the orders with something
+ * ready to serve (its alerts), without the rest of the board. Authorised like the board.
+ */
+export interface ServiceSummaryResponse extends Pick<
+  AdminBranchService,
+  'requests' | 'sections' | 'counts' | 'generatedAt'
+> {
+  orders: Pick<AdminBranchService['orders'][number], 'id' | 'table' | 'readyRounds'>[];
+}
+
+/**
  * `GET /admin/branches/:branchId/tables` — the floor plan: every area of the branch (in the
  * order staff walk them) with its tables, each with its seats and where it is now: available,
  * or taken (needs a waiter, wants the bill, waiting for food, eating), with its open orders

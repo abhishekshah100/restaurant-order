@@ -258,6 +258,22 @@ export const branchService: Handler = async (ctx, { params, headers }) => {
   );
 };
 
+/** GET /admin/branches/:branchId/service/summary: the board's counts and what alerts need. */
+export const serviceSummary: Handler = async (ctx, args) => {
+  const board = await branchService(ctx, args);
+  if (board.status !== 200) return board;
+  const { requests, orders, sections, counts, generatedAt } = board.body as AdminBranchService;
+  return ok({
+    requests,
+    orders: orders
+      .filter((o) => o.readyRounds.length > 0)
+      .map(({ id, table, readyRounds }) => ({ id, table, readyRounds })),
+    ...(sections ? { sections } : {}),
+    counts,
+    generatedAt,
+  });
+};
+
 /**
  * The open request a staff member acts on, with their name: 401 without a session, 403 for
  * another branch's, 404 when it's unknown or lapsed. A demo request (dev only) has no record.

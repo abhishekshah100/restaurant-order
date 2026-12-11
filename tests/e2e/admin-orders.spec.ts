@@ -63,3 +63,18 @@ test('an order from Active to paid to cancelled, as the guest sees it', async ({
   await page.goto(`/order/?id=${orderId}`);
   await expect(page.getByText('An item ran out in the kitchen').first()).toBeVisible();
 });
+
+test('Phone order opens its pad when tapped (downloaded then, not with the page)', async ({
+  page,
+}) => {
+  await adminSignIn(page);
+  await visible(page, 'link', 'Orders').click();
+  await expect(page).toHaveURL(/\/admin\/dashboard\/orders\/$/);
+  await page.getByRole('button', { name: 'Phone order' }).click();
+  // The branch offers takeaway and delivery: pick one, then the pad opens for it.
+  await page.getByRole('dialog', { name: 'Phone order' }).getByText('Takeaway').click();
+  const pad = page
+    .getByRole('dialog')
+    .filter({ has: page.getByRole('button', { name: 'Review order' }) });
+  await expect(pad).toBeVisible();
+});

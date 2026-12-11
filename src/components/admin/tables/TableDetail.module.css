@@ -127,6 +127,15 @@
   min-height: 44px;
 }
 
+.takeOrderPair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.takeOrderPair > :first-child {
+  flex: 1 1 auto;
+}
+
 .collectTable {
   grid-area: collect;
   min-height: 44px;

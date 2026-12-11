@@ -178,6 +178,9 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
     };
   };
   const seated = seatedLabel(detail.seatedAt, now);
+  // The one bill still open here, if just one: the top button adds a round to it.
+  const owing = detail.orders.filter((o) => dueOn(o) > 0);
+  const roundFor = owing.length === 1 ? owing[0] : undefined;
 
   return (
     <>
@@ -253,19 +256,40 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
             )}
           </span>
         </div>
-        {!detail.disabled && can('orders.take') && (
-          <Button
-            size="sm"
-            iconStart="plus"
-            className={styles.takeOrder}
-            onClick={() => setPad({ kind: 'new', table: detail.table })}
-          >
-            {/* With orders open, a new one is a separate bill; Add items goes on an order's own. */}
-            {detail.orders.length > 0
-              ? t('adminTables.detail.newOrder')
-              : t('adminTables.detail.takeOrder')}
-          </Button>
-        )}
+        {!detail.disabled &&
+          can('orders.take') &&
+          (roundFor ? (
+            // One unpaid bill: more food goes on it (audit 3d); a separate bill is the second choice.
+            <div className={cx(styles.takeOrder, styles.takeOrderPair)}>
+              <Button
+                size="sm"
+                iconStart="plus"
+                meta={`#${roundFor.id}`}
+                onClick={() => addItems(roundFor)}
+              >
+                {t('adminTables.detail.order.addItems')}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => setPad({ kind: 'new', table: detail.table })}
+              >
+                {t('adminTables.detail.newOrder')}
+              </Button>
+            </div>
+          ) : (
+            <Button
+              size="sm"
+              iconStart="plus"
+              className={styles.takeOrder}
+              onClick={() => setPad({ kind: 'new', table: detail.table })}
+            >
+              {/* With orders open, a new one is a separate bill; Add round goes on an order's own. */}
+              {detail.orders.length > 0
+                ? t('adminTables.detail.newOrder')
+                : t('adminTables.detail.takeOrder')}
+            </Button>
+          ))}
         {detail.due > 0 && can('payments.collect') && (
           <Button
             size="sm"

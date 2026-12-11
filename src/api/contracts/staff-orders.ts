@@ -106,6 +106,18 @@ export interface RefundPick {
   quantity: number;
 }
 
+/**
+ * `PATCH /admin/branches/:branchId/orders/:id/payments/:seq` — "Fix how it was paid"
+ * (restaurant-backend › ADR-073): a payment taken in person recorded the wrong way. Only the way
+ * changes, never the amount; the cash drawer follows. Whoever took it may for 15 minutes, then
+ * `cash.review`, while its drawer is open. 200 → `Order`. Errors: 400 `method`, 403
+ * payment_fix_late, 404, 409 payment_not_fixable / payment_drawer_closed / register_closed.
+ */
+export interface FixPaymentRequest {
+  /** One of GET /branches › payments.atTable. */
+  method: AtTableMethodKey;
+}
+
 export interface RefundRequest {
   amount: Price;
   reason: RefundReason;

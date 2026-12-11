@@ -75,6 +75,28 @@ export function AvailabilityDialog({
   }
   if (choice === 'offToday') availability = { status: 'unavailable-today' };
 
+  // Undo (from the saved message): puts the dish, and its sizes, back as they were.
+  const undo = () =>
+    save
+      .mutateAsync({
+        branchId: branch.id,
+        slug: dish.slug,
+        body: {
+          availability: dish.availability,
+          ...(dish.variants
+            ? {
+                variants: Object.fromEntries(
+                  dish.variants.map((v) => [v.id, v.available !== false]),
+                ),
+              }
+            : {}),
+        },
+      })
+      .then(
+        () => showToast(t('adminMenu.availability.undone', { dish: dish.name })),
+        (error) => showToast(failedMessage(t, error, t('adminMenu.failed')), { tone: 'error' }),
+      );
+
   const submit = () =>
     save.mutate(
       {
@@ -89,7 +111,7 @@ export function AvailabilityDialog({
               dish: dish.name,
               time: backAt?.label ?? '',
             }),
-            { tone: 'success' },
+            { tone: 'success', actionLabel: t('adminMenu.availability.undo'), onAction: undo },
           );
           onClose();
         },

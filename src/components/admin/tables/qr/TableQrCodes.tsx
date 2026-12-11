@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import { useContent, useTableQrCodes } from '@/api/hooks';
@@ -7,13 +9,18 @@ import { Button, Chip } from '@/components/ui';
 import { ADMIN_LINKS } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
-import { NewQrDialog } from './NewQrDialog';
 import { usePrintSheet } from './PrintSheet';
 import { QrCard } from './QrCard';
 import { useOrigin } from './useOrigin';
 import { useQrDownload } from './useQrDownload';
 import styles from './TableQrCodes.module.css';
 import { ShellBack } from '@/components/admin/shell/ShellBack';
+
+// Popups: each downloaded the first time it opens.
+const NewQrDialog = dynamic(() => import('./NewQrDialog').then((m) => m.NewQrDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
 
 /**
  * /admin/dashboard/tables/qr/: a QR card for every table, by area. Pick an area, select cards

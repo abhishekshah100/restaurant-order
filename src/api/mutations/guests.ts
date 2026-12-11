@@ -13,10 +13,14 @@ import type {
   UpdateSessionRequest,
   ValidatePromoRequest,
 } from '../contracts';
-import { api } from '../endpoints';
+import { guestsApi } from '../endpoints/guests';
+import { staffApi } from '../endpoints/staff';
 import { refreshAfter } from '../refreshAfter';
 import { isApiError } from '../client';
 import { orderQuery, promoQuoteQuery, serviceRequestsQuery } from '../queries';
+
+/* Only the guest (and staff sign-in) requests, so guest pages don't load the rest of api/endpoints. */
+const api = { ...guestsApi, ...staffApi };
 
 /* ---------- Guests: sessions, orders, payments, requests ---------- */
 

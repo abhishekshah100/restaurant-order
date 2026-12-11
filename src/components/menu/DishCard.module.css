@@ -96,8 +96,8 @@
 .price {
   font: var(--font-price);
   font-variant-numeric: tabular-nums;
-  /* centre the price on the 32px ADD pill */
-  padding-top: 6px;
+  /* centre the price on the 36px ADD pill */
+  padding-top: 8px;
 }
 .control {
   position: relative;

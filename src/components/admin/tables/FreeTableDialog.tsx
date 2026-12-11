@@ -1,8 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { isApiError } from '@/api/client';
 import { useContent } from '@/api/hooks';
-import { useFreeTable } from '@/api/mutations';
+import { useCleanTable, useFreeTable } from '@/api/mutations';
 import { Button, Dialog } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import type { AdminTableDetail } from '@/types/admin';
@@ -19,23 +20,41 @@ export function FreeTableDialog({
   onCollect,
   onClose,
 }: {
-  detail: AdminTableDetail;
+  detail: Pick<AdminTableDetail, 'table' | 'due'>;
   /** Opens the table's collect dialog (this one closes). */
   onCollect: () => void;
   onClose: () => void;
 }) {
   const t = useContent('common');
-  const { branch, money, can } = useAdminWorkspace();
+  const { branch, region, money, can } = useAdminWorkspace();
   const { showToast } = useToast();
   const free = useFreeTable();
+  const clean = useCleanTable();
+  // Which button was tapped, for its spinner.
+  const [cleanToo, setCleanToo] = useState(false);
+  // Freed tables wait to be cleaned (Settings › Services): one tap can do both (audit 3d).
+  const cleaning = region.ordering.cleanTables !== false;
   const owing = detail.due > 0;
   const amount = money.format(detail.due);
 
-  const freeTable = () =>
+  const freeTable = (alsoClean: boolean) =>
     free.mutate(
       { branchId: branch.id, table: detail.table },
       {
-        onSuccess: (freed) => {
+        onSuccess: async (freed) => {
+          // Already cleared: clean too, so it's free for the next guests at once.
+          if (alsoClean && freed.status === 'cleaning') {
+            try {
+              await clean.mutateAsync({ branchId: branch.id, table: detail.table });
+              showToast(t('adminTables.detail.clean.done', { table: detail.table }), {
+                tone: 'success',
+              });
+              onClose();
+              return;
+            } catch {
+              // Freed, not cleaned: the message below says to mark it clean.
+            }
+          }
           // With the branch's Clean tables, it waits to be cleaned first.
           showToast(
             t(
@@ -83,9 +102,33 @@ export function FreeTableDialog({
               </Button>
             )
           ) : (
-            <Button iconStart="check" loading={free.isPending} onClick={freeTable}>
-              {t('adminTables.detail.free.confirm')}
-            </Button>
+            <>
+              <Button
+                iconStart="check"
+                loading={free.isPending && free.variables !== undefined && !cleanToo}
+                disabled={free.isPending || clean.isPending}
+                onClick={() => {
+                  setCleanToo(false);
+                  freeTable(false);
+                }}
+              >
+                {t('adminTables.detail.free.confirm')}
+              </Button>
+              {cleaning && (
+                <Button
+                  variant="secondary"
+                  className={styles.wide}
+                  loading={cleanToo && (free.isPending || clean.isPending)}
+                  disabled={free.isPending || clean.isPending}
+                  onClick={() => {
+                    setCleanToo(true);
+                    freeTable(true);
+                  }}
+                >
+                  {t('adminTables.detail.free.andClean')}
+                </Button>
+              )}
+            </>
           )}
         </div>
       }

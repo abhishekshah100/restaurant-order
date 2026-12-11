@@ -218,6 +218,11 @@
   font-size: clamp(11.5px, calc((100vw - 2 * var(--welcome-pad)) / 24.4), 15px);
   line-height: 1.45;
 }
+/* Takeaway and delivery: a longer sentence (with the outlet's name), so it wraps instead. */
+.intro .ledeWraps {
+  white-space: normal;
+  font-size: 15px;
+}
 .card {
   /* A table "ticket": details | perforation | location stub */
   --notch: 18px;

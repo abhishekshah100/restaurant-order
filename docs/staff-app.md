@@ -218,7 +218,11 @@ Each person sees only the pages their role opens (`navFor`).
   (`splitTabs`: a waiter's Home, Tables, Orders, Requests; a cashier's Payments, Cash
   register…), never Settings, then More. **More** is a sheet: the admin's name and branch (status,
   Switch branch) at the top, the other pages as icon tiles under the same group headings with
-  their badges, Settings, then Sign out. **Change password** (hidden everywhere since 2026-12-10,
+  their badges, Settings, then **Edit tabs** and Sign out. **Edit tabs** (2026-12-11,
+  `EditTabsDialog`): tick up to four pages for the bar; the rest stay in More. Kept on this phone
+  per signed-in person (`olive.phone-tabs.v1`, by staff id), so two people sharing a tablet keep
+  their own; a page the person can no longer open drops out and the role's next page fills the
+  gap; the bar keeps nav order; **Back to default** undoes it. **Change password** (hidden everywhere since 2026-12-10,
   its buttons in the sidebar, More and the kitchen's account menu commented out until it gets a
   new place; `components/admin/ChangePasswordDialog`): the current
   password, then the new one twice (PATCH /admin/sessions/current/password); this device stays
@@ -247,8 +251,9 @@ Labels are `common › adminShell.nav.<id>` (plain words: Stock, Purchases, Acti
 | Reports | Activity log            | `audit.view`                                                                 |                                              |
 |         | Settings                | `branch.settings.manage`, `tables.manage`, `branches.manage`, `staff.manage` |                                              |
 
-Floor badge counts come from `GET /admin/branches/:branchId/service`; the stock badge from the
-inventory alerts.
+Floor badge counts come from `GET /admin/branches/:branchId/service/summary` (2026-12-11, audit
+Phase 4: the board's counts and what the alerts need, not the whole board); the stock badge from
+the inventory alerts.
 
 ### The restaurant's package
 
@@ -357,7 +362,9 @@ branch's events open: `useBranchEvents` in [`src/api/liveEvents.ts`](../src/api/
 reads `GET /admin/branches/:branchId/events` (Server-Sent Events) with `fetch` and the bearer
 token in the `Authorization` header, never in the address. Each event names what changed and
 [`src/api/refreshAfter.ts`](../src/api/refreshAfter.ts) refreshes the queries that read it (every
-mutation goes through the same list); `resync` (and every reconnect) refreshes everything. A
+mutation goes through the same list); `resync` (and every reconnect) refreshes everything.
+Events are grouped (`groupEvents`, 2026-12-11): what arrives within 500 ms of the first is read
+again once, so a round placed, claimed and started is one reload, not three. A
 dropped stream reconnects after 3 s, doubling to 30 s. The mock has no events, so a mock-only
 build only polls.
 
@@ -398,7 +405,20 @@ allowed to use it.
 
 Behaviour:
 
+- **Get ready for your first guests** (2026-12-11, `SetupChecklist`, for those with
+  `branch.settings.manage`): what a new branch still needs, each line ticking itself from what the
+  branch holds (`lib/setupChecklist`) and opening its page: dishes on the menu, payment QR codes
+  (only where the branch takes a way to pay that can have one), the tax number (or tax off), a
+  branch photo, more than one login (only for `staff.manage`; left out when the staff list can't
+  be read), and Print the table QR codes (ticked by hand: printing leaves no trace). Shown while
+  any line but the printing one is open; **Hide this list** hides it on this device
+  (`olive.setup-checklist.v1`, per branch). No new requests: the settings, menu and staff reads
+  the app already makes.
 - **Header:** until when orders are taken, and quick actions (new order, new booking, sold out).
+  **Mark sold out** (2026-12-11, `SoldOutSheet`) opens a search over the branch's dishes; tapping
+  one opens the menu's availability dialog at Sold out (the sheet gives way to it, never under
+  it). The saved message has **Undo**, which puts the dish and its sizes back as they were (on
+  the Menu page too).
 - **Counters** (waiter calls, bill requests, ready to serve, unpaid) each link to their page.
 - **One queue**, oldest first, merges waiter calls, bill requests, the kitchen's messages and
   rounds ready to serve. Each row has one action: Done for a request or message, Mark served (or
@@ -415,6 +435,8 @@ Behaviour:
   in its state's colour with time seated and amount owed, tagged when it needs a look (seated
   with no order yet, a long wait for food, or "Paid N min ago · free it?" for a `paidSeated`
   table paid 20 minutes or more ago and never freed: `paidAt`, the last payment on its bills).
+  Such a tile has its own **Free** button (2026-12-11, staff with `service.respond`), opening
+  the same Free dialog as the table page.
   All · Needs a look · Free narrow it.
 - **Arriving soon:** bookings in the next two hours (and up to an hour late), with Seat.
 - **Offers today:** the offers on now and those starting later today (branch time), so waiters
@@ -422,6 +444,10 @@ Behaviour:
   it's for, until when. For everyone; hidden when none today (`offersToday` in lib/promotions).
 - **Not available tonight:** dishes sold out or off today; those who may change it tap one to
   bring it back.
+- **Taken today** (2026-12-11, `TakenToday`): the money taken so far after refunds, online and in
+  person: the server's day summary (`GET …/payments/history` for today, one row), the same
+  numbers as the Payments strip. For those who can open Payments; **Payments** opens its
+  Transactions.
 - **My shift:** orders the staff member took, what they collected and their tips today; shift in
   and out, and **My rota** (their week from the published rota, swaps and time off).
 - "Today" is the branch's day in its own time zone.
@@ -476,7 +502,9 @@ The page shows the area, seats and state; open orders (newest first), still to p
 seated; today's bookings with Seat; open requests with Done. Actions (each for staff whose role
 allows it):
 
-- **Take order / New order** opens the order pad (a new order is a separate bill). Its review step
+- **Take order / New order** opens the order pad (a new order is a separate bill). With exactly
+  one order still to pay at the table, the top button is **Add round #A105** (2026-12-11), with
+  **New order** beside it. Its review step
   shows the bill as the guest will see it (`calculateBill` and `billRows`); the send button
   carries that total. Dine-in offers on now (happy hour, read from `GET /branches/:id/promotions`)
   show as the server will apply them: a banner above the search ("Happy hour · 20% off Beverages
@@ -513,7 +541,8 @@ Order cards show the order number and the day's token.
 ### Free table
 
 - Shown when the table is neither available, reserved nor out of service (so also on a
-  `paidSeated` table, which keeps it taken until staff free it).
+  `paidSeated` table, which keeps it taken until staff free it). Also from the home's floor
+  tile once a paid table has waited 20 minutes.
 - [`FreeTableDialog`](../src/components/admin/tables/FreeTableDialog.tsx) states what is still
   unpaid (it stays on the Orders page) and calls `POST .../tables/:table/free`.
 - The table becomes available; earlier orders and requests are left out of its state. Freeing
@@ -529,7 +558,8 @@ Order cards show the order number and the day's token.
 …/tables/:table/clean`, then available. Guests who sit there first (an order, a QR scan, a
   request, a seated booking, a move) are served all the same: it counts as cleaned. Booking
   form: for a booking within the hour such a table says **Being cleaned** and isn't Best fit
-  (still pickable); Move table offers it; New order lists it.
+  (still pickable); Move table offers it; New order lists it. With the setting on, the Free
+  dialog also offers **Free and mark clean** (2026-12-11): frees, then marks clean, in one tap.
 
 ### Out-of-service tables
 
@@ -854,7 +884,7 @@ dialog (Orders, Unpaid) and the table page (`TableCollectDialog`). Laid out like
 so far and due now) with **Bill options** under it, and the payment on the right
 (`CollectFields`: what to collect, how they paid, cash and change); on a phone one column, the
 payment first (the bill behind View bill), then the bill options. The bill options are icon
-tiles — Discount, Leave unpaid, Business invoice — each opening its form under them, one at a
+tiles — Discount, Write off part of the bill, Business invoice — each opening its form under them, one at a
 time. Print bill is the receipt icon beside Collect. Every dialog shows a "More below" pill
 while there's more under the fold and it hasn't been scrolled (tap: scrolls down).
 
@@ -868,7 +898,7 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
   each split row (its amount) and a booking's deposit.
 - **Split payment** (`PaymentPartsFields`): part cash, part UPI or card; the last row takes the
   remaining balance so they always add up.
-- **Leave part of the bill** (waive, `LeaveCard`): an amount, or a round amount to take, with why (`noChange`,
+- **Write off part of the bill** (waive; named "Leave unpaid" before 3c, which read like "collect later"; `LeaveCard`): an amount, or a round amount to take, with why (`noChange`,
   `regular`, `complaint`, `other`; `WAIVE_REASONS`). It shows as "Left off bills".
 - **Give a discount** (`discounts.give`, `DiscountPanel`): off the whole bill or one item, a
   percentage or an amount, with a reason (regular guest, sorry for the trouble, staff meal,
@@ -877,8 +907,20 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
 - **Business customer** (`BusinessBuyer`): registered name, GSTIN or PAN and address for the tax
   invoice, set before payment.
 - **Cash needs an open register:** while the cash register is closed, cash is refused
-  (409 `register_closed`); the form says so and offers Open register (`cash.manage`). UPI and card
-  still work.
+  (409 `register_closed`); the form says so and offers Open register (`cash.manage`). Since audit
+  Phase 3c it opens the drawer right there on the collect form (`cash/OpenDrawerFields`, the same
+  fields as the Cash page: amount, notes, the last count), so the payment being taken isn't lost;
+  cash unlocks once it's open. UPI and card still work.
+- **Print receipt from the message (audit 3c):** every "collected" message (an order, a table, the
+  order dialog's Collect) has **Print receipt** for the orders just paid, as the server answered.
+  The printer lives in the shell (`shell/ReceiptPrints.tsx`, loaded once a collect form opens),
+  so it still prints after the form has closed.
+- **Fix how it was paid (audit 3c, backend ADR-073):** in Payments › an order › Payments on this
+  order, a payment taken in person has **Fix how it was paid** (`PaymentFix`): the branch's ways
+  as buttons, one tap saves (`PATCH …/orders/:id/payments/:seq`). Only the way changes, never
+  the amount; the cash drawer follows. Shown to managers (`cash.review`), and to others for 15
+  minutes after a payment (the server checks it was theirs). Refused once its drawer is closed.
+  Recorded in the audit log ("Changed how ₹303 on #A105 was paid · Card → Cash").
 - A seated party's booking deposit can be used against the bill: what's left of it (a balance
   across the party's bills), up to the bill.
 - **Advances on Payments (2026-12-09, user's rule: "it's part of the money"):** an advance counts
@@ -1421,7 +1463,8 @@ calls are in [`src/api/endpoints/`](../src/api/endpoints/); backend-only routes 
 | `POST /admin/sessions/current/renew`                             | Session renewal           | backend only        |
 | `GET /admin/branches`                                            | Guard, picker, shell      | `adminSessions`     |
 | `PATCH /admin/branches/:id/status`                               | Branch status control     | `adminSessions`     |
-| `GET /admin/branches/:id/service`                                | Home, Requests, badges    | `adminService`      |
+| `GET /admin/branches/:id/service`                                | Home, Requests, Payments  | `adminService`      |
+| `GET /admin/branches/:id/service/summary`                        | Bar badges and alerts     | `adminService`      |
 | `POST /admin/service-requests/:id/acknowledge`                   | Requests                  | `adminService`      |
 | `POST /admin/service-requests/:id/resolve`                       | Home, Requests, table     | `adminService`      |
 | `POST /admin/orders/:id/served`                                  | Home, Orders              | `adminService`      |

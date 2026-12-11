@@ -2,12 +2,12 @@
 
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   useAdminBranches,
-  useBranchService,
-  useBranches,
+  useServiceSummary,
+  useBranchList,
   useContent,
   useInventoryAlerts,
   useRotaRequests,
@@ -15,7 +15,7 @@ import {
 import { isBackendEnabled } from '@/api/backend';
 import { useAdminName, useSelectedAdminBranchId } from '@/hooks/useAdminSession';
 import { useNow } from '@/hooks/useNow';
-import { branchConfigQuery } from '@/api/queries';
+import { branchConfigQuery, branchesQuery } from '@/api/queries';
 import { INVENTORY_READERS, activeNavId, landingFor, pageNeeds } from '@/lib/adminNav';
 import { hasFeature, offFeature, planNotice } from '@/lib/adminPlan';
 import { joinBranch } from '@/lib/branchParts';
@@ -31,6 +31,7 @@ import { useShellActions } from './useShellActions';
 import { useAlertsSetting, useServiceAlerts } from './useServiceAlerts';
 import { IdleSignOut } from './IdleSignOut';
 import { SessionRenewal } from './SessionRenewal';
+import { ReceiptPrintProvider } from './ReceiptPrints';
 import { TicketPrintProvider } from './TicketPrints';
 import styles from './AdminShell.module.css';
 import { useBranchEvents } from '@/api/liveEvents';
@@ -49,9 +50,10 @@ function ShellFrame({ children }: { children: ReactNode }) {
   const { branch, clock, can } = useAdminWorkspace();
   const adminName = useAdminName();
   const { signOut, switchBranch } = useShellActions();
-  // The floor's counts and live changes, for those who may see the floor.
+  // The floor's counts and live changes, for those who may see the floor: just what the bar
+  // needs, not the whole board (pages that show the board read it themselves).
   const floorId = can('orders.view') ? branch.id : undefined;
-  const service = useBranchService(floorId).data;
+  const service = useServiceSummary(floorId).data;
   // What's low or out, for staff with inventory, where the package has it (backend only: the
   // mock keeps no stock).
   const stock = useInventoryAlerts(
@@ -155,9 +157,18 @@ function ShellFrame({ children }: { children: ReactNode }) {
 /** The selected branch (and its region rules) for the frame; nothing until it's known. */
 function Workspace({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
   const adminBranches = useAdminBranches().data;
-  const regions = useBranches();
+  const { branches: regions, live } = useBranchList();
   const selectedId = useSelectedAdminBranchId();
   const summary = regions.find((b) => b.id === selectedId);
+  // The list is the chosen branch's restaurant's (api/branchScope): a branch of another one
+  // chosen since, it's read again for it (once).
+  const client = useQueryClient();
+  const askedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!live || !selectedId || summary || askedFor.current === selectedId) return;
+    askedFor.current = selectedId;
+    void client.invalidateQueries({ queryKey: branchesQuery().queryKey, exact: true });
+  }, [client, live, selectedId, summary]);
   // Its rules (currency, taxes, payments) for every admin page: read before the frame shows.
   const config = useQuery({ ...branchConfigQuery(summary?.id ?? ''), enabled: !!summary }).data;
   const region = useMemo(
@@ -221,7 +232,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <WorkspaceGate>
       <TicketPrintProvider>
-        <ShellFrame>{children}</ShellFrame>
+        <ReceiptPrintProvider>
+          <ShellFrame>{children}</ShellFrame>
+        </ReceiptPrintProvider>
       </TicketPrintProvider>
     </WorkspaceGate>
   );

@@ -47,6 +47,9 @@ export type ApiErrorCode =
   | 'payment_conflict'
   /** 409: nothing paid on the order is left to refund. */
   | 'nothing_to_refund'
+  | 'payment_not_fixable'
+  | 'payment_fix_late'
+  | 'payment_drawer_closed'
   /** 409: none of the orders can be paid (already paid, or not this session's). */
   | 'nothing_to_pay'
   /** 409: the order's mode isn't the session's, or the session can't order that way (dine-in needs a table). */

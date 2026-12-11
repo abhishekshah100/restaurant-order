@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Fragment, useState } from 'react';
 import { useCashRegister, useContent, useReservations } from '@/api/hooks';
 import { isBackendEnabled } from '@/api/backend';
@@ -9,7 +11,6 @@ import { dueOn } from '@/lib/adminOrders';
 import { WAIVE_REASONS, changeDue } from '@/lib/adminPayments';
 import { cx } from '@/lib/cx';
 import { paidAmount } from '@/lib/lifecycle';
-import { ADMIN_LINKS } from '@/lib/adminNav';
 import { orderBill } from '@/lib/orders';
 import {
   canAddPart,
@@ -33,6 +34,12 @@ import { useDishStation } from '../orders/useDishStation';
 import { ProofPicker } from './ProofPicker';
 import { useProofPhotos } from './useProofPhotos';
 import styles from './PaymentDialogs.module.css';
+
+// Downloaded when "Open register" is tapped.
+const OpenDrawerFields = dynamic(
+  () => import('../cash/OpenDrawerFields').then((m) => m.OpenDrawerFields),
+  { ssr: false, loading: () => <LoadingSignal /> },
+);
 
 /** The one way paid's photos, while it's the only one (a row of its own once there are more). */
 const SINGLE = 'single';
@@ -256,6 +263,8 @@ export function useCollectChoice(orders: readonly Order[]) {
     single: SINGLE,
     /** Cash is part of it while the cash register is closed: it can't be taken now. */
     cashBlocked,
+    /** The drawer's last count, offered when it's opened from here. */
+    lastCounted: register?.lastCounted,
     /**
      * Something to take, any part left has a reason, and, for one way, cash handed over covers
      * the rest; for several, each way has an amount and the last a rest. No photo still
@@ -315,6 +324,8 @@ export function CollectFields({
   const { region, can } = useAdminWorkspace();
   const { amount: format, methodName } = usePaymentText();
   const [showBill, setShowBill] = useState(false);
+  // "Open register": the drawer opens here, so the payment being taken isn't lost.
+  const [openingDrawer, setOpeningDrawer] = useState(false);
   const { methods, method, setMethod, received, setReceived, receivedAmount, toCollect } = choice;
   const paidSoFar = orders.reduce((sum, o) => sum + paidAmount(o), 0);
   const billTotal = orders.reduce((sum, o) => sum + o.total, 0);
@@ -522,8 +533,9 @@ export function CollectFields({
           icon="lock"
           live="polite"
           action={
-            can('cash.manage') && (
-              <Button href={ADMIN_LINKS.cash} size="sm" variant="secondary">
+            can('cash.manage') &&
+            !openingDrawer && (
+              <Button size="sm" variant="secondary" onClick={() => setOpeningDrawer(true)}>
                 {t('adminPayments.register.open')}
               </Button>
             )
@@ -533,6 +545,15 @@ export function CollectFields({
           <br />
           {t('adminPayments.register.closedBody')}
         </Banner>
+      )}
+      {choice.cashBlocked && openingDrawer && (
+        <div
+          className={styles.openDrawer}
+          // Below the fold on most screens: brought into view as it opens.
+          ref={(node) => node?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
+        >
+          <OpenDrawerFields id="collect-open-drawer" lastCounted={choice.lastCounted} />
+        </div>
       )}
     </div>
   );

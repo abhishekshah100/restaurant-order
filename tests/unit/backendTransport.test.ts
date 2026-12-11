@@ -83,8 +83,9 @@ describe('the backend transport', () => {
       Authorization: 'Bearer t0k',
     });
     expect(init?.signal).toBeInstanceOf(AbortSignal);
-    // TanStack Query is the cache: the browser's HTTP cache must never answer for the backend.
-    expect(init?.cache).toBe('no-store');
+    // TanStack Query is the cache: the browser always asks the backend (it may only confirm,
+    // with a 304, a guest read it holds).
+    expect(init?.cache).toBe('no-cache');
 
     fetchMock.mockResolvedValueOnce(json({ success: true, data: { status: 'paused' } }));
     await apiPatch('admin/branches/blr/status', { status: 'paused', minutes: 15 });

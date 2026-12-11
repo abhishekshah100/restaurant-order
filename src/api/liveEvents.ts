@@ -20,6 +20,11 @@ import { refreshAfter, type Change } from './refreshAfter';
 /** The first pause before reconnecting, doubled each time up to the last. */
 const RETRY_MS = 3_000;
 const RETRY_MAX_MS = 30_000;
+/**
+ * Events this close together are read again once (a round placed, its slips claimed, the kitchen
+ * starting it): what they touched is read this long after the first.
+ */
+export const GROUP_MS = 500;
 
 /** Whether the branch's events are coming in (re-renders when that changes). */
 export function useEventsConnected(): boolean {
@@ -37,6 +42,31 @@ const EVENT_CHANGE = {
 
 function refresh(client: QueryClient, branchId: string, kind: BranchEvent['kind']) {
   void refreshAfter(client, EVENT_CHANGE[kind], branchId);
+}
+
+/**
+ * Events gathered for `GROUP_MS`, then what they touched read again once each (a resync stands
+ * for them all). Returns `add`, and `stop` (what's waiting is dropped).
+ */
+export function groupEvents(onFlush: (kinds: ReadonlySet<BranchEvent['kind']>) => void) {
+  let waiting = new Set<BranchEvent['kind']>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return {
+    add(kind: BranchEvent['kind']) {
+      waiting.add(kind);
+      timer ??= setTimeout(() => {
+        timer = undefined;
+        const kinds = waiting.has('resync') ? new Set(['resync'] as const) : waiting;
+        waiting = new Set();
+        onFlush(kinds);
+      }, GROUP_MS);
+    },
+    stop() {
+      clearTimeout(timer);
+      timer = undefined;
+      waiting = new Set();
+    },
+  };
 }
 
 /** The events in a chunk of the stream: blocks of `event:` and `data:` lines; the rest is left. */
@@ -74,6 +104,9 @@ export function useBranchEvents(branchId: string | undefined) {
     let timer: number | undefined;
     let pause = RETRY_MS;
     let everConnected = false;
+    const events = groupEvents((kinds) => {
+      for (const kind of kinds) refresh(client, branchId, kind);
+    });
 
     const connect = async () => {
       controller = new AbortController();
@@ -90,7 +123,7 @@ export function useBranchEvents(branchId: string | undefined) {
         setEventsConnected(true);
         pause = RETRY_MS;
         // Back after a gap: whatever changed meanwhile is read again.
-        if (everConnected) refresh(client, branchId, 'resync');
+        if (everConnected) events.add('resync');
         everConnected = true;
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let buffer = '';
@@ -99,7 +132,7 @@ export function useBranchEvents(branchId: string | undefined) {
           if (done) break;
           const parsed = parse(buffer + value.replace(/\r/g, ''));
           buffer = parsed.rest;
-          for (const event of parsed.events) refresh(client, branchId, event.kind);
+          for (const event of parsed.events) events.add(event.kind);
         }
       } catch {
         // Closed, refused or offline: polling carries on, and it tries again.
@@ -113,6 +146,7 @@ export function useBranchEvents(branchId: string | undefined) {
     void connect();
     return () => {
       stopped = true;
+      events.stop();
       controller?.abort();
       window.clearTimeout(timer);
       setEventsConnected(false);

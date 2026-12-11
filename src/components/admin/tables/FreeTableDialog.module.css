@@ -22,3 +22,8 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+
+/* "Free and mark clean": its own row under Not yet / Free table. */
+.wide {
+  grid-column: 1 / -1;
+}

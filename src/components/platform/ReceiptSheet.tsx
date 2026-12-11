@@ -4,16 +4,13 @@ import { createPortal } from 'react-dom';
 import type { ClientDetail, ClientPayment, PlatformSettings } from '@/api/contracts';
 import { useContent } from '@/api/hooks';
 import { usePrintWhile } from '@/hooks/usePrintWhile';
-import { rupees } from '@/lib/platform';
+import { receiptNumber, rupees } from '@/lib/platform';
 import styles from './Receipt.module.css';
 
 /** The class on <html> while a receipt prints: everything else hides (Receipt.module.css). */
 const PRINTING = 'printing-receipt';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'long' });
-
-/** "RCPT-00012" */
-export const receiptNumber = (n: number) => `RCPT-${String(n).padStart(5, '0')}`;
 
 /**
  * A payment's receipt on paper (A4 or a PDF from the print dialog): who it's from (the platform's

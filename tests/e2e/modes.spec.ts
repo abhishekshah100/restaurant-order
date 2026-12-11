@@ -96,8 +96,9 @@ test('India takeaway, as soon as possible, paid at pickup', async ({ page }) => 
 test('Nepal delivery: zone fee, minimum order, eSewa and tracking to out for delivery', async ({
   page,
 }) => {
+  // A delivery link opens the menu itself (the area is picked in the cart).
   await page.goto('/?branch=ktm-thamel&mode=delivery');
-  await expect(page.getByText('Delivery', { exact: true }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/menu\/$/);
   await addDish(page, 'starters', 'Dahi Kebab');
   await expect(visible(page, /Delivery from Thamel/).first()).toBeVisible();
 
@@ -199,8 +200,9 @@ test('switching mode at the same outlet keeps the cart', async ({ page }) => {
 });
 
 test('switching outlet empties the cart, after asking', async ({ page }) => {
+  // A takeaway link opens the menu itself, no welcome screen.
   await page.goto('/?branch=blr-indiranagar&mode=takeaway');
-  await expect(page.getByText('Takeaway', { exact: true }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/menu\/$/);
   await addDish(page, 'starters', 'Dahi Kebab');
   await expect(visible(page, /Takeaway from Udyog Vihar/).first()).toBeVisible();
 

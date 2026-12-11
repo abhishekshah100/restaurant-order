@@ -1,5 +1,14 @@
 import type { Page } from '@playwright/test';
-import { expect, test, addDish, payEachRound, waitForSavedCart, scan, visible } from './helpers';
+import {
+  expect,
+  test,
+  addDish,
+  hideTrackStatus,
+  payEachRound,
+  waitForSavedCart,
+  scan,
+  visible,
+} from './helpers';
 
 /**
  * Happy path: menu → dish → cart → checkout → confirmation.
@@ -135,6 +144,11 @@ test('paid at the end of the meal: the code once, then straight from the cart', 
   await expect(page).toHaveURL(/\/checkout\/verify\/$/);
   await page.getByLabel('Digit 1 of 6').fill('123456');
   await expect(page).toHaveURL(confirmed);
+  // "Order placed" leads on: the waiter, the bill, the order (audit Phase 3b).
+  await expect(visible(page, 'button', 'Call waiter')).toBeVisible();
+  await expect(visible(page, 'link', 'Pay my bill · ₹303')).toBeVisible();
+  // With tracking off (the packages' default) View order opens the order instead.
+  await expect(visible(page, 'link', hideTrackStatus ? 'View order' : 'Track order')).toBeVisible();
 
   // A new visit on this phone (another table): the cart knows the guest and sends the order
   // straight to the kitchen, with no code.
@@ -160,6 +174,22 @@ test('paid at the end of the meal: the code once, then straight from the cart', 
   await expect(page).toHaveURL(/\/checkout\/details\/$/);
   await expect(page.getByLabel('Full name')).toHaveValue('');
   await expect(visible(page, 'button', 'Send OTP')).toBeVisible();
+});
+
+test('pay the bill from "Order placed": Pay my bill, then Pay', async ({ page }) => {
+  test.slow();
+  await addDish(page, 'starters', 'Dahi Kebab');
+  await page.goto('/checkout/details/');
+  await page.getByLabel('Full name').fill('Ananya Rao');
+  await page.getByLabel('Mobile number').fill('9876543210');
+  await visible(page, 'button', 'Send OTP').click();
+  await page.getByLabel('Digit 1 of 6').fill('123456');
+  await expect(page).toHaveURL(/\/order\/confirmed\/\?id=[A-Z]+-?\d+$/);
+
+  await visible(page, 'link', 'Pay my bill · ₹303').click();
+  await expect(page).toHaveURL(/\/help\/bill\/pay\/$/);
+  await visible(page, 'button', 'Pay ₹303').click();
+  await expect(page.getByRole('heading', { name: 'Confirming your payment' })).toBeVisible();
 });
 
 test('quick-add opens for a dish without a photo', async ({ page }) => {

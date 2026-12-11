@@ -130,10 +130,12 @@ test('Nepal: pay at the counter, then pay the bill with Khalti; the copy names N
   await expect(page).toHaveURL(/\/order\/confirmed\/\?id=[A-Z]+-?\d+$/);
 
   // The bill hint and the payment help name Nepal's ways to pay and its VAT invoice.
+  // (It opens on the guest's own orders, which can be paid here: the "pay here" hint.)
   await page.goto('/help/bill/');
   await expect(
-    visible(page, 'You can pay them by card, eSewa, Khalti, Fonepay QR or cash.'),
+    visible(page, /pay your server by card, eSewa, Khalti, Fonepay QR or cash\.$/),
   ).toBeVisible();
+  await expect(visible(page, /^Pay from your phone by .*Khalti/)).toBeVisible();
   await page.goto('/help/');
   await page.getByRole('button', { name: /Payment help/ }).click();
   const help = page.getByRole('dialog', { name: 'Payment help' });

@@ -1,5 +1,6 @@
 import { apiDelete, apiGet, apiPatch, apiPost, backendBlob } from '../client';
 import type {
+  FixPaymentRequest,
   PaymentProofRequest,
   PaymentProofResponse,
   PaymentHistoryResponse,
@@ -78,6 +79,19 @@ export const billingApi = {
     apiPost<OrderResponse>(
       `admin/branches/${seg(branchId)}/orders/${seg(orderId)}/refunds/${seq}/received`,
       {},
+      bearer(token),
+    ),
+  /** PATCH …/orders/:id/payments/:seq: fix how a payment in person was paid (ADR-073). */
+  fixPayment: (
+    token: string,
+    branchId: string,
+    orderId: string,
+    seq: number,
+    body: FixPaymentRequest,
+  ) =>
+    apiPatch<OrderResponse>(
+      `admin/branches/${seg(branchId)}/orders/${seg(orderId)}/payments/${seq}`,
+      body,
       bearer(token),
     ),
   uploadPaymentProof: (token: string, branchId: string, body: PaymentProofRequest) =>

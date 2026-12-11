@@ -285,6 +285,40 @@ export const collectPayment: Handler = async (ctx, { params, body, headers }) =>
   return saveOrder(ctx, branch, taken, now);
 };
 
+/**
+ * PATCH /admin/branches/:branchId/orders/:id/payments/:seq: fix how a payment in person was
+ * paid (restaurant-backend › ADR-073). The mock's one account is the owner, who may always; it
+ * has no cash drawer, so nothing else is checked.
+ */
+export const fixPayment: Handler = async (ctx, { params, body, headers }) => {
+  signedInAccount(ctx, headers);
+  const branch = await adminBranch(ctx, headers, params.branchId);
+  const method = atTableMethod(branch, body);
+  const labels = await ctx.seed.orderLabels(branch);
+  const order = await storedOrder(ctx, branch, params.id);
+  const id = `${order.id}-T${params.seq}`;
+  const ledger = order.payment.transactions ?? [];
+  const entry = ledger.find((t) => t.id === id);
+  if (!entry) fail(404, 'not_found');
+  if (
+    entry.kind !== 'payment' ||
+    entry.channel !== 'inPerson' ||
+    entry.method === 'deposit' ||
+    entry.amount + (entry.tip ?? 0) <= 0
+  ) {
+    fail(409, 'payment_not_fixable');
+  }
+  const transactions = ledger.map((t) => (t.id === id ? { ...t, method } : t));
+  // One way paid: the bill's "paid by" follows.
+  const inPerson = transactions.filter((t) => t.kind === 'payment' && t.channel === 'inPerson');
+  const detail = inPerson.length === 1 ? labels.atTableName(method) : order.payment.detail;
+  const fixed: Order = {
+    ...order,
+    payment: { ...order.payment, transactions, ...(detail ? { detail } : {}) },
+  };
+  return saveOrder(ctx, branch, fixed, new Date(ctx.now()));
+};
+
 /** POST /admin/branches/:branchId/orders/:id/refund */
 export const refundOrder: Handler = async (ctx, { params, body, headers }) => {
   const account = signedInAccount(ctx, headers);

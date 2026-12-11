@@ -11,6 +11,8 @@ type AuditAction =
   | 'order.discountGiven'
   | 'order.discountRemoved'
   | 'bill.waived'
+  /** A payment in person recorded the wrong way, fixed (`transaction`, `from`, `to`, `amount`; ADR-073). */
+  | 'order.paymentFixed'
   | 'table.freed'
   | 'table.moved'
   | 'table.qrShown'

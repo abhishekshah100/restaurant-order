@@ -163,6 +163,48 @@ describe("a backend order in the screens' shape", () => {
     expect(await adaptBackendAnswer({ method: 'GET', path: 'branches' }, branches)).toBe(branches);
   });
 
+  it('reads the compact staff list like the full one: empty choices and the dish put back', async () => {
+    const full = backendOrder();
+    const plain = backendOrder({
+      rounds: full.rounds.map((r) => ({
+        ...r,
+        items: r.items.map((i) => ({
+          ...i,
+          config: {
+            dishSlug: i.dishSlug,
+            addOnIds: [],
+            options: {},
+            removals: [],
+            instructions: [],
+            note: '',
+          },
+        })),
+      })),
+    });
+    const compact = backendOrder({
+      rounds: full.rounds.map((r) => ({
+        ...r,
+        items: r.items.map(({ config: { dishSlug: _dish, removals: _none, ...config }, ...i }) => ({
+          ...i,
+          config,
+        })),
+      })),
+    });
+    const bare = backendOrder({
+      rounds: plain.rounds.map((r) => ({
+        ...r,
+        items: r.items.map((i) => ({ ...i, config: {} })),
+      })),
+    });
+    const list = (order: BackendOrder) =>
+      adaptBackendAnswer<{ orders: Order[] }>(
+        { method: 'GET', path: 'admin/branches/blr-indiranagar/orders?compact=1' },
+        { orders: [order] } as unknown as { orders: Order[] },
+      );
+    expect(await list(compact)).toEqual(await list(full));
+    expect(await list(bare)).toEqual(await list(plain));
+  });
+
   it("shows staff requests without a guest's token", async () => {
     const answer = await adaptBackendAnswer<{ request: { sessionId: string } }>(
       { method: 'POST', path: 'admin/service-requests/abc/resolve' },

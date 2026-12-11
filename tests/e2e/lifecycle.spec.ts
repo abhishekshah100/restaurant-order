@@ -5,7 +5,6 @@ import {
   againstBackend,
   dishSlug,
   fastForward,
-  hideTrackStatus,
   installClock,
   allowGuestChanges,
   payEachRound,
@@ -199,11 +198,9 @@ test('after the window the actions are gone', async ({ page }) => {
   await expect(visible(page, 'button', 'Change order')).toHaveCount(0);
   await expect(visible(page, 'button', 'Cancel order')).toHaveCount(0);
 
-  if (hideTrackStatus) {
-    await page.goto(page.url().replace('/order/confirmed/', '/order/track/'));
-  } else {
-    await page.getByRole('link', { name: 'Track order' }).filter({ visible: true }).click();
-  }
+  // Opened by its address: the box above may still shrink from the countdown to its one line
+  // (the two messages arrive one after the other), moving the buttons under a tap.
+  await page.goto(page.url().replace('/order/confirmed/', '/order/track/'));
   // The mock's kitchen starts by itself; the backend's waits for staff, so the window has passed.
   await expect(
     text(

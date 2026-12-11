@@ -8,12 +8,13 @@ import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from './AdminWorkspace';
 import { BranchStatusControl } from './BranchStatusControl';
 import { NavBadge } from './NavBadge';
+import { usePhoneTabs } from './usePhoneTabs';
 import styles from './MobileNav.module.css';
 
 /**
  * The phone navigation's More sheet: who's signed in and where (switch branch), then the pages
  * not on the bottom bar as icon tiles under their group's heading (Service, Money, Manage,
- * Reports; Settings last), each with its count, then Change password and Sign out.
+ * Reports; Settings last), each with its count, then Edit tabs and Sign out.
  */
 export function MobileNavMore({
   active,
@@ -21,6 +22,7 @@ export function MobileNavMore({
   adminName,
   onClose: close,
   onSwitchBranch,
+  onEditTabs,
   // Change password is parked here until it gets a new place (2026-12-10).
   // onChangePassword,
   onSignOut,
@@ -30,12 +32,14 @@ export function MobileNavMore({
   adminName: string | undefined;
   onClose: () => void;
   onSwitchBranch: () => void;
+  onEditTabs: () => void;
   onChangePassword: () => void;
   onSignOut: () => void;
 }) {
   const t = useContent('common');
   const { branch, canSwitch, can, isOff } = useAdminWorkspace();
-  const { more } = splitTabs(navFor(can, isOff));
+  const [chosen] = usePhoneTabs();
+  const { more } = splitTabs(navFor(can, isOff), chosen);
   const groups = [
     ...navGroups(more),
     ...(more.some((item) => item.group === 'settings')
@@ -120,6 +124,19 @@ export function MobileNavMore({
           </section>
         ))}
 
+        <button
+          type="button"
+          className={styles.row}
+          onClick={() => {
+            close();
+            onEditTabs();
+          }}
+        >
+          <span className={styles.rowIcon}>
+            <Icon name="sliders" size="sm" />
+          </span>
+          <span className={styles.rowLabel}>{t('adminShell.tabs.edit')}</span>
+        </button>
         {/* Change password: hidden until it gets a new place (2026-12-10), as in the sidebar.
         <button
           type="button"

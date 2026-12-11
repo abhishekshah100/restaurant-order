@@ -157,7 +157,9 @@
     "arrivesIn": "Arrives in",
     "deliverTo": "Deliver to",
     "mode": "Order type",
-    "saved": "You saved {amount} with {discounts}"
+    "saved": "You saved {amount} with {discounts}",
+    "payBill": "Pay my bill · {amount}",
+    "viewOrder": "View order"
   },
   "cancelled": {
     "title": "The kitchen had to cancel this order",

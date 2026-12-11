@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useState } from 'react';
 import { api } from '@/api/endpoints';
 import type { ClientDetail, ClientPayment, ClientPaymentMethod } from '@/api/contracts';
@@ -10,9 +12,14 @@ import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor'
 import { Banner, Button, Chip, Dialog, Input, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { IMAGE_ACCEPT, imageProblemOf, prepareImage } from '@/lib/imageUpload';
-import { addDays, nextTermEnd, priceOf, rupees } from '@/lib/platform';
-import { ReceiptSheet, receiptNumber } from './ReceiptSheet';
+import { addDays, nextTermEnd, priceOf, receiptNumber, rupees } from '@/lib/platform';
 import styles from './Platform.module.css';
+
+// Popups: each downloaded the first time it opens.
+const ReceiptSheet = dynamic(() => import('./ReceiptSheet').then((m) => m.ReceiptSheet), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
 
 const METHODS: ClientPaymentMethod[] = ['esewa', 'khalti', 'fonepay', 'bank', 'cash', 'other'];
 

@@ -158,8 +158,18 @@ Notes on specific folders:
 - **Barrels.** `api/contracts.ts`, `api/endpoints.ts`, `api/mutations.ts` and
   `lib/branchSettings.ts` only gather their area files, so imports stay short
   (`@/api/contracts`). Add new code to the area file (`contracts/cash-register.ts`,
-  `endpoints/cash.ts`, `mutations/cash-register.ts`), never to the barrel. `api/hooks.ts` and
-  `api/queries.ts` are still one file each.
+  `endpoints/cash.ts`, `mutations/cash-register.ts`), never to the barrel.
+- **Guest pages load no staff code.** The bundler drops unused code per file, not per page, so a
+  file that mixes guest and staff code ships all of it to guests. `api/hooks.ts` and
+  `api/queries.ts` hold the guest reads and re-export the staff ones from `api/staffHooks.ts` and
+  `api/staffQueries.ts` (import both from `@/api/hooks` / `@/api/queries` as before). Guest-side
+  files call only the endpoint areas they need (`endpoints/guests`, `menu`, `legal`, `staff` for
+  sign-in), never the whole `api` object. `package.json` marks only CSS as having side effects,
+  so unused barrel files are left out. A new staff read goes in the staff files.
+- **Popups load when they open.** A page imports its popups with `next/dynamic` (`ssr: false`,
+  `LoadingSignal` while it downloads) and mounts one only while it's open (`{open && <X />}`), so
+  a page doesn't download them up front. A helper a page needs from a popup's file goes in a
+  `lib` file instead, or the page would load the popup anyway.
 - **`src/api/mock`** stands in for the backend. Its storage keys are in `MOCK_KEYS`
   ([`src/api/mock/db.ts`](../src/api/mock/db.ts)). Nothing outside this folder keeps server data
   in storage.

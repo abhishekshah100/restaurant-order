@@ -6,7 +6,7 @@ import { useToast } from '@/context/ToastContext';
 import { useAdminName, useAdminStaffId } from '@/hooks/useAdminSession';
 import { sectionsFor } from '@/lib/adminTables';
 import { STORAGE_KEYS } from '@/lib/storage';
-import type { AdminBranchService } from '@/types/admin';
+import type { ServiceSummaryResponse } from '@/api/contracts';
 import { playChime } from '../../kitchen/shell/kitchenSound';
 import { useSoundUnlock } from '../../kitchen/shell/useSoundUnlock';
 
@@ -60,7 +60,10 @@ const VIBRATION = [180, 90, 180];
  * and delivery, not for other waiters' tables. Returns whether sound still needs a tap on the
  * page (browsers ask for one).
  */
-export function useServiceAlerts(service: AdminBranchService | undefined, on: boolean): boolean {
+export function useServiceAlerts(
+  service: ServiceSummaryResponse | undefined,
+  on: boolean,
+): boolean {
   const t = useContent('common');
   const { showToast } = useToast();
   const seen = useRef<Set<string> | null>(null);

@@ -2,7 +2,7 @@
   height: 22px;
   padding: 0 8px;
   border-radius: var(--r-xs);
-  font: 800 10.5px/22px var(--f-ui);
+  font: 800 12px/22px var(--f-ui);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   display: inline-flex;

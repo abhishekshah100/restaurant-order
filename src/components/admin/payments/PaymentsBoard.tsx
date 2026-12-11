@@ -407,6 +407,7 @@ export function PaymentsBoard() {
         {openOrder && (
           <PaymentOrderDialog
             order={openOrder}
+            fixing
             onClose={() => setOpenId(null)}
             onCollect={(order) => {
               setOpenId(null);

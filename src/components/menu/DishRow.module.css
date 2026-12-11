@@ -114,8 +114,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  /* centre the price on the 32px ADD pill */
-  padding-top: 6px;
+  /* centre the price on the 36px ADD pill */
+  padding-top: 8px;
 }
 .price {
   font: var(--font-price);

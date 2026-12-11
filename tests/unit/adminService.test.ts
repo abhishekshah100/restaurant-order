@@ -212,6 +212,22 @@ describe('activeNavId', () => {
     const cashier = ADMIN_NAV.filter((i) => ['payments', 'cash', 'settings'].includes(i.id));
     expect(ids(splitTabs(cashier).tabs)).toEqual(['payments', 'cash']);
     expect(ids(splitTabs(cashier).more)).toEqual(['settings']);
+    // Chosen on the phone (Edit tabs): those first, in nav order, the role's next pages filling
+    // the rest; a page the person can't open (or Settings) is skipped.
+    expect(ids(splitTabs(ADMIN_NAV, ['payments', 'cash']).tabs)).toEqual([
+      'home',
+      'tables',
+      'payments',
+      'cash',
+    ]);
+    expect(
+      ids(splitTabs(ADMIN_NAV, ['sales', 'payments', 'cash', 'menu', 'inventory']).tabs),
+    ).toHaveLength(4);
+    expect(ids(splitTabs(cashier, ['kitchen', 'settings', 'cash']).tabs)).toEqual([
+      'payments',
+      'cash',
+    ]);
+    expect(splitTabs(ADMIN_NAV, ['menu']).more.some((i) => i.id === 'menu')).toBe(false);
     expect(navGroups(ADMIN_NAV).map((g) => g.group)).toEqual([
       'service',
       'money',

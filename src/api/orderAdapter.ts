@@ -53,7 +53,8 @@ interface BackendItem {
   variantName?: string;
   quantity: number;
   unitPrice: number;
-  config: LineConfig;
+  /** The staff list (`?compact=1`) leaves out the dish and every empty choice: see configOf. */
+  config: Partial<LineConfig>;
   offer?: OrderItem['offer'];
   plated?: true;
   station?: string;
@@ -179,10 +180,22 @@ const IN_PERSON: Record<OrderMode, Exclude<PaymentMethod, 'online'>> = {
   delivery: 'cod',
 };
 
+/** A line's choices in full, with what the compact staff list leaves out put back. */
+const configOf = ({ dishSlug, config }: BackendItem): LineConfig => ({
+  addOnIds: [],
+  options: {},
+  removals: [],
+  instructions: [],
+  note: '',
+  ...config,
+  dishSlug,
+});
+
 function itemOf(item: BackendItem, status: OrderStatus, words: Words): OrderItem {
   const dish = words.menu.getDish(item.dishSlug);
-  const options = dish ? describeOptions(dish, item.config, words.lineLabels) : '';
-  const instructions = describeInstructions(item.config);
+  const config = configOf(item);
+  const options = dish ? describeOptions(dish, config, words.lineLabels) : '';
+  const instructions = describeInstructions(config);
   return {
     dishSlug: item.dishSlug,
     name: item.name,
@@ -199,7 +212,7 @@ function itemOf(item: BackendItem, status: OrderStatus, words: Words): OrderItem
     ...(instructions ? { note: instructions.replace(/^“|”$/g, '') } : {}),
     unitPrice: item.unitPrice,
     status: ITEM_STATUS[status],
-    config: item.config,
+    config,
     ...(item.offer ? { offer: item.offer } : {}),
   };
 }

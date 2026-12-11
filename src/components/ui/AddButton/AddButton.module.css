@@ -31,9 +31,9 @@
   cursor: default;
 }
 
-/* Compact pill (feature cards) — 32px tall, 44px hit area */
+/* Compact pill (dish rows and cards) — 36px tall, 48px hit area */
 .sm {
-  height: 32px;
+  height: 36px;
   min-width: 68px;
   padding: 0 12px;
   border-radius: var(--r-pill);
@@ -52,10 +52,10 @@
   font-size: 12px;
 }
 
-/* Round "+" (suggestion tiles) — 32px, 44px hit area */
+/* Round "+" (suggestion tiles) — 36px, 48px hit area */
 .icon {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   min-width: 0;
   padding: 0;
   border-radius: var(--r-round);

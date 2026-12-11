@@ -131,6 +131,9 @@ export function listPriceOf(pkg: PackagePlan, cycle: BillingCycle, branches: num
 /** "Rs 9,000" (whole rupees, Nepali/Indian grouping). */
 export const rupees = (amount: number) => `Rs ${amount.toLocaleString('en-IN')}`;
 
+/** A platform payment's receipt number: "RCPT-00012". */
+export const receiptNumber = (n: number) => `RCPT-${String(n).padStart(5, '0')}`;
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** An ISO time as a date field shows it, on this device's calendar ('' for none). */

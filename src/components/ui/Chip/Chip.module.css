@@ -1,7 +1,7 @@
 /* Filter / choice chip — compact pill; active state uses the brand terracotta,
    the same active colour as tabs, option rows, the sidebar and the bottom nav. */
 .chip {
-  height: 34px;
+  height: 36px;
   padding: 0 13px;
   border-radius: var(--r-pill);
   border: 1px solid var(--line-strong);
@@ -23,11 +23,11 @@
     color var(--dur-fast) ease,
     box-shadow var(--dur-fast) ease;
 }
-/* Keep a 44px touch target on the 34px chip */
+/* Keep a 44px touch target on the 36px chip */
 .chip::before {
   content: '';
   position: absolute;
-  inset: -5px 0;
+  inset: -4px 0;
 }
 .chip > span[aria-hidden] {
   width: 14px;

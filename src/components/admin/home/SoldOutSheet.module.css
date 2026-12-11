@@ -1,0 +1,48 @@
+/* Home › Mark sold out: a search box over the menu's dishes. */
+
+.body {
+  display: grid;
+  gap: 12px;
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dish {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dish:focus-visible {
+  box-shadow: var(--focus);
+}
+
+@media (hover: hover) {
+  .dish:hover {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+}
+
+.name {
+  flex: 1 1 auto;
+}
+
+.off {
+  color: var(--ink-3);
+  font: var(--font-meta);
+}

@@ -31,29 +31,29 @@ requests) goes through `src/api`; in this build the in-browser mock server in
 [`src/api/mock`](../src/api/mock) answers as the contract in
 [`src/api/contracts.ts`](../src/api/contracts.ts) describes.
 
-| Route                    | Screen                                                                                              | Component                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------- |
-| `/`                      | QR scan: straight to the menu; takeaway/delivery welcome; status screen when not open; start screen | `home/Home`               |
-| `/start`                 | Choose outlet and mode; `?next=` returns afterwards                                                 | `start/StartView`         |
-| `/menu`                  | Menu home: chef's picks, then every category in full                                                | `menu/MenuHome`           |
-| `/menu/[category]`       | Category list (one page per category id on any menu)                                                | `menu/CategoryView`       |
-| `/dish/?slug=…`          | Food detail; `&edit=<lineKey>` edits a cart line                                                    | `menu/DishDetail`         |
-| `/search`                | Search and suggestions; `?q=`                                                                       | `menu/SearchView`         |
-| `/cart`                  | Cart, also "Adding to order" and "Editing order"                                                    | `cart/CartView`           |
-| `/checkout/details`      | Name, mobile, pickup time or delivery address                                                       | `checkout/DetailsStep`    |
-| `/checkout/verify`       | OTP                                                                                                 | `checkout/VerifyStep`     |
-| `/checkout/payment`      | Payment method                                                                                      | `checkout/PaymentStep`    |
-| `/checkout/processing`   | Payment in progress; `?state=payment-failed`/`-cancelled`                                           | `checkout/ProcessingStep` |
-| `/order/confirmed?id=`   | Order confirmation                                                                                  | `order/OrderConfirmed`    |
-| `/order/track?id=`       | Live tracking; cancelled screen when cancelled                                                      | `order/OrderTracking`     |
-| `/order?id=`             | Order details (receipt)                                                                             | `order/OrderDetails`      |
-| `/orders`                | My orders                                                                                           | `order/MyOrders`          |
-| `/help`                  | Help, Payment help and FAQ dialogs, Follow us                                                       | `service/HelpView`        |
-| `/help/bill`             | Request the bill                                                                                    | `service/BillRequestView` |
-| `/help/bill/pay`         | Pay my bill                                                                                         | `service/PayBillView`     |
-| `/privacy`, `/terms`     | Privacy notice and terms of use: open to anyone, outside the guest gate                             | `legal/LegalPage`         |
-| `/help/waiter-requested` | Waiter requested                                                                                    | `service/WaiterRequested` |
-| `/help/bill-requested`   | Bill requested                                                                                      | `service/BillRequested`   |
+| Route                    | Screen                                                                                    | Component                 |
+| ------------------------ | ----------------------------------------------------------------------------------------- | ------------------------- |
+| `/`                      | QR scan or ordering link: straight to the menu; status screen when not open; start screen | `home/Home`               |
+| `/start`                 | Choose outlet and mode; `?next=` returns afterwards                                       | `start/StartView`         |
+| `/menu`                  | Menu home: chef's picks, then every category in full                                      | `menu/MenuHome`           |
+| `/menu/[category]`       | Category list (one page per category id on any menu)                                      | `menu/CategoryView`       |
+| `/dish/?slug=…`          | Food detail; `&edit=<lineKey>` edits a cart line                                          | `menu/DishDetail`         |
+| `/search`                | Search and suggestions; `?q=`                                                             | `menu/SearchView`         |
+| `/cart`                  | Cart, also "Adding to order" and "Editing order"                                          | `cart/CartView`           |
+| `/checkout/details`      | Name, mobile, pickup time or delivery address                                             | `checkout/DetailsStep`    |
+| `/checkout/verify`       | OTP                                                                                       | `checkout/VerifyStep`     |
+| `/checkout/payment`      | Payment method                                                                            | `checkout/PaymentStep`    |
+| `/checkout/processing`   | Payment in progress; `?state=payment-failed`/`-cancelled`                                 | `checkout/ProcessingStep` |
+| `/order/confirmed?id=`   | Order confirmation                                                                        | `order/OrderConfirmed`    |
+| `/order/track?id=`       | Live tracking; cancelled screen when cancelled                                            | `order/OrderTracking`     |
+| `/order?id=`             | Order details (receipt)                                                                   | `order/OrderDetails`      |
+| `/orders`                | My orders                                                                                 | `order/MyOrders`          |
+| `/help`                  | Help, Payment help and FAQ dialogs, Follow us                                             | `service/HelpView`        |
+| `/help/bill`             | Request the bill                                                                          | `service/BillRequestView` |
+| `/help/bill/pay`         | Pay my bill                                                                               | `service/PayBillView`     |
+| `/privacy`, `/terms`     | Privacy notice and terms of use: open to anyone, outside the guest gate                   | `legal/LegalPage`         |
+| `/help/waiter-requested` | Waiter requested                                                                          | `service/WaiterRequested` |
+| `/help/bill-requested`   | Bill requested                                                                            | `service/BillRequested`   |
 
 Components are under [`src/components`](../src/components). Two screens are dialogs, not routes:
 the quick-add sheet (`QuickAddContext`) and the request-waiter sheet
@@ -75,10 +75,9 @@ Gotchas:
 ```mermaid
 flowchart TD
     QR["Scan table QR<br/>/?branch=…&table=12"] -->|"table confirmed"| Menu["Menu /menu"]
-    ModeLink["Takeaway / delivery link<br/>/?mode=…"] --> Welcome["Welcome /"]
+    ModeLink["Takeaway / delivery link<br/>/?mode=…"] -->|"visit opened"| Menu
     Link["Open the site without a QR code"] --> Start["Start screen /start<br/>outlet + mode"]
     Start --> Menu
-    Welcome --> Menu
     Menu --> Category["Category /menu/[category]"]
     Menu --> Search["Search /search"]
     Category --> Dish["Food detail /dish/?slug="]
@@ -209,14 +208,18 @@ Where it lives:
 - Without a session the start screen lists outlets (address, open or closed, hours, local time,
   modes), then the modes, then a delivery area for delivery. It lists only the outlets of the
   guest's restaurant (`restaurantId` in `GET /branches`): the one the link names, else the
-  session's, else the outlet this device last had a session at (`lastOutlet` in storage). With
+  session's, else the outlet this device last had a session at (`lastOutlet` in storage). The
+  list itself is asked for that restaurant only (`GET /branches?of=`, see the API contract). With
   none of these there's no restaurant to show: it asks to scan the table's QR code or open the
   restaurant's link (`ScanPrompt`), and names no brand.
 - An outlet that takes orders only at the table says so ("scan the QR code on your table"); a
   menu-only one (package without ordering, suspended, or locked over the package's branches)
   shows why, as the menu banner does, and offers no way to order (P2e, 2026-12-10).
 - Staff share each outlet's takeaway and delivery link (`?branch=<id>&mode=takeaway|delivery`,
-  `lib/scan › orderingLink`) and its QR code from Settings › Services › Ordering links.
+  `lib/scan › orderingLink`) and its QR code from Settings › Services › Ordering links. Such a
+  link goes straight to the menu once the server has the visit (audit Phase 3b, 2026-12-11; the
+  welcome screen only shows while it opens): the header's mode pill says how they're ordering,
+  with Change, and delivery's area is picked in the cart.
 
 ### Privacy and terms
 
@@ -634,6 +637,14 @@ the cart stays. To order more, the guest uses the cart's + as usual.
 
 - On `/help/bill`, scope **Just my orders** lists this session's orders; **Whole table** adds other
   guests' orders and orders with no session (`billFor` in [`src/lib/service.ts`](../src/lib/service.ts)).
+  It opens on Just my orders while the guest has something of their own to pay (so Pay shows at
+  once), else on Whole table; the guest's pick wins after that (audit Phase 3b).
+- **"Order placed"** (`ConfirmedActions`, audit Phase 3b): at a table, **Call waiter** (with waiter
+  requests in the package) and **Pay my bill · ₹X** (the guest's own unpaid orders, where the
+  branch takes payment online for the bill: straight to `/help/bill/pay`), shown together once
+  the table's bill is read (a late Pay button would move the others under a tap); then Track order
+  (tracking on) or a **View order** link under the order number (tracking off), and Order
+  something else. Phones: two to a row.
 - Only **Just my orders** offers **Pay ₹X now**, which opens `/help/bill/pay`. Payable orders are
   `payableOrders(orders, sessionId)`: unpaid orders stamped with this session. Amounts are what is
   still due (`amountDue`), so a part-paid running order charges only the rest.

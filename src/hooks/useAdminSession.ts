@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useSyncExternalStore } from 'react';
-import { api } from '@/api/endpoints';
+import { staffApi as api } from '@/api/endpoints/staff';
 import {
   adminStaffId,
   adminToken,

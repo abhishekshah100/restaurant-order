@@ -7,6 +7,7 @@ import type {
   CollectPaymentRequest,
   CollectTableRequest,
   EditRoundRequest,
+  FixPaymentRequest,
   PaymentProofRequest,
   RefundRequest,
   StaffRoundRequest,
@@ -168,6 +169,27 @@ export function useRemoveDiscount() {
     }) => api.removeDiscount(requireToken(token), branchId, orderId, discountId),
     onSettled: (_data, _error, variables) =>
       refreshAfter(client, 'discountChanged', branchOf(variables)),
+  });
+}
+
+/** PATCH …/orders/:id/payments/:seq: a payment in person recorded the wrong way, fixed. */
+export function useFixPayment() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({
+      branchId,
+      orderId,
+      seq,
+      body,
+    }: {
+      branchId: string;
+      orderId: string;
+      seq: number;
+      body: FixPaymentRequest;
+    }) => api.fixPayment(requireToken(token), branchId, orderId, seq, body),
+    onSettled: (_data, _error, variables) =>
+      refreshAfter(client, 'paymentTaken', branchOf(variables)),
   });
 }
 

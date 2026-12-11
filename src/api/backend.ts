@@ -225,8 +225,11 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['POST', 'admin/branches/:branchId/tables/:table/payment'],
   ['POST', 'admin/branches/:branchId/orders/:id/cancel'],
   ['POST', 'admin/branches/:branchId/orders/:id/refund'],
+  // Fix how a payment in person was paid (restaurant-backend › ADR-073).
+  ['PATCH', 'admin/branches/:branchId/orders/:id/payments/:seq'],
   // Staff: the floor, requests and bookings.
   ['GET', 'admin/branches/:branchId/service'],
+  ['GET', 'admin/branches/:branchId/service/summary'],
   ['GET', 'admin/branches/:branchId/tables'],
   ['GET', 'admin/branches/:branchId/tables/waiters'],
   ['PATCH', 'admin/branches/:branchId/tables/sections'],

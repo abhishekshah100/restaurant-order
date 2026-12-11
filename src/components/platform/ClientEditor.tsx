@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useState } from 'react';
 import type { ClientDetail, FeatureInfo, PackagePlan } from '@/api/contracts';
 import { ApiError } from '@/api/client';
@@ -55,9 +57,14 @@ import { RemindButton } from './RemindButton';
 import { FeatureToggles } from './FeatureToggles';
 import { LimitField } from './LimitField';
 import { PackagePicker } from './PackagePicker';
-import { SuspendDialog } from './SuspendDialog';
 import { StatusTag } from './StatusTag';
 import styles from './Platform.module.css';
+
+// Popups: each downloaded the first time it opens.
+const SuspendDialog = dynamic(() => import('./SuspendDialog').then((m) => m.SuspendDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
 
 /** One client, loaded; the form starts again from what's saved after each change. */
 export function ClientEditor({

@@ -26,11 +26,14 @@ export function BillRequestView() {
   const { table, sessionId, orders, hydrated } = useTableVisit();
   const { requests, sendBillRequest } = useServiceRequest();
   const { paymentMethods, onlineMethods } = useRegionCopy();
-  const [picked, setPicked] = useState<BillScope>('table');
+  const [picked, setPicked] = useState<BillScope | null>(null);
 
   const mine = billFor(orders, 'mine', sessionId);
   const whole = billFor(orders, 'table', sessionId);
-  const scope: BillScope = mine.orders.length === 0 ? 'table' : picked;
+  // Opens on the guest's own orders while they have something to pay (so Pay shows at once),
+  // else the whole table's; the guest's own pick wins after that.
+  const scope: BillScope =
+    mine.orders.length === 0 ? 'table' : (picked ?? (mine.payableTotal > 0 ? 'mine' : 'table'));
   const bill = scope === 'mine' ? mine : whole;
   const pending = requests.bill;
 

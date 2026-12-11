@@ -316,3 +316,10 @@
     display: none;
   }
 }
+
+/* Edit tabs: Back to default and Save side by side. */
+.tabsFooter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}

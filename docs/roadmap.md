@@ -212,7 +212,7 @@ Delivery history, by phase:
   Home); without refunds the Refunds page goes and Cancel shows only on unpaid orders; without
   assign waiters no sections anywhere (the server stops sending ones set before); the kitchen's
   Stock and Activity tabs follow their features (a link to one goes to the board); Collect
-  payment drops several ways, Leave unpaid and Business invoice (and the Options row when
+  payment drops several ways, Write off part of the bill (was Leave unpaid) and Business invoice (and the Options row when
   empty); the basic Sales report keeps totals, payment methods, best sellers and the money
   statement, no charts, branch comparison, export, PDF or print. The history date pickers stop at
   History days and say "Your plan shows the last 30 days"; quick ranges past it are left out.
@@ -386,6 +386,52 @@ returning guest orders with ADD → cart → **Send to kitchen**. The code check
 digit; dine-in at end-of-meal branches has no payment screen (paid from the bill); name and number
 stay between orders; **Not you?** forgets the guest. Every order still has a confirmed number
 (ready for CRM and loyalty). Next: staff step cuts (3c–3d).
+
+Done (2026-12-11, audit Phase 3c · payments, ADR-073): **Print receipt** in every "collected"
+message; **Fix how it was paid** on a payment taken in person (the way only, the drawer follows;
+15 minutes for whoever took it, then managers; refused once the drawer is closed); **Open
+register** opens the drawer on the collect form itself, keeping the payment; "Leave unpaid" is now
+**Write off part of the bill**. Next: 3d (Add round on top, Free from Home, sold-out sheet, Taken
+today).
+
+Done (2026-12-11, audit Phase 3d · staff steps): the table page's top button is **Add round** when
+one order is still to pay; a paid table waiting 20 minutes has **Free** on its home tile, and the
+Free dialog has **Free and mark clean**; Home's **Mark sold out** opens a dish search, with
+**Undo** in the saved message; a **Taken today** card on Home. No migration (the branch config
+now sends `ordering.cleanTables`). Next: 3e (setup checklist, choose the phone tabs).
+
+Done (2026-12-11, audit Phase 3e): **Get ready for your first guests** on Home for owners and
+managers (dishes, payment QR codes, tax number, branch photo, staff, print table QR codes; each
+ticks itself and opens its page; hidden on this device on request), and **Edit tabs** in the
+phone's More sheet (up to four pages of one's own on the bottom bar, kept on that phone). No
+backend change.
+
+Done (2026-12-11, audit Phase 3b · fewer guest steps): the bill opens on **Just my orders** when the
+guest has something to pay; **Order placed** offers Call waiter, **Pay my bill** (straight to the
+pay page: 3 taps), and View order with tracking off; takeaway and delivery links open the menu
+directly (no welcome screen); bigger ADD pills, steppers, round "+" and chips (36 px) and 12 px
+small labels. Guest app only, no migration. Audit Phase 3 is complete.
+
+Done (2026-12-11, audit Phase 4a–4b · speed, backend ADR-074): staff sign-in checks kept 30 s
+(cleared everywhere by any change to access); a branch's floor, today's orders, bookings and
+payment history built once for all its screens (up to 5 s, dropped by any change there); the
+staff bar reads `GET …/service/summary` instead of the whole board; live events grouped over
+500 ms; payments carry their branch (migration `20261222090000_transaction_branch`). Measured on a
+busy branch: database work about 8× less, API CPU about 3× less.
+
+Done (2026-12-11, audit Phase 4c–4d · guest speed): the guest branch list asks for one restaurant
+only (`GET /branches?of=`, falls back to the full list when no branch is known); guest reads that
+haven't changed come back `304` with no body (ETag); guest pages no longer load staff code (staff
+hooks and reads in their own files, guest files call only guest endpoints, only CSS marked as
+having side effects). Guest menu page JavaScript 242 → 229 KB gzipped (most of what's left is
+React and Next).
+
+Done (2026-12-11, compact order list, backend ADR-075): staff screens ask for today's orders with
+`?compact=1`; the backend leaves out each order's repeated item list and every empty choice, and
+the app puts them back. At 78 orders: 201 → 129 KB of JSON, 8.9 → 6.7 KB gzipped, about half the
+time to read on a tablet. Still to do: drop the unscoped branch list (`GET /branches` without
+`?of=`) about a week after Phase 4 is live: the app then never falls back to it, and the backend
+answers it with an empty list.
 
 Hosting requirements (security headers, caching) are in the root
 [README](../README.md#deploying).

@@ -4,16 +4,12 @@ import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import type { CashMovement, CashOrderEntry, CashSession } from '@/api/contracts';
-import { isApiError } from '@/api/client';
-import { failedMessage } from '@/api/formErrors';
 import { useCashRegister, useContent } from '@/api/hooks';
-import { useOpenRegister } from '@/api/mutations';
 import { useNow } from '@/hooks/useNow';
 import { Button, Icon, Tabs } from '@/components/ui';
-import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { CashAmountField, useCashAmount } from './CashAmountField';
+import { OpenDrawerFields } from './OpenDrawerFields';
 import { CashDayEnd } from './CashDayEnd';
 import { CashReports } from './CashReports';
 import styles from './CashRegister.module.css';
@@ -252,35 +248,6 @@ function OpeningBalance({ session, onEdit }: { session: CashSession; onEdit?: ()
 /** Closed: open the drawer with the cash in it (an amount, notes on a tap, or the last count). */
 function OpenRegister({ lastCounted }: { lastCounted?: number }) {
   const t = useContent('common');
-  const { branch, money } = useAdminWorkspace();
-  const { showToast } = useToast();
-  const open = useOpenRegister();
-  const cash = useCashAmount();
-  // Open was tried with no amount: the box says so.
-  const [tried, setTried] = useState(false);
-  const submit = () => {
-    setTried(true);
-    if (cash.amount === null) return;
-    open.mutate(
-      {
-        branchId: branch.id,
-        body: { float: cash.amount, ...(cash.counted ? { count: cash.counted } : {}) },
-      },
-      {
-        onSuccess: (session) =>
-          showToast(t('adminCash.open.done', { amount: money.format(session.float) }), {
-            tone: 'success',
-          }),
-        onError: (error) =>
-          showToast(
-            isApiError(error, 'register_open')
-              ? t('adminCash.open.exists')
-              : failedMessage(t, error, t('adminCash.errors.failed')),
-            { tone: 'error' },
-          ),
-      },
-    );
-  };
   return (
     <section className={cx(styles.card, styles.startCard)} aria-labelledby="cash-open-title">
       <div className={styles.startHead}>
@@ -294,25 +261,7 @@ function OpenRegister({ lastCounted }: { lastCounted?: number }) {
           <p className={styles.muted}>{t('adminCash.open.body')}</p>
         </div>
       </div>
-      <CashAmountField
-        id="cash-open"
-        label={t('adminCash.open.float')}
-        cash={cash}
-        error={tried && cash.amount === null ? t('adminCash.errors.drawer') : undefined}
-        suggestion={
-          lastCounted !== undefined
-            ? {
-                label: t('adminCash.open.useLast', { amount: money.format(lastCounted) }),
-                amount: lastCounted,
-              }
-            : undefined
-        }
-      />
-      <Button block iconStart="check" loading={open.isPending} onClick={submit}>
-        {cash.amount !== null
-          ? t('adminCash.open.confirmAmount', { amount: money.format(cash.amount) })
-          : t('adminCash.open.confirm')}
-      </Button>
+      <OpenDrawerFields id="cash-open" lastCounted={lastCounted} />
     </section>
   );
 }

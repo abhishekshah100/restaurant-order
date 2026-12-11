@@ -169,12 +169,22 @@
   }
   .desktopActions {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     width: 100%;
     margin-top: 12px;
   }
   .desktopActions > * {
     flex: 1;
+  }
+  /* Call waiter · Pay my bill: a row of their own, over the others */
+  .desktopActions > .row {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  .desktopActions > .row > * {
+    flex: 1 1 0;
   }
   .byline {
     display: block;
@@ -232,21 +242,28 @@
     border: 1px solid var(--line);
     border-radius: var(--r-tile);
   }
-  /* Both actions in one row */
+  /* The actions two to a row: Call waiter · Pay my bill over Track order · Order something else */
   .foot {
     position: sticky;
     bottom: 0;
     flex-direction: row;
+    flex-wrap: wrap;
     padding: 10px 20px calc(14px + env(safe-area-inset-bottom));
     background: linear-gradient(180deg, transparent, var(--bg) 18px);
   }
   /* Element + class beats the Button module's own font rule, whatever the CSS order */
-  .foot > a {
+  .foot > a,
+  .rowBlock > a,
+  .rowBlock > button {
     flex: 1 1 0;
     min-width: 0;
     padding-inline: 10px;
     font-size: 15px;
     white-space: nowrap;
+  }
+  .foot > .row {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
   }
 }
 /* Narrow phones: "Order something else" still fits on one line */
@@ -254,7 +271,9 @@
   .foot {
     gap: 8px;
   }
-  .foot > a {
+  .foot > a,
+  .rowBlock > a,
+  .rowBlock > button {
     padding-inline: 8px;
     font-size: 14px;
   }
@@ -380,4 +399,23 @@
   margin: 4px 0 0;
   font: var(--font-h3);
   color: var(--ink);
+}
+
+/* Call waiter and Pay my bill side by side (audit Phase 3b). */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rowBlock > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* View order, under the order number (no tracking: the order's details page). */
+.viewOrder {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--brand-700);
+  font: var(--font-small-strong);
 }

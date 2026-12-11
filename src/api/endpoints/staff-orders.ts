@@ -53,7 +53,8 @@ export const staffOrdersApi = {
     ),
   branchOrders: (token: string, branchId: string, filter: AdminOrdersFilter = {}) =>
     apiGet<AdminOrdersResponse>(
-      `admin/branches/${seg(branchId)}/orders${searchOf(filter)}`,
+      // Compact: the backend leaves out what api/orderAdapter puts back (the mock ignores it).
+      `admin/branches/${seg(branchId)}/orders${searchOf({ ...filter, compact: 1 })}`,
       bearer(token),
     ),
   collectPayment: (token: string, branchId: string, orderId: string, body: CollectPaymentRequest) =>

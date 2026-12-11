@@ -1,5 +1,7 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
@@ -13,9 +15,17 @@ import { Button, Dialog, IconButton, Input, SearchField } from '@/components/ui'
 import { useToast } from '@/context/ToastContext';
 import type { Ingredient, IngredientCategory } from '@/types/inventory';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { IngredientDialog } from './IngredientDialog';
 import { useInventoryText } from './useInventoryText';
 import styles from './Inventory.module.css';
+
+// Popups: each downloaded the first time it opens.
+const IngredientDialog = dynamic(
+  () => import('./IngredientDialog').then((m) => m.IngredientDialog),
+  {
+    ssr: false,
+    loading: () => <LoadingSignal />,
+  },
+);
 
 /** The restaurant's ingredient categories: added, renamed, removed (ingredients stay). */
 function CategoriesDialog({
