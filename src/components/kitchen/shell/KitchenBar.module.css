@@ -91,11 +91,20 @@
 
 .nav {
   grid-area: nav;
+  min-width: 0;
   margin-top: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
 }
 
 .nav ul {
   display: flex;
+  width: max-content;
+  min-width: 100%;
   gap: 4px;
 }
 
@@ -404,10 +413,7 @@
   }
 
   .adminItem {
-    display: flex;
-    margin-left: 12px;
-    padding-left: 20px;
-    border-left: 1px solid color-mix(in srgb, var(--on-dark) 14%, transparent);
+    display: none;
   }
 
   .clock {
@@ -419,9 +425,21 @@
     display: inline-flex;
     align-items: center;
   }
+}
 
+@media (min-width: 1024px) and (max-width: 1439.98px) {
   .adminTop {
-    display: none;
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199.98px) {
+  .tab {
+    gap: 4px;
+    padding-inline: 4px;
   }
 }
 
@@ -446,6 +464,29 @@
   .fullscreen,
   .adminLink {
     padding: 0 12px;
+  }
+}
+
+/* Small phones: the controls move to their own row, keeping the branch name visible. */
+@media (max-width: 479.98px) {
+  .bar {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'brand branch'
+      'end end'
+      'nav nav';
+    row-gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .end {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .nav {
+    margin-top: 0;
   }
 }
 

@@ -251,6 +251,13 @@
   }
 }
 
+/* iPad portrait: the adaptive sheet fills the tablet width instead of stopping at its phone cap. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .editor.editor {
+    width: 100%;
+  }
+}
+
 @media (min-width: 1024px) {
   .form {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

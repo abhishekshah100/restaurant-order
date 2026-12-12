@@ -20,6 +20,8 @@ import styles from './AdminLogin.module.css';
 
 /** The sign-out note only changes on another page. */
 const noChange = () => () => undefined;
+const ADMIN_BRAND = 'Restova';
+
 export function AdminLogin() {
   const t = useContent('common');
   const brand = useBrandName();
@@ -87,7 +89,7 @@ export function AdminLogin() {
         <div className={styles.brand}>
           <Icon name="olive" size="lg" className={styles.brandMark} />
           <span className={styles.brandText}>
-            <span className={styles.brandName}>{brand}</span>
+            <span className={styles.brandName}>{ADMIN_BRAND}</span>
             <span className={styles.descriptor}>{t('adminLogin.descriptor')}</span>
           </span>
         </div>
