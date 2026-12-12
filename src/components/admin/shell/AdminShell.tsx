@@ -155,7 +155,15 @@ function ShellFrame({ children }: { children: ReactNode }) {
 }
 
 /** The selected branch (and its region rules) for the frame; nothing until it's known. */
-function Workspace({ children, fallback }: { children: ReactNode; fallback: ReactNode }) {
+function Workspace({
+  children,
+  fallback,
+  titleBrand,
+}: {
+  children: ReactNode;
+  fallback: ReactNode;
+  titleBrand?: string;
+}) {
   const adminBranches = useAdminBranches().data;
   const { branches: regions, live } = useBranchList();
   const selectedId = useSelectedAdminBranchId();
@@ -183,6 +191,7 @@ function Workspace({ children, fallback }: { children: ReactNode; fallback: Reac
       branch={branch}
       region={region}
       canSwitch={(adminBranches?.length ?? 0) > 1}
+      titleBrand={titleBrand}
     >
       {children}
     </AdminWorkspaceProvider>
@@ -209,13 +218,15 @@ function ShellFallback() {
 export function WorkspaceGate({
   children,
   fallback = <ShellFallback />,
+  titleBrand,
 }: {
   children: ReactNode;
   fallback?: ReactNode;
+  titleBrand?: string;
 }) {
   return (
     <AdminAccess fallback={fallback}>
-      <Workspace fallback={fallback}>
+      <Workspace fallback={fallback} titleBrand={titleBrand}>
         <SessionRenewal />
         {children}
       </Workspace>

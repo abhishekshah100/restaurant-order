@@ -18,6 +18,8 @@ import { useKitchenThemeClass } from './useKitchenTheme';
 import { useWakeLock } from './useWakeLock';
 import styles from './KitchenShell.module.css';
 
+const TITLE_BRAND = 'Restova';
+
 /** The page's colours while the session and branch are checked, so nothing flashes. */
 function KitchenFallback() {
   const t = useContent('kitchen');
@@ -82,7 +84,7 @@ export function KitchenShell({ children }: { children: ReactNode }) {
   // A kitchen screen stays on while the kitchen pages are open (Screen settings).
   useWakeLock(prefs.awake);
   return (
-    <WorkspaceGate fallback={<KitchenFallback />}>
+    <WorkspaceGate fallback={<KitchenFallback />} titleBrand={TITLE_BRAND}>
       <div className={cx(styles.shell, themeClass)}>
         <KitchenBar />
         <main id="main" className={styles.main}>

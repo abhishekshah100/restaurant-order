@@ -69,12 +69,14 @@ export function AdminWorkspaceProvider({
   branch,
   region,
   canSwitch,
+  titleBrand,
   children,
 }: Omit<AdminWorkspace, 'brand' | 'filePrefix' | 'money' | 'clock' | 'can' | 'isOff'> & {
+  titleBrand?: string;
   children: ReactNode;
 }) {
   const brand = brandName(branch.name);
-  useBrandTitle(brand);
+  useBrandTitle(titleBrand ?? brand);
   const value = useMemo(() => {
     const can = canAt(branch);
     return {
