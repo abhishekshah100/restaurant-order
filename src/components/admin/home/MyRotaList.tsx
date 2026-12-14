@@ -1,7 +1,9 @@
 'use client';
 
 import { useContent } from '@/api/hooks';
+import { dayParts } from '@/lib/clock';
 import { cx } from '@/lib/cx';
+import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { addDays, overnight, spanLabel } from '@/lib/rota';
 import type { RotaShift } from '@/types/admin';
 import styles from './HomePanels.module.css';
@@ -34,13 +36,16 @@ export function MyRotaList({
   swapping?: ReadonlySet<string>;
 }) {
   const t = useContent('common');
+  const { calendar } = useAdminWorkspace().clock;
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i));
+  // "Tue, Dec 15"; in the Nepali calendar "Tue 29 Mangsir".
+  const date = (day: string) => {
+    if (calendar === 'ad') return weekday.format(atNoon(day));
+    const p = dayParts(day, calendar);
+    return `${p.weekday} ${p.day} ${p.month}`;
+  };
   const dayName = (day: string, i: number) =>
-    i === 0
-      ? t('adminHome.rota.today')
-      : i === 1
-        ? t('adminHome.rota.tomorrow')
-        : weekday.format(atNoon(day));
+    i === 0 ? t('adminHome.rota.today') : i === 1 ? t('adminHome.rota.tomorrow') : date(day);
 
   return (
     <ul className={cx(styles.list, className)}>

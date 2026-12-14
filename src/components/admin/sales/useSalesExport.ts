@@ -3,6 +3,7 @@
 import type { BranchSales, SalesReport } from '@/api/contracts';
 import { useContent } from '@/api/hooks';
 import { salesSheets, type SalesExportWords } from '@/lib/salesExport';
+import { fileDay } from '@/lib/clock';
 import { downloadXlsx, toXlsxBook } from '@/lib/xlsx';
 import { usePaymentText } from '../payments/usePaymentText';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -43,6 +44,7 @@ export function useSalesExport() {
     yes: t('adminSales.export.yes'),
     no: t('adminSales.export.no'),
     removed: t('adminSales.dishes.removed'),
+    day: (key) => fileDay(clock, key),
   };
 
   return (
@@ -57,7 +59,6 @@ export function useSalesExport() {
         period: text.period,
         compared: text.compared,
         generated: clock.dateTime(report.generatedAt),
-        nepal: region.country === 'NP',
       },
       words,
       branches,

@@ -6,6 +6,7 @@ import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useFixAttendance } from '@/api/mutations';
 import { Button, Chip, Dialog, Icon, Input, Select, Textarea } from '@/components/ui';
+import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import { minutesBetween, typedTimes, wallTime } from '@/lib/attendance';
 import {
@@ -182,9 +183,8 @@ export function FixShiftDialog({
           </Select>
         )}
 
-        <Input
+        <DateInput
           id="fix-day"
-          type="date"
           label={t('adminTeam.attendance.fix.date')}
           value={day}
           max={clock.dayKey(new Date())}

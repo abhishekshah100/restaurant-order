@@ -6,6 +6,7 @@ import { failedMessage } from '@/api/formErrors';
 import { useContent, useMyRota, useRotaColleagues } from '@/api/hooks';
 import { useShiftSwap, useTimeOff } from '@/api/mutations';
 import { Button, Dialog, Input, Select, Tag } from '@/components/ui';
+import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import { useAdminStaffId } from '@/hooks/useAdminSession';
 import { daysLabel, atNoon } from '@/lib/dayRange';
@@ -291,9 +292,8 @@ function TimeOffDialog({ onClose }: { onClose: () => void }) {
     >
       <div className={styles.askForm}>
         <div className={styles.askRow}>
-          <Input
+          <DateInput
             id="time-off-from"
-            type="date"
             min={today}
             label={t('adminHome.rota.timeOffDialog.from')}
             value={from}
@@ -302,9 +302,8 @@ function TimeOffDialog({ onClose }: { onClose: () => void }) {
               if (to < event.target.value) setTo(event.target.value);
             }}
           />
-          <Input
+          <DateInput
             id="time-off-to"
-            type="date"
             min={from}
             label={t('adminHome.rota.timeOffDialog.to')}
             value={to}

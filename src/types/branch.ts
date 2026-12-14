@@ -240,6 +240,11 @@ interface OrderingRules {
   guestChanges?: boolean;
   /** Staff only (Settings › Services): freed tables need cleaning before the next guests. */
   cleanTables?: boolean;
+  /**
+   * `false` before SMS goes live (backend OTP_SKIP_CODE, ADR-076): numbers are confirmed without
+   * a code, so checkout doesn't promise one. Missing: codes are texted.
+   */
+  phoneCode?: boolean;
 }
 
 /**
@@ -312,6 +317,12 @@ export interface BranchSummary {
   localeFallback?: string;
   /** IANA time zone: "today" and every displayed time are in it. */
   timezone: string;
+  /**
+   * The calendar dates are shown in (Settings › Branch details): `bs`, the Nepali calendar
+   * ("29 Mangsir 2082"), offered in Nepal; missing or `ad`, the English one. Days sent and kept
+   * stay English calendar days either way.
+   */
+  calendar?: 'ad' | 'bs';
   /** Dine-in, takeaway and delivery: which are offered. */
   modes: BranchModeFlags;
 }

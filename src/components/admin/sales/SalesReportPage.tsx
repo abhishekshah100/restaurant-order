@@ -65,7 +65,7 @@ export function SalesReportPage() {
   const planDays = branch.plan?.limits.reportDays ?? null;
   const planFirst =
     planDays === null ? null : firstDay(today, withPlanHistory(undefined, planDays));
-  const presets = salesPresets(today, branch.fiscalYears).filter(
+  const presets = salesPresets(today, branch.fiscalYears, clock.calendar).filter(
     (p) => planFirst === null || p.range.from >= planFirst,
   );
   const preset = presetOf(presets, range);
@@ -101,7 +101,8 @@ export function SalesReportPage() {
   // Printing: the print sheet renders, the browser's dialog opens, then the sheet goes away.
   usePrintWhile(printing, PRINTING, () => setPrinting(false), 300);
 
-  const period = (r: DayRange) => rangeText(r.from, r.to);
+  // On screen, in its print and its Excel file, in the branch's calendar.
+  const period = (r: DayRange) => rangeText(r.from, r.to, clock.calendar);
   const days = dayCount(range);
   /** What the figures are compared with, in words: "the previous 30 days". */
   const span = t.plural('adminSales.periods.previous', days);

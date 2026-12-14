@@ -2,6 +2,7 @@
 
 import { useContent } from '@/api/hooks';
 import { Button, IconButton, Input, Select, Tag } from '@/components/ui';
+import { DateInput } from '@/components/admin/DateInput';
 import { useNow } from '@/hooks/useNow';
 import { weekdayAt } from '@/lib/branchHours';
 import { LIMITS, hoursErrors } from '@/lib/branchSettings';
@@ -211,9 +212,8 @@ export function OpeningHoursEditor() {
                             maxLength={LIMITS.specialLabel}
                             onChange={(event) => setSpecial(i, { label: event.target.value })}
                           />
-                          <Input
+                          <DateInput
                             id={`special-${i}-from`}
-                            type="date"
                             label={t('adminSettings.hours.specialFrom')}
                             value={d.from}
                             onChange={(event) =>
@@ -224,9 +224,8 @@ export function OpeningHoursEditor() {
                               })
                             }
                           />
-                          <Input
+                          <DateInput
                             id={`special-${i}-to`}
-                            type="date"
                             label={t('adminSettings.hours.specialTo')}
                             value={d.to}
                             onChange={(event) => setSpecial(i, { to: event.target.value })}

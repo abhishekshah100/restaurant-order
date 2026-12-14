@@ -4492,6 +4492,10 @@
       }
     }
   },
+  "adminDateInput": {
+    "choose": "Choose a date",
+    "clear": "Clear the date"
+  },
   "adminDateRange": {
     "label": "Dates",
     "presets": "Quick ranges",
@@ -5520,7 +5524,13 @@
       "countryChanged": "Moving the branch to {country} switches its phone number rules, taxes and payment methods to {country}'s when you save. Check Tax & service charge and Payment methods afterwards; delivery areas stay as they are.",
       "currencyChanged": "Menu prices keep their numbers in the new currency. Change them on the Menu page if they should be converted.",
       "locale": "Number and time format",
-      "timezoneSearch": "Type a city or region to find it, e.g. Kathmandu."
+      "timezoneSearch": "Type a city or region to find it, e.g. Kathmandu.",
+      "calendar": "Dates shown in",
+      "calendarHint": "Dates on every screen use this calendar. Today: {today}",
+      "calendars": {
+        "bs": "Nepali calendar (BS)",
+        "ad": "English calendar (AD)"
+      }
     },
     "hours": {
       "subtitle": "When this branch takes orders. A day can have several sessions, such as lunch and dinner, and a session can run past midnight. Outside them, and from last orders, guests see the branch as closed until the next session.",
@@ -6958,20 +6968,6 @@
       "netSales": "Net sales",
       "orders": "Orders"
     },
-    "bsMonths": [
-      "Baisakh",
-      "Jestha",
-      "Asar",
-      "Shrawan",
-      "Bhadra",
-      "Asoj",
-      "Kartik",
-      "Mangsir",
-      "Poush",
-      "Magh",
-      "Falgun",
-      "Chaitra"
-    ],
     "dishes": {
       "title": "Best sellers",
       "hint": "Your top dishes in this period, at menu prices.",
@@ -7104,7 +7100,6 @@
         "before": "Period before",
         "change": "Change %",
         "day": "Day",
-        "nepaliDay": "Nepali date",
         "hour": "Hour",
         "orders": "Orders",
         "netSales": "Net sales",

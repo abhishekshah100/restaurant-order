@@ -6,6 +6,7 @@ import { useContent } from '@/api/hooks';
 import { Button, Chip, VegMark } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import { shortDay } from '@/lib/salesReport';
+import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import styles from './Sales.module.css';
 
 const TOP = 10;
@@ -26,6 +27,7 @@ export function DishRanking({
   amount: (value: number) => string;
 }) {
   const t = useContent('common');
+  const { calendar } = useAdminWorkspace().clock;
   const [rank, setRank] = useState<Rank>('sales');
   const [all, setAll] = useState(false);
   const ranked = [...dishes].sort((a, b) =>
@@ -114,7 +116,7 @@ export function DishRanking({
                 <span className={styles.slowTags}>
                   {d.addedOn && (
                     <span className={cx(styles.tag, styles.tagNew)}>
-                      {t('adminSales.slow.added', { date: shortDay(d.addedOn) })}
+                      {t('adminSales.slow.added', { date: shortDay(d.addedOn, calendar) })}
                     </span>
                   )}
                   <span className={cx(styles.tag, d.quantity === 0 && styles.tagNone)}>

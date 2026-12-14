@@ -9,6 +9,7 @@ import type { LegalDoc } from '@/api/contracts';
 import { useBranches, useContent } from '@/api/hooks';
 import { guestLegalQuery } from '@/api/queries';
 import { Icon, Skeleton } from '@/components/ui';
+import { createClock } from '@/lib/clock';
 import { legalSavedOn, type LegalValues } from '@/lib/legalText';
 import { readJSON, STORAGE_KEYS } from '@/lib/storage';
 import { LegalBody } from './LegalBody';
@@ -68,7 +69,12 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
           <>
             <p className={styles.updated}>
               {t('updated', {
-                date: saved?.updatedAt ? legalSavedOn(saved.updatedAt) : t('updatedOn'),
+                // In the restaurant's calendar (Nepali where it shows that), once one is known.
+                date: saved?.updatedAt
+                  ? outlet
+                    ? createClock(outlet).date(saved.updatedAt)
+                    : legalSavedOn(saved.updatedAt)
+                  : t('updatedOn'),
               })}
             </p>
             <LegalBody

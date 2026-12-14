@@ -5,6 +5,7 @@ import { useContent } from '@/api/hooks';
 import { useAdminName } from '@/hooks/useAdminSession';
 import { differenceKind } from '@/lib/cashRegister';
 import { cx } from '@/lib/cx';
+import { fileDay } from '@/lib/clock';
 import { downloadXlsx, toXlsxBook, type Cell } from '@/lib/xlsx';
 import type { Price } from '@/types/menu';
 import { PrintHead } from '../payments/PaymentDocs';
@@ -550,8 +551,8 @@ export function useCashExport() {
     const totalShort = report.staff.reduce((sum, s) => sum + s.short, 0);
     const totalOver = report.staff.reduce((sum, s) => sum + s.over, 0);
     const summary: Cell[][] = [
-      [t('adminCash.report.from'), report.from],
-      [t('adminCash.report.to'), report.to],
+      [t('adminCash.report.from'), fileDay(clock, report.from)],
+      [t('adminCash.report.to'), fileDay(clock, report.to)],
       [t('adminCash.report.kpiShort'), totalShort],
       [t('adminCash.report.kpiOver'), totalOver],
       [t('adminCash.report.kpiDays'), report.days.filter((d) => d.difference !== 0).length],
@@ -578,7 +579,7 @@ export function useCashExport() {
           t('adminCash.report.col.status'),
         ],
         rows: report.days.map((d) => [
-          d.day,
+          fileDay(clock, d.day),
           d.sessions,
           d.expected,
           d.counted,

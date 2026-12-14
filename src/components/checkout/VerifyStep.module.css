@@ -79,9 +79,6 @@
 .muted {
   color: var(--ink-2);
 }
-.sep {
-  color: var(--ink-3);
-}
 .textBtn {
   font: var(--font-label);
   color: var(--brand-600);

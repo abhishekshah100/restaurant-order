@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useContent } from '@/api/hooks';
-import { Button, Chip, Input } from '@/components/ui';
+import { Button, Chip } from '@/components/ui';
+import { DateInput } from '@/components/admin/DateInput';
 import {
   RANGE_DAYS,
   firstDay,
@@ -77,9 +78,8 @@ export function DateRangeFilter({
   return (
     <div className={styles.wrap}>
       <div className={styles.filter} role="group" aria-label={t('adminDateRange.label')}>
-        <Input
+        <DateInput
           id={`${id}-from`}
-          type="date"
           label={t('adminDateRange.from')}
           className={styles.field}
           value={draft.from}
@@ -87,9 +87,8 @@ export function DateRangeFilter({
           max={today}
           onChange={(event) => pick({ ...draft, from: event.target.value })}
         />
-        <Input
+        <DateInput
           id={`${id}-to`}
-          type="date"
           label={t('adminDateRange.to')}
           className={styles.field}
           value={draft.to}

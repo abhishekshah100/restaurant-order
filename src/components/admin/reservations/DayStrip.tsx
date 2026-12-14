@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useContent } from '@/api/hooks';
 import { Icon } from '@/components/ui';
+import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
 import { cx } from '@/lib/cx';
 import { dayParts, type BookingDay } from '@/lib/reservations';
 import { DayCalendar } from './DayCalendar';
@@ -30,6 +31,7 @@ export function DayStrip({
   onChange: (key: string) => void;
 }) {
   const t = useContent('common');
+  const { calendar } = useAdminWorkspace().clock;
   const calendarId = useId();
   const toggle = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -53,7 +55,7 @@ export function DayStrip({
     <div ref={picker} className={cx(styles.picker, compact && styles.compact)}>
       <div className={styles.strip} role="group" aria-label={label}>
         {days.map((day) => {
-          const parts = dayParts(day.key);
+          const parts = dayParts(day.key, calendar);
           const name =
             day.offset === 0
               ? t('adminReservations.days.today')

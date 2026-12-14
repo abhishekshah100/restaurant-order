@@ -107,21 +107,12 @@ function OtpForm() {
     showToast(t('verify.toast.resent', { phone }), { tone: 'info' });
   };
 
-  const call = () => showToast(t('verify.toast.call', { phone }), { tone: 'info' });
-
   const resendControls = canResend ? (
     <>
       <span className={styles.muted}>{t('verify.didntGetIt')}</span>
       <button type="button" className={styles.textBtn} onClick={resend}>
         <Icon name="refresh" size="xs" />
         {t('verify.resendSms')}
-      </button>
-      <span className={styles.sep} aria-hidden="true">
-        ·
-      </span>
-      <button type="button" className={styles.textBtn} onClick={call}>
-        <Icon name="phone" size="xs" />
-        {t('verify.getCall')}
       </button>
     </>
   ) : (

@@ -15,7 +15,6 @@ import {
   hourLabel,
   hourStep,
   hourWindow,
-  nepaliDay,
   openHours,
   peakHours,
   shareOf,
@@ -44,25 +43,25 @@ export function Report({
   amount: (value: number) => string;
 }) {
   const t = useContent('common');
-  const { region, branch } = useAdminWorkspace();
+  const { region, branch, clock } = useAdminWorkspace();
+  const { calendar } = clock;
   const { methodName } = usePaymentText();
   // The basic report (no advanced sales report in the package): the totals, the money, the
   // dishes; no charts, ways of ordering or categories (the server sends none of them).
   const advanced = hasFeature(branch, 'salesAdvanced');
-  const months = t.get('adminSales.bsMonths') as readonly string[];
   const locale = numberLocale(region);
   const tick = (value: number) => compactAmount(value, locale, region.currency.symbol);
   const orders = (count: number) => t.plural('adminSales.orders', count);
-  const dayTitle = (day: string, bs?: string) =>
-    bs ? `${shortDay(day)} · ${nepaliDay(bs, months)}` : shortDay(day);
+  // Days in the branch's calendar alone (Settings › Branch details › Dates shown in).
+  const day = (key: string) => shortDay(key, calendar);
 
   const span = t.plural('adminSales.periods.previous', dayCount(data));
   const grain = grainOf(dayCount(data));
-  const buckets = trendBuckets(data.days, grain);
+  const buckets = trendBuckets(data.days, grain, calendar);
   const bucketTitle = (b: TrendBucket) =>
     b.from === b.to
-      ? dayTitle(b.from, b.bs)
-      : t('adminSales.trend.range', { from: shortDay(b.from), to: shortDay(b.to) });
+      ? day(b.from)
+      : t('adminSales.trend.range', { from: day(b.from), to: day(b.to) });
   const withSales = buckets.filter((b) => b.orders > 0);
   const average =
     withSales.length > 1
@@ -114,14 +113,14 @@ export function Report({
                   <dt>{t('adminSales.trend.best')}</dt>
                   <dd>
                     <strong>{amount(extremes.best.netSales)}</strong>
-                    <span>{shortDay(extremes.best.day)}</span>
+                    <span>{day(extremes.best.day)}</span>
                   </dd>
                 </div>
                 <div>
                   <dt>{t('adminSales.trend.quiet')}</dt>
                   <dd>
                     <strong>{amount(extremes.quiet.netSales)}</strong>
-                    <span>{shortDay(extremes.quiet.day)}</span>
+                    <span>{day(extremes.quiet.day)}</span>
                   </dd>
                 </div>
               </dl>
@@ -142,7 +141,7 @@ export function Report({
               columns={buckets.map((b, i) => ({
                 key: `${b.from}_${b.to}`,
                 value: b.netSales,
-                axis: axisLabel(b, i, buckets.length, grain),
+                axis: axisLabel(b, i, buckets.length, grain, calendar),
                 title: bucketTitle(b),
                 valueText: amount(b.netSales),
                 detail: orders(b.orders),
@@ -359,9 +358,15 @@ function hourWindowSpan(from: number, to: number) {
 }
 
 /** At most about eight labels under the columns, so they never crowd (on a phone either). */
-function axisLabel(b: TrendBucket, index: number, count: number, grain: 'day' | 'week' | 'month') {
+function axisLabel(
+  b: TrendBucket,
+  index: number,
+  count: number,
+  grain: 'day' | 'week' | 'month',
+  calendar: 'ad' | 'bs',
+) {
   const every = Math.max(1, Math.ceil(count / 8));
-  return index % every === 0 ? axisDay(b.from, grain, index === 0) : '';
+  return index % every === 0 ? axisDay(b.from, grain, index === 0, calendar) : '';
 }
 
 /** While the first report loads: the page's shape, quietly. */

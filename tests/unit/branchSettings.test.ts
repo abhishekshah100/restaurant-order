@@ -336,6 +336,20 @@ describe('branch details', () => {
     // Blank: none shown to guests.
     expect(withDetails(set, { ...details, tagline: ' ' }).tagline).toBeUndefined();
   });
+
+  it('shows dates in the Nepali calendar only where the country has it', () => {
+    const bs = withDetails(nepal, { ...detailsOf(nepal), calendar: 'bs' });
+    expect(bs.calendar).toBe('bs');
+    expect(detailsOf(bs).calendar).toBe('bs');
+    // Left out: kept.
+    const { calendar: _left, ...older } = detailsOf(bs);
+    expect(withDetails(bs, older).calendar).toBe('bs');
+    // Moved to India: English dates (India has no calendar of its own here).
+    expect(withDetails(bs, { ...detailsOf(india), calendar: 'bs' }).calendar).toBeUndefined();
+    // Moved to Nepal without saying: Nepal's own.
+    const { calendar: _none, ...indiaDetails } = detailsOf(india);
+    expect(withDetails(india, { ...indiaDetails, country: 'NP' }).calendar).toBe('bs');
+  });
 });
 
 describe('tax and service charge', () => {

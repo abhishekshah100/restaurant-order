@@ -295,6 +295,11 @@ Region (editable):
   accepts is valid (`isTimeZone`); the hint shows the local time there.
 - **Locale** and **currency:** selects from `LOCALES` and `CURRENCIES`; the locale hint shows a
   formatted example amount.
+- **Dates shown in** (only in a country with its own calendar: `COUNTRY_DEFAULTS[country].calendar`
+  is `bs`, Nepal): Nepali calendar (BS) or English calendar (AD); the hint shows today in the
+  chosen one. A new branch, or one moved to Nepal, starts on BS; moved elsewhere, English. On BS,
+  the one calendar is used everywhere (screens, prints, Excel files, the Sales report's months,
+  staff date boxes via `DateInput`); only tax documents keep their BS date in Nepal.
 - Warnings appear when the country or currency differs from the saved value.
 
 On save, `withRegion` applies the region. When the country changes, it also replaces the phone

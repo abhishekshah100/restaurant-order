@@ -158,13 +158,15 @@ function DetailsForm({ initialName, initialPhone }: { initialName: string; initi
     }
   };
 
-  // A number already confirmed on this phone needs no code.
+  // A number already confirmed on this phone needs no code; none at all before SMS goes live.
+  const texted = branch.ordering.phoneCode !== false;
   const known = remembered !== null && remembered.phone === phone;
-  const sendLabel = !known
-    ? t('details.submit')
-    : straightToKitchen
-      ? t('details.sendToKitchen')
-      : t('details.continue');
+  const sendLabel =
+    texted && !known
+      ? t('details.submit')
+      : straightToKitchen
+        ? t('details.sendToKitchen')
+        : t('details.continue');
 
   return (
     <form className={styles.stack} onSubmit={onSubmit} noValidate>
@@ -212,7 +214,7 @@ function DetailsForm({ initialName, initialPhone }: { initialName: string; initi
           hint={
             <>
               <Icon name="info" size="xs" />
-              {t('details.phoneHint')}
+              {texted ? t('details.phoneHint') : t('verify.trust')}
             </>
           }
         />

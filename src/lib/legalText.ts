@@ -85,6 +85,6 @@ export function fillLegal(
   });
 }
 
-/** A save's day in words ("10 Dec 2026"), as "Last updated" and the editors show it. */
+/** A save's day in words ("10 Dec 2026"), where no branch's calendar applies (the platform console). */
 export const legalSavedOn = (iso: string): string =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });

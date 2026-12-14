@@ -6,6 +6,7 @@ import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients } from '@/api/hooks';
 import { useProduceStock } from '@/api/mutations';
 import { Button, Dialog, Input, Select, Textarea } from '@/components/ui';
+import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import { UNITS, newEntryId, parseQuantity, unitsLike } from '@/lib/inventory';
 import type { InventoryUnit } from '@/types/inventory';
@@ -190,9 +191,8 @@ export function ProductionDialog({
               </section>
             )}
             {expiresOn !== undefined && (
-              <Input
+              <DateInput
                 id="production-expires"
-                type="date"
                 label={t('adminInventory.expiry.expires')}
                 value={expiresOn}
                 error={

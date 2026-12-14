@@ -8,10 +8,10 @@ import { numberLocale } from '@/lib/money';
 import { cx } from '@/lib/cx';
 import type { DashboardBranch, InventoryDashboard } from '@/types/inventory';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { useDayText } from './BatchList';
 import { BarList, TrendChart } from './Charts';
 import { useInventoryText } from './useInventoryText';
 import styles from './Inventory.module.css';
-import { atNoon } from '@/lib/dayRange';
 
 const PURCHASING_PATH =
   ADMIN_NAV.find((item) => item.id === 'purchasing')?.href ?? '/admin/dashboard/';
@@ -234,10 +234,7 @@ function Charts({
   const t = useContent('common');
   const text = useInventoryText();
   const compact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
-  const day = (key: string) =>
-    new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-      atNoon(key),
-    );
+  const day = useDayText();
   const sees = data.valueTrend !== undefined;
 
   return (

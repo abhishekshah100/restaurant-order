@@ -10,7 +10,7 @@ import { LegalTextEditor } from './LegalTextEditor';
 import preview from './LegalTextEditor.module.css';
 import { Banner, Button, Tabs } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
-import { legalSavedOn, type LegalValues } from '@/lib/legalText';
+import type { LegalValues } from '@/lib/legalText';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { SettingsCard, SettingsNote, SettingsSkeleton, ToggleRow } from '../shared/SettingsEditor';
 import editor from '../shared/SettingsEditor.module.css';
@@ -27,7 +27,7 @@ type Draft = { own: string | null };
  */
 export function LegalSettings() {
   const t = useContent('common');
-  const { branch } = useAdminWorkspace();
+  const { branch, clock } = useAdminWorkspace();
   const { showToast } = useToast();
   const query = useRestaurantLegal(branch.id);
   const save = useSaveRestaurantLegal();
@@ -100,7 +100,7 @@ export function LegalSettings() {
         title={t(`legal.${doc}`)}
         hint={
           shown && !changed
-            ? t('adminLegal.savedOn', { date: legalSavedOn(shown.savedAt), name: shown.savedBy })
+            ? t('adminLegal.savedOn', { date: clock.date(shown.savedAt), name: shown.savedBy })
             : undefined
         }
         action={

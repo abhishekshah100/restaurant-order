@@ -6,6 +6,7 @@ import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useInventoryStock, useSuppliers } from '@/api/hooks';
 import { useSavePurchaseOrder } from '@/api/mutations';
 import { Button, Icon, IconButton, Input, SearchField, Select, Textarea } from '@/components/ui';
+import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import { INVENTORY_READERS } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
@@ -516,9 +517,8 @@ export function OrderEditor({
                 {t(`adminPurchasing.orders.days.${key}`)}
               </button>
             ))}
-            <Input
+            <DateInput
               id="po-expected"
-              type="date"
               label={t('adminPurchasing.orders.days.pick')}
               hideLabel
               className={styles.dayPick}

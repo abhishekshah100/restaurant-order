@@ -34,6 +34,7 @@ export function detailsOf(branch: Branch): BranchDetails {
     timezone,
     locale,
     currency: branch.currency.code,
+    calendar: branch.calendar ?? 'ad',
     image: branch.image ?? null,
     tagline: branch.tagline ?? '',
   };

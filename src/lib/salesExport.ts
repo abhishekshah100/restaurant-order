@@ -21,6 +21,8 @@ export interface SalesExportWords {
   money: (key: MoneyKey) => string;
   /** "Monday" for 1 … "Sunday" for 7. */
   weekday: (weekday: number) => string;
+  /** A day of the days sheet, in the branch's calendar ("2026-11-18"; "2 Mangsir 2083"). */
+  day: (key: string) => string;
   /** A cancellation's reason, and who cancelled ("The guest", a staff member's name). */
   cancelReason: (reason: string) => string;
   cancelWho: (who: 'staff' | 'guest' | 'unknown', name?: string) => string;
@@ -57,7 +59,6 @@ type ColumnKey =
   | 'before'
   | 'change'
   | 'day'
-  | 'nepaliDay'
   | 'hour'
   | 'orders'
   | 'netSales'
@@ -143,7 +144,7 @@ const share = (part: number, whole: number) =>
 /** The workbook's sheets for a branch's report (and the branches side by side, when given). */
 export function salesSheets(
   report: SalesReport,
-  about: { branch: string; period: string; compared: string; generated: string; nepal: boolean },
+  about: { branch: string; period: string; compared: string; generated: string },
   words: SalesExportWords,
   branches?: readonly BranchSales[],
 ): XlsxSheet[] {
@@ -178,13 +179,8 @@ export function salesSheets(
     },
     {
       name: sheet('days'),
-      columns: [c('day'), ...(about.nepal ? [c('nepaliDay')] : []), c('orders'), c('netSales')],
-      rows: report.days.map((d) => [
-        d.day,
-        ...(about.nepal ? [d.bs ?? ''] : []),
-        d.orders,
-        d.netSales,
-      ]),
+      columns: [c('day'), c('orders'), c('netSales')],
+      rows: report.days.map((d) => [words.day(d.day), d.orders, d.netSales]),
     },
     {
       name: sheet('hours'),

@@ -250,6 +250,13 @@ function RegionCard({
     now && locale && isTimeZone(value.timezone)
       ? createClock({ locale, timezone: value.timezone }).time(now)
       : '';
+  // Nepal has its own calendar: the branch picks the one its dates are shown in.
+  const calendars = COUNTRY_DEFAULTS[value.country].calendar === 'bs';
+  const calendar = value.calendar ?? 'ad';
+  const today =
+    now && locale && isTimeZone(value.timezone)
+      ? createClock({ locale, timezone: value.timezone, calendar }).date(now)
+      : '';
   const fallback: string | undefined = locale
     ? (LOCALES[locale] as { fallback?: string }).fallback
     : undefined;
@@ -342,6 +349,20 @@ function RegionCard({
             </option>
           ))}
         </Select>
+        {calendars && (
+          <Select
+            id="branch-calendar"
+            label={t('adminSettings.details.calendar')}
+            hint={today && t('adminSettings.details.calendarHint', { today })}
+            value={calendar}
+            onChange={(event) =>
+              set({ ...value, calendar: event.target.value === 'bs' ? 'bs' : 'ad' })
+            }
+          >
+            <option value="bs">{t('adminSettings.details.calendars.bs')}</option>
+            <option value="ad">{t('adminSettings.details.calendars.ad')}</option>
+          </Select>
+        )}
       </FieldGrid>
       {value.country !== saved.country && (
         <SettingsNote tone="warn">

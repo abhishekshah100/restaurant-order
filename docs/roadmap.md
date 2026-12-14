@@ -330,11 +330,11 @@ Each report needs a read endpoint in the backend (aggregation belongs on the ser
 
 - **Manager home.** The dashboard home is still the waiter home (queue, counters, tables, my
   shift). Managers use the Sales report and the Inventory dashboard for figures.
-- **Nepali (BS) dates on screen.** Invoices and fiscal years already use Bikram Sambat, and the
-  Sales report shows it beside its days; date pickers and headings still show Gregorian dates.
+- **Nepali digits** (२९ मंसिर) as a second choice under "Dates shown in", only if a client asks
+  (Nepali dates BS1–BS4 are built, below).
 - **Kitchen K3: hold and fire** (a waiter holds a round's courses until they fire them). The
   design is agreed; not built.
-- **Inventory:** storage areas, and photos on wastage.
+- **Inventory:** storage areas.
 - **IRD / CBMS sync (Nepal).** Invoices keep room for the sync status; nothing is sent yet.
 - **Push notifications** for new orders and requests. Floor staff already get a chime, vibration
   and a toast on the open device; the notification types exist as master values.
@@ -348,12 +348,11 @@ The backend serves every server-owned endpoint; these remain before real guests 
 
 | Today                                                       | Replace with                                                                                                                    |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| OTP is a fixed code in development (`123456`)               | An SMS OTP service (the backend refuses to start in production without one)                                                     |
+| OTP is a fixed code in development (`123456`)               | An SMS OTP service; until then (about March 2027) `OTP_SKIP_CODE` hides the code screen                                         |
 | Payments via `POST /payments/:id/simulate` and test buttons | A payment partner (eSewa, Khalti, Fonepay, UPI): checkout and webhooks; build with `NEXT_PUBLIC_PAYMENT_TEST_CONTROLS=false`    |
 | Demo login (shown while `NEXT_PUBLIC_API_MOCK` is on)       | Real staff accounts; no demo login                                                                                              |
 | Placeholders in the seeded branches                         | Real phone, address and payment partner details                                                                                 |
 | `GET /restaurant`, `/help`, `/content/*` static             | Fine as static files, or served by the backend                                                                                  |
-| Photos (dishes, payment proofs, invoices) on Render's disk  | Object storage or a persistent disk: Render's disk is wiped on redeploy                                                         |
 | Migrations run by hand on Neon (deploys don't run them)     | Run `prisma migrate status`, then `migrate deploy`, as each API release goes live                                               |
 | Privacy notice and terms are a draft                        | Fill in the business name, address and support email (console › Settings); a lawyer reviews the text in Privacy and terms pages |
 
@@ -432,6 +431,42 @@ the app puts them back. At 78 orders: 201 → 129 KB of JSON, 8.9 → 6.7 KB gzi
 time to read on a tablet. Still to do: drop the unscoped branch list (`GET /branches` without
 `?of=`) about a week after Phase 4 is live: the app then never falls back to it, and the backend
 answers it with an empty list.
+
+Done (2026-12-14, Nepali dates BS1, backend ADR-077): a branch shows its dates in the Nepali
+calendar ("29 Mangsir 2082") when Settings › Branch details › **Dates shown in** says so; only
+countries with their own calendar offer it (Nepal), and Nepal's branches start on it. Every date
+written by the shared clock (`lib/clock`, `lib/nepaliCalendar`) follows: orders, payments,
+reservations, cash register, stock, purchasing, the audit log, guests' My orders. Days sent and
+kept stay English calendar days; exports and the platform console stay English. Migration
+`20261223090000_branch_calendar`.
+
+Done (2026-12-14, Nepali dates BS2): the screens that wrote dates their own way follow the
+branch's calendar too: Reservations' day tiles and month calendar (Nepali months, Sunday first,
+Page Up/Down a Nepali month), the rota planner, its WhatsApp message and My rota, the inventory
+dashboard and batch dates (`clock.dayMonth`), and the Sales report's days, chart labels, period
+and new-dish dates (`shortDay`, `axisDay`, `rangeText` take the calendar). The Sales report's
+month columns stay English months, and its Excel export stays English. Attendance and offer
+schedules show no dates. The privacy and terms pages' "Last updated" stays English.
+
+Done (2026-12-14, Nepali dates BS3): staff date boxes are `components/admin/DateInput`. On a BS
+branch it is a button showing the Nepali day that opens a Nepali month (the Reservations
+`DayCalendar`, with a `today` ring) and a clear button unless `required`; elsewhere it is the
+browser's date box as before. The value is always the English day. Used by time off, fix a
+shift, offer dates, special opening days, stock entry, batch and production expiry, receive
+and order expected dates, the date range filter, and the cash report (which keeps its own small
+box on English branches). The platform console keeps the browser's date box.
+
+Done (2026-12-14, Nepali dates BS4): **one calendar everywhere** (the user's rule): a branch
+on English dates shows English dates only, one on Nepali dates Nepali only, on screens, prints
+and Excel files alike. The Sales report no longer adds "· 29 Mangsir" on English branches, the
+date box no longer shows the English date, and the privacy/terms "Last updated" and the legal
+editor follow the branch. Excel days that were raw ("2026-11-18") stay raw on English branches
+and read "2 Mangsir 2083" on Nepali ones (`fileDay`); dates and times use the branch's clock.
+The Sales report on a BS branch counts months the Nepali way: This month / Last month start on
+the 1st of a Nepali month, and a span of over 190 days is charted by Nepali month
+(`trendBuckets`, `axisDay`, `salesPresets` take the calendar). Left as they are: tax documents
+(invoices and the sales register CSV keep their BS date in Nepal, for the tax office), the
+backend's CSV files (activity log, stock), file names, and the platform console.
 
 Hosting requirements (security headers, caching) are in the root
 [README](../README.md#deploying).

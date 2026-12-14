@@ -77,6 +77,7 @@ function detailsBody(v: unknown): BranchDetails {
     timezone: str(d.timezone),
     locale: str(d.locale),
     currency: str(d.currency),
+    ...(d.calendar === 'ad' || d.calendar === 'bs' ? { calendar: d.calendar } : {}),
     ...(d.image === undefined ? {} : { image: d.image === null ? null : imageBody(d.image) }),
     ...(d.tagline === undefined ? {} : { tagline: str(d.tagline) }),
   };

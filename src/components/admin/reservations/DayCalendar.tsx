@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useContent } from '@/api/hooks';
 import { IconButton } from '@/components/ui';
+import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
 import { cx } from '@/lib/cx';
-import { addDays, addMonths, dayParts, monthName, monthWeeks } from '@/lib/reservations';
+import {
+  addDays,
+  addMonths,
+  dayParts,
+  monthName,
+  monthOf,
+  monthsLater,
+  monthWeeks,
+} from '@/lib/reservations';
 import styles from './DayCalendar.module.css';
 
 /** Sunday to Saturday, as the calendar's column heads ("Su"…"Sa" read as "Sunday"…). */
@@ -24,7 +33,7 @@ const KEY_STEPS: Readonly<Record<string, number>> = {
  * A month of days to pick one from, between `min` and `max` (calendar days, "2026-10-17"). Opens
  * on the picked day's month with focus on it; the arrow keys move a day or a week, Page Up/Down
  * a month, Enter picks, Esc closes (without closing a dialog it's in). `counts` puts a dot on
- * days with bookings.
+ * days with bookings. `today` is ringed (default `min`, where the bookings' days start).
  */
 export function DayCalendar({
   id,
@@ -32,6 +41,7 @@ export function DayCalendar({
   value,
   min,
   max,
+  today = min,
   counts,
   onPick,
   onClose,
@@ -41,15 +51,18 @@ export function DayCalendar({
   value: string;
   min: string;
   max: string;
+  today?: string;
   counts?: Readonly<Record<string, number>>;
   onPick: (key: string) => void;
   onClose: () => void;
 }) {
   const t = useContent('common');
+  // Months as the branch counts them: Nepali (Baisakh…) where it shows that calendar.
+  const { calendar } = useAdminWorkspace().clock;
   const ref = useRef<HTMLDivElement>(null);
   const clamp = (key: string) => (key < min ? min : key > max ? max : key);
-  const [focused, setFocused] = useState(() => clamp(value));
-  const [month, setMonth] = useState(() => focused.slice(0, 7));
+  const [focused, setFocused] = useState(() => clamp(value || today));
+  const [month, setMonth] = useState(() => monthOf(focused, calendar));
   // Focus follows the keyboard (and goes to the picked day on open), not a click on the arrows.
   const moveFocus = useRef(true);
 
@@ -76,25 +89,25 @@ export function DayCalendar({
     const next = clamp(key);
     moveFocus.current = true;
     setFocused(next);
-    setMonth(next.slice(0, 7));
+    setMonth(monthOf(next, calendar));
   };
 
   const onGridKeyDown = (event: KeyboardEvent) => {
     const step = KEY_STEPS[event.key];
     if (step !== undefined) go(addDays(focused, step));
-    else if (event.key === 'PageUp') go(`${addMonths(focused.slice(0, 7), -1)}${focused.slice(7)}`);
-    else if (event.key === 'PageDown')
-      go(`${addMonths(focused.slice(0, 7), 1)}${focused.slice(7)}`);
+    else if (event.key === 'PageUp') go(monthsLater(focused, -1, calendar));
+    else if (event.key === 'PageDown') go(monthsLater(focused, 1, calendar));
     else return;
     event.preventDefault();
   };
 
-  const weeks = monthWeeks(month);
+  const weeks = monthWeeks(month, calendar);
   const inRange = (key: string) => key >= min && key <= max;
   // One day in the grid takes Tab: the focused one, else the month's first that can be picked.
-  const tabStop = focused.startsWith(month)
-    ? focused
-    : (weeks.flat().find((key): key is string => key !== null && inRange(key)) ?? '');
+  const tabStop =
+    monthOf(focused, calendar) === month
+      ? focused
+      : (weeks.flat().find((key): key is string => key !== null && inRange(key)) ?? '');
   const title = `${id}-title`;
 
   return (
@@ -105,18 +118,18 @@ export function DayCalendar({
           className={styles.previous}
           size="sm"
           label={t('adminReservations.days.previousMonth')}
-          disabled={month <= min.slice(0, 7)}
-          onClick={() => setMonth(addMonths(month, -1))}
+          disabled={month <= monthOf(min, calendar)}
+          onClick={() => setMonth(addMonths(month, -1, calendar))}
         />
         <h4 id={title} className={styles.month} aria-live="polite">
-          {monthName(month)}
+          {monthName(month, calendar)}
         </h4>
         <IconButton
           icon="chev"
           size="sm"
           label={t('adminReservations.days.nextMonth')}
-          disabled={month >= max.slice(0, 7)}
-          onClick={() => setMonth(addMonths(month, 1))}
+          disabled={month >= monthOf(max, calendar)}
+          onClick={() => setMonth(addMonths(month, 1, calendar))}
         />
       </div>
       <table className={styles.grid} role="grid" aria-labelledby={title} onKeyDown={onGridKeyDown}>
@@ -134,7 +147,7 @@ export function DayCalendar({
             <tr key={w}>
               {week.map((key, i) => {
                 if (!key) return <td key={i} />;
-                const parts = dayParts(key);
+                const parts = dayParts(key, calendar);
                 const count = counts?.[key] ?? 0;
                 const label = `${parts.weekday} ${parts.day} ${parts.month}`;
                 return (
@@ -142,11 +155,11 @@ export function DayCalendar({
                     <button
                       type="button"
                       data-day={key}
-                      className={cx(styles.day, key === min && styles.today)}
+                      className={cx(styles.day, key === today && styles.today)}
                       tabIndex={key === tabStop ? 0 : -1}
                       disabled={!inRange(key)}
                       aria-pressed={key === value}
-                      aria-current={key === min ? 'date' : undefined}
+                      aria-current={key === today ? 'date' : undefined}
                       aria-label={
                         counts
                           ? t('adminReservations.days.chip', {

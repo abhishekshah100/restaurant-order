@@ -106,7 +106,6 @@
     "sentTo": "We've sent a 6-digit code by SMS to<b>{dialCode} {phone}</b>",
     "didntGetIt": "Didn't get it?",
     "resendSms": "Resend SMS",
-    "getCall": "Get a call",
     "resendIn": "Resend code in <b>{time}</b>",
     "canResendNow": "You can request a new code now.",
     "canResendIn": "You can request a new code in {seconds} seconds.",
@@ -114,8 +113,7 @@
     "changeNumber": "Change mobile number",
     "trust": "Used to confirm your orders and to find them again on your next visit.",
     "toast": {
-      "resent": "New code sent to {phone}",
-      "call": "You'll get a call on {phone} with the code shortly"
+      "resent": "New code sent to {phone}"
     },
     "errors": {
       "incomplete": "Enter all 6 digits of the code.",

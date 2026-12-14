@@ -44,13 +44,16 @@ export const CURRENCIES = {
 export type CurrencyCode = keyof typeof CURRENCIES;
 export const CURRENCY_CODES = Object.keys(CURRENCIES) as CurrencyCode[];
 
-/** Each country's usual time zone, locale and currency: what a branch there starts with. */
+/**
+ * Each country's usual time zone, locale, currency and calendar: what a branch there starts with.
+ * A country whose calendar is `bs` (Nepal) lets its branches choose between it and English dates.
+ */
 export const COUNTRY_DEFAULTS = {
-  IN: { timezone: 'Asia/Kolkata', locale: 'en-IN', currency: 'INR' },
-  NP: { timezone: 'Asia/Kathmandu', locale: 'en-NP', currency: 'NPR' },
+  IN: { timezone: 'Asia/Kolkata', locale: 'en-IN', currency: 'INR', calendar: 'ad' },
+  NP: { timezone: 'Asia/Kathmandu', locale: 'en-NP', currency: 'NPR', calendar: 'bs' },
 } as const satisfies Record<
   CountryCodeMaster,
-  { timezone: string; locale: LocaleCode; currency: CurrencyCode }
+  { timezone: string; locale: LocaleCode; currency: CurrencyCode; calendar: 'ad' | 'bs' }
 >;
 
 /** Whether the runtime knows this IANA time zone ("Asia/Kolkata"). */

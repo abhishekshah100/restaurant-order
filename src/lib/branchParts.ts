@@ -26,6 +26,7 @@ export function toBranchSummary(b: Branch): BranchSummary {
     locale: b.locale,
     ...(b.localeFallback ? { localeFallback: b.localeFallback } : {}),
     timezone: b.timezone,
+    ...(b.calendar ? { calendar: b.calendar } : {}),
     modes: {
       dineIn: { enabled: b.modes.dineIn.enabled },
       takeaway: { enabled: b.modes.takeaway.enabled },

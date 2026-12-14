@@ -12,7 +12,13 @@ import type {
   PickupSettings,
   TaxSettings,
 } from '@/types/branchSettings';
-import { CURRENCIES, LOCALES, type CurrencyCode, type LocaleCode } from '@/config/masters';
+import {
+  COUNTRY_DEFAULTS,
+  CURRENCIES,
+  LOCALES,
+  type CurrencyCode,
+  type LocaleCode,
+} from '@/config/masters';
 import { REGION_PRESETS } from '@/config/regions';
 import { sessionMinutes } from '../branchHours';
 import { cleanTaxId, taxIdOf, trimmed } from './checking';
@@ -36,9 +42,14 @@ export function withRegion(
     timezone,
     locale,
     currency,
-  }: Pick<BranchDetails, 'country' | 'timezone' | 'locale' | 'currency'>,
+    calendar,
+  }: Pick<BranchDetails, 'country' | 'timezone' | 'locale' | 'currency' | 'calendar'>,
 ): Branch {
-  const { localeFallback: _fallback, ...rest } = branch;
+  const { localeFallback: _fallback, calendar: _calendar, ...rest } = branch;
+  // The Nepali calendar only where the country has it; left out, kept (or the new country's).
+  const chosen =
+    calendar ?? (country === branch.country ? branch.calendar : COUNTRY_DEFAULTS[country].calendar);
+  const shown = COUNTRY_DEFAULTS[country].calendar === 'bs' ? chosen : undefined;
   const money = CURRENCIES[currency as CurrencyCode];
   const fallback: string | undefined = (LOCALES[locale as LocaleCode] as { fallback?: string })
     .fallback;
@@ -48,6 +59,7 @@ export function withRegion(
     timezone,
     locale,
     ...(fallback ? { localeFallback: fallback } : {}),
+    ...(shown ? { calendar: shown } : {}),
     currency: {
       code: currency,
       symbol: money.symbol,

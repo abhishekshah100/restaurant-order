@@ -6,6 +6,7 @@ import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useInventoryStock } from '@/api/hooks';
 import { useAdjustStock, useOpeningStock, useWasteStock } from '@/api/mutations';
 import { Button, Dialog, IconButton, Input, Select, Textarea } from '@/components/ui';
+import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import {
   ADJUSTMENT_REASONS,
@@ -358,9 +359,8 @@ export function StockEntryDialog({
                   )}
                 </div>
                 {expiresOf(line) !== undefined && (
-                  <Input
+                  <DateInput
                     id={`${id}-expires`}
-                    type="date"
                     label={t('adminInventory.expiry.expires')}
                     value={expiresOf(line) ?? ''}
                     error={problem === 'expires' ? t('adminInventory.expiry.dateError') : undefined}

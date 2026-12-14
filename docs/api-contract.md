@@ -330,6 +330,8 @@ Texts a one-time code to the guest's mobile number for this session.
     refused until the cooldown ends (mock: 30 s), except straight after a wrong code.
   - A number already verified in this session stays verified when sent again: nothing is texted
     and the answer is `verified: true` with a fresh `pass`.
+  - Before launch (backend `OTP_SKIP_CODE`, ADR-076) every number given is verified at once the
+    same way, so the app never shows the code screen.
 
 ### POST /otp/verify
 
@@ -400,6 +402,9 @@ takes orders.
     `statusUntil` (ISO, only while staff have it paused or closed) and `modeStatus` for takeaway
     and delivery. The screens word every time from these (`lib/branchHours › branchTimes`).
   - `modes` says only which modes are on; their rules are in `GET /branches/:id/config`.
+  - `calendar` (2026-12-14, backend ADR-077): `bs` when the branch shows dates in the Nepali
+    calendar (`lib/clock` writes "29 Mangsir 2082"), else `ad`; missing (older server): `ad`.
+    Every day sent or kept is still an English calendar day.
   - `restaurantId`: the restaurant (client) the branch belongs to. One site serves every
     restaurant, so the start screen lists only the outlets of the guest's restaurant.
   - Reflects staff settings at once: details, hours, services, added and removed branches.
@@ -424,6 +429,9 @@ there).
     `billOfSupply` / `bill` with tax off), and `taxId` / `taxIdKey` (GSTIN, PAN).
   - `ordering.cleanTables` (2026-12-11): the branch's **Clean tables before the next guests**
     (Settings › How guests order). Staff screens read it to offer **Free and mark clean**.
+  - `ordering.phoneCode: false` (2026-12-14, before SMS goes live; backend `OTP_SKIP_CODE`,
+    ADR-076): numbers are confirmed without a code, so checkout's button reads **Continue** (not
+    **Send OTP**) and the phone hint doesn't promise an SMS. Missing: codes are texted.
   - The screens join it to the summary as one `Branch` (`api/hooks › useBranch`). Trusted as
     long as the branch list (10 minutes, window focus).
 
@@ -829,8 +837,9 @@ Opens a new branch (Settings › Branches).
   - It joins `copyFrom`'s restaurant and starts empty: no menu, promotions or stock; one "Main
     floor" with tables 1–10; open 10:00–22:00 every day, dine-in only; no delivery zones or help
     questions; no photo.
-  - The region (country, time zone, locale, currency) comes from `details`; taxes and payment
-    methods are that country's presets.
+  - The region (country, time zone, locale, currency, calendar) comes from `details`; taxes and
+    payment methods are that country's presets. `details.calendar` is `bs` only where the country
+    has its own calendar (Nepal); left out, the country's own.
   - The phone must start with the country code of `details.country`.
   - The creator manages it at once; guests can choose it; it starts open. Never reuse an id.
 

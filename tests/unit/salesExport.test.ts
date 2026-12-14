@@ -76,6 +76,7 @@ const words: SalesExportWords = {
   tax: (labelKey, rate) => `${labelKey} ${rate}%`,
   money: (key) => `$${key}`,
   weekday: (weekday) => `W${weekday}`,
+  day: (key) => `D:${key}`,
   cancelReason: (reason) => `C:${reason}`,
   cancelWho: (who, name) => (who === 'staff' ? (name ?? '') : `who:${who}`),
   cancelPart: (part) => `P:${part}`,
@@ -90,7 +91,6 @@ const about = {
   period: '18 Nov – 19 Nov',
   compared: '16 Nov – 17 Nov',
   generated: '19 Nov 2026, 3:45 PM',
-  nepal: true,
 };
 
 describe('sales workbook', () => {
@@ -115,9 +115,9 @@ describe('sales workbook', () => {
   it('keeps amounts as numbers, with the change against the period before', () => {
     expect(sheet('summary')?.rows[0]).toEqual(['F:netSales', 1000, 800, 25]);
     expect(sheet('summary')?.rows.at(-1)).toEqual(['F:cancelled', 1, '', '']);
-    // Nepal: the Nepali date beside each day.
-    expect(sheet('days')?.columns).toEqual(['day', 'nepaliDay', 'orders', 'netSales']);
-    expect(sheet('days')?.rows[0]).toEqual(['2026-11-18', '2083-08-02', 3, 700]);
+    // Each day as the branch writes it (its calendar).
+    expect(sheet('days')?.columns).toEqual(['day', 'orders', 'netSales']);
+    expect(sheet('days')?.rows[0]).toEqual(['D:2026-11-18', 3, 700]);
     // Only the hours with orders.
     expect(sheet('hours')?.rows).toEqual([['7–8 PM', 4, 1000]]);
     expect(sheet('modes')?.rows[0]).toEqual(['M:dineIn', 3, 750, 847.5, 75]);
@@ -149,7 +149,7 @@ describe('sales workbook', () => {
       before: figures(0, 0),
       topDish: null,
     });
-    const withBranches = salesSheets(report, { ...about, nepal: false }, words, [
+    const withBranches = salesSheets(report, about, words, [
       branch('Thamel', 'NPR', 1000),
       branch('Udyog Vihar', 'INR', 500),
     ]);

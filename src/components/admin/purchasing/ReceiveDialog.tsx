@@ -12,6 +12,7 @@ import {
 } from '@/api/hooks';
 import { useReceive } from '@/api/mutations';
 import { Button, Dialog, Icon, IconButton, Input, Select, Textarea } from '@/components/ui';
+import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import { useNow } from '@/hooks/useNow';
 import { cx } from '@/lib/cx';
@@ -336,9 +337,8 @@ export function ReceiveDialog({
         )}
         {expires !== undefined && (
           <div className={styles.extraRow}>
-            <Input
+            <DateInput
               id={`${id}-x`}
-              type="date"
               label={t('adminInventory.expiry.expires')}
               value={expires}
               error={problem === 'expires' ? t('adminInventory.expiry.dateError') : undefined}

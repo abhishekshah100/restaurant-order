@@ -10,6 +10,7 @@ import { useRotaWeekAction, useSaveRotaShift } from '@/api/mutations';
 import { Button, Chip, Dialog, Icon, IconButton } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useNow } from '@/hooks/useNow';
+import { dayParts } from '@/lib/clock';
 import { cx } from '@/lib/cx';
 import {
   addDays,
@@ -56,9 +57,6 @@ type Open =
   | { kind: 'clear' }
   | { kind: 'publish' }
   | null;
-
-const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
-const dayNumber = new Intl.DateTimeFormat('en-US', { day: 'numeric', timeZone: 'UTC' });
 
 /**
  * Team › Rota (`rota.plan`): a week, Monday to Sunday, person by person — tap a day to plan
@@ -114,8 +112,11 @@ export function RotaPlanner() {
     phoneDay && data.days.includes(phoneDay)
       ? phoneDay
       : (data.days.find((d) => d === today) ?? data.days[0] ?? shown);
-  const dayLabel = (day: string) =>
-    `${weekday.format(atNoon(day))} ${dayNumber.format(atNoon(day))}`;
+  // "Mon 15", the day in the branch's calendar ("Mon 29" in Mangsir).
+  const dayLabel = (day: string) => {
+    const p = dayParts(day, clock.calendar);
+    return `${p.weekday} ${p.day}`;
+  };
 
   const weekAction = (kind: 'copy' | 'clear' | 'publish') =>
     action.mutate(

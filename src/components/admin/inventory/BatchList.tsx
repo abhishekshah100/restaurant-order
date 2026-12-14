@@ -5,9 +5,10 @@ import { failedMessage } from '@/api/formErrors';
 import { useContent, useStockBatches } from '@/api/hooks';
 import { useUpdateBatch, useWriteOffBatches } from '@/api/mutations';
 import { Button, Input } from '@/components/ui';
+import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
-import { isDayKey, atNoon } from '@/lib/dayRange';
+import { isDayKey } from '@/lib/dayRange';
 import { newEntryId, parseQuantity } from '@/lib/inventory';
 import type { ExpiryState, StockBatch } from '@/types/inventory';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -39,15 +40,10 @@ export function ExpiryChip({
   return <span className={cx(styles.chip, tone)}>{label}</span>;
 }
 
-/** "8 Nov" for a day key, in the branch's locale. */
+/** "8 Nov" for a day key; "22 Kartik" where the branch shows the Nepali calendar. */
 export function useDayText() {
-  const { branch } = useAdminWorkspace();
-  return (key: string) =>
-    new Intl.DateTimeFormat(branch.locale, {
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC',
-    }).format(atNoon(key));
+  const { clock } = useAdminWorkspace();
+  return (key: string) => clock.dayMonth(key);
 }
 
 /** Writes off expired batches (whole), once per press: the entry id is made per press. */
@@ -206,9 +202,8 @@ function BatchForm({ batch, onDone }: { batch: StockBatch; onDone: () => void })
   return (
     <div className={styles.form}>
       <div className={styles.fieldRow}>
-        <Input
+        <DateInput
           id={`batch-${batch.id}-expires`}
-          type="date"
           label={t('adminInventory.expiry.expires')}
           value={expires}
           error={tried && problems.expires ? t('adminInventory.expiry.dateError') : undefined}
@@ -235,9 +230,8 @@ function BatchForm({ batch, onDone }: { batch: StockBatch; onDone: () => void })
           onChange={(event) => setSplitQuantity(event.target.value)}
         />
         {splitting && (
-          <Input
+          <DateInput
             id={`batch-${batch.id}-split-expires`}
-            type="date"
             label={t('adminInventory.expiry.splitExpires')}
             value={splitExpires}
             error={

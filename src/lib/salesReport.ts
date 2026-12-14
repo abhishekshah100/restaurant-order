@@ -1,5 +1,12 @@
 import type { SalesDay, SalesHour } from '@/api/contracts';
 import { shiftDay, type DayRange } from './dayRange';
+import {
+  fromNepaliDate,
+  inNepaliTable,
+  nepaliDayParts,
+  nepaliMonthOf,
+  toNepaliDate,
+} from './nepaliCalendar';
 
 /*
  * Sales (the manager's report): the ranges it offers, how a figure changed against the span
@@ -19,8 +26,19 @@ export interface SalesPreset {
   label?: string;
 }
 
-/** "2026-11" → "2026-11-01". */
-const monthStart = (day: string) => `${day.slice(0, 7)}-01`;
+type Calendar = 'ad' | 'bs';
+
+const nepali = (day: string, calendar: Calendar) => calendar === 'bs' && inNepaliTable(day);
+
+/** The first day of a day's month: "2026-11-19" → "2026-11-01"; with `bs`, of its Nepali month. */
+function monthStart(day: string, calendar: Calendar): string {
+  if (!nepali(day, calendar)) return `${day.slice(0, 7)}-01`;
+  return fromNepaliDate({ ...toNepaliDate(day), day: 1 });
+}
+
+/** The month a day is in, as a key: "2026-11"; with `bs`, its Nepali month ("2083-08"). */
+const monthKey = (day: string, calendar: Calendar) =>
+  nepali(day, calendar) ? nepaliMonthOf(day) : day.slice(0, 7);
 
 /**
  * The spans managers reach for, today's first; a fiscal year only when the branch has them and
@@ -32,8 +50,9 @@ export function salesPresets(
     current: DayRange & { label: string };
     previous: DayRange & { label: string };
   },
+  calendar: Calendar = 'ad',
 ): SalesPreset[] {
-  const firstOfMonth = monthStart(today);
+  const firstOfMonth = monthStart(today, calendar);
   const lastMonthEnd = shiftDay(firstOfMonth, -1);
   const presets: SalesPreset[] = [
     { key: 'today', range: { from: today, to: today } },
@@ -41,7 +60,7 @@ export function salesPresets(
     { key: 'week', range: { from: shiftDay(today, -6), to: today } },
     { key: 'month', range: { from: shiftDay(today, -29), to: today } },
     { key: 'thisMonth', range: { from: firstOfMonth, to: today } },
-    { key: 'lastMonth', range: { from: monthStart(lastMonthEnd), to: lastMonthEnd } },
+    { key: 'lastMonth', range: { from: monthStart(lastMonthEnd, calendar), to: lastMonthEnd } },
   ];
   if (fiscalYears) {
     const earliest = shiftDay(today, -SALES_LIMITS.historyDays);
@@ -104,15 +123,19 @@ export const grainOf = (days: number): TrendGrain =>
 
 /**
  * The span's days as the chart's columns: each day, or seven days at a time from the first,
- * or each calendar month (the first and last may be part months).
+ * or each calendar month, Nepali with `bs` (the first and last may be part months).
  */
-export function trendBuckets(days: readonly SalesDay[], grain: TrendGrain): TrendBucket[] {
+export function trendBuckets(
+  days: readonly SalesDay[],
+  grain: TrendGrain,
+  calendar: Calendar = 'ad',
+): TrendBucket[] {
   const keyOf = (day: SalesDay, i: number) =>
     grain === 'day'
       ? String(i)
       : grain === 'week'
         ? String(Math.floor(i / 7))
-        : day.day.slice(0, 7);
+        : monthKey(day.day, calendar);
   const groups: { key: string; bucket: TrendBucket }[] = [];
   days.forEach((d, i) => {
     const key = keyOf(d, i);
@@ -263,60 +286,54 @@ export function compactAmount(amount: number, locale: string, symbol: string): s
   return `${symbol}${symbol.length > 1 ? ' ' : ''}${text}`;
 }
 
+/** A day's weekday, day, month and year, in the English or (`bs`) the Nepali calendar. */
+function partsIn(day: string, calendar: Calendar): Record<string, string> {
+  const english = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    })
+      .formatToParts(new Date(`${day}T12:00:00Z`))
+      .map((p) => [p.type, p.value]),
+  );
+  return calendar === 'bs' && inNepaliTable(day) ? { ...english, ...nepaliDayParts(day) } : english;
+}
+
 /**
  * A span of days as people write it, the year once: "Thu 19 Nov 2026" (one day),
- * "1–19 Nov 2026", "21 Oct – 19 Nov 2026", "21 Dec 2025 – 19 Jan 2026".
+ * "1–19 Nov 2026", "21 Oct – 19 Nov 2026", "21 Dec 2025 – 19 Jan 2026"; with `bs`, in the
+ * Nepali calendar ("1–28 Mangsir 2082").
  */
-export function rangeText(from: string, to: string): string {
-  const parts = (day: string) =>
-    Object.fromEntries(
-      new Intl.DateTimeFormat('en-US', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-      })
-        .formatToParts(new Date(`${day}T12:00:00Z`))
-        .map((p) => [p.type, p.value]),
-    );
-  const a = parts(from);
-  const b = parts(to);
+export function rangeText(from: string, to: string, calendar: Calendar = 'ad'): string {
+  const a = partsIn(from, calendar);
+  const b = partsIn(to, calendar);
   if (from === to) return `${a.weekday} ${a.day} ${a.month} ${a.year}`;
   if (a.year !== b.year) return `${a.day} ${a.month} ${a.year} – ${b.day} ${b.month} ${b.year}`;
   if (a.month !== b.month) return `${a.day} ${a.month} – ${b.day} ${b.month} ${b.year}`;
   return `${a.day}–${b.day} ${b.month} ${b.year}`;
 }
 
-/** A calendar day drawn on its own: "Sat 15 Nov". */
-export function shortDay(day: string): string {
-  const at = new Date(`${day}T12:00:00Z`);
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC',
-    })
-      .formatToParts(at)
-      .map((p) => [p.type, p.value]),
-  );
+/** A calendar day drawn on its own: "Sat 15 Nov" ("Sat 29 Mangsir" with `bs`). */
+export function shortDay(day: string, calendar: Calendar = 'ad'): string {
+  const parts = partsIn(day, calendar);
   return `${parts.weekday} ${parts.day} ${parts.month}`;
 }
 
-/** An axis label: "15" (days; "15 Nov" on the 1st and the first), "14 Aug" (weeks), "Nov" (months). */
-export function axisDay(day: string, grain: TrendGrain, first: boolean): string {
-  const at = new Date(`${day}T12:00:00Z`);
-  const month = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(at);
-  const date = String(at.getUTCDate());
+/**
+ * An axis label: "15" (days; "15 Nov" on the 1st and the first), "14 Aug" (weeks), "Nov"
+ * (months). With `bs`, all in the Nepali calendar ("Mangsir" for a month).
+ */
+export function axisDay(
+  day: string,
+  grain: TrendGrain,
+  first: boolean,
+  calendar: Calendar = 'ad',
+): string {
+  const { day: date = '', month = '' } = partsIn(day, calendar);
   if (grain === 'month') return month;
   // A week always says its month; a day only on the first shown and the 1st.
   return grain === 'week' || first || date === '1' ? `${date} ${month}` : date;
-}
-
-/** "2083-08-03" with the month names (Baisakh … Chaitra): "3 Mangsir". */
-export function nepaliDay(bs: string, months: readonly string[]): string {
-  const [, month, day] = bs.split('-').map(Number);
-  const name = months[(month ?? 1) - 1] ?? '';
-  return `${day ?? ''} ${name}`.trim();
 }

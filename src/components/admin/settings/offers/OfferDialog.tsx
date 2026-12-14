@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBranchMenu } from '@/api/adminDashboard';
 import { useContent } from '@/api/hooks';
 import { Button, Chip, Dialog, DishVegMark, Icon, Input } from '@/components/ui';
+import { DateInput } from '@/components/admin/DateInput';
 import {
   OFFER_DAYS,
   OFFER_MODES,
@@ -277,18 +278,16 @@ export function OfferDialog({
             error={errorFor('to')}
             onChange={(event) => set({ to: event.target.value })}
           />
-          <Input
+          <DateInput
             id="offer-starts"
-            type="date"
             optional
             label={t('adminSettings.offers.dialog.startsOn')}
             hint={t('adminSettings.offers.dialog.datesHint')}
             value={draft.startsOn}
             onChange={(event) => set({ startsOn: event.target.value })}
           />
-          <Input
+          <DateInput
             id="offer-ends"
-            type="date"
             optional
             label={t('adminSettings.offers.dialog.endsOn')}
             value={draft.endsOn}

@@ -1,0 +1,74 @@
+/* The Nepali date box: looks like the other boxes, opens a month under it. */
+
+.box {
+  position: relative;
+  min-width: 0;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 0 44px 0 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 16px/22px var(--f-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.button > span[aria-hidden] {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.button:focus-visible,
+.button[aria-expanded='true'] {
+  border-color: var(--ink);
+  box-shadow: var(--halo);
+  outline: none;
+}
+
+.error,
+.error:focus-visible {
+  border-color: var(--error);
+  box-shadow: 0 0 0 3px var(--error-tint);
+}
+
+.button:disabled {
+  background: var(--sand);
+  color: var(--ink-3);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
+.value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--ink-3);
+}
+
+.clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+}
+
+/* The month floats over what's below, as wide as it needs whatever the box's width. */
+.popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: var(--z-popover);
+  width: min(320px, calc(100vw - 32px));
+}

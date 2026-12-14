@@ -509,7 +509,10 @@ flowchart LR
    (`OTP_ATTEMPTS`) and unlocks resend after 30 s (`OTP_RESEND_SECONDS`) or after a wrong code; an
    early resend is refused with `otp_resend_too_soon`. The code checks itself on the 6th digit;
    the server's `pass` is kept on the device with the name (per restaurant). A number verified earlier in the session stays verified. The number is shown with
-   a pencil button that goes back to Details to change it.
+   a pencil button that goes back to Details to change it. Below the code, **Resend SMS** once
+   the cooldown ends (no voice call: none is offered). Until SMS goes live (about March 2027), the
+   live backend confirms numbers without a code (`OTP_SKIP_CODE`, restaurant-backend › ADR-076),
+   so guests go from Details straight on and never see this step.
 3. **No payment screen at end-of-meal dine-in**: when the branch takes payment at the end of the
    meal (`ordering.dineInPayment = endOfMeal`), `useAfterConfirmed` places a dine-in order with
    `payLaterMethod` (the first in-person method, [`src/lib/fulfilment.ts`](../src/lib/fulfilment.ts))

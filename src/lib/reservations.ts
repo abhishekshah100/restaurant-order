@@ -11,7 +11,16 @@ import type { Branch, MobileRules } from '@/types/branch';
 import { sessionMinutes, sessionsOn, weekdayAt } from './branchHours';
 import { createClock, type Clock } from './clock';
 import { mobileError, type PhoneError } from './phone';
-import { atNoon } from '@/lib/dayRange';
+import {
+  addNepaliMonths,
+  inNepaliTable,
+  nepaliMonthDays,
+  nepaliMonthName,
+  nepaliMonthOf,
+} from '@/lib/nepaliCalendar';
+
+/** The calendar a branch shows dates in (Clock › calendar): English or Nepali. */
+type CalendarKind = 'ad' | 'bs';
 
 /*
  * Reservations, pure: the rules the server and the staff pages share (when a booking holds its
@@ -202,45 +211,62 @@ export const bookingRange = (clock: Clock, now: Date) => {
 };
 
 /**
- * A month ("2026-10") as weeks, Sunday first, for a calendar: each day's key, null before the
- * 1st and after the last day.
+ * The month a day is in, in the branch's calendar: "2026-10" (English), "2083-06" (Nepali, from
+ * Baisakh = 01). Days outside the Nepali table stay English.
  */
-export function monthWeeks(month: string): (string | null)[][] {
+export const monthOf = (key: string, calendar: CalendarKind = 'ad') =>
+  calendar === 'bs' && inNepaliTable(key) ? nepaliMonthOf(key) : key.slice(0, 7);
+
+/** The days of a month (as monthOf gives it) as English calendar days. */
+function monthDays(month: string, calendar: CalendarKind): string[] {
+  if (calendar === 'bs') return nepaliMonthDays(month);
   const first = `${month}-01`;
-  const lead = new Date(Date.parse(first)).getUTCDay();
   const length = new Date(Date.parse(addDays(first, 32).slice(0, 7) + '-01') - DAY).getUTCDate();
-  const cells = [
-    ...Array<null>(lead).fill(null),
-    ...Array.from({ length }, (_, i) => addDays(first, i)),
-  ];
+  return Array.from({ length }, (_, i) => addDays(first, i));
+}
+
+/**
+ * A month ("2026-10", or a Nepali one with `bs`) as weeks, Sunday first, for a calendar: each
+ * day's key (always an English calendar day), null before the 1st and after the last day.
+ */
+export function monthWeeks(month: string, calendar: CalendarKind = 'ad'): (string | null)[][] {
+  const days = monthDays(month, calendar);
+  const lead = new Date(Date.parse(days[0] ?? month)).getUTCDay();
+  const cells = [...Array<null>(lead).fill(null), ...days];
   while (cells.length % 7) cells.push(null);
   return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
 }
 
-/** A month's name for a calendar: "October 2026". */
-export const monthName = (month: string) =>
-  new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${month}-15T12:00:00Z`),
-  );
+/** A month's name for a calendar: "October 2026", "Mangsir 2082". */
+export const monthName = (month: string, calendar: CalendarKind = 'ad') =>
+  calendar === 'bs'
+    ? nepaliMonthName(month)
+    : new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+        new Date(`${month}-15T12:00:00Z`),
+      );
 
-/** The month before or after one: "2026-12" + 1 → "2027-01". */
-export const addMonths = (month: string, months: number) => {
+/** The month before or after one: "2026-12" + 1 → "2027-01" (Nepali: "2082-12" + 1 → "2083-01"). */
+export const addMonths = (month: string, months: number, calendar: CalendarKind = 'ad') => {
+  if (calendar === 'bs') return addNepaliMonths(month, months);
   const at = new Date(`${month}-15T12:00:00Z`);
   at.setUTCMonth(at.getUTCMonth() + months);
   return at.toISOString().slice(0, 7);
 };
 
-/** A day's parts for a day chip: "Sat", "17", "Oct" (English, as dates are written elsewhere). */
-export function dayParts(key: string) {
-  const at = atNoon(key);
-  const part = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(at);
-  return {
-    weekday: part({ weekday: 'short' }),
-    day: part({ day: 'numeric' }),
-    month: part({ month: 'short' }),
-  };
+/**
+ * The same day of the month `months` later (or earlier), on the month's last day when it's
+ * shorter: 31 Jan + 1 → 28 Feb. In the branch's calendar.
+ */
+export function monthsLater(key: string, months: number, calendar: CalendarKind = 'ad'): string {
+  const from = monthOf(key, calendar);
+  const kind = from === key.slice(0, 7) ? 'ad' : calendar;
+  const position = monthDays(from, kind).indexOf(key);
+  const days = monthDays(addMonths(from, months, kind), kind);
+  return days[Math.min(position, days.length - 1)] ?? key;
 }
+
+/** A day's parts for a day chip (lib/clock): in the branch's calendar. */
+export { dayParts } from './clock';
 
 /** The bookings on a calendar day at the branch. */
 export const onDay = (reservations: readonly Reservation[], clock: Clock, key: string) =>

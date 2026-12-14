@@ -6,6 +6,7 @@ import { failedMessage } from '@/api/formErrors';
 import { useCashReport, useContent } from '@/api/hooks';
 import { useSetCashLimit } from '@/api/mutations';
 import { Button, Chip, Dialog, Icon, Select } from '@/components/ui';
+import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import { differenceKind } from '@/lib/cashRegister';
 import { cx } from '@/lib/cx';
@@ -233,6 +234,47 @@ function DrawersTable({
  * Excel (Summary, Days, Drawers, Cashiers) and Print for the dates; reviewers set the allowed
  * difference here.
  */
+/** A From/To date: the small date box, or the Nepali month picker where the branch shows BS. */
+function ReportDate({
+  id,
+  label,
+  value,
+  max,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  max: string;
+  onChange: (day: string) => void;
+}) {
+  const { clock } = useAdminWorkspace();
+  if (clock.calendar === 'bs')
+    return (
+      <DateInput
+        id={id}
+        label={label}
+        className={styles.dateField}
+        required
+        value={value}
+        max={max}
+        onChange={(event) => event.target.value && onChange(event.target.value)}
+      />
+    );
+  return (
+    <label className={styles.dateField}>
+      <span className={styles.label}>{label}</span>
+      <input
+        type="date"
+        className={styles.dateInput}
+        value={value}
+        max={max}
+        onChange={(event) => event.target.value && onChange(event.target.value)}
+      />
+    </label>
+  );
+}
+
 export function CashReports({
   today,
   limit,
@@ -275,26 +317,20 @@ export function CashReports({
     <div className={styles.form}>
       <div className={styles.reportTop}>
         <div className={styles.rangeRow}>
-          <label className={styles.dateField}>
-            <span className={styles.label}>{t('adminCash.report.from')}</span>
-            <input
-              type="date"
-              className={styles.dateInput}
-              value={from}
-              max={to}
-              onChange={(event) => event.target.value && setFrom(event.target.value)}
-            />
-          </label>
-          <label className={styles.dateField}>
-            <span className={styles.label}>{t('adminCash.report.to')}</span>
-            <input
-              type="date"
-              className={styles.dateInput}
-              value={to}
-              max={today}
-              onChange={(event) => event.target.value && setTo(event.target.value)}
-            />
-          </label>
+          <ReportDate
+            id="cash-report-from"
+            label={t('adminCash.report.from')}
+            value={from}
+            max={to}
+            onChange={setFrom}
+          />
+          <ReportDate
+            id="cash-report-to"
+            label={t('adminCash.report.to')}
+            value={to}
+            max={today}
+            onChange={setTo}
+          />
           <div className={styles.dayQuick}>
             {QUICK_RANGES.map((n) => (
               <Chip

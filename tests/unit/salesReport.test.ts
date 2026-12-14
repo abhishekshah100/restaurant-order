@@ -9,7 +9,6 @@ import {
   grainOf,
   hourStep,
   hourWindow,
-  nepaliDay,
   niceTicks,
   openHours,
   peakHours,
@@ -174,17 +173,5 @@ describe('sales report', () => {
     expect(axisDay('2026-12-01', 'day', false)).toBe('1 Dec');
     expect(axisDay('2026-12-01', 'month', false)).toBe('Dec');
     expect(axisDay('2026-08-14', 'week', false)).toBe('14 Aug');
-    expect(
-      nepaliDay('2083-08-03', [
-        'Baisakh',
-        'Jestha',
-        'Asar',
-        'Shrawan',
-        'Bhadra',
-        'Asoj',
-        'Kartik',
-        'Mangsir',
-      ]),
-    ).toBe('3 Mangsir');
   });
 });

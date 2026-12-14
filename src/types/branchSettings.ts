@@ -46,6 +46,11 @@ export interface BranchDetails {
   /** ISO 4217 code (config/masters › CURRENCIES). Menu prices keep their numbers. */
   currency: string;
   /**
+   * The calendar dates are shown in: `bs` (Nepali) only in a country that has it
+   * (config/masters › COUNTRY_DEFAULTS), else `ad`. Left out (an older server): English dates.
+   */
+  calendar?: 'ad' | 'bs';
+  /**
    * Orders are numbered "BLR-001": one to five capital letters, then a number counting up from
    * `orderStart` (a new prefix starts there again; a lower start never reuses a number). The
    * server sends both; a new branch left without them takes its short name's letters, from 1.

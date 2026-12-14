@@ -5,6 +5,7 @@ import { useContent } from '@/api/hooks';
 import { useRotaSettings } from '@/api/mutations';
 import { Button, Dialog, Input } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
+import { dayParts } from '@/lib/clock';
 import { overnight, rotaMessage, spanLabel } from '@/lib/rota';
 import type { RotaWeekResponse } from '@/types/admin';
 import { ToggleRow } from '../settings/shared/SettingsEditor';
@@ -103,6 +104,12 @@ export function WhatsAppDialog({ week, onClose }: { week: RotaWeekResponse; onCl
     day: 'numeric',
     timeZone: 'UTC',
   });
+  // "15 Tue"; in the Nepali calendar its day: "29 Tue".
+  const dayName = (day: string) => {
+    if (clock.calendar === 'ad') return weekday.format(atNoon(day));
+    const p = dayParts(day, clock.calendar);
+    return `${p.day} ${p.weekday}`;
+  };
   const lastDay = week.days[6] ?? week.week;
 
   const message = (name: string, shifts: typeof week.shifts) =>
@@ -115,7 +122,7 @@ export function WhatsAppDialog({ week, onClose }: { week: RotaWeekResponse; onCl
       }),
       lines: shifts.map(
         (s) =>
-          `• ${weekday.format(atNoon(s.day))}: ${spanLabel(s.startsAt, s.endsAt)}${
+          `• ${dayName(s.day)}: ${spanLabel(s.startsAt, s.endsAt)}${
             overnight(s.startsAt, s.endsAt) ? ` (${t('adminSettings.rota.overnight')})` : ''
           }${s.note ? ` · ${s.note}` : ''}`,
       ),
