@@ -7,15 +7,14 @@ import { cx } from '@/lib/cx';
 import { SETUP_STEPS, type SetupState, type SetupStep } from '@/lib/inventorySetup';
 import type { Ingredient, IngredientCategory, StockItem } from '@/types/inventory';
 import { IngredientsStep } from './IngredientsStep';
-import { LevelsStep } from './LevelsStep';
 import { OpeningStep } from './OpeningStep';
 import styles from './Setup.module.css';
 
 /**
  * Inventory › Get started: what inventory does in a line, how far along the branch is, and the
- * four steps (any can be opened; the first not done is open). ① ingredients and ② what you have
- * now are needed; ③ warnings and ④ recipes can be skipped. Once all four are done or skipped it
- * says so and goes to Today.
+ * three steps (any can be opened; the first not done is open). ① ingredients and ② what you have
+ * now are needed; ③ recipes can be skipped. Once all three are done or skipped it says so and
+ * goes to Today.
  */
 export function InventorySetup({
   state,
@@ -34,7 +33,7 @@ export function InventorySetup({
   categories: readonly IngredientCategory[];
   initialStep?: SetupStep;
   onSkip: (step: SetupStep) => void;
-  /** Opens Recipes (step ④). */
+  /** Opens Recipes (step ③). */
   onRecipes: () => void;
   onFinish: () => void;
   /** Someone moved between steps: stay in the guide even once it's no longer needed. */
@@ -68,15 +67,7 @@ export function InventorySetup({
         );
       case 'opening':
         return (
-          <OpeningStep items={items} categories={categories} onDone={() => setChosen('levels')} />
-        );
-      case 'levels':
-        return (
-          <LevelsStep
-            items={items}
-            onDone={() => setChosen('recipes')}
-            onSkip={() => skip('levels')}
-          />
+          <OpeningStep items={items} categories={categories} onDone={() => setChosen('recipes')} />
         );
       case 'recipes':
         return (

@@ -20,6 +20,7 @@ const item = (id: string, extra: Partial<StockItem> = {}): StockItem => ({
   onHand: 10,
   reorderLevel: 4,
   parLevel: 12,
+  levelsAuto: false,
   status: 'ok',
   openingDue: false,
   ...extra,
@@ -43,6 +44,9 @@ describe('days left', () => {
     expect(
       runningOutSoon([...items, low], new Map([...left, ['ghee', 1]])).map((i) => i.name),
     ).toEqual(['onion']);
+    // Already on an order on the way: taken care of.
+    const ordered = [item('onion', { onHand: 4, onOrder: 10 })];
+    expect(runningOutSoon(ordered, left)).toEqual([]);
   });
 });
 
@@ -63,6 +67,9 @@ describe('ready orders', () => {
     expect(packsToOrder({ onHand: 3, reorderLevel: 4, parLevel: 0 }, 1)).toBe(5);
     expect(packsToOrder({ onHand: 5, reorderLevel: 4, parLevel: 12 }, 5)).toBe(0);
     expect(packsToOrder({ onHand: 3.9, reorderLevel: 4, parLevel: 4 }, 25)).toBe(1);
+    // What's on order counts as had: covered, nothing; part covered, the rest.
+    expect(packsToOrder({ onHand: 3, onOrder: 5, reorderLevel: 4, parLevel: 12 }, 5)).toBe(0);
+    expect(packsToOrder({ onHand: 1, onOrder: 2, reorderLevel: 4, parLevel: 12 }, 5)).toBe(2);
     expect(packInUnit({ name: 'pack', size: 500, unit: 'g' }, 'kg')).toBe(0.5);
   });
 
@@ -100,5 +107,8 @@ describe('ready orders', () => {
     ]);
     expect(ready.noSupplier.map((i) => i.name)).toEqual(['cream']);
     expect(ready.noLevel.map((i) => i.name)).toEqual(['saffron']);
+    // Paneer already on an order on the way: not ordered again.
+    const again = readyOrders([{ ...paneer, onOrder: 11 }], [dairyA, dairyB]);
+    expect(again.orders).toEqual([]);
   });
 });

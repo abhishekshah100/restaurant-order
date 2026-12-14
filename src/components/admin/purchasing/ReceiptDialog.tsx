@@ -12,9 +12,10 @@ import { useAdminToken } from '@/hooks/useAdminSession';
 import { cx } from '@/lib/cx';
 import { newEntryId, parseCost, parseQuantity } from '@/lib/inventory';
 import type { Receipt, ReturnReason } from '@/types/purchasing';
+import { hasFeature } from '@/lib/adminPlan';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { Qty } from './Qty';
-import { docNumber, usePurchasingText } from './usePurchasingText';
+import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
 import { RETURN_REASONS } from '@/lib/purchasingFlow';
 
@@ -60,9 +61,12 @@ function ReturnForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void 
       },
       {
         onSuccess: (saved) => {
-          showToast(t('adminPurchasing.returns.done', { number: docNumber('RTN', saved.number) }), {
-            tone: 'success',
-          });
+          showToast(
+            t('adminPurchasing.returns.done', { number: text.ref('return', saved.number) }),
+            {
+              tone: 'success',
+            },
+          );
           onDone();
         },
         onError: (error) =>
@@ -285,7 +289,9 @@ export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void
   const pending = receipt?.lines.some((l) => l.pricePending) ?? false;
   // Prices still to confirm: that's the job, so it opens on it.
   const shown = mode ?? (pending && manage ? 'prices' : 'view');
-  const canReturn = receipt?.lines.some((l) => leftOf(l) > 0) ?? false;
+  // Sending goods back is Inventory Advanced.
+  const canReturn =
+    hasFeature(branch, 'inventoryAdvanced') && (receipt?.lines.some((l) => leftOf(l) > 0) ?? false);
 
   const viewPhoto = async (key: string) => {
     if (!token) return;
@@ -311,11 +317,7 @@ export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void
       onClose={onClose}
       presentation="adaptive"
       className={styles.orderDialog}
-      title={
-        receipt
-          ? t('adminPurchasing.receipts.title', { number: docNumber('GRN', receipt.number) })
-          : t('adminInventory.loading')
-      }
+      title={receipt ? text.ref('delivery', receipt.number) : t('adminInventory.loading')}
       {...(receipt && manage && shown === 'view' && (canReturn || receipt.lines.length > 0)
         ? {
             footer: (
@@ -346,7 +348,7 @@ export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void
                 {[
                   clock.dateTime(receipt.receivedAt),
                   receipt.receivedBy && t('adminInventory.by', { name: receipt.receivedBy }),
-                  receipt.order && docNumber('PO', receipt.order.number),
+                  receipt.order && text.ref('order', receipt.order.number),
                   receipt.invoiceNumber &&
                     t('adminPurchasing.receipts.invoiceNo', { number: receipt.invoiceNumber }),
                 ]

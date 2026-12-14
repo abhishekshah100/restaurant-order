@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useContent } from '@/api/hooks';
+import { InfoTip } from './InfoTip';
 import styles from './Charts.module.css';
 
 /*
@@ -46,12 +47,15 @@ const PAD = { top: 12, right: 16, bottom: 24, left: 56 };
  */
 export function TrendChart({
   label,
+  tip,
   points,
   format,
   compact,
   day,
 }: {
   label: string;
+  /** One plain sentence on what the figure is (an ⓘ beside the label). */
+  tip?: string;
   points: { day: string; value: number }[];
   format: (n: number) => string;
   /** Axis ticks, short ("₹12K"). */
@@ -85,7 +89,10 @@ export function TrendChart({
 
   return (
     <figure className={styles.figure}>
-      <figcaption className={styles.caption}>{label}</figcaption>
+      <figcaption className={styles.caption}>
+        {label}
+        {tip && <InfoTip label={t('adminInventory.tips.label')}>{tip}</InfoTip>}
+      </figcaption>
       <div ref={ref} className={styles.plot}>
         {width > 0 && (
           <svg
@@ -175,15 +182,21 @@ export function TrendChart({
  */
 export function BarList({
   label,
+  tip,
   rows,
 }: {
   label: string;
+  tip?: string;
   rows: { key: string; name: string; amount: number; text: string; detail?: string }[];
 }) {
+  const t = useContent('common');
   const largest = Math.max(...rows.map((r) => Math.abs(r.amount)), 0) || 1;
   return (
     <figure className={styles.figure}>
-      <figcaption className={styles.caption}>{label}</figcaption>
+      <figcaption className={styles.caption}>
+        {label}
+        {tip && <InfoTip label={t('adminInventory.tips.label')}>{tip}</InfoTip>}
+      </figcaption>
       <ul className={styles.bars}>
         {rows.map((row) => (
           <li

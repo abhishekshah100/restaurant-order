@@ -36,6 +36,7 @@ const BUILT_IN: PlanFeature[] = [
   'offers',
   'promoCodes',
   'inventory',
+  'inventoryAdvanced',
   'shifts',
   'activityLog',
 ];

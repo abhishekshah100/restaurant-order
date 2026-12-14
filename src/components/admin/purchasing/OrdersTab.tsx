@@ -20,7 +20,7 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { OrderProgress } from './OrderProgress';
 import { StatusChip } from './StatusChip';
 import { useSendOrder, whatsAppNumber } from './useSendOrder';
-import { docNumber, usePurchasingText } from './usePurchasingText';
+import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
 
 /**
@@ -193,7 +193,7 @@ function OrderCard({
         </span>
         <span className={styles.orderMeta}>
           {[
-            docNumber('PO', order.number),
+            text.ref('order', order.number),
             t.plural('adminPurchasing.orders.lineCount', order.lines.length),
             order.total !== undefined && text.money(order.total),
           ]

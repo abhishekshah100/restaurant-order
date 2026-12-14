@@ -1,11 +1,13 @@
 'use client';
 
+import { failedMessage } from '@/api/formErrors';
 import { isBackendEnabled } from '@/api/backend';
 import { useContent, useStockBatches } from '@/api/hooks';
 import { useWriteOffBatches } from '@/api/mutations';
 import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
 import { useInventoryText } from '@/components/admin/inventory/useInventoryText';
 import { Button, Icon } from '@/components/ui';
+import { useTwoTaps } from '@/components/admin/useTwoTaps';
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
 import { newEntryId } from '@/lib/inventory';
@@ -35,6 +37,7 @@ export function UseFirst() {
   const text = useInventoryText();
   const { showToast } = useToast();
   const writeOff = useWriteOffBatches();
+  const twoTaps = useTwoTaps();
   const shown =
     isBackendEnabled() &&
     can(
@@ -79,7 +82,8 @@ export function UseFirst() {
           showToast(t.plural('adminInventory.expiry.writtenOff', row.expired.length), {
             tone: 'success',
           }),
-        onError: () => showToast(t('adminInventory.errors.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminInventory.errors.failed')), { tone: 'error' }),
       },
     );
 
@@ -106,12 +110,14 @@ export function UseFirst() {
             {row.expired.length > 0 && can('inventory.wastage') && (
               <Button
                 size="sm"
-                variant="secondary"
+                variant={twoTaps.isArmed(row.ingredientId) ? 'primary' : 'secondary'}
                 iconStart="trash"
                 loading={writeOff.isPending}
-                onClick={() => throwAway(row)}
+                onClick={() => twoTaps.tap(() => throwAway(row), row.ingredientId)}
               >
-                {t('adminInventory.expiry.writeOff')}
+                {twoTaps.isArmed(row.ingredientId)
+                  ? t('adminInventory.expiry.writeOffConfirm')
+                  : t('adminInventory.expiry.writeOff')}
               </Button>
             )}
           </li>

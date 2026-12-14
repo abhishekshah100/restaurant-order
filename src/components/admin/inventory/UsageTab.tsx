@@ -17,6 +17,17 @@ import stock from './Stock.module.css';
 const percent = (n: number | undefined) =>
   n === undefined ? '—' : `${(Math.round(n * 10) / 10).toFixed(1)}%`;
 
+/** What each figure is, beside its label (an ⓘ). */
+const USAGE_TIPS = {
+  sales: 'sales',
+  actual: 'actual',
+  theoretical: 'theoretical',
+  wastage: 'wastage',
+  unexplained: 'missing',
+  foodCostActual: 'foodCost',
+  foodCostTheoretical: 'foodCostRecipes',
+} as const;
+
 /**
  * The usage report for some days: per item, what really went (stock at the start, plus what
  * came in, less what's left) against what recipes say went, what was recorded as waste, and what
@@ -99,16 +110,9 @@ export function UsageTab({ today }: { today: string }) {
                 >
                   <span className={styles.muted}>
                     {t(`adminInventory.usage.tiles.${tile.id}`)}
-                    {tile.id === 'unexplained' && (
-                      <InfoTip label={t('adminInventory.tips.label')}>
-                        {t('adminInventory.tips.missing')}
-                      </InfoTip>
-                    )}
-                    {tile.id === 'foodCostActual' && (
-                      <InfoTip label={t('adminInventory.tips.label')}>
-                        {t('adminInventory.tips.foodCost')}
-                      </InfoTip>
-                    )}
+                    <InfoTip label={t('adminInventory.tips.label')}>
+                      {t(`adminInventory.tips.${USAGE_TIPS[tile.id]}`)}
+                    </InfoTip>
                   </span>
                   <span className={styles.tileValue}>{tile.value}</span>
                 </li>

@@ -6,6 +6,7 @@ import { useContent, useStockTransfers } from '@/api/hooks';
 import { Button } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import type { StockTransfer, TransferStatus } from '@/types/inventory';
+import { hasFeature } from '@/lib/adminPlan';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useInventoryText } from './useInventoryText';
 import styles from './Inventory.module.css';
@@ -62,13 +63,15 @@ export function TransfersTab() {
 
   return (
     <>
-      {can('inventory.manage') && (data?.branches.length ?? 0) > 0 && (
-        <div className={styles.actions}>
-          <Button iconStart="swap" onClick={() => setSending(true)}>
-            {t('adminInventory.transfers.send')}
-          </Button>
-        </div>
-      )}
+      {can('inventory.manage') &&
+        hasFeature(branch, 'inventoryAdvanced') &&
+        (data?.branches.length ?? 0) > 0 && (
+          <div className={styles.actions}>
+            <Button iconStart="swap" onClick={() => setSending(true)}>
+              {t('adminInventory.transfers.send')}
+            </Button>
+          </div>
+        )}
       {!data ? (
         <p className={styles.muted} aria-busy="true">
           {t('adminInventory.loading')}

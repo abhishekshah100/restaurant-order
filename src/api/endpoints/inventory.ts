@@ -1,4 +1,5 @@
 import type {
+  SoldOutMode,
   AdjustmentLine,
   CreateIngredientRequest,
   Ingredient,
@@ -115,7 +116,7 @@ export const inventoryApi = {
     token: string,
     branchId: string,
     body: {
-      scope: 'all' | 'category' | 'items';
+      scope: 'all' | 'category' | 'items' | 'daily';
       categoryId?: string;
       ingredientIds?: string[];
       note?: string;
@@ -162,7 +163,7 @@ export const inventoryApi = {
     token: string,
     branchId: string,
     kind: 'ledger' | 'usage' | 'count',
-    query: { from?: string; to?: string; id?: string },
+    query: { from?: string; to?: string; id?: string; movement?: string; ingredient?: string },
   ) => backendBlob(`${inventory(branchId)}/exports/${kind}${searchOf(query)}`, bearer(token)),
   produceStock: (token: string, branchId: string, body: ProductionRequest) =>
     apiPost<StockEntryResponse>(`${inventory(branchId)}/production`, body, bearer(token)),
@@ -180,6 +181,15 @@ export const inventoryApi = {
     apiPatch<{ foodCostTarget: number }>(
       `${inventory(branchId)}/settings`,
       { foodCostTarget },
+      bearer(token),
+    ),
+  /** Rounds the kitchen never moved, made after all: they take their stock. */
+  markMade: (token: string, branchId: string, rounds: string[]) =>
+    apiPost<{ made: number }>(`${inventory(branchId)}/made`, { rounds }, bearer(token)),
+  setSoldOutMode: (token: string, branchId: string, soldOut: SoldOutMode) =>
+    apiPatch<{ soldOut: SoldOutMode }>(
+      `${inventory(branchId)}/settings`,
+      { soldOut },
       bearer(token),
     ),
 };

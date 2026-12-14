@@ -10,6 +10,7 @@ import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import {
   ADJUSTMENT_REASONS,
+  UNITS,
   WASTAGE_REASONS,
   newEntryId,
   parseCost,
@@ -45,6 +46,9 @@ interface Draft {
   measure: string;
   cost: string;
   mode: AdjustMode;
+  /** Adjustments also offer Add and Take away (else only "Set to what I counted"). */
+  ways?: boolean;
+  /** Chosen by hand; an adjustment with none takes the one its change suggests (autoReason). */
   reason: AdjustmentReason | WastageReason | null;
   note: string;
   /** Items that track expiry (opening stock): its last good day; none typed: the default. */
@@ -71,6 +75,34 @@ const measureOf = (draft: Draft, ingredient: Ingredient) =>
       ? { unit: draft.measure as InventoryUnit }
       : {};
 
+/** The quantity typed, in the ingredient's own unit (from another unit, or packs). */
+function inOwnUnit(draft: Draft, ingredient: Ingredient, quantity: number): number {
+  if (draft.measure.startsWith('pack:')) {
+    const pack = ingredient.packs.find((p) => p.id === draft.measure.slice(5));
+    return pack ? quantity * pack.quantity : quantity;
+  }
+  const typed = draft.measure as InventoryUnit;
+  if (!draft.measure || typed === ingredient.unit || !UNITS[typed]) return quantity;
+  return (quantity * UNITS[typed].factor) / UNITS[ingredient.unit].factor;
+}
+
+/**
+ * An adjustment's reason when none is picked, from which way the stock moves: more than the
+ * books say is "Found more", less is "Missing", the same (or not known) a typing mistake.
+ */
+export function autoReason(
+  draft: Draft,
+  ingredient: Ingredient | undefined,
+  onHand: number | undefined,
+): AdjustmentReason {
+  if (draft.mode === 'add') return 'found';
+  if (draft.mode === 'remove') return 'missing';
+  const quantity = parseQuantity(draft.quantity);
+  if (quantity === null || !ingredient || onHand === undefined) return 'correction';
+  const change = inOwnUnit(draft, ingredient, quantity) - onHand;
+  return change > 0 ? 'found' : change < 0 ? 'missing' : 'correction';
+}
+
 /** What's wrong with a line, or null when it can be sent. */
 function problemOf(draft: Draft, kind: StockEntryKind, expires?: string): string | null {
   if (!draft.ingredientId) return 'ingredient';
@@ -79,7 +111,8 @@ function problemOf(draft: Draft, kind: StockEntryKind, expires?: string): string
   const zeroOk = kind === 'opening' || (kind === 'adjustment' && draft.mode === 'count');
   if (quantity === null || (!zeroOk && quantity <= 0)) return 'quantity';
   if (kind === 'opening' && parseCost(draft.cost) === null) return 'cost';
-  if (kind !== 'opening' && !draft.reason) return 'reason';
+  // An adjustment's reason is picked for it (autoReason) when none is chosen.
+  if (kind === 'wastage' && !draft.reason) return 'reason';
   if (draft.reason === 'other' && !draft.note.trim()) return 'note';
   return null;
 }
@@ -193,7 +226,9 @@ export function StockEntryDialog({
           ...(line.mode === 'count'
             ? { counted: quantity }
             : { change: line.mode === 'add' ? quantity : -quantity }),
-          reason: line.reason as AdjustmentReason,
+          reason:
+            (line.reason as AdjustmentReason | null) ??
+            autoReason(line, byId.get(line.ingredientId), stockOf.get(line.ingredientId)?.onHand),
           ...note(line),
         };
       });
@@ -244,6 +279,10 @@ export function StockEntryDialog({
             const item: StockItem | undefined = stockOf.get(line.ingredientId);
             const problem = tried ? problems[index] : null;
             const id = `entry-${line.key}`;
+            // An adjustment shows the reason it will be saved with: picked, else suggested.
+            const shownReason =
+              line.reason ??
+              (kind === 'adjustment' ? autoReason(line, ingredient, item?.onHand) : null);
             return (
               <fieldset key={line.key} className={styles.line}>
                 <div className={styles.lineHead}>
@@ -260,6 +299,7 @@ export function StockEntryDialog({
                 </div>
                 <Select
                   id={`${id}-ingredient`}
+                  searchable
                   label={t('adminInventory.entry.ingredient')}
                   value={line.ingredientId}
                   error={problem === 'ingredient' ? t('adminInventory.entry.pick') : undefined}
@@ -285,7 +325,17 @@ export function StockEntryDialog({
                     })}
                   </p>
                 )}
-                {kind === 'adjustment' && (
+                {kind === 'adjustment' && !line.ways && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={styles.otherWays}
+                    onClick={() => update(line.key, { ways: true })}
+                  >
+                    {t('adminInventory.entry.otherWays')}
+                  </Button>
+                )}
+                {kind === 'adjustment' && line.ways && (
                   <div
                     role="radiogroup"
                     aria-label={t('adminInventory.entry.how')}
@@ -378,7 +428,7 @@ export function StockEntryDialog({
                           key={r}
                           type="button"
                           role="radio"
-                          aria-checked={line.reason === r}
+                          aria-checked={shownReason === r}
                           className={styles.reason}
                           onClick={() => update(line.key, { reason: r })}
                         >
@@ -395,7 +445,7 @@ export function StockEntryDialog({
                   <Textarea
                     id={`${id}-note`}
                     label={t('adminInventory.entry.note')}
-                    optional={line.reason !== 'other'}
+                    optional={shownReason !== 'other'}
                     rows={2}
                     maxLength={200}
                     value={line.note}

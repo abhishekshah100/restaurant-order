@@ -30,6 +30,7 @@ export type PlanFeature =
   | 'offers'
   | 'promoCodes'
   | 'inventory'
+  | 'inventoryAdvanced'
   | 'shifts'
   | 'activityLog';
 

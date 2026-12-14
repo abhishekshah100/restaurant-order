@@ -8,6 +8,7 @@ import {
   usePurchaseOrders,
   useSuppliers,
 } from '@/api/hooks';
+import { failedMessage } from '@/api/formErrors';
 import { useSavePurchaseOrder } from '@/api/mutations';
 import { Button, Icon, type IconName } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
@@ -18,7 +19,8 @@ import { setupProgress, todayWork, type SetupStep } from '@/lib/purchasingToday'
 import type { PurchaseOrder } from '@/types/purchasing';
 import { InfoTip } from '../inventory/InfoTip';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { docNumber, usePurchasingText } from './usePurchasingText';
+import { useEntryIds } from './useEntryIds';
+import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
 
 const INVENTORY_PATH =
@@ -56,9 +58,10 @@ export function TodayTab(actions: TodayActions) {
   const orders = usePurchaseOrders(branch.id, {}).data;
   const suppliers = useSuppliers(branch.id).data;
   const stock = useInventoryStock(branch.id, seesStock).data;
-  const prices = usePriceChanges(branch.id).data;
+  const prices = usePriceChanges(branch.id, buys).data;
   const create = useSavePurchaseOrder();
   const [making, setMaking] = useState<string | null>(null);
+  const entries = useEntryIds();
   const today = useTodayKey();
 
   if (!orders || !suppliers || (seesStock && !stock)) {
@@ -85,13 +88,18 @@ export function TodayTab(actions: TodayActions) {
       {
         branchId: branch.id,
         body: {
+          entryId: entries.of(supplierId),
           supplierId,
           lines: order.lines.map((l) => ({ ingredientId: l.item.ingredientId, quantity: l.packs })),
         },
       },
       {
-        onSuccess: (made) => actions.onOpenOrder(made.id),
-        onError: () => showToast(t('adminInventory.errors.failed'), { tone: 'error' }),
+        onSuccess: (made) => {
+          entries.done(supplierId);
+          actions.onOpenOrder(made.id);
+        },
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminInventory.errors.failed')), { tone: 'error' }),
         onSettled: () => setMaking(null),
       },
     );
@@ -131,7 +139,7 @@ export function TodayTab(actions: TodayActions) {
         <span className={styles.rowTitle}>{order.supplier.name}</span>
         <span className={styles.rowMeta}>
           {[
-            docNumber('PO', order.number),
+            text.ref('order', order.number),
             t.plural('adminPurchasing.orders.lineCount', order.lines.length),
             order.total !== undefined && text.money(order.total),
             order.expectedOn &&

@@ -16,6 +16,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useContent } from '@/api/hooks';
 import { cx } from '@/lib/cx';
 import { Icon, type IconName } from '../Icon';
 import { Field, describedBy } from './Field';
@@ -31,6 +32,10 @@ import styles from './Input.module.css';
  * `event.target.value`, so screens use it as they would a <select>. Keyboard as the ARIA
  * select-only combobox: focus stays on the field, ↑ ↓ Home End move, Enter / Space choose,
  * typing jumps to an option starting with what's typed.
+ *
+ * `searchable` (long lists: ingredients, suppliers) puts a search box at the top of the open
+ * list: focus goes there, typing keeps the options containing what's typed, ↑ ↓ Enter Esc as
+ * before.
  */
 
 export interface SelectProps {
@@ -51,6 +56,8 @@ export interface SelectProps {
   disabled?: boolean;
   required?: boolean;
   name?: string;
+  /** A search box at the top of the open list, for long lists. */
+  searchable?: boolean;
 }
 
 interface Choice {
@@ -124,14 +131,19 @@ export function Select({
   disabled,
   required,
   name,
+  searchable = false,
 }: SelectProps) {
+  const t = useContent('common');
   const listId = useId();
   const fieldRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const typed = useRef({ text: '', at: 0 });
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [place, setPlace] = useState<CSSProperties>({});
+  const [query, setQuery] = useState('');
 
   const choices = choicesOf(children);
   const current = String(value ?? '');
@@ -140,15 +152,36 @@ export function Select({
   // A disabled option with no value stands for "nothing chosen yet".
   const placeholder = choices.find((c) => c.value === '' && c.disabled);
   const isPlaceholder = !shown || shown === placeholder;
-  const pickable = (i: number) => i >= 0 && i < choices.length && !choices[i].disabled;
+  const needle = searchable ? query.trim().toLowerCase() : '';
+  const matches = (i: number) => !needle || choices[i].text.toLowerCase().includes(needle);
+  const pickable = (i: number) =>
+    i >= 0 && i < choices.length && !choices[i].disabled && matches(i);
 
   const close = useCallback(() => setOpen(false), []);
 
   const show = () => {
     if (disabled || !fieldRef.current) return;
     setPlace(placeList(fieldRef.current));
-    setActive(pickable(chosen) ? chosen : choices.findIndex((c) => !c.disabled));
+    setQuery('');
+    setActive(
+      chosen >= 0 && !choices[chosen].disabled ? chosen : choices.findIndex((c) => !c.disabled),
+    );
     setOpen(true);
+  };
+
+  // Searching: focus on the search box once the list is open.
+  useEffect(() => {
+    if (open && searchable) searchRef.current?.focus();
+  }, [open, searchable]);
+
+  const search = (text: string) => {
+    setQuery(text);
+    const next = text.trim().toLowerCase();
+    setActive(
+      choices.findIndex(
+        (c) => !c.disabled && c !== placeholder && (!next || c.text.toLowerCase().includes(next)),
+      ),
+    );
   };
 
   const choose = (i: number) => {
@@ -168,7 +201,7 @@ export function Select({
     const follow = () => fieldRef.current && setPlace(placeList(fieldRef.current));
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
-      if (fieldRef.current?.contains(target) || listRef.current?.contains(target)) return;
+      if (fieldRef.current?.contains(target) || boxRef.current?.contains(target)) return;
       close();
     };
     window.addEventListener('scroll', follow, true);
@@ -215,8 +248,9 @@ export function Select({
     else choose(match);
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const { key } = event;
+    const inSearch = event.currentTarget === searchRef.current;
     if (!open) {
       if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(key)) {
         event.preventDefault();
@@ -237,16 +271,17 @@ export function Select({
     if (move[key]) {
       event.preventDefault();
       setActive(move[key]());
-    } else if (key === 'Enter' || key === ' ') {
+    } else if (key === 'Enter' || (key === ' ' && !inSearch)) {
       event.preventDefault();
       choose(active);
     } else if (key === 'Escape') {
       // Only the list closes, not the dialog it's in (useOverlay skips handled keys).
       event.preventDefault();
       close();
+      if (inSearch) fieldRef.current?.focus();
     } else if (key === 'Tab') {
       close();
-    } else if (key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    } else if (!inSearch && key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
       typeAhead(key);
     }
   };
@@ -284,7 +319,8 @@ export function Select({
           )}
           onClick={() => (open ? close() : show())}
           onKeyDown={onKeyDown}
-          onBlur={close}
+          // With a search box, focus moves into it: a press elsewhere or Esc / Tab closes instead.
+          onBlur={searchable ? undefined : close}
         >
           <span className={styles.selectValue}>{(shown ?? placeholder)?.label}</span>
         </button>
@@ -297,47 +333,72 @@ export function Select({
       </span>
       {open &&
         createPortal(
-          <ul
-            ref={listRef}
-            id={listId}
-            role="listbox"
-            aria-labelledby={id}
-            className={styles.selectList}
+          <div
+            ref={boxRef}
+            className={cx(styles.selectList, searchable && styles.selectSearching)}
             style={place}
-            // Pressing an option keeps focus on the field (so it doesn't blur and close first).
-            onMouseDown={(event) => event.preventDefault()}
           >
-            {choices.map((c, i) => {
-              if (c === placeholder) return null;
-              // Each <optgroup>'s name above its first option.
-              const heading = c.group && choices[i - 1]?.group !== c.group ? c.group : null;
-              return [
-                heading && (
-                  <li key={`group-${i}`} role="presentation" className={styles.selectGroup}>
-                    {heading}
-                  </li>
-                ),
-                <li
-                  key={`${i}-${c.value}`}
-                  id={`${listId}-${i}`}
-                  data-index={i}
-                  role="option"
-                  aria-selected={i === chosen}
-                  aria-disabled={c.disabled || undefined}
-                  className={cx(
-                    styles.selectOption,
-                    i === active && styles.selectActive,
-                    c.group !== undefined && styles.selectInGroup,
-                  )}
-                  onPointerMove={() => pickable(i) && i !== active && setActive(i)}
-                  onClick={() => choose(i)}
-                >
-                  <span>{c.label}</span>
-                  {i === chosen && <Icon name="check" size="sm" />}
-                </li>,
-              ];
-            })}
-          </ul>,
+            {searchable && (
+              <input
+                ref={searchRef}
+                type="search"
+                className={styles.selectSearch}
+                placeholder={t('field.search')}
+                aria-label={t('field.search')}
+                aria-controls={listId}
+                aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+                autoComplete="off"
+                value={query}
+                onChange={(event) => search(event.target.value)}
+                onKeyDown={onKeyDown}
+              />
+            )}
+            <ul
+              ref={listRef}
+              id={listId}
+              role="listbox"
+              aria-labelledby={id}
+              className={styles.selectOptions}
+              // Pressing an option keeps focus where it is (so nothing blurs and closes first).
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              {searchable && choices.every((c, i) => c === placeholder || !matches(i)) && (
+                <li role="presentation" className={styles.selectNone}>
+                  {t('field.noMatch')}
+                </li>
+              )}
+              {choices.map((c, i) => {
+                if (c === placeholder || !matches(i)) return null;
+                // Each <optgroup>'s name above its first option.
+                const heading = c.group && choices[i - 1]?.group !== c.group ? c.group : null;
+                return [
+                  heading && (
+                    <li key={`group-${i}`} role="presentation" className={styles.selectGroup}>
+                      {heading}
+                    </li>
+                  ),
+                  <li
+                    key={`${i}-${c.value}`}
+                    id={`${listId}-${i}`}
+                    data-index={i}
+                    role="option"
+                    aria-selected={i === chosen}
+                    aria-disabled={c.disabled || undefined}
+                    className={cx(
+                      styles.selectOption,
+                      i === active && styles.selectActive,
+                      c.group !== undefined && styles.selectInGroup,
+                    )}
+                    onPointerMove={() => pickable(i) && i !== active && setActive(i)}
+                    onClick={() => choose(i)}
+                  >
+                    <span>{c.label}</span>
+                    {i === chosen && <Icon name="check" size="sm" />}
+                  </li>,
+                ];
+              })}
+            </ul>
+          </div>,
           document.body,
         )}
     </Field>

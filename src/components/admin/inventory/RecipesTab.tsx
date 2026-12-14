@@ -4,13 +4,14 @@ import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, useInventoryDashboard, useRecipes } from '@/api/hooks';
-import { useSetFoodCostTarget } from '@/api/mutations';
+import { useSetFoodCostTarget, useSetSoldOutMode } from '@/api/mutations';
 import { Button, Chip, Input, SearchField } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
 import { findTemplate } from '@/lib/recipeTemplates';
-import type { RecipeSummary } from '@/types/inventory';
+import type { RecipeSummary, SoldOutMode } from '@/types/inventory';
 import { RECIPE_TEMPLATES } from './recipeTemplateList';
+import { hasFeature } from '@/lib/adminPlan';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useInventoryText } from './useInventoryText';
 import styles from './Inventory.module.css';
@@ -78,6 +79,61 @@ function TargetField({ target }: { target: number }) {
   );
 }
 
+const SOLD_OUT_MODES: readonly SoldOutMode[] = ['hide', 'warn', 'off'];
+
+/**
+ * What stock does with a dish it can't make one more of, folded: take it off the menu until stock
+ * comes in, keep it and say so on Today, or nothing. Saved on the tap.
+ */
+function SoldOutField({ mode }: { mode: SoldOutMode }) {
+  const t = useContent('common');
+  const { branch } = useAdminWorkspace();
+  const { showToast } = useToast();
+  const save = useSetSoldOutMode();
+  return (
+    <details className={stock.settings}>
+      <summary>
+        {t('adminInventory.recipes.soldOutMode.line', {
+          mode: t(`adminInventory.recipes.soldOutMode.modes.${mode}.short`),
+        })}
+      </summary>
+      <div className={stock.settingsBody}>
+        <p className={styles.muted}>{t('adminInventory.recipes.soldOutMode.question')}</p>
+        <div
+          className={styles.filters}
+          role="radiogroup"
+          aria-label={t('adminInventory.recipes.soldOutMode.question')}
+        >
+          {SOLD_OUT_MODES.map((m) => (
+            <Chip
+              key={m}
+              role="radio"
+              pressed={m === mode}
+              onClick={() =>
+                m !== mode &&
+                save.mutate(
+                  { branchId: branch.id, soldOut: m },
+                  {
+                    onSuccess: () =>
+                      showToast(t('adminInventory.recipes.soldOutMode.saved'), { tone: 'success' }),
+                    onError: (error) =>
+                      showToast(failedMessage(t, error, t('adminInventory.errors.failed')), {
+                        tone: 'error',
+                      }),
+                  },
+                )
+              }
+            >
+              {t(`adminInventory.recipes.soldOutMode.modes.${m}.label`)}
+            </Chip>
+          ))}
+        </div>
+        <p className={styles.muted}>{t(`adminInventory.recipes.soldOutMode.modes.${mode}.hint`)}</p>
+      </div>
+    </details>
+  );
+}
+
 /**
  * Every dish and its recipe: how many are linked to ingredients (with a bar), the food cost goal
  * (folded), filters with counts, linked dishes with each size's cost and food cost, and those
@@ -85,7 +141,9 @@ function TargetField({ target }: { target: number }) {
  */
 export function RecipesTab() {
   const t = useContent('common');
-  const { branch } = useAdminWorkspace();
+  const { branch, can } = useAdminWorkspace();
+  // The food cost goal and what's over it are Inventory Advanced (plate costs stay).
+  const advanced = hasFeature(branch, 'inventoryAdvanced');
   const text = useInventoryText();
   const query = useRecipes(branch.id);
   // Dishes an ingredient's price rise touched (managers: it's about money).
@@ -112,7 +170,7 @@ export function RecipesTab() {
     f === 'all' ||
     (f === 'linked' && d.lines > 0) ||
     (f === 'none' && d.lines === 0) ||
-    (f === 'over' && d.lines > 0 && worst(d) > foodCostTarget) ||
+    (f === 'over' && advanced && d.lines > 0 && worst(d) > foodCostTarget) ||
     (f === 'price' && pricey.has(d.slug)) ||
     (f === 'off' && d.soldOutByStock);
   const counts = Object.fromEntries(
@@ -155,6 +213,7 @@ export function RecipesTab() {
                     p.foodCost !== undefined
                       ? t('adminInventory.recipes.foodCost', { pct: p.foodCost })
                       : null,
+                    p.unpriced && t('adminInventory.recipes.unpriced'),
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -177,7 +236,7 @@ export function RecipesTab() {
                 {t('adminInventory.recipes.soldOut')}
               </span>
             )}
-            {d.lines > 0 && worst(d) > foodCostTarget && (
+            {advanced && d.lines > 0 && worst(d) > foodCostTarget && (
               <span className={cx(styles.chip, styles.low)}>
                 {t('adminInventory.recipes.overTarget')}
               </span>
@@ -206,7 +265,8 @@ export function RecipesTab() {
           </span>
         )}
       </section>
-      <TargetField key={foodCostTarget} target={foodCostTarget} />
+      {advanced && <TargetField key={foodCostTarget} target={foodCostTarget} />}
+      {can('inventory.manage') && query.data.soldOut && <SoldOutField mode={query.data.soldOut} />}
       <SearchField
         value={search}
         onChange={setSearch}

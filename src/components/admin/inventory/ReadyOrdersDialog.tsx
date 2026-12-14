@@ -2,6 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { api } from '@/api/endpoints';
 import { useContent, useInventoryStock, useSuppliers } from '@/api/hooks';
 import { refreshAfter } from '@/api/refreshAfter';
@@ -11,6 +12,7 @@ import { useAdminToken } from '@/hooks/useAdminSession';
 import { ADMIN_NAV } from '@/lib/adminNav';
 import { readyOrders } from '@/lib/inventoryPlanning';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { useEntryIds } from '../purchasing/useEntryIds';
 import { useInventoryText } from './useInventoryText';
 import styles from './ReadyOrders.module.css';
 
@@ -34,6 +36,7 @@ export function ReadyOrdersDialog({ onClose }: { onClose: () => void }) {
   const suppliers = useSuppliers(branch.id).data;
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<number | null>(null);
+  const entries = useEntryIds();
 
   const ready = stock && suppliers ? readyOrders(stock.items, suppliers.suppliers) : null;
 
@@ -44,14 +47,16 @@ export function ReadyOrdersDialog({ onClose }: { onClose: () => void }) {
     try {
       for (const order of ready.orders) {
         await api.createPurchaseOrder(token, branch.id, {
+          entryId: entries.of(order.supplier.id),
           supplierId: order.supplier.id,
           lines: order.lines.map((l) => ({ ingredientId: l.item.ingredientId, quantity: l.packs })),
         });
+        entries.done(order.supplier.id);
         made += 1;
       }
       setCreated(made);
-    } catch {
-      showToast(t('adminInventory.ready.failed'), { tone: 'error' });
+    } catch (error) {
+      showToast(failedMessage(t, error, t('adminInventory.ready.failed')), { tone: 'error' });
       if (made > 0) setCreated(made);
     } finally {
       setSaving(false);

@@ -63,6 +63,7 @@ export const FEATURE_PARENT: Partial<Record<string, PlanFeature>> = {
   prepStations: 'ordering',
   salesAdvanced: 'reports',
   promoCodes: 'offers',
+  inventoryAdvanced: 'inventory',
 };
 
 /** The features the console offers for packages and clients: hidden ones left out. */

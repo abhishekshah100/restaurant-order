@@ -131,16 +131,49 @@ textarea.input {
 .selectList {
   position: fixed;
   z-index: var(--z-select-list);
+  display: flex;
+  flex-direction: column;
   margin: 0;
   padding: 6px;
-  list-style: none;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--r);
   box-shadow: var(--sh-2);
   animation: fade-in 0.12s ease-out;
+}
+.selectOptions {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* Searching: room for a few options even right under the screen's edge. */
+.selectSearching {
+  min-height: 200px;
+}
+.selectSearch {
+  flex: none;
+  height: 44px;
+  margin-bottom: 6px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: calc(var(--r) - 4px);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 16px/22px var(--f-ui);
+  outline: none;
+}
+.selectSearch:focus-visible {
+  border-color: var(--ink);
+}
+.selectNone {
+  padding: 12px;
+  color: var(--ink-3);
+  font: var(--font-small);
 }
 .selectGroup {
   padding: 10px 12px 4px;

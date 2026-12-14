@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { useBranchMenu } from '@/api/adminDashboard';
 import { useContent } from '@/api/hooks';
 import { useSetDishAvailability } from '@/api/mutations';
@@ -64,7 +65,8 @@ export function KitchenStock() {
           showToast(common('adminMenu.availability.toast.available', { dish: dish.name }), {
             tone: 'success',
           }),
-        onError: () => showToast(common('adminMenu.failed'), { tone: 'error' }),
+        onError: (error) =>
+          showToast(failedMessage(common, error, common('adminMenu.failed')), { tone: 'error' }),
       },
     );
   };

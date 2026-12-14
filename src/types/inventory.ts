@@ -30,7 +30,14 @@ export type WastageReason =
   'expired' | 'spoiled' | 'damaged' | 'kitchen_mistake' | 'spilled' | 'guest_return' | 'other';
 /** Also an order item's stock given back (`returned`), or taken then cancelled (`cancelled`). */
 type StockReason =
-  AdjustmentReason | WastageReason | 'returned' | 'cancelled' | 'wrong_item' | 'excess';
+  | AdjustmentReason
+  | WastageReason
+  | 'returned'
+  | 'cancelled'
+  | 'wrong_item'
+  | 'excess'
+  /** Sent by another branch, missing when it arrived (the receiver's wastage). */
+  | 'transit';
 
 export interface IngredientCategory {
   id: string;
@@ -86,6 +93,10 @@ export interface StockItem {
   onHand: number;
   reorderLevel: number;
   parLevel: number;
+  /** The app sets both levels from use (off once either is set by hand). */
+  levelsAuto: boolean;
+  /** Still to come on open supplier orders (none: nothing on order). */
+  onOrder?: number;
   status: StockStatus;
   /** Its stock never moved: opening stock can still be entered. */
   openingDue: boolean;
@@ -253,6 +264,8 @@ export interface CreateIngredientRequest {
   packs?: PackInput[];
   track?: boolean;
   reorderLevel?: number;
+  /** What there is now (its unit), at this price per unit: its opening stock. */
+  opening?: { quantity: number; cost?: number };
   expiry?: ExpiryInput;
 }
 
@@ -270,6 +283,8 @@ export type UpdateStockRequest = Partial<{
   tracked: boolean;
   reorderLevel: number;
   parLevel: number;
+  /** Back to levels the app sets. */
+  autoLevels: true;
   cost: number;
 }>;
 
@@ -323,6 +338,8 @@ interface PortionCost {
   price: number;
   cost: number;
   foodCost?: number;
+  /** Something it uses has no price yet: the cost leaves it out (at least this much). */
+  unpriced?: true;
 }
 
 export interface RecipeSummary {
@@ -338,6 +355,8 @@ export interface RecipeSummary {
 
 export interface RecipesResponse {
   foodCostTarget: number;
+  /** Missing from a server before it: the choice isn't offered. */
+  soldOut?: SoldOutMode;
   dishes: RecipeSummary[];
 }
 
@@ -409,7 +428,7 @@ export interface CountLine {
 export interface StockCount {
   id: string;
   number: number;
-  scope: 'all' | 'category' | 'items';
+  scope: 'all' | 'category' | 'items' | 'daily';
   status: CountStatus;
   note?: string;
   startedAt: string;
@@ -524,7 +543,44 @@ export interface PriceRise {
   }[];
 }
 
+/** What a branch does with a dish stock can't make: off the menu, kept with a warning, nothing. */
+export type SoldOutMode = 'hide' | 'warn' | 'off';
+
+/** A dish (or one size) stock can't make one more of, and the ingredients it's short of. */
+export interface DailyCount {
+  items: string[];
+  countId?: string;
+  status?: CountStatus;
+}
+
+export interface NotMadeRound {
+  roundId: string;
+  /** The order's code (its id on staff screens). */
+  code: string;
+  token?: number;
+  table?: number;
+  mode: string;
+  /** The round's number in its order. */
+  round: number;
+  placedAt: string;
+  items: { name: string; size?: string; quantity: number }[];
+}
+
+export interface CantMakeRow {
+  slug: string;
+  name: string;
+  size?: string;
+  short: string[];
+}
+
 export interface InventoryDashboard extends DashboardBranch {
+  /** Missing from a server before them: treated as nothing to say. */
+  soldOut?: SoldOutMode;
+  cantMake?: CantMakeRow[];
+  /** The few items to count today, and today's count of them (none: nothing needs it). */
+  dailyCount?: DailyCount;
+  /** Rounds the kitchen never moved and nobody handed over: made? (no stock taken until). */
+  notMade?: { total: number; rounds: NotMadeRound[] };
   todo: {
     countsToApply: number;
     transfersToReceive: number;

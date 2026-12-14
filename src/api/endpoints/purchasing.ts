@@ -11,6 +11,7 @@ import type {
   ReturnInput,
   ReturnsResponse,
   Supplier,
+  SupplierCopyResult,
   SupplierInput,
   SupplierItemInput,
   SuppliersResponse,
@@ -33,6 +34,12 @@ export const purchasingApi = {
     apiPatch<Supplier>(
       `${purchasing(branchId)}/suppliers/${seg(id)}/items`,
       { items },
+      bearer(token),
+    ),
+  copySupplier: (token: string, branchId: string, id: string, branchIds: string[]) =>
+    apiPost<SupplierCopyResult>(
+      `${purchasing(branchId)}/suppliers/${seg(id)}/copy`,
+      { branchIds },
       bearer(token),
     ),
   purchaseOrders: (

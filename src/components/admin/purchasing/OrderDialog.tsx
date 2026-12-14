@@ -13,7 +13,7 @@ import { useOrderPrint } from './OrderPrint';
 import { OrderProgress } from './OrderProgress';
 import { StatusChip } from './StatusChip';
 import { useSendOrder, whatsAppNumber } from './useSendOrder';
-import { docNumber, usePurchasingText } from './usePurchasingText';
+import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
 import { OrderEditor } from './OrderEditor';
 
@@ -70,9 +70,7 @@ export function OrderDialog({
       },
     );
 
-  const title = order
-    ? t('adminPurchasing.orders.title', { number: docNumber('PO', order.number) })
-    : t('adminPurchasing.orders.newTitle');
+  const title = order ? text.ref('order', order.number) : t('adminPurchasing.orders.newTitle');
   let body;
   let footer;
   if (id && !order) {

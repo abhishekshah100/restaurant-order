@@ -269,7 +269,7 @@ describe('the feature catalog', () => {
     ]);
   });
 
-  it("knows the parts of ordering and of the report (the backend's FEATURE_PARENT)", () => {
+  it("knows the parts of ordering, the report and inventory (the backend's FEATURE_PARENT)", () => {
     expect(FEATURE_PARENT).toEqual({
       waiterRequests: 'ordering',
       orderTracking: 'ordering',
@@ -284,6 +284,7 @@ describe('the feature catalog', () => {
       prepStations: 'ordering',
       salesAdvanced: 'reports',
       promoCodes: 'offers',
+      inventoryAdvanced: 'inventory',
     });
   });
 });

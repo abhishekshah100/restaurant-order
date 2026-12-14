@@ -6,10 +6,12 @@ import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useStockCount } from '@/api/hooks';
 import { useCountStep, useSaveCountLines } from '@/api/mutations';
 import { Button, Chip, Dialog, Icon, Input, SearchField, Select } from '@/components/ui';
+import { useTwoTaps } from '@/components/admin/useTwoTaps';
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
 import { parseQuantity, unitsLike } from '@/lib/inventory';
 import type { CountLine, InventoryUnit } from '@/types/inventory';
+import { hasFeature } from '@/lib/adminPlan';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { CountStatusChip } from './CountsTab';
 import { InfoTip } from './InfoTip';
@@ -140,6 +142,7 @@ export function CountDialog({ id, onClose }: { id: string; onClose: () => void }
     );
   };
 
+  const twoTaps = useTwoTaps();
   const go = (name: 'submit' | 'apply' | 'cancel') => {
     if (!count) return;
     const run = () =>
@@ -157,7 +160,7 @@ export function CountDialog({ id, onClose }: { id: string; onClose: () => void }
             : {}),
         },
         {
-          onSuccess: () => {
+          onSuccess: (result) => {
             const counted = lines.filter((l) => l.counted !== undefined);
             if (
               name === 'apply' &&
@@ -166,7 +169,9 @@ export function CountDialog({ id, onClose }: { id: string; onClose: () => void }
             ) {
               setAllMatch(true);
             } else {
-              showToast(t(`adminInventory.counts.done.${name}`), { tone: 'success' });
+              // Today's few items go in by themselves when nothing is far off.
+              const done = name === 'submit' && result.status === 'applied' ? 'daily' : name;
+              showToast(t(`adminInventory.counts.done.${done}`), { tone: 'success' });
             }
             if (name !== 'apply') onClose();
           },
@@ -198,31 +203,37 @@ export function CountDialog({ id, onClose }: { id: string; onClose: () => void }
           block
           iconStart="check"
           loading={step.isPending || save.isPending}
-          onClick={() => go('apply')}
+          onClick={() => twoTaps.tap(() => go('apply'), 'apply')}
         >
-          {t('adminInventory.counts.apply')}
+          {twoTaps.isArmed('apply')
+            ? t('adminInventory.counts.applyConfirm')
+            : t('adminInventory.counts.apply')}
         </Button>
       )}
       {open && manages && (
         <Button
-          variant="ghost"
+          variant={twoTaps.isArmed('cancel') ? 'primary' : 'ghost'}
           iconStart="x"
           disabled={step.isPending}
-          onClick={() => go('cancel')}
+          onClick={() => twoTaps.tap(() => go('cancel'), 'cancel')}
         >
-          {t('adminInventory.counts.cancel')}
+          {twoTaps.isArmed('cancel')
+            ? t('adminInventory.counts.cancelConfirm')
+            : t('adminInventory.counts.cancel')}
         </Button>
       )}
-      {count.status === 'applied' && can('inventory.manage', 'reports.view') && (
-        <Button
-          variant="secondary"
-          iconStart="list"
-          loading={busy === 'count'}
-          onClick={() => void download('count', { id: count.id }, `Stock count ${count.number}`)}
-        >
-          {t('adminInventory.export.csv')}
-        </Button>
-      )}
+      {count.status === 'applied' &&
+        can('inventory.manage', 'reports.view') &&
+        hasFeature(branch, 'inventoryAdvanced') && (
+          <Button
+            variant="secondary"
+            iconStart="list"
+            loading={busy === 'count'}
+            onClick={() => void download('count', { id: count.id }, `Stock count ${count.number}`)}
+          >
+            {t('adminInventory.export.csv')}
+          </Button>
+        )}
     </div>
   );
 

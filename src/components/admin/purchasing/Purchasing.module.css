@@ -298,6 +298,20 @@ button.rowMain:hover .rowTitle {
   color: var(--ink-3);
 }
 
+/* More came than the order still brings: pointed out, not refused. */
+.overNote {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  background: var(--warn-tint);
+  color: var(--warn);
+  font: var(--font-meta);
+}
+
 .note {
   display: flex;
   align-items: flex-start;
@@ -558,8 +572,11 @@ button.rowMain:hover .rowTitle {
 
 /* ---------- One order ---------- */
 
-.orderDialog {
-  width: min(720px, calc(100vw - 32px));
+/* Wide as a modal; below 1024px it's a bottom sheet the full width of the screen. */
+@media (min-width: 1024px) {
+  .orderDialog {
+    width: min(720px, calc(100vw - 32px));
+  }
 }
 
 .orderView {
@@ -1218,6 +1235,18 @@ button.rowMain:hover .rowTitle {
   .supplierItemName {
     grid-column: 1 / -1;
   }
+}
+
+/* "Instead of …": a line of its own under the item's name. */
+.supplierItemName > .itemName {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.replaces {
+  flex-basis: 100%;
+  color: var(--ink-2);
+  font: var(--font-small);
 }
 
 .supplierItemName {

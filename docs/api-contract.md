@@ -1859,12 +1859,44 @@ units and answered in each ingredient's own unit.
 | Transfers   | `GET` and `POST …/transfers`, `POST …/transfers/:id/:step`                                           |
 | Recipes     | `GET …/recipes`, `GET` and `PATCH …/recipes/:slug`                                                   |
 | Reading     | `GET …/dashboard`, `GET …/usage`, `GET …/exports/:kind`                                              |
+| Made        | `POST …/made`                                                                                        |
 | Settings    | `PATCH …/settings`                                                                                   |
 
 Errors: `name_taken` (`field`), `opening_done` and `not_tracked` (`ingredients`),
-`ingredient_in_use` (`branches` or `field`), `count_open` (`count`), `count_closed`,
+`ingredient_in_use` (`branches` or `field`), `count_open` (`count`, `countId`), `count_closed`,
 `count_needs_notes`, `transfer_closed` (`status`), `400 expiry_required` (`ingredients`).
-Stock changes reach other screens through the `inventory` event.
+`GET …/exports/ledger` takes the screen's filters: `from`, `to`, `movement` (one kind) and
+`ingredient`. Stock changes reach other screens through the `inventory` event.
+
+`PATCH …/settings` takes `foodCostTarget` and `soldOut` (`hide`, `warn` or `off`; at least one)
+and answers both; `GET …/recipes` carries `soldOut`. Under `hide` a dish or size stock can't make
+is held sold out; under `warn` and `off` it stays on (changing the mode applies at once).
+Ingredients that never had stock never count. `GET …/dashboard` carries `soldOut` and
+`cantMake`: `[{ slug, name, size?, short: [ingredient names] }]` (dishes on the menu stock
+can't make, up to 30 rows).
+
+Right numbers (E5). `POST …/counts` takes `scope: 'daily'`: the app's picks for today (up to 5:
+the most used by value over the two weeks before today that no count covered in a week and none
+is counting); started again the same day, today's count answers; `400` (`field: scope`) when
+nothing needs counting. A daily count is applied when submitted (by the submitter) unless a
+difference is big. Every count line's `expected` is the stock when the line was first counted.
+`GET …/dashboard` carries `dailyCount?: { items: [names], countId?, status? }` and `notMade: {
+total, rounds: [{ roundId, code, token?, table?, mode, round, placedAt, items: [{ name, size?,
+quantity }] }] }`: rounds of the last week placed over two hours ago that the kitchen never moved
+and nobody handed over (oldest first, up to 50); they take no stock until `POST …/made` `{ rounds:
+[roundId…] }` (`inventory.manage`, up to 100; `400` for another branch's) marks them made. A
+transfer received short records the shortfall at the receiver as `wastage` reason `transit`
+(ref the transfer). Recipe portions carry `unpriced: true` when something they use has no price;
+stock entered without a price takes the first price it gets.
+
+Warn levels set themselves: a stock item's `levelsAuto` is on until `reorderLevel` or
+`parLevel` is set by hand (`PATCH …/stock/:ingredientId`), and `{ autoLevels: true }` turns it
+back on (not with either level). While on, opening stock sets low at ¼ of it and a full shelf at
+all of it; after two weeks of history, once a day, the last two weeks' use sets both (about 3 and
+7 days' worth). `POST …/ingredients` takes `opening: { quantity, cost? }`: what there is now, as
+its opening stock in the same step (needs the signed-in staff; `400 expiry_required` when it
+tracks expiry without a shelf life). Stock items carry `onOrder` (in their unit) while open
+supplier orders, draft to partly received, still bring some.
 
 ## Purchasing
 
@@ -1882,8 +1914,20 @@ Backend only. Types in [`src/types/purchasing.ts`](../src/types/purchasing.ts), 
 | Invoice photos  | `POST …/proofs`, `GET …/proofs/:key` (bytes)                                                      |
 | Settings        | `PATCH …/settings`                                                                                |
 
+`POST …/suppliers/:id/copy` (`purchase.manage`, Inventory Advanced, ADR-083) takes
+`{ branchIds }` (1 to 50) and adds the supplier and what they sell, at the same prices, to each
+branch; it answers `{ copied: [{ branchId, supplierId, merged, items }] }`. A branch with a
+supplier of the same name (any case) keeps it: blank details are filled in, items it doesn't sell
+yet are added (`merged: true`). Preferred only where no other supplier is. 400 naming
+`branchIds.N` for a branch of another restaurant, locked, in another currency, or where the
+staff member can't manage buying.
+
 Errors: `po_not_editable` and `po_closed` (`status`), `po_not_approved`, `return_exceeds`
 (`lines`), `supplier_in_use` (`orders`). A delivery puts stock in at once (weighted average cost).
+Supplier lists fill themselves: an item ordered at a price (`POST`/`PATCH …/orders`) that the
+supplier's list lacks joins it at that price and pack; a delivery keeps each listed price current.
+`POST …/orders` takes an optional `entryId`: sent again, the same order answers. Staff who don't
+see prices receive an ordered line at the order's price (`pricePending: false` when it has one).
 
 ## Shifts and rota
 
@@ -2037,8 +2081,17 @@ kept in the client's history. Types: `src/api/contracts/platform.ts`.
 feature_disabled`). Part of offers: `promoCodes` (2026-12-09: `promoCodes: false` in
   `GET /branches/:id/config`, no code box in the cart; the branch's codes are left out of
   `GET /branches/:id/promotions`, so a code sent anyway answers `promo_invalid`). Both are in no
-  package until the platform owner adds them (ADR-068). Each refusal is `403 feature_disabled`
-  with `{ feature }`.
+  package until the platform owner adds them (ADR-068). Part of inventory: `inventoryAdvanced`
+  (2026-12-14, Inventory Advanced, ADR-082; Platinum and Enterprise, and every client that had
+  inventory). Without it `purchase.approve` goes, and these answer `403 feature_disabled`:
+  `POST …/inventory/transfers`, `POST …/inventory/production`, `PATCH …/batches/:id`,
+  `POST …/batches/write-off`, `GET …/usage`, `GET …/exports/:kind`,
+  `POST …/purchasing/returns`, `POST …/suppliers/:id/copy`, `POST …/counts` with `scope`
+  `all` or `category`, and an
+  ingredient starting expiry or a prepared item's batch. The dashboard leaves out `valueTrend`,
+  `priceMoves`, `priceRises` and `branches`; stock of items tracking expiry comes in undated
+  when no date is given; no order waits for approval, and a draft left waiting can be sent.
+  Each refusal is `403 feature_disabled` with `{ feature }`.
 - `reportDays` is the client's **History days**: orders (and Table history, Refunds), payments,
   bookings already past, requests, the cash register's days and report (its default 30 days
   shortened to fit), the activity log and the sales report answer `403 plan_limit`

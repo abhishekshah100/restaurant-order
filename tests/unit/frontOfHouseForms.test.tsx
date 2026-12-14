@@ -99,7 +99,20 @@ describe('the words for a failed save', () => {
       "We couldn't reach the restaurant. Check your connection and try again.",
     );
     expect(
-      failedMessage(t, new ApiError(500, 'x', { error: 'internal' } as never), 'Could not save.'),
+      failedMessage(t, new ApiError(409, 'x', { error: 'conflict' } as never), 'Could not save.'),
     ).toBe('Could not save.');
+  });
+  it('words the refusals any form can meet', () => {
+    const refusal = (status: number, error: string) =>
+      failedMessage(t, new ApiError(status, 'x', { error } as never), 'Could not save.');
+    expect(refusal(403, 'forbidden')).toBe(
+      "You don't have permission to do this. Ask the owner or a manager.",
+    );
+    expect(refusal(403, 'feature_disabled')).toBe("This isn't part of your package.");
+    expect(refusal(404, 'not_found')).toContain('removed or changed');
+    expect(refusal(429, 'rate_limited')).toContain('Wait a moment');
+    expect(refusal(500, 'internal_error')).toBe(
+      'Something went wrong on our side. Try again in a minute.',
+    );
   });
 });

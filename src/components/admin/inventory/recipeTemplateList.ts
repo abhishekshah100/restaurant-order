@@ -2,9 +2,9 @@ import type { RecipeTemplate, TemplateLine } from '@/lib/recipeTemplates';
 import type { InventoryUnit } from '@/types/inventory';
 
 /*
- * Typical amounts for one full plate of common Indian restaurant dishes: a quick start, meant to
- * be adjusted to each kitchen. Ingredient names match Get started's ready list, with the other
- * names they often go by.
+ * Typical amounts for one full plate of common Indian and Nepali restaurant dishes: a quick
+ * start, meant to be adjusted to each kitchen. Ingredient names match Get started's ready list
+ * (Nepal's own group included), with the other names they often go by.
  */
 
 const n = (
@@ -28,6 +28,72 @@ const ATTA = ['Wheat flour (atta)', 'Atta', 'Wheat flour'];
 const RICE = ['Basmati rice', 'Rice'];
 const MUTTON = ['Mutton', 'Lamb'];
 const WATER = ['Mineral water bottle', 'Mineral water (1 l)', 'Mineral water'];
+// Nepali kitchens: plain rice first, buff, noodles, timur and the rest of Nepal's ready list.
+const NP_RICE = ['Rice', 'Basmati rice'];
+const BUFF = ['Buff (buffalo meat)', 'Buff', 'Buffalo meat'];
+const NOODLES = ['Noodles', 'Hakka noodles', 'Chowmein noodles'];
+const TIMUR = ['Timur (Sichuan pepper)', 'Timur', 'Sichuan pepper'];
+const MUSTARD = ['Mustard oil'];
+const SOY = ['Soy sauce'];
+const LENTILS = ['Red lentils (masoor)', 'Masoor dal', 'Red lentils', 'Toor dal'];
+const SPRING = ['Spring onion', 'Spring onions'];
+
+/** How momo dishes are usually named, for a filling ("Chicken Jhol Momo", "Momo (Chicken)"). */
+const momoNames = (filling: string) =>
+  ['Momo', 'Momos', 'Steam Momo', 'Steamed Momo', 'Jhol Momo', 'C Momo', 'Chilli Momo']
+    .concat(['Fried Momo', 'Kothey Momo'])
+    .map((kind) => `${filling} ${kind}`)
+    .concat([`Steam ${filling} Momo`, `Momo ${filling}`, `Momos ${filling}`]);
+
+/** One plate (10 pieces) of momo with this filling. */
+const momo = (filling: TemplateLine[]): TemplateLine[] => [
+  ...filling,
+  n(MAIDA, 100, 'g'),
+  n('Onion', 40, 'g'),
+  n(GG, 8, 'g'),
+  n(SPRING, 10, 'g'),
+  n(OIL, 10, 'ml'),
+  // The achar served with it.
+  n('Tomato', 60, 'g'),
+  n(TIMUR, 1, 'g'),
+];
+
+/** Stir-fried noodles or rice with this on top (chowmein, fried rice). */
+const stirFry = (base: TemplateLine, extra: TemplateLine[]): TemplateLine[] => [
+  base,
+  ...extra,
+  n('Cabbage', 40, 'g'),
+  n('Carrot', 20, 'g'),
+  n('Onion', 30, 'g'),
+  n(SPRING, 10, 'g'),
+  n(SOY, 10, 'ml'),
+  n(OIL, 20, 'ml'),
+];
+
+/** A dal bhat set: rice, dal, vegetable curry, greens, achar; with meat for a meat set. */
+const dalBhat = (meat: TemplateLine[] = []): TemplateLine[] => [
+  n(NP_RICE, 180, 'g'),
+  n(LENTILS, 40, 'g'),
+  ...meat,
+  n('Potato', 80, 'g'),
+  n('Cauliflower', 50, 'g'),
+  n('Spinach', 60, 'g'),
+  n(['Radish (mula)', 'Radish'], 30, 'g'),
+  n('Tomato', 30, 'g'),
+  n('Ghee', 10, 'g'),
+  n(OIL, 15, 'ml'),
+  n(['Turmeric powder', 'Turmeric'], 2, 'g'),
+];
+
+/** Grilled (sekuwa) or spiced cold (choila) meat. */
+const grilled = (meat: readonly string[], grams: number): TemplateLine[] => [
+  n(meat, grams, 'g'),
+  n(GG, 10, 'g'),
+  n(CHILLI, 3, 'g'),
+  n(TIMUR, 1, 'g'),
+  n(MUSTARD, 15, 'ml'),
+  n('Onion', 20, 'g'),
+];
 
 export const RECIPE_TEMPLATES: readonly RecipeTemplate[] = [
   // Starters
@@ -375,4 +441,135 @@ export const RECIPE_TEMPLATES: readonly RecipeTemplate[] = [
   },
   { dishes: ['Mineral Water'], lines: [n(WATER, 1, 'pc')] },
   { dishes: ['Soft Drink', 'Coke', 'Pepsi'], lines: [n('Soft drink', 1, 'pc')] },
+
+  // Nepali
+  { dishes: momoNames('Chicken'), lines: momo([n(CHICKEN, 150, 'g')]) },
+  { dishes: momoNames('Buff'), lines: momo([n(BUFF, 150, 'g')]) },
+  { dishes: momoNames('Pork'), lines: momo([n('Pork', 150, 'g')]) },
+  {
+    // A momo without a filling named is taken as veg.
+    dishes: [...momoNames('Veg'), 'Momo', 'Momos', 'Jhol Momo', 'C Momo', 'Kothey Momo'],
+    lines: momo([n('Cabbage', 100, 'g'), n('Carrot', 30, 'g'), n('Paneer', 30, 'g')]),
+  },
+  {
+    dishes: ['Chicken Chowmein', 'Chowmein Chicken'],
+    lines: stirFry(n(NOODLES, 150, 'g'), [n(CHICKEN, 80, 'g')]),
+  },
+  {
+    dishes: ['Buff Chowmein', 'Chowmein Buff'],
+    lines: stirFry(n(NOODLES, 150, 'g'), [n(BUFF, 80, 'g')]),
+  },
+  { dishes: ['Egg Chowmein'], lines: stirFry(n(NOODLES, 150, 'g'), [n('Eggs', 1, 'pc')]) },
+  {
+    dishes: ['Veg Chowmein', 'Chowmein', 'Hakka Noodles'],
+    lines: stirFry(n(NOODLES, 150, 'g'), [n('Capsicum', 20, 'g')]),
+  },
+  {
+    dishes: ['Chicken Fried Rice'],
+    lines: stirFry(n(NP_RICE, 150, 'g'), [n(CHICKEN, 80, 'g'), n('Eggs', 1, 'pc')]),
+  },
+  { dishes: ['Egg Fried Rice'], lines: stirFry(n(NP_RICE, 150, 'g'), [n('Eggs', 2, 'pc')]) },
+  {
+    dishes: ['Veg Fried Rice', 'Fried Rice'],
+    lines: stirFry(n(NP_RICE, 150, 'g'), [n('Green peas', 20, 'g')]),
+  },
+  {
+    dishes: ['Chicken Thukpa', 'Thukpa Chicken'],
+    lines: [
+      n(NOODLES, 120, 'g'),
+      n(CHICKEN, 80, 'g'),
+      n('Onion', 30, 'g'),
+      n('Tomato', 40, 'g'),
+      n('Spinach', 30, 'g'),
+      n(SPRING, 10, 'g'),
+      n(GG, 5, 'g'),
+      n(TIMUR, 1, 'g'),
+      n(OIL, 10, 'ml'),
+    ],
+  },
+  {
+    dishes: ['Veg Thukpa', 'Thukpa'],
+    lines: [
+      n(NOODLES, 120, 'g'),
+      n('Cabbage', 40, 'g'),
+      n('Carrot', 30, 'g'),
+      n('Onion', 30, 'g'),
+      n('Tomato', 40, 'g'),
+      n('Spinach', 30, 'g'),
+      n(SPRING, 10, 'g'),
+      n(GG, 5, 'g'),
+      n(TIMUR, 1, 'g'),
+      n(OIL, 10, 'ml'),
+    ],
+  },
+  {
+    dishes: [
+      'Dal Bhat',
+      'Dal Bhat Tarkari',
+      'Veg Thakali',
+      'Thakali Set',
+      'Khana Set',
+      'Nepali Thali',
+    ],
+    lines: dalBhat(),
+  },
+  {
+    dishes: ['Chicken Dal Bhat', 'Chicken Thakali', 'Chicken Khana Set'],
+    lines: dalBhat([n(CHICKEN_BONE, 150, 'g')]),
+  },
+  {
+    dishes: ['Mutton Dal Bhat', 'Mutton Thakali', 'Khasi Thakali', 'Mutton Khana Set'],
+    lines: dalBhat([n(MUTTON, 150, 'g')]),
+  },
+  {
+    dishes: ['Chilli Chicken', 'Chicken Chilli'],
+    lines: [
+      n(CHICKEN, 200, 'g'),
+      n('Capsicum', 50, 'g'),
+      n('Onion', 50, 'g'),
+      n(MAIDA, 20, 'g'),
+      n(GG, 8, 'g'),
+      n(SOY, 10, 'ml'),
+      n(OIL, 40, 'ml'),
+    ],
+  },
+  { dishes: ['Chicken Sekuwa', 'Sekuwa'], lines: grilled(CHICKEN, 200) },
+  { dishes: ['Buff Sekuwa'], lines: grilled(BUFF, 200) },
+  { dishes: ['Mutton Sekuwa', 'Khasi Sekuwa'], lines: grilled(MUTTON, 200) },
+  { dishes: ['Pork Sekuwa'], lines: grilled(['Pork'], 200) },
+  { dishes: ['Buff Choila', 'Choila'], lines: grilled(BUFF, 150) },
+  { dishes: ['Chicken Choila'], lines: grilled(CHICKEN, 150) },
+  {
+    dishes: ['Samay Baji', 'Samaya Baji', 'Newari Khaja Set', 'Newari Set'],
+    lines: [
+      n(['Beaten rice (chiura)', 'Chiura', 'Beaten rice'], 100, 'g'),
+      n(BUFF, 100, 'g'),
+      n(['Black soybeans (bhatmas)', 'Bhatmas', 'Soybeans'], 30, 'g'),
+      n('Eggs', 1, 'pc'),
+      n('Potato', 80, 'g'),
+      n(GG, 5, 'g'),
+      n(MUSTARD, 10, 'ml'),
+    ],
+  },
+  {
+    dishes: ['Aloo Achar', 'Aloo Sadheko', 'Aloo Dum'],
+    lines: [
+      n('Potato', 200, 'g'),
+      n('Green chilli', 5, 'g'),
+      n('Coriander leaves', 5, 'g'),
+      n(TIMUR, 1, 'g'),
+      n(MUSTARD, 10, 'ml'),
+    ],
+  },
+  {
+    // Two pieces.
+    dishes: ['Sel Roti'],
+    lines: [
+      n(['Rice flour'], 100, 'g'),
+      n('Sugar', 20, 'g'),
+      n('Ghee', 10, 'g'),
+      n('Milk', 50, 'ml'),
+      n(OIL, 40, 'ml'),
+    ],
+  },
 ];

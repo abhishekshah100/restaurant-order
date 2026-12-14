@@ -1139,21 +1139,36 @@ zero, so service is never blocked; costs are a weighted average. Costs and value
 Tabs:
 
 - **Get started** (first screen while nothing is tracked): tick ingredients from a ready list
-  or add your own, starting amounts, "Warn me at" levels, recipes.
+  or add your own, starting amounts, recipes (warn levels set themselves: see Stock).
 - **Today:** what needs someone now (out, past its date, running low, running out soon,
-  ingredients that cost more than before), four daily jobs (Stock arrived, Record wastage, Count
+  ingredients that cost more than before, dishes stock can't make and what's short, today's few items to count, orders the kitchen never started with Mark all as made), four daily jobs (Stock arrived, Record wastage, Count
   stock, Correct a number) and this week in three numbers, with a WhatsApp share. Record wastage
   takes up to five photos of what's thrown away (optional), shown on the ledger's wastage rows
   and kept like proof photos (Settings › Proof photos).
-- **Stock:** every item by category with level bars, filters with counts and days left; an item
-  opens its amount, worth, recent changes, expiry batches and settings.
+- **Stock:** Stock list (every item by category with level bars, filters with counts and days
+  left; an item opens its amount, worth, recent changes, expiry batches and settings),
+  Ingredients, Stock counts (blind counts a manager applies, each item compared with the stock
+  when it was counted; today's few items go in by themselves; printable count sheet) and Other
+  branches (transfers: send, then the receiver confirms).
 - **Recipes:** what each dish uses (per size, add-on and choice), food cost against a goal,
-  templates for common dishes, "Price went up" tags.
-- **Reports:** Where stock went (usage: actual against recipes, wastage, missing; food cost),
-  Every stock change (the ledger, CSV), Wastage, Charts (the dashboard: stock value, wastage by
-  reason, most used, price moves; every branch side by side for admins of several).
-- **More:** Ingredients, Stock counts (blind counts a manager applies; printable count sheet),
-  Other branches (transfers: send, then the receiver confirms).
+  templates for common dishes (Nepali ones for branches in Nepal), "Price went up" tags, and
+  **When stock runs out**: hide the dish, keep it and warn on Today, or nothing.
+- **Reports:** Wastage, Every stock change (the ledger, CSV), Where stock went (usage: actual
+  against recipes, wastage, missing; food cost), Charts (the dashboard: stock value, wastage by
+  reason, most used, price moves; every branch side by side for admins of several). Each figure
+  of Where stock went and Charts has an ⓘ with one plain sentence on what it is
+  (`adminInventory.tips`; the bubble moves to stay on a phone's screen).
+
+**Inventory Basic and Advanced** (2026-12-14, package feature `inventoryAdvanced`, part of
+`inventory`): Basic keeps the daily work (items, opening stock, warn levels, wastage, corrections,
+today's few items and chosen-item counts, suppliers, orders, deliveries, recipes and plate costs,
+sold-out modes, wastage and the ledger). Advanced adds expiry dates and batches, prepared items
+(Made here), sending transfers, counting everything or a category, order approvals and their
+settings, purchase returns, price-rise alerts, the food cost goal, Where stock went, Charts,
+CSV exports and adding a supplier to other branches. Without it those are hidden (and refused by the server); what was kept stays: items
+already tracking expiry or made here keep working (no date needed), stock on its way from
+another branch still arrives (Other branches opens from Today), returns and counts stay
+readable, and no order waits for approval (one left waiting can be sent).
 
 Batches and expiry: items with "Track expiry dates" take an expiry on every delivery; expired
 batches are written off with one tap, never automatically.
@@ -1177,13 +1192,20 @@ Tabs:
 - **Orders:** every order as a card with its progress (placed, sent, arrived) and one next step:
   Approve, **Send on WhatsApp** (which also marks it sent), Receive. Views: to do, on the way,
   done, all; search. A new order shows the supplier's items with stock, last price and a suggested
-  quantity. **Print** lays the order out on A4 (prices only for staff who see them).
-- **Deliveries:** receiving starts from the order as a checklist ("Everything came as ordered");
-  only differences are typed, and the bill photo is one tap. Delivered prices to look at first,
-  then deliveries with badges (price to confirm, refused, returned, bill photo), then **returns**
-  to suppliers. The kitchen receives deliveries too (`purchase.receive`), without prices.
+  quantity, with what's low already filled in (what's on order counts, so nothing is ordered
+  twice); "New supplier" and "New ingredient" add one on the spot. **Print** lays the order out on
+  A4 (prices only for staff who see them).
+- **Deliveries:** receiving starts from the order as a checklist, every item ticked as ordered:
+  pick the order, then Save. Only differences are typed (more than ordered is pointed out), and
+  the bill photo is one tap. Delivered prices to look at first, then deliveries with badges (price
+  to confirm, refused, returned, bill photo), then **returns** to suppliers. The kitchen receives
+  deliveries too (`purchase.receive`), without prices: ordered items take the order's prices,
+  anything else waits for a manager.
 - **Suppliers:** cards with call and WhatsApp; Details and What they sell (searchable, pack,
-  price, preferred supplier).
+  price, preferred supplier). With Inventory Advanced, Details has **Add to other branches**
+  (`CopySupplierDialog`): tick branches in the same currency where you manage buying; the
+  supplier goes there with what they sell at the same prices (one of the same name there keeps
+  its details and gets what's missing). Not shown when no branch qualifies.
 - **Settings** (from the page head, `purchase.approve`): whether orders need approval (off by
   default; every order, or those above an amount) and how far above the expected price a
   delivered one is flagged.

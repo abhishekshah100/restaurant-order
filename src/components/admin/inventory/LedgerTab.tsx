@@ -6,6 +6,7 @@ import { Button, Select } from '@/components/ui';
 import { shiftDay, type DayRange } from '@/lib/dayRange';
 import type { MovementsQuery, StockMovementKind } from '@/types/inventory';
 import { DateRangeFilter } from '../DateRangeFilter';
+import { hasFeature } from '@/lib/adminPlan';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { MovementRow } from './MovementRow';
 import { useInventoryExport } from './useInventoryExport';
@@ -106,18 +107,29 @@ export function LedgerTab({ today, wastage = false }: { today: string; wastage?:
             reset();
           }}
         />
-        {!wastage && can('inventory.manage', 'reports.view') && (
-          <Button
-            variant="secondary"
-            iconStart="list"
-            loading={busy === 'ledger'}
-            onClick={() =>
-              void download('ledger', range, `Stock changes ${range.from} to ${range.to}`)
-            }
-          >
-            {t('adminInventory.export.csv')}
-          </Button>
-        )}
+        {!wastage &&
+          can('inventory.manage', 'reports.view') &&
+          hasFeature(branch, 'inventoryAdvanced') && (
+            <Button
+              variant="secondary"
+              iconStart="list"
+              loading={busy === 'ledger'}
+              onClick={() =>
+                void download(
+                  'ledger',
+                  // As filtered on screen: the days, the kind and the item.
+                  {
+                    ...range,
+                    ...(kind ? { movement: kind } : {}),
+                    ...(ingredient ? { ingredient } : {}),
+                  },
+                  `Stock changes ${range.from} to ${range.to}`,
+                )
+              }
+            >
+              {t('adminInventory.export.csv')}
+            </Button>
+          )}
       </div>
       <div className={styles.fieldRow}>
         {!wastage && (
@@ -140,6 +152,7 @@ export function LedgerTab({ today, wastage = false }: { today: string; wastage?:
         )}
         <Select
           id={wastage ? 'wastage-ingredient' : 'ledger-ingredient'}
+          searchable
           label={t('adminInventory.entry.ingredient')}
           value={ingredient}
           onChange={(event) => {

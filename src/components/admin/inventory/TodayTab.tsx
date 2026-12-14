@@ -1,5 +1,6 @@
 'use client';
 
+import type { InventoryDashboard } from '@/types/inventory';
 import { useContent, useInventoryDashboard, useInventoryStock } from '@/api/hooks';
 import { Button, Icon, type IconName } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
@@ -7,7 +8,13 @@ import { cx } from '@/lib/cx';
 import { ADMIN_NAV } from '@/lib/adminNav';
 import { type StockFilter } from '@/lib/inventory';
 import { runningOutSoon } from '@/lib/inventoryPlanning';
-import { attention, type Attention, type SetupState, type SetupStep } from '@/lib/inventorySetup';
+import {
+  SETUP_STEPS,
+  attention,
+  type Attention,
+  type SetupState,
+  type SetupStep,
+} from '@/lib/inventorySetup';
 import { useAdminWorkspace, type Can } from '../shell/AdminWorkspace';
 import { useDaysLeft } from './useDaysLeft';
 import { WeekCard } from './WeekCard';
@@ -24,6 +31,9 @@ export type TodayGo =
   | { to: 'prices' }
   | { to: 'counts' }
   | { to: 'transfers' }
+  /** Today's few items: their count (started already), else a new one. */
+  | { to: 'dailyCount'; countId?: string }
+  | { to: 'notMade' }
   | { to: 'setup'; step?: SetupStep };
 
 export type DailyJob = 'arrived' | 'waste' | 'count' | 'correct';
@@ -47,6 +57,9 @@ export const JOB_ICONS: Record<DailyJob, IconName> = {
   count: 'list',
   correct: 'sliders',
 };
+
+/** Dishes named on the can't-make line; the rest are counted. */
+const SHORT_SHOWN = 3;
 
 const TONE_ICONS: Record<Attention['tone'], IconName> = {
   urgent: 'alert',
@@ -85,7 +98,11 @@ export function TodayTab({
   const soon = stock ? runningOutSoon(stock.items, left).length : 0;
   const list =
     stock && now
-      ? attention(stock.summary, setup?.openingDue ?? 0, dashboard, now, purchasing, soon)
+      ? attention(stock.summary, setup?.openingDue ?? 0, dashboard, now, purchasing, soon).filter(
+          (a) =>
+            (a.id !== 'notMade' || can('inventory.manage')) &&
+            (a.id !== 'countToday' || jobs.includes('count')),
+        )
       : [];
 
   const actions = (a: Attention): { label: string; run: () => void; href?: string }[] => {
@@ -111,6 +128,9 @@ export function TodayTab({
         return [...orderNow, see('out')];
       case 'low':
         return [...orderNow, see('low')];
+      case 'cantMake':
+      case 'soldOutByStock':
+        return [...orderNow, see('low')];
       case 'runningOut':
         return [...orderNow, see('soon')];
       case 'expired':
@@ -133,6 +153,19 @@ export function TodayTab({
         return [open(() => onGo({ to: 'counts' }))];
       case 'transfersToReceive':
         return [open(() => onGo({ to: 'transfers' }))];
+      case 'countToday': {
+        const countId = dashboard?.dailyCount?.countId;
+        return [
+          {
+            label: t(`adminInventory.today.actions.${countId ? 'carryOn' : 'countNow'}`),
+            run: () => onGo({ to: 'dailyCount', ...(countId ? { countId } : {}) }),
+          },
+        ];
+      }
+      case 'notMade':
+        return [
+          { label: t('adminInventory.today.actions.check'), run: () => onGo({ to: 'notMade' }) },
+        ];
       case 'countDue':
         return jobs.includes('count')
           ? [{ label: t('adminInventory.today.actions.countNow'), run: () => onJob('count') }]
@@ -142,6 +175,20 @@ export function TodayTab({
           { label: t('adminInventory.today.actions.seeDishes'), run: () => onGo({ to: 'prices' }) },
         ];
     }
+  };
+
+  /** "Paneer Tikka (Half): no Paneer · Dal Makhani: no Cream, Butter · +2 more" */
+  const shortLine = (rows: NonNullable<InventoryDashboard['cantMake']>) => {
+    const shown = rows.slice(0, SHORT_SHOWN).map((r) =>
+      t('adminInventory.today.items.short', {
+        dish: r.size ? `${r.name} (${r.size})` : r.name,
+        items: r.short.join(', '),
+      }),
+    );
+    const more = rows.length - shown.length;
+    return [...shown, more > 0 && t('adminInventory.today.items.shortMore', { count: more })]
+      .filter(Boolean)
+      .join(' · ');
   };
 
   const figures = dashboard
@@ -174,7 +221,7 @@ export function TodayTab({
             </h2>
             <p>{t('adminInventory.setup.finish.body', { done: setup.finished })}</p>
             <span className={styles.finishBar} aria-hidden="true">
-              <span style={{ width: `${(setup.finished / 4) * 100}%` }} />
+              <span style={{ width: `${(setup.finished / SETUP_STEPS.length) * 100}%` }} />
             </span>
           </div>
           <Button iconEnd="arrow" onClick={() => onGo({ to: 'setup' })}>
@@ -226,6 +273,14 @@ export function TodayTab({
                         ]
                           .filter(Boolean)
                           .join(' · ')}
+                      </span>
+                    )}
+                    {(a.id === 'cantMake' || a.id === 'soldOutByStock') && dashboard?.cantMake && (
+                      <span className={styles.itemWorth}>{shortLine(dashboard.cantMake)}</span>
+                    )}
+                    {a.id === 'countToday' && dashboard?.dailyCount && (
+                      <span className={styles.itemWorth}>
+                        {dashboard.dailyCount.items.join(', ')}
                       </span>
                     )}
                     {a.value !== undefined && a.value > 0 && (
@@ -297,7 +352,9 @@ export function TodayTab({
                     </InfoTip>
                   )}
                 </dt>
-                <dd>{f.value ?? t('adminInventory.today.numbers.none')}</dd>
+                <dd className={f.value === undefined ? styles.numberNone : undefined}>
+                  {f.value ?? t('adminInventory.today.numbers.none')}
+                </dd>
               </div>
             ))}
           </dl>

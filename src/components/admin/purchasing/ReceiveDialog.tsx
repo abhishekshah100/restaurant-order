@@ -25,7 +25,9 @@ import { useProofPhotos } from '../payments/useProofPhotos';
 import { InfoTip } from '../inventory/InfoTip';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { Qty } from './Qty';
-import { docNumber, usePurchasingText } from './usePurchasingText';
+import { usePurchasingText } from './usePurchasingText';
+import { NewIngredientButton } from '../inventory/NewIngredientButton';
+import { NewSupplierButton } from './NewSupplierButton';
 import styles from './Purchasing.module.css';
 import { ReceivePicker } from './ReceivePicker';
 import { RETURN_REASONS } from '@/lib/purchasingFlow';
@@ -69,7 +71,8 @@ const orderLines = (order: PurchaseOrder): Line[] =>
       name: l.name,
       pack: l.pack,
       measure: '',
-      check: 'open',
+      // Ticked as ordered: most deliveries are, so it's pick the order, then Save.
+      check: 'ok',
       quantity: '',
       rejected: '',
       reason: '',
@@ -79,8 +82,9 @@ const orderLines = (order: PurchaseOrder): Line[] =>
 
 /**
  * A delivery received, made quick. First, what arrived: one of the orders on the way (late ones
- * first), or something bought without an order. Against an order, its items as a checklist:
- * "Everything came as ordered" ticks them all; an item that was different says how many came,
+ * first), or something bought without an order. Against an order, its items as a checklist,
+ * ticked as ordered (untick what didn't come; "Everything came as ordered" ticks them all again);
+ * an item that was different says how many came (more than is still to come is pointed out),
  * how many were refused at the door and why (reason chips), and the price on the bill. Without
  * an order: the supplier, then how many of each of their items came, and anything else. Then a
  * photo of the supplier's bill (a big button), with its number and a note under "More". Items
@@ -207,9 +211,12 @@ export function ReceiveDialog({
       },
       {
         onSuccess: (saved) => {
-          showToast(t('adminPurchasing.receive.done', { number: docNumber('GRN', saved.number) }), {
-            tone: 'success',
-          });
+          showToast(
+            t('adminPurchasing.receive.done', { number: text.ref('delivery', saved.number) }),
+            {
+              tone: 'success',
+            },
+          );
           onClose();
         },
         onError: (error) =>
@@ -274,6 +281,11 @@ export function ReceiveDialog({
     const id = `grn-${l.key}`;
     const rejected = parseQuantity(l.rejected) ?? 0;
     const expires = expiresOf(l);
+    // More than the order still brings: said, not refused (a supplier may send extra).
+    const more =
+      l.orderLineId && l.check === 'different' && l.expected !== undefined && l.pack
+        ? (parseQuantity(l.quantity) ?? 0) > l.expected + 1e-9
+        : false;
     return (
       <div className={styles.different}>
         <div className={styles.extraRow}>
@@ -297,6 +309,14 @@ export function ReceiveDialog({
             error={problem === 'rejected' ? t('adminPurchasing.receive.rejectedError') : undefined}
             onChange={(e) => update(l.key, { rejected: e.target.value })}
           />
+          {more && l.pack && (
+            <p className={styles.overNote} role="status">
+              <Icon name="alert" size="xs" />
+              {t('adminPurchasing.receive.more', {
+                packs: text.packs(l.expected ?? 0, l.pack),
+              })}
+            </p>
+          )}
           {prices && (
             <Input
               id={`${id}-p`}
@@ -360,7 +380,7 @@ export function ReceiveDialog({
   };
 
   const title = order
-    ? t('adminPurchasing.receive.titleOrder', { number: docNumber('PO', order.number) })
+    ? t('adminPurchasing.receive.titleOrder', { n: order.number })
     : t('adminPurchasing.receive.titleDirect');
 
   return (
@@ -496,6 +516,7 @@ export function ReceiveDialog({
           <section className={styles.editorBlock}>
             <Select
               id="grn-supplier"
+              searchable
               label={t('adminPurchasing.receive.fromWho')}
               value={supplierId}
               error={tried && !supplierId ? t('adminPurchasing.orders.pickSupplier') : undefined}
@@ -513,6 +534,13 @@ export function ReceiveDialog({
                 </option>
               ))}
             </Select>
+            <NewSupplierButton
+              className={styles.addExtra}
+              onAdded={(s) => {
+                setSupplierId(s.id);
+                setLines([]);
+              }}
+            />
             {supplier && catalog.length > 0 && (
               <ul className={styles.items}>
                 {catalog.map((item) => {
@@ -576,6 +604,7 @@ export function ReceiveDialog({
                     <div className={styles.extraRow}>
                       <Select
                         id={`grn-${l.key}-i`}
+                        searchable
                         label={t('adminInventory.entry.ingredient')}
                         value={l.ingredientId}
                         error={
@@ -647,6 +676,26 @@ export function ReceiveDialog({
                   ? t('adminPurchasing.orders.addExtra')
                   : t('adminPurchasing.receive.addItem')}
               </Button>
+            )}
+            {supplier && (
+              <NewIngredientButton
+                className={styles.addExtra}
+                onAdded={(i) =>
+                  setLines((all) => [
+                    ...(all ?? []),
+                    {
+                      key: nextKey++,
+                      ingredientId: i.id,
+                      measure: '',
+                      check: 'ok',
+                      quantity: '',
+                      rejected: '',
+                      reason: '',
+                      price: '',
+                    },
+                  ])
+                }
+              />
             )}
             {tried && supplier && arriving.length === 0 && (
               <p className={styles.error} role="alert">

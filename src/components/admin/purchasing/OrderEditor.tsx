@@ -10,15 +10,17 @@ import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import { INVENTORY_READERS } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
-import { parseCost, parseQuantity, quantityText, unitsLike } from '@/lib/inventory';
+import { newEntryId, parseCost, parseQuantity, quantityText, unitsLike } from '@/lib/inventory';
 import { editableLines, lowSuggestions } from '@/lib/purchasingFlow';
 import type { InventoryUnit } from '@/types/inventory';
 import type { OrderLineInput, PurchaseOrder, SupplierItemView } from '@/types/purchasing';
 import { InfoTip } from '../inventory/InfoTip';
+import { NewIngredientButton } from '../inventory/NewIngredientButton';
+import { NewSupplierButton } from './NewSupplierButton';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { Qty } from './Qty';
 import { useSendOrder } from './useSendOrder';
-import { docNumber, usePurchasingText } from './usePurchasingText';
+import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
 
 /** Something not on the supplier's list, added by hand. */
@@ -82,6 +84,8 @@ export function OrderEditor({
   const [more, setMore] = useState(Boolean(tax));
   const [search, setSearch] = useState('');
   const [tried, setTried] = useState(false);
+  // A new order sent twice (a lost answer) is still one order.
+  const [entryId] = useState(newEntryId);
 
   // An order being changed, item by item in the pack it was ordered in: the supplier's usual
   // pack on their list, any other as an item by hand (lib/purchasingFlow › editableLines). Once.
@@ -114,6 +118,17 @@ export function OrderEditor({
     () => (stock ? lowSuggestions(catalog, stock) : new Map<string, number>()),
     [catalog, stock],
   );
+  // A new order starts with what's low filled in, once per supplier chosen (changed freely).
+  const [filledFor, setFilledFor] = useState('');
+  if (!order && supplier && stock && filledFor !== supplier.id) {
+    setFilledFor(supplier.id);
+    if (suggested.size > 0) {
+      setQty((all) => ({
+        ...Object.fromEntries([...suggested].map(([id, packs]) => [id, quantityText(packs)])),
+        ...all,
+      }));
+    }
+  }
   const levels = new Map(stock?.map((s) => [s.ingredientId, s]));
   const byId = new Map(ingredients.map((i) => [i.id, i]));
   const q = search.trim().toLowerCase();
@@ -168,6 +183,7 @@ export function OrderEditor({
     const win = sendNow && phone ? window.open('about:blank', '_blank') : null;
     const rate = taxRate && taxRate > 0 ? { taxRate } : {};
     const body = {
+      ...(order ? {} : { entryId }),
       supplierId,
       ...(expectedOn ? { expectedOn } : {}),
       ...(note.trim() ? { note: note.trim() } : {}),
@@ -204,9 +220,9 @@ export function OrderEditor({
             showToast(
               saved.status === 'draft'
                 ? t('adminPurchasing.orders.savedForApproval', {
-                    number: docNumber('PO', saved.number),
+                    number: text.ref('order', saved.number),
                   })
-                : t('adminPurchasing.orders.saved', { number: docNumber('PO', saved.number) }),
+                : t('adminPurchasing.orders.saved', { number: text.ref('order', saved.number) }),
               { tone: 'success' },
             );
           }
@@ -279,6 +295,7 @@ export function OrderEditor({
       <section className={styles.editorBlock}>
         <Select
           id="po-supplier"
+          searchable
           label={t('adminPurchasing.orders.supplierQuestion')}
           value={supplierId}
           disabled={Boolean(order)}
@@ -298,6 +315,16 @@ export function OrderEditor({
             </option>
           ))}
         </Select>
+        {!order && (
+          <NewSupplierButton
+            className={styles.addExtra}
+            onAdded={(s) => {
+              setSupplierId(s.id);
+              setQty({});
+              setPrices({});
+            }}
+          />
+        )}
       </section>
 
       {supplier && (
@@ -413,6 +440,7 @@ export function OrderEditor({
                 </div>
                 <Select
                   id={`po-x-${extra.key}`}
+                  searchable
                   label={t('adminInventory.entry.ingredient')}
                   value={extra.ingredientId}
                   error={problem === 'ingredient' ? t('adminInventory.entry.pick') : undefined}
@@ -489,6 +517,15 @@ export function OrderEditor({
           >
             {t('adminPurchasing.orders.addExtra')}
           </Button>
+          <NewIngredientButton
+            className={styles.addExtra}
+            onAdded={(i) =>
+              setExtras((all) => [
+                ...all,
+                { key: nextKey++, ingredientId: i.id, measure: '', quantity: '', price: '' },
+              ])
+            }
+          />
           {tried && lineCount === 0 && (
             <p className={styles.error} role="alert">
               {t('adminPurchasing.orders.nothingChosen')}

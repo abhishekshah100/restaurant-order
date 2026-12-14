@@ -316,6 +316,11 @@ Delivery history, by phase:
 
 The Sales report is done. In order, still to come:
 
+- **Inventory made simple (E1–E7, 2026-12-14 plan).** The app does the routine work, the admin
+  only what needs a person. All seven are built (below): E1 quick wins, E2 easy setup, E3 easy
+  buying, E4 recipes and sold-out modes, E5 right numbers, E6 the new menu and plan split, E7
+  phones and the final check.
+
 - **Tax classes per dish (India).** Decided: a class on the category, with an override on the
   dish; prices entered before tax. Alcohol goes on a separate VAT bill with its own number series
   next to the GST invoice; one payment covers both. Bills, invoices, credit notes, the register
@@ -467,6 +472,83 @@ the 1st of a Nepali month, and a span of over 190 days is charted by Nepali mont
 (`trendBuckets`, `axisDay`, `salesPresets` take the calendar). Left as they are: tax documents
 (invoices and the sales register CSV keep their BS date in Nepal, for the tax office), the
 backend's CSV files (activity log, stock), file names, and the platform console.
+
+Done (2026-12-14, inventory E1 quick wins): plain words for the refusals any form can meet
+(`failedMessage`: no permission, not in the package, plan ended, gone meanwhile, too many tries,
+server trouble), used by the inventory and kitchen screens that only said "Couldn't save"; a
+search box in long pickers (`Select searchable`: ingredients, suppliers, dishes to copy from);
+the kitchen records wastage with the manager's quick form; Correct stock picks its reason from
+which way the number moves (Found more / Missing / Typing mistake, still changeable), with Add
+and Take away behind "Add or take away instead"; "Supplier order #45", "Delivery #12",
+"Purchase return #3" on screen (the supplier's print and WhatsApp keep "PO-0045"; order search
+takes "#45"); two taps (`useTwoTaps`) to archive an item, delete a category, apply or cancel a
+count, call back a transfer, write off expired stock, or replace a written recipe with a
+template; starring a supplier says whose star it takes. Fixed: Purchases › Today asked for
+price changes without the right (a 403 each visit); the stock-changes CSV ignored the screen's
+kind and item filters (`movement`, `ingredient` on `GET …/exports/ledger`); the Get started
+guide stopped without a word when a category couldn't be made; starting a count over an open
+one now opens that count (`count_open` carries `countId`); the printed count sheet names the
+right place; Print count sheet shows on phones.
+
+Done (2026-12-14, inventory E2 easy setup): one item form (name, unit, category, how much now,
+price; code, packs, a warning by hand, expiry and made here under More options), saved with its
+opening stock in one step; warn levels that set themselves (`branch_ingredients.levels_auto`,
+migration `20261224090000_auto_stock_levels`: ¼ of the opening amount at first, then about 3 and
+7 days of the last two weeks' use, refreshed nightly by housekeeping; a level set by hand turns
+them off, "Let the app set these" turns them back on), so Get started is three steps (the "Warn
+me at" step is gone); supplier lists learn items ordered at a price; "New supplier" and "New
+ingredient" beside the pickers in orders, deliveries and recipes add one without leaving the
+form. Esc now closes only the top dialog when one opens from another.
+
+Done (2026-12-14, inventory E3 easy buying): nothing is ordered twice: stock items carry
+`onOrder` (what open supplier orders still bring), counted as had by Fill what's low, Ready
+orders and "running out soon", and shown as "5 kg on order" on low and out items; a new order
+carries an `entryId` (`purchase_orders.entry_id`, migration
+`20261225090000_purchase_order_entry`), so sending it twice makes one. A new order starts with
+what's low filled in for the chosen supplier. Receiving an order is two taps: its items arrive
+ticked as ordered (untick or tap Different for what changed), and more than the order still
+brings is pointed out. The kitchen's deliveries against an order take the order's prices, with
+nothing for a manager to confirm.
+
+Done (2026-12-14, inventory E4 recipes and sold-out modes): what happens when stock can't make
+a dish is a branch setting on Recipes (`branches.stock_sold_out`, migration
+`20261226090000_stock_sold_out_mode`): **hide** it (off the menu, as before), **warn** (stays on
+the menu; Today says which dishes stock can't make and what's short) or **off**. Branches that
+existed keep hide; new branches start on warn. An ingredient that never had stock entered never
+hides a dish. Nepali branches get momo, chowmein, fried rice, thukpa, dal bhat, sekuwa, choila,
+samay baji and more as recipe templates, and a Nepali kitchen group (buff, timur, bhatmas, chiura…)
+in Get started's ready list.
+
+Done (2026-12-14, inventory E5 right numbers without extra work): **Count these 5 today**: the
+app picks up to five items a day (the most used, by value, that no count covered this week),
+Today offers them in one tap (Count now, Carry on), and a daily count goes in by itself when
+sent unless a difference is big (then a manager applies it); Start a count offers it first.
+Every count now compares an item with the stock when it was first counted, so a delivery or
+the kitchen's use during a long count is neither counted twice nor lost. What a transfer
+brings short is recorded at the receiving branch as wastage, "Lost on the way", linked to the
+transfer. Stock entered without a price takes the first real price it gets (not half of it),
+stock shows "No price yet", and recipe costs say when some items have no price. Rounds the
+kitchen never moved and nobody served no longer take stock by themselves after 12 hours (a
+paid bill isn't proof food was made): Today lists them, "Mark all as made" (untick any that
+weren't). Migration `20261227090000_stock_right_numbers` (wastage reason `transit`, count scope
+`daily`).
+
+Done (2026-12-14, inventory E6 new menu and plan split): Inventory is Today, Stock (Stock list,
+Ingredients, Stock counts, Other branches), Recipes and Reports (More is gone). **Inventory
+Advanced** is a package feature of its own, part of inventory (`inventoryAdvanced`, migration
+`20261228090000_inventory_advanced_feature`, data only): in Platinum and Enterprise and for every
+client that had inventory; Premium is Inventory Basic. Advanced: expiry dates, prepared items,
+sending transfers, full and category counts, order approvals, purchase returns, price-rise
+alerts, the food cost goal, Where stock went, Charts and exports. A client moved to Basic keeps
+its records and what it already keeps (see staff-app › Inventory).
+
+Done (2026-12-14, inventory E7 phones and final check): **Add to other branches** on a
+supplier's Details (Inventory Advanced; ADR-083): the supplier and what they sell, at the same
+prices, go to the branches ticked, only those in the same currency where the staff member manages
+buying; a branch with a supplier of that name keeps it and gets what's missing. An ⓘ explains
+each figure of Where stock went and Charts. Phones and tablets: purchasing dialogs fill the
+screen below 1024px, "Not known yet" reads as words, explanation bubbles stay on screen. Checked
+in a browser at 375px, 768px and 1280px against a scratch local database. No migration.
 
 Hosting requirements (security headers, caching) are in the root
 [README](../README.md#deploying).

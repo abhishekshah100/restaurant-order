@@ -14,7 +14,7 @@ import { cx } from '@/lib/cx';
 import { sameName } from '@/lib/inventorySetup';
 import type { Ingredient, IngredientCategory, InventoryUnit } from '@/types/inventory';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
-import { STARTER_INGREDIENTS, type StarterIngredient } from './starterIngredients';
+import { starterGroups, type StarterIngredient } from './starterIngredients';
 import styles from './Setup.module.css';
 
 const OWN_UNITS: readonly InventoryUnit[] = ['kg', 'g', 'l', 'ml', 'pc', 'dozen'];
@@ -40,7 +40,8 @@ export function IngredientsStep({
   onDone: () => void;
 }) {
   const t = useContent('common');
-  const { branch } = useAdminWorkspace();
+  const { branch, region } = useAdminWorkspace();
+  const groups = starterGroups(region.country);
   const token = useAdminToken();
   const client = useQueryClient();
   const { showToast } = useToast();
@@ -56,7 +57,7 @@ export function IngredientsStep({
   // this branch doesn't track yet is ticked to start tracking it here.
   const existing = (n: string) => ingredients.find((i) => sameName(i.name, n));
   const added = (n: string) => existing(n)?.tracked ?? false;
-  const starterNames = STARTER_INGREDIENTS.flatMap((g) => g.items.map((i) => i.name));
+  const starterNames = groups.flatMap((g) => g.items.map((i) => i.name));
   const elsewhere = ingredients.filter(
     (i) => !i.tracked && !starterNames.some((n) => sameName(n, i.name)),
   );
@@ -73,9 +74,9 @@ export function IngredientsStep({
       return;
     }
     // Already on a list: tick it there instead (unless it's already tracked here).
-    const starter = STARTER_INGREDIENTS.flatMap((g) =>
-      g.items.map((i) => ({ ...i, category: g.category })),
-    ).find((i) => sameName(i.name, trimmed));
+    const starter = groups
+      .flatMap((g) => g.items.map((i) => ({ ...i, category: g.category })))
+      .find((i) => sameName(i.name, trimmed));
     const theirs = existing(trimmed);
     if (added(trimmed) || own.some((i) => sameName(i.name, trimmed))) {
       setOwnError(t('adminInventory.setup.ingredients.ownDuplicate', { name: trimmed }));
@@ -108,17 +109,18 @@ export function IngredientsStep({
     let saved = 0;
     try {
       for (const [index, pick] of chosen.entries()) {
-        let categoryId: string | null = null;
-        if (pick.category && !existing(pick.name)) {
-          const known = categoryIds.get(pick.category.toLocaleLowerCase());
-          if (known) categoryId = known;
-          else {
-            const made = await api.createIngredientCategory(token, branch.id, pick.category);
-            categoryIds.set(pick.category.toLocaleLowerCase(), made.id);
-            categoryId = made.id;
-          }
-        }
+        // Its category first (made once), inside the try: a failure says so instead of stopping.
         try {
+          let categoryId: string | null = null;
+          if (pick.category && !existing(pick.name)) {
+            const known = categoryIds.get(pick.category.toLocaleLowerCase());
+            if (known) categoryId = known;
+            else {
+              const made = await api.createIngredientCategory(token, branch.id, pick.category);
+              categoryIds.set(pick.category.toLocaleLowerCase(), made.id);
+              categoryId = made.id;
+            }
+          }
           const theirs = existing(pick.name);
           if (theirs) {
             await api.updateInventoryItem(token, branch.id, theirs.id, { tracked: true });
@@ -204,7 +206,7 @@ export function IngredientsStep({
           </div>
         </section>
       )}
-      {STARTER_INGREDIENTS.map((group) => (
+      {groups.map((group) => (
         <section key={group.category} className={styles.group} aria-label={group.category}>
           <h3 className={styles.groupTitle}>{group.category}</h3>
           <div className={styles.picks}>

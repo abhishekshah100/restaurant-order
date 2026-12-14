@@ -10,15 +10,15 @@ import type {
  * Inventory made easy to start and to run. Pure (data in, plain answers out), so it's
  * unit-tested; the screens word it.
  *
- * Get started: four steps. ① Add ingredients ② Enter what you have now ③ Set "order when
- * below" ④ Link dishes to ingredients. ① and ② are needed before stock means anything, so the
- * guide is the first screen until stock has started; ③ and ④ can be skipped (on this
- * device) and are offered from Today until then.
+ * Get started: three steps. ① Add ingredients ② Enter what you have now ③ Link dishes to
+ * ingredients. ① and ② are needed before stock means anything, so the guide is the first screen
+ * until stock has started; ③ can be skipped (on this device) and is offered from Today until then.
+ * Warn levels set themselves (from the amounts in ②, then from use), so there's no step for them.
  *
  * Today: what needs someone, most urgent first, each with what to do about it.
  */
 
-export const SETUP_STEPS = ['ingredients', 'opening', 'levels', 'recipes'] as const;
+export const SETUP_STEPS = ['ingredients', 'opening', 'recipes'] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 type StepState = 'done' | 'skipped' | 'todo';
 
@@ -28,13 +28,11 @@ export interface SetupState {
   current: SetupStep | null;
   /** Inventory hasn't started (no ingredients, or none has stock in): the guide comes first. */
   needed: boolean;
-  /** Steps done or skipped, of four. */
+  /** Steps done or skipped, of three. */
   finished: number;
   tracked: number;
   /** Tracked items whose starting stock isn't in yet. */
   openingDue: number;
-  /** Tracked items with an "order when below" level. */
-  withLevel: number;
   /** Dishes with a recipe, of all dishes. */
   withRecipe: number;
   dishes: number;
@@ -47,14 +45,12 @@ export function setupState(
 ): SetupState {
   const tracked = items.length;
   const openingDue = items.filter((i) => i.openingDue).length;
-  const withLevel = items.filter((i) => i.reorderLevel > 0).length;
   const withRecipe = dishes?.filter((d) => d.lines > 0).length ?? 0;
   const state = (done: boolean, step: SetupStep): StepState =>
     done ? 'done' : skipped.has(step) ? 'skipped' : 'todo';
   const steps: Record<SetupStep, StepState> = {
     ingredients: tracked > 0 ? 'done' : 'todo',
     opening: tracked > 0 && openingDue === 0 ? 'done' : 'todo',
-    levels: state(tracked > 0 && withLevel === tracked, 'levels'),
     recipes: state(withRecipe > 0, 'recipes'),
   };
   return {
@@ -66,7 +62,6 @@ export function setupState(
     finished: SETUP_STEPS.filter((s) => steps[s] !== 'todo').length,
     tracked,
     openingDue,
-    withLevel,
     withRecipe,
     dishes: dishes?.length ?? 0,
   };
@@ -80,6 +75,8 @@ export const sameName = (a: string, b: string) =>
 
 type AttentionId =
   | 'out'
+  | 'soldOutByStock'
+  | 'cantMake'
   | 'expired'
   | 'low'
   | 'runningOut'
@@ -91,6 +88,8 @@ type AttentionId =
   | 'ordersToApprove'
   | 'countsToApply'
   | 'transfersToReceive'
+  | 'notMade'
+  | 'countToday'
   | 'countDue';
 
 export interface Attention {
@@ -145,6 +144,23 @@ const DAY_MS = 86_400_000;
  * missing, use-first; purchasing's deliveries, prices and approvals (when `purchasing`); counts to
  * apply, transfers to receive; and a stock count when the last is a week old.
  */
+/**
+ * Dishes stock can't make: taken off the menu (hide) or kept with a warning (warn), counted by
+ * dish; nothing when the branch said to do nothing (off).
+ */
+function cantMakeLine(dashboard: InventoryDashboard | undefined): Attention[] {
+  if (!dashboard?.cantMake || dashboard.soldOut === 'off') return [];
+  const dishes = new Set(dashboard.cantMake.map((r) => r.slug)).size;
+  if (dishes === 0) return [];
+  return [
+    {
+      id: dashboard.soldOut === 'hide' ? 'soldOutByStock' : 'cantMake',
+      tone: dashboard.soldOut === 'hide' ? 'soon' : 'urgent',
+      count: dishes,
+    },
+  ];
+}
+
 export function attention(
   summary: StockSummary,
   openingDue: number,
@@ -159,6 +175,13 @@ export function attention(
   const sinceCount = lastCount
     ? Math.floor((now.getTime() - Date.parse(lastCount.at)) / DAY_MS)
     : undefined;
+  // Today's few items, until they're counted (sent for a manager, or in: done for today).
+  const daily = dashboard?.dailyCount;
+  const countToday =
+    daily !== undefined &&
+    daily.items.length > 0 &&
+    (daily.status === undefined || daily.status === 'counting');
+  const notMade = dashboard?.notMade?.total ?? 0;
   const list: (Attention | false)[] = [
     summary.out > 0 && { id: 'out', tone: 'urgent', count: summary.out },
     summary.expired > 0 && {
@@ -167,11 +190,13 @@ export function attention(
       count: summary.expired,
       ...(summary.expiredValue !== undefined ? { value: summary.expiredValue } : {}),
     },
+    ...cantMakeLine(dashboard),
     summary.low > 0 && { id: 'low', tone: 'soon', count: summary.low },
     runningOut > 0 && { id: 'runningOut', tone: 'soon', count: runningOut },
     ...priceLine(dashboard),
     openingDue > 0 && { id: 'opening', tone: 'soon', count: openingDue },
     summary.expiring > 0 && { id: 'expiring', tone: 'soon', count: summary.expiring },
+    notMade > 0 && { id: 'notMade', tone: 'soon', count: notMade },
     purchasing &&
       Boolean(todo?.deliveriesDue) && {
         id: 'deliveriesDue',
@@ -200,9 +225,11 @@ export function attention(
       tone: 'info',
       count: todo?.transfersToReceive ?? 0,
     },
+    countToday && { id: 'countToday', tone: 'info', count: daily.items.length },
     // A week since the last count. (Never counted isn't asked: entering what you have is the
-    // first count, and asking right after setup would only nag.)
+    // first count, and asking right after setup would only nag. Today's items ask instead.)
     summary.tracked > 0 &&
+      !countToday &&
       sinceCount !== undefined &&
       sinceCount >= COUNT_EVERY_DAYS && {
         id: 'countDue',

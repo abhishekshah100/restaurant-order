@@ -221,6 +221,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* "Not known yet": words, not a figure. */
+.number .numberNone {
+  font: var(--font-body);
+  color: var(--ink-2);
+}
+
 /* Setup not finished: a card to carry on. */
 .finish {
   padding: 16px;

@@ -11,6 +11,7 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useDayText } from './BatchList';
 import { BarList, TrendChart } from './Charts';
 import { useInventoryText } from './useInventoryText';
+import { InfoTip } from './InfoTip';
 import styles from './Inventory.module.css';
 
 const PURCHASING_PATH =
@@ -125,6 +126,15 @@ function Todo({
   );
 }
 
+/** The headline figures that need a word on what they are: the tip each has. */
+const HEADLINE_TIPS = {
+  stockValue: 'stockValue',
+  wastedWeek: 'wastageWeek',
+  purchasedMonth: 'purchasedMonth',
+  foodCost: 'foodCost',
+  lastCount: 'lastCount',
+} as const;
+
 /** The headline tiles: value, low and out, wasted this week, bought this month, food cost. */
 function Headline({ figures }: { figures: DashboardBranch }) {
   const t = useContent('common');
@@ -172,7 +182,14 @@ function Headline({ figures }: { figures: DashboardBranch }) {
     <ul className={styles.tiles} aria-label={t('adminInventory.summary.label')}>
       {tiles.map((tile) => (
         <li key={tile.id} className={cx(styles.tile, tile.tone)}>
-          <span className={styles.muted}>{t(`adminInventory.dashboard.tiles.${tile.id}`)}</span>
+          <span className={styles.muted}>
+            {t(`adminInventory.dashboard.tiles.${tile.id}`)}
+            {tile.id in HEADLINE_TIPS && (
+              <InfoTip label={t('adminInventory.tips.label')}>
+                {t(`adminInventory.tips.${HEADLINE_TIPS[tile.id as keyof typeof HEADLINE_TIPS]}`)}
+              </InfoTip>
+            )}
+          </span>
           <span className={styles.tileValue}>{tile.value}</span>
           {tile.detail && <span className={styles.muted}>{tile.detail}</span>}
         </li>
@@ -242,6 +259,7 @@ function Charts({
       {data.valueTrend && (
         <TrendChart
           label={t('adminInventory.dashboard.valueTrend')}
+          tip={t('adminInventory.tips.valueTrend')}
           points={data.valueTrend}
           format={text.value}
           compact={(n) => `${symbol}${compact.format(n)}`}
@@ -251,6 +269,7 @@ function Charts({
       {data.wastageByReason.length > 0 ? (
         <BarList
           label={t('adminInventory.dashboard.wastage')}
+          tip={t('adminInventory.tips.wastageWeek')}
           rows={data.wastageByReason.map((r) => ({
             key: r.reason,
             name: t(`adminInventory.reasons.${r.reason}` as 'adminInventory.reasons.other'),
@@ -266,6 +285,7 @@ function Charts({
         (sees ? (
           <BarList
             label={t('adminInventory.dashboard.topUsed')}
+            tip={t('adminInventory.tips.topUsed')}
             rows={data.topUsed.map((u) => ({
               key: u.ingredientId,
               name: u.name,

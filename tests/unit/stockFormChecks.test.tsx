@@ -1,7 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { LevelsStep } from '@/components/admin/inventory/setup/LevelsStep';
 import { BookingRulesDialog } from '@/components/admin/reservations/BookingRulesDialog';
 import { AdminWorkspaceProvider } from '@/components/admin/shell/AdminWorkspace';
 import { ToastProvider } from '@/context/ToastContext';
@@ -64,32 +63,5 @@ describe('booking rules', () => {
     fireEvent.click(save);
     expect(await findByText('Enter a whole number from 0 to 240.')).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
-  });
-});
-
-describe('inventory setup › when should we warn you?', () => {
-  const items = [
-    { ingredientId: 'onion', name: 'Onion', unit: 'kg', reorderLevel: 0 },
-    { ingredientId: 'paneer', name: 'Paneer', unit: 'kg', reorderLevel: 0 },
-  ] as unknown as StockItem[];
-
-  it('says to write an amount when Save is tapped with none', async () => {
-    const { getByRole, findByText } = wrap(
-      <LevelsStep items={items} onDone={vi.fn()} onSkip={vi.fn()} />,
-    );
-    fireEvent.click(getByRole('button', { name: /Save warnings/ }));
-    expect(await findByText('Write at least one amount, or skip this step.')).toBeTruthy();
-  });
-
-  it('names the items whose amount is not a number of 0 or more', async () => {
-    const onDone = vi.fn();
-    const { getByLabelText, getByRole, findByText } = wrap(
-      <LevelsStep items={items} onDone={onDone} onSkip={vi.fn()} />,
-    );
-    fireEvent.change(getByLabelText(/^Onion/), { target: { value: '-2' } });
-    fireEvent.change(getByLabelText(/^Paneer/), { target: { value: '2' } });
-    fireEvent.click(getByRole('button', { name: /Save warnings/ }));
-    expect(await findByText('Use a number of 0 or more for Onion.')).toBeTruthy();
-    expect(onDone).not.toHaveBeenCalled();
   });
 });

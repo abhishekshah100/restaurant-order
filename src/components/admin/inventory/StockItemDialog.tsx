@@ -25,8 +25,9 @@ const RECENT = 10;
 
 /**
  * Settings for this item (managers), folded away: when to warn, how much to order up to, and the
- * price. A price change says first what the stock will then be worth. At the bottom, stop
- * counting it here (asked twice).
+ * price. The app sets both levels until one is changed here; then a button hands them back. A
+ * price change says first what the stock will then be worth. At the bottom, stop counting it
+ * here (asked twice).
  */
 function SettingsForm({ item, onStopped }: { item: StockItem; onStopped: () => void }) {
   const t = useContent('common');
@@ -35,6 +36,7 @@ function SettingsForm({ item, onStopped }: { item: StockItem; onStopped: () => v
   const { showToast } = useToast();
   const save = useUpdateStockItem();
   const untrack = useUpdateStockItem();
+  const automate = useUpdateStockItem();
   const [reorder, setReorder] = useState(quantityText(item.reorderLevel));
   const [par, setPar] = useState(quantityText(item.parLevel));
   const [cost, setCost] = useState(item.cost ? String(item.cost) : '');
@@ -59,6 +61,35 @@ function SettingsForm({ item, onStopped }: { item: StockItem; onStopped: () => v
     <details className={stock.settings}>
       <summary>{t('adminInventory.item.levels')}</summary>
       <div className={stock.settingsBody}>
+        {item.levelsAuto ? (
+          <p className={styles.muted}>{t('adminInventory.item.autoNote')}</p>
+        ) : (
+          <Button
+            variant="ghost"
+            iconStart="refresh"
+            className={styles.otherWays}
+            loading={automate.isPending}
+            onClick={() =>
+              automate.mutate(
+                {
+                  branchId: branch.id,
+                  ingredientId: item.ingredientId,
+                  body: { autoLevels: true },
+                },
+                {
+                  onSuccess: () =>
+                    showToast(t('adminInventory.item.autoDone'), { tone: 'success' }),
+                  onError: (error) =>
+                    showToast(failedMessage(t, error, t('adminInventory.errors.failed')), {
+                      tone: 'error',
+                    }),
+                },
+              )
+            }
+          >
+            {t('adminInventory.item.autoOn')}
+          </Button>
+        )}
         <div className={styles.fieldRow}>
           <Input
             id="stock-reorder"
@@ -258,6 +289,7 @@ export function StockItemDialog({
                       t('adminInventory.item.orderUpTo', {
                         quantity: text.quantity(item.parLevel, item.unit),
                       }),
+                    item.levelsAuto && t('adminInventory.item.auto'),
                   ]
                     .filter(Boolean)
                     .join(' · ')
@@ -336,7 +368,12 @@ export function StockItemDialog({
             )}
           </section>
           {can('inventory.manage') && (
-            <SettingsForm key={item.lastMovedAt} item={item} onStopped={onClose} />
+            <SettingsForm
+              // Fresh boxes after stock moves or the levels go automatic (or by hand).
+              key={`${item.lastMovedAt}|${item.levelsAuto}`}
+              item={item}
+              onStopped={onClose}
+            />
           )}
         </div>
       )}

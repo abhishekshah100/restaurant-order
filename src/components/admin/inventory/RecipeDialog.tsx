@@ -10,6 +10,7 @@ import { applyTemplate, findTemplate, sizeFactor } from '@/lib/recipeTemplates';
 import { RECIPE_TEMPLATES } from './recipeTemplateList';
 import { useSaveRecipe } from '@/api/mutations';
 import { Button, Dialog, IconButton, Input, Select } from '@/components/ui';
+import { useTwoTaps } from '@/components/admin/useTwoTaps';
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
 import { UNITS, parseQuantity, quantityText, unitsLike } from '@/lib/inventory';
@@ -21,6 +22,7 @@ import type {
   RecipeResponse,
 } from '@/types/inventory';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { NewIngredientButton } from './NewIngredientButton';
 import { useInventoryText } from './useInventoryText';
 import styles from './Inventory.module.css';
 import quick from './RecipeQuick.module.css';
@@ -147,6 +149,9 @@ function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: ()
     (d) => d.lines > 0 && d.slug !== recipe.dish.slug,
   );
   const template = findTemplate(recipe.dish.name, RECIPE_TEMPLATES);
+  // A template over what's already written asks twice (it replaces every plate's lines).
+  const twoTaps = useTwoTaps();
+  const written = lines.some((l) => (l.part === 'dish' || l.part === 'size') && l.ingredientId);
   // What a quick start did: filled in, and what it couldn't (ingredients not added yet).
   const [notice, setNotice] = useState<{ missing: string[] } | null>(null);
   const [copying, setCopying] = useState(false);
@@ -206,8 +211,8 @@ function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: ()
           : known.filter((l) => l.part === 'size' && l.code === biggest?.code);
       replaceMain(asDrafts({ part: 'dish', code: '' }, from));
       setNotice({ missing: [] });
-    } catch {
-      showToast(t('adminInventory.errors.failed'), { tone: 'error' });
+    } catch (error) {
+      showToast(failedMessage(t, error, t('adminInventory.errors.failed')), { tone: 'error' });
     } finally {
       setCopying(false);
     }
@@ -310,6 +315,7 @@ function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: ()
       <div key={l.key} className={styles.ingredientLine}>
         <Select
           id={`recipe-${l.key}-ingredient`}
+          searchable
           label={t('adminInventory.entry.ingredient')}
           value={l.ingredientId}
           error={
@@ -336,7 +342,13 @@ function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: ()
           inputMode="decimal"
           autoComplete="off"
           value={l.quantity}
-          hint={cost !== null ? money.formatMinor(Math.round(cost)) : undefined}
+          hint={
+            cost === null
+              ? undefined
+              : cost === 0 && costs.get(l.ingredientId)?.cost === 0
+                ? t('adminInventory.recipes.noPrice')
+                : money.formatMinor(Math.round(cost))
+          }
           error={problem === 'quantity' ? t('adminInventory.entry.quantityError') : undefined}
           onChange={(event) => update(l.key, { quantity: event.target.value })}
         />
@@ -432,9 +444,12 @@ function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: ()
         ) : (
           own.map(renderLine)
         )}
-        <Button variant="ghost" iconStart="plus" onClick={() => add(s)}>
-          {t('adminInventory.recipes.addLine')}
-        </Button>
+        <div className={styles.actions}>
+          <Button variant="ghost" iconStart="plus" onClick={() => add(s)}>
+            {t('adminInventory.recipes.addLine')}
+          </Button>
+          <NewIngredientButton onAdded={(i) => add(s, { ingredientId: i.id })} />
+        </div>
       </section>
     );
   };
@@ -471,13 +486,19 @@ function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: ()
             </h3>
             <div className={quick.startActions}>
               {template && (
-                <Button iconStart="sparkle" onClick={fillTemplate}>
-                  {t('adminInventory.recipes.useTemplate', { name: template.dishes[0] ?? '' })}
+                <Button
+                  iconStart="sparkle"
+                  onClick={() => (written ? twoTaps.tap(fillTemplate) : fillTemplate())}
+                >
+                  {twoTaps.isArmed()
+                    ? t('adminInventory.recipes.replaceConfirm')
+                    : t('adminInventory.recipes.useTemplate', { name: template.dishes[0] ?? '' })}
                 </Button>
               )}
               {others.length > 0 && (
                 <Select
                   id="recipe-copy"
+                  searchable
                   label={t('adminInventory.recipes.copyFrom')}
                   value=""
                   disabled={copying}

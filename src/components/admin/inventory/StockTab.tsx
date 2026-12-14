@@ -50,7 +50,8 @@ export function StockTab({
   onOpen: (ingredientId: string) => void;
   onRecord: (kind: StockEntryKind, ingredientIds?: string[]) => void;
   /** Opens "Make a batch" (shown when the branch tracks a prepared item). */
-  onProduce: () => void;
+  /** Making a prepared item's batch (Inventory Advanced): none, no button. */
+  onProduce?: (() => void) | undefined;
 }) {
   const t = useContent('common');
   const { branch, can, clock } = useAdminWorkspace();
@@ -170,17 +171,13 @@ export function StockTab({
             {t('adminInventory.actions.waste')}
           </Button>
         )}
+        {/* Not in the phone's job bar: stays here on every screen. */}
         {sheet.ready && (
-          <Button
-            className={styles.inJobBar}
-            variant="secondary"
-            iconStart="receipt"
-            onClick={sheet.print}
-          >
+          <Button variant="secondary" iconStart="receipt" onClick={sheet.print}>
             {t('adminInventory.sheet.print')}
           </Button>
         )}
-        {can('inventory.manage') && makesBatches && (
+        {can('inventory.manage') && makesBatches && onProduce && (
           <Button variant="secondary" iconStart="chef" onClick={onProduce}>
             {t('adminInventory.production.title')}
           </Button>
@@ -273,12 +270,20 @@ export function useStockLine() {
     if (item.openingDue) {
       return { line: t('adminInventory.stock.line.opening'), tone: 'none' };
     }
+    // Low or out with an order on the way: said, so nobody orders it again.
+    const coming = item.onOrder
+      ? ` · ${t('adminInventory.stock.line.onOrder', { quantity: text.quantity(item.onOrder, item.unit) })}`
+      : '';
     if (item.status === 'out') {
-      return { line: t('adminInventory.stock.line.out'), ...(date ? { date } : {}), tone: 'out' };
+      return {
+        line: t('adminInventory.stock.line.out') + coming,
+        ...(date ? { date } : {}),
+        tone: 'out',
+      };
     }
     if (item.status === 'low') {
       return {
-        line: t('adminInventory.stock.line.low', { quantity: warnAt ?? '' }),
+        line: t('adminInventory.stock.line.low', { quantity: warnAt ?? '' }) + coming,
         ...(date ? { date } : {}),
         tone: 'low',
       };
@@ -286,7 +291,9 @@ export function useStockLine() {
     return {
       line: warnAt
         ? t('adminInventory.stock.line.okAt', { quantity: warnAt })
-        : t('adminInventory.stock.line.noLevel'),
+        : item.levelsAuto
+          ? t('adminInventory.stock.line.autoSoon')
+          : t('adminInventory.stock.line.noLevel'),
       ...(date ? { date } : {}),
       tone: 'ok',
     };
@@ -336,6 +343,7 @@ function StockRow({
   daysLeft: number | undefined;
   onOpen: () => void;
 }) {
+  const t = useContent('common');
   const text = useInventoryText();
   const stockLine = useStockLine();
   const { line, date, tone } = stockLine(item);
@@ -355,7 +363,11 @@ function StockRow({
           {!item.openingDue && item.status !== 'out' && <DaysLeft days={daysLeft} />}
         </span>
         {item.value !== undefined && !item.openingDue && (
-          <span className={stock.worth}>{text.value(item.value)}</span>
+          <span className={stock.worth}>
+            {item.cost === 0 && item.onHand > 0
+              ? t('adminInventory.recipes.noPrice')
+              : text.value(item.value)}
+          </span>
         )}
       </span>
     </button>

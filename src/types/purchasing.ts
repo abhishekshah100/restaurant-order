@@ -177,6 +177,11 @@ interface PackInputs {
   unit?: InventoryUnit;
 }
 
+/** `POST …/suppliers/:id/copy`: per branch, the supplier there and how many items were added. */
+export interface SupplierCopyResult {
+  copied: { branchId: string; supplierId: string; merged: boolean; items: number }[];
+}
+
 export interface SupplierInput {
   name: string;
   contactName?: string;
@@ -203,6 +208,8 @@ export interface OrderLineInput extends PackInputs {
 }
 
 export interface OrderInput {
+  /** Made up by the form: sent again, the same order answers. New orders only. */
+  entryId?: string;
   supplierId: string;
   expectedOn?: string;
   note?: string;

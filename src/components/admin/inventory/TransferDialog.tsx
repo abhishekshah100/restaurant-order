@@ -6,6 +6,7 @@ import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useTransferStep } from '@/api/mutations';
 import { Button, Dialog, Input } from '@/components/ui';
+import { useTwoTaps } from '@/components/admin/useTwoTaps';
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
 import { parseQuantity } from '@/lib/inventory';
@@ -34,6 +35,7 @@ export function TransferDialog({
   const step = useTransferStep();
   const [received, setReceived] = useState<Record<string, string>>({});
   const [tried, setTried] = useState(false);
+  const twoTaps = useTwoTaps();
   if (!x) return null;
 
   const receiving = x.direction === 'in' && x.status === 'sent' && can('inventory.manage');
@@ -111,12 +113,14 @@ export function TransferDialog({
             )}
             {cancelling && (
               <Button
-                variant="secondary"
+                variant={twoTaps.isArmed() ? 'primary' : 'secondary'}
                 iconStart="x"
                 loading={step.isPending}
-                onClick={() => run('cancel')}
+                onClick={() => twoTaps.tap(() => run('cancel'))}
               >
-                {t('adminInventory.transfers.cancel')}
+                {twoTaps.isArmed()
+                  ? t('adminInventory.transfers.cancelConfirm')
+                  : t('adminInventory.transfers.cancel')}
               </Button>
             )}
           </div>

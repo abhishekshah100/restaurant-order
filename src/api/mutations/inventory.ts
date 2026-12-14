@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminToken } from '@/hooks/useAdminSession';
 import type {
+  SoldOutMode,
   AdjustmentLine,
   CreateIngredientRequest,
   OpeningLine,
@@ -142,6 +143,18 @@ export function useSaveRecipe() {
 export const useSetFoodCostTarget = () =>
   useInventoryMutation((token, v: { branchId: string; target: number }) =>
     api.setFoodCostTarget(token, v.branchId, v.target),
+  );
+
+/** PATCH …/inventory/settings { soldOut }: what stock does with a dish it can't make. */
+/** POST …/inventory/made: rounds the kitchen never moved, made after all. */
+export const useMarkMade = () =>
+  useInventoryMutation((token, v: { branchId: string; rounds: string[] }) =>
+    api.markMade(token, v.branchId, v.rounds),
+  );
+
+export const useSetSoldOutMode = () =>
+  useInventoryMutation((token, v: { branchId: string; soldOut: SoldOutMode }) =>
+    api.setSoldOutMode(token, v.branchId, v.soldOut),
   );
 
 /** PATCH …/inventory/stock/:ingredientId: tracking, levels, cost. */

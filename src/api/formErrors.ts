@@ -11,7 +11,10 @@ import type { Translator } from './translator';
  *   - the API refusing it anyway (400 invalid_request) says "Some details are not right…",
  *     and a form whose boxes match the request's fields marks the refused ones (useRefusedFields);
  *   - no answer at all says to check the connection;
+ *   - a refusal any form can meet (no permission, not in the package, gone meanwhile, too many
+ *     tries, the server's own trouble) says so plainly;
  *   - anything else keeps the form's own words (a conflict it knows, or "Could not save").
+ * A form that words one of these its own way checks it before calling.
  */
 
 type CommonText = Translator<ContentMap['common']>;
@@ -29,7 +32,15 @@ export function failedMessage(
   if (isApiError(error, 'invalid_request')) {
     return t(marked ? 'field.errors.marked' : 'field.errors.invalid');
   }
-  if (error instanceof ApiError && error.status === 0) return t('error.requestFailed');
+  if (!(error instanceof ApiError)) return fallback;
+  const { code, status } = error;
+  if (status === 0) return t('error.requestFailed');
+  if (code === 'plan_locked') return t('field.errors.planEnded');
+  if (code === 'forbidden') return t('field.errors.forbidden');
+  if (code === 'feature_disabled') return t('field.errors.featureOff');
+  if (code === 'not_found') return t('field.errors.gone');
+  if (code === 'rate_limited') return t('field.errors.tooMany');
+  if (status >= 500) return t('field.errors.server');
   return fallback;
 }
 

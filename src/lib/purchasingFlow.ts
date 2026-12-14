@@ -40,7 +40,8 @@ export const viewCounts = (orders: readonly Pick<PurchaseOrder, 'status'>[]) =>
 export function matchesOrder(order: Pick<PurchaseOrder, 'number' | 'supplier'>, query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  const digits = q.replace(/^po-?0*/, '');
+  // "PO-0007" (the supplier's), "#7" (on screen) or "7".
+  const digits = q.replace(/^(po-?|#)0*/, '');
   return (
     order.supplier.name.toLowerCase().includes(q) ||
     (/^\d+$/.test(digits) && String(order.number) === digits)
@@ -96,7 +97,7 @@ export function lowSuggestions(
   items: readonly SupplierItemView[],
   stock: readonly Pick<
     StockItem,
-    'ingredientId' | 'onHand' | 'reorderLevel' | 'parLevel' | 'unit'
+    'ingredientId' | 'onHand' | 'reorderLevel' | 'parLevel' | 'unit' | 'onOrder'
   >[],
 ): Map<string, number> {
   const levels = new Map(stock.map((s) => [s.ingredientId, s]));

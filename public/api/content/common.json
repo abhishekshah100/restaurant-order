@@ -123,9 +123,17 @@
   },
   "field": {
     "optional": " (optional)",
+    "search": "Type to search",
+    "noMatch": "Nothing matches",
     "errors": {
       "invalid": "Some details are not right. Check what you typed and try again.",
-      "marked": "Some details are not right. Check the boxes marked in red."
+      "marked": "Some details are not right. Check the boxes marked in red.",
+      "forbidden": "You don't have permission to do this. Ask the owner or a manager.",
+      "featureOff": "This isn't part of your package.",
+      "planEnded": "Your plan has ended or is paused: renew with Restova to do this.",
+      "gone": "This was removed or changed on another screen. Close this and look again.",
+      "tooMany": "Too many tries in a row. Wait a moment, then try again.",
+      "server": "Something went wrong on our side. Try again in a minute."
     }
   },
   "options": {
@@ -2293,10 +2301,10 @@
       "label": "Stock",
       "today": "Today",
       "getStarted": "Get started",
-      "stock": "Stock list",
+      "stock": "Stock",
+      "levels": "Stock list",
       "recipes": "Recipes",
       "reports": "Reports",
-      "more": "More",
       "usage": "Where stock went",
       "ledger": "Every stock change",
       "wastage": "Wastage",
@@ -2378,7 +2386,8 @@
       "returned": "Given back",
       "cancelled": "Cancelled after cooking",
       "wrong_item": "Wrong item",
-      "excess": "Too many"
+      "excess": "Too many",
+      "transit": "Lost on the way"
     },
     "actions": {
       "opening": {
@@ -2407,9 +2416,11 @@
         "low": "Running low · warn at {quantity}",
         "okAt": "Enough · warn at {quantity}",
         "noLevel": "No warning level yet",
+        "autoSoon": "The app sets a warning once it is used",
         "opening": "No starting amount yet",
         "expired": "Some is past its date",
-        "expiring": "Use first · good till {date}"
+        "expiring": "Use first · good till {date}",
+        "onOrder": "{quantity} on order"
       },
       "daysLeft": {
         "one": "about {count} day left",
@@ -2424,7 +2435,7 @@
       "lastMoved": "Last change",
       "levels": "Settings for this item",
       "reorderLevel": "Warn me at ({unit})",
-      "reorderHint": "Today warns you when stock drops to this. Leave empty for no warning.",
+      "reorderHint": "Today warns you when stock drops to this. Leave empty and the app sets it from what you use.",
       "parLevel": "Order up to ({unit})",
       "parHint": "How much you keep when fully stocked. Used to suggest how much to order.",
       "costHint": "What you pay per {unit}, on average.",
@@ -2439,11 +2450,15 @@
       "untrackConfirm": "Yes, stop counting it",
       "warnAt": "Warn at {quantity}",
       "orderUpTo": "Order up to {quantity}",
-      "noWarn": "No warning level set. Add one in Settings below.",
+      "noWarn": "The app sets a warning once this item has some stock or use.",
       "orderMore": "Order more",
       "priceChange": "Changing the price changes what your {quantity} is worth: {from} → {to}.",
       "cancel": "Keep counting",
-      "perDay": "Uses about {quantity} a day (last 2 weeks)"
+      "perDay": "Uses about {quantity} a day (last 2 weeks)",
+      "autoNote": "Set by the app from what you use. Change a box to set it yourself.",
+      "autoOn": "Let the app set these",
+      "autoDone": "The app sets these now",
+      "auto": "set by the app"
     },
     "entry": {
       "title": {
@@ -2502,6 +2517,7 @@
         "add": "Add",
         "remove": "Take away"
       },
+      "otherWays": "Add or take away instead",
       "quantity": "How much",
       "counted": "What I counted",
       "quantityError": "Enter a number, up to 3 decimals.",
@@ -2539,11 +2555,16 @@
       "track": "Count at this branch",
       "nowTracked": "{name} is now counted here",
       "archive": "Archive ingredient",
+      "archiveConfirm": "Tap again to archive it",
       "archived": "{name} archived",
       "tracked": "Counted here",
       "notTracked": "Not counted here",
       "empty": "No ingredients yet. Add the first one.",
-      "more": "More options (packs, expiry dates, made here)"
+      "more": "More options (warning, code, packs, expiry dates, made here)",
+      "now": "How much now ({unit})",
+      "nowHint": "Optional. Leave empty if you do not know yet.",
+      "price": "Price ({symbol} per {unit})",
+      "priceHint": "Optional. Helps show what your stock is worth."
     },
     "categories": {
       "title": "Categories",
@@ -2553,6 +2574,7 @@
       "placeholder": "e.g. Dairy",
       "add": "Add",
       "remove": "Remove {name}",
+      "removeConfirm": "Tap again to delete",
       "nameError": "Enter a category name."
     },
     "wastage": {
@@ -2626,6 +2648,8 @@
       "perPortion": "Per plate",
       "twice": "Already in this part.",
       "foodCost": "{pct}% food cost",
+      "unpriced": "some items have no price yet",
+      "noPrice": "No price yet",
       "dropped": {
         "one": "{count} line was for a part the dish no longer has. It goes when you save.",
         "other": "{count} lines were for parts the dish no longer has. They go when you save."
@@ -2648,13 +2672,36 @@
       "portionCost": "{amount} a plate",
       "quickStart": "Quick start",
       "useTemplate": "Fill in a typical {name}",
+      "replaceConfirm": "Tap again to replace this recipe",
       "copyFrom": "Or copy from another dish",
       "copyPick": "Choose a dish",
       "filled": "Filled in. Check the amounts for your kitchen, then press Save recipe. Nothing is saved until then.",
       "missing": "Not in your ingredients yet: {names}. Add them in More › Ingredients to use them.",
       "scaleFrom": "Fill from {name} (× {factor})",
       "targetLine": "Food cost goal: {pct}% of the price (before tax).",
-      "templateReady": "Template ready"
+      "templateReady": "Template ready",
+      "soldOutMode": {
+        "line": "When stock can't make a dish: {mode} · tap to change",
+        "question": "When your stock can't make one more plate of a dish:",
+        "saved": "Saved",
+        "modes": {
+          "hide": {
+            "label": "Take it off the menu",
+            "short": "off the menu",
+            "hint": "Guests and staff can't order it until stock comes in; it comes back by itself. Today lists what's off and why."
+          },
+          "warn": {
+            "label": "Keep it, tell me",
+            "short": "kept, with a warning",
+            "hint": "It stays on the menu. Today lists it with what's missing, so you can buy more or take it off yourself."
+          },
+          "off": {
+            "label": "Do nothing",
+            "short": "nothing",
+            "hint": "Dishes stay on the menu and nothing is said. Stock still goes down as the kitchen cooks."
+          }
+        }
+      }
     },
     "prep": {
       "title": "Made here",
@@ -2750,10 +2797,12 @@
       "startConfirm": "Start counting",
       "what": "What to count",
       "scopes": {
+        "daily": "Today's few items",
         "all": "Everything",
         "category": "A category",
         "items": "Chosen items"
       },
+      "dailyHint": "The app picks up to 5 items most worth counting today: the most used that nobody counted this week. If nothing is far off, the count goes in by itself.",
       "allItems": {
         "one": "{count} item tracked here.",
         "other": "{count} items tracked here."
@@ -2767,6 +2816,7 @@
       "empty": "No counts yet. Counting once a week shows what goes missing.",
       "number": "Count #{number}",
       "continue": "Carry on count #{number}",
+      "carryOn": "Count #{number} is already open for these items: carry on with it.",
       "progress": "{counted} of {total} counted",
       "worth": "difference {amount}",
       "startedAt": "Started {time}",
@@ -2795,9 +2845,12 @@
       "whyError": "Say why: the difference is big.",
       "submit": "Send for review",
       "apply": "Apply count",
+      "applyConfirm": "Tap again to apply the count",
       "cancel": "Cancel count",
+      "cancelConfirm": "Tap again to cancel the count",
       "done": {
         "submit": "Count sent for review.",
+        "daily": "Counted. Stock updated.",
         "apply": "Count applied. Stock updated.",
         "cancel": "Count cancelled."
       },
@@ -2844,6 +2897,7 @@
       "receive": "Confirm received",
       "receiveHint": "Change a quantity if less arrived. What did not arrive is recorded as lost on the way.",
       "cancel": "Call back",
+      "cancelConfirm": "Tap again to call it back",
       "sentQuantity": "Sent {quantity}",
       "lost": "{quantity} lost",
       "arrived": "Arrived ({unit})",
@@ -2931,6 +2985,7 @@
       "lotNamed": "Code {lot}",
       "edit": "Edit",
       "writeOff": "Write off",
+      "writeOffConfirm": "Tap again to write off",
       "saved": "Batch saved.",
       "splitHint": "Part of it has another date? Split it off.",
       "splitQuantity": "Split off ({unit})",
@@ -2945,12 +3000,12 @@
     },
     "views": {
       "reports": "Which report",
-      "more": "More tools"
+      "stock": "Stock views"
     },
     "setup": {
       "title": "Set up inventory",
-      "intro": "Know what is in your kitchen, get a warning before something runs out, and see what gets wasted. Four short steps. You can stop any time and carry on later.",
-      "progress": "{done} of 4 done",
+      "intro": "Know what is in your kitchen, get a warning before something runs out, and see what gets wasted. Three short steps. You can stop any time and carry on later.",
+      "progress": "{done} of 3 done",
       "notAllowed": "Stock is not set up yet. Ask a manager to set it up here.",
       "skip": "Skip for now",
       "skipped": "Skipped",
@@ -2964,10 +3019,6 @@
         "opening": {
           "title": "Enter what you have now",
           "short": "Today's stock, like a stock sheet"
-        },
-        "levels": {
-          "title": "When should we warn you?",
-          "short": "The amount at which you re-order"
         },
         "recipes": {
           "title": "Link dishes to ingredients",
@@ -3006,7 +3057,7 @@
         "ownNameError": "Enter the ingredient name."
       },
       "opening": {
-        "body": "Write how much of each you have right now. Leave a box empty if you do not know yet. Write 0 if you have none.",
+        "body": "Write how much of each you have right now. Leave a box empty if you do not know yet. Write 0 if you have none. Warnings set themselves from these amounts.",
         "quantity": "How much now",
         "cost": "Price per {unit}",
         "costOptional": "Price per {unit} (optional)",
@@ -3027,21 +3078,6 @@
         "failed": "Could not save. Check the amounts and try again.",
         "allDone": "Every ingredient has its starting amount."
       },
-      "levels": {
-        "body": "For each ingredient, write the amount at which you would order more. When stock drops to it, Today warns you.",
-        "label": "Warn me at",
-        "save": "Save warnings",
-        "savedToast": {
-          "one": "Warning set for {count} item",
-          "other": "Warnings set for {count} items"
-        },
-        "nothing": "Write at least one amount, or skip this step.",
-        "failed": "Could not save {name}. Try again.",
-        "set": {
-          "one": "{count} of {total} set",
-          "other": "{count} of {total} set"
-        }
-      },
       "recipes": {
         "body": "Tell us what one plate of a dish uses, for example Paneer Tikka uses 150 g paneer. Then stock goes down by itself every time the kitchen cooks it. Start with the 5 dishes you sell most.",
         "optional": "You can skip this. Counting stock and recording wastage work without recipes.",
@@ -3050,7 +3086,7 @@
       },
       "finish": {
         "title": "Finish setting up",
-        "body": "{done} of 4 steps done. The last steps make warnings and stock more accurate.",
+        "body": "{done} of 3 steps done. Linking dishes makes stock go down by itself.",
         "go": "Continue"
       },
       "doneTitle": "Stock is ready",
@@ -3106,6 +3142,16 @@
           "other": "{count} items are past their date"
         },
         "expiredWorth": "worth {amount}",
+        "soldOutByStock": {
+          "one": "{count} dish is off the menu until stock comes in",
+          "other": "{count} dishes are off the menu until stock comes in"
+        },
+        "cantMake": {
+          "one": "{count} dish on the menu can't be made from your stock",
+          "other": "{count} dishes on the menu can't be made from your stock"
+        },
+        "short": "{dish}: not enough {items}",
+        "shortMore": "+{count} more",
         "low": {
           "one": "{count} item is running low",
           "other": "{count} items are running low"
@@ -3142,6 +3188,14 @@
           "one": "Stock not counted for {days} days",
           "other": "Stock not counted for {days} days"
         },
+        "countToday": {
+          "one": "{count} item to count today",
+          "other": "{count} items to count today"
+        },
+        "notMade": {
+          "one": "{count} order the kitchen never started: was it made?",
+          "other": "{count} orders the kitchen never started: were they made?"
+        },
         "runningOut": {
           "one": "{count} item will run out in the next few days",
           "other": "{count} items will run out in the next few days"
@@ -3165,8 +3219,31 @@
         "enter": "Enter now",
         "open": "Open",
         "countNow": "Count now",
+        "carryOn": "Carry on",
+        "check": "Check",
         "seeDishes": "See dishes"
       }
+    },
+    "notMade": {
+      "title": "Orders the kitchen never started",
+      "body": "Nobody moved these on the kitchen board or marked them served, so they haven't taken any stock. Untick any that weren't made; to cancel one, open it in Orders.",
+      "table": "Table {table}",
+      "token": "#{token}",
+      "round": "round {round}",
+      "markAll": "Mark all as made",
+      "markSome": {
+        "one": "Mark {count} as made",
+        "other": "Mark {count} as made"
+      },
+      "done": {
+        "one": "{count} order marked made. Stock updated.",
+        "other": "{count} orders marked made. Stock updated."
+      },
+      "more": {
+        "one": "{count} more after these.",
+        "other": "{count} more after these."
+      },
+      "empty": "Nothing waiting."
     },
     "ready": {
       "title": "Ready orders",
@@ -3252,7 +3329,7 @@
       "unit": "Unit",
       "counted": "Counted",
       "note": "Note",
-      "after": "Write what is on the shelf. Then enter it in Stock › Count stock (one at a time is quickest)."
+      "after": "Write what is on the shelf. Then enter it in Stock › Today › Count stock (one at a time is quickest)."
     },
     "tips": {
       "label": "What does this mean?",
@@ -3261,7 +3338,18 @@
       "daysLeft": "How long what you have will last, at the rate it was used over the last 2 weeks.",
       "runningOut": "Not low yet, but at the rate you use it, it will run out within 3 days.",
       "expected": "What the stock should be by the app, when the count started. A difference means something was not recorded.",
-      "priceUp": "Compared with the first delivery in the last 30 days. Change the alert level in Purchases › Orders."
+      "priceUp": "Compared with the first delivery in the last 30 days. Change the alert level in Purchases › Orders.",
+      "stockValue": "What everything in stock cost you, at the average price you paid for each item.",
+      "wastageWeek": "Stock recorded as thrown away in the last 7 days, at what it cost.",
+      "purchasedMonth": "What deliveries since the 1st of this month cost, less what was sent back.",
+      "lastCount": "When stock was last counted, and what the counted stock differed from the app by, in money.",
+      "valueTrend": "What your stock was worth at the end of each of the last 30 days.",
+      "topUsed": "The ingredients that cooking used most in the last 30 days.",
+      "sales": "What the food sold for in this period, before tax.",
+      "actual": "What stock really went: the opening count, plus what came in, less the closing count.",
+      "theoretical": "What stock should have gone by the recipes of the dishes sold.",
+      "wastage": "Stock recorded as thrown away, spoilt or spilled.",
+      "foodCostRecipes": "Food cost if every dish had been made exactly to its recipe. The gap to the real one is what to look at."
     },
     "prices": {
       "title": "Price went up",
@@ -3282,6 +3370,11 @@
     }
   },
   "adminPurchasing": {
+    "refs": {
+      "order": "Supplier order #{n}",
+      "delivery": "Delivery #{n}",
+      "return": "Purchase return #{n}"
+    },
     "title": "Purchases",
     "subtitle": "Buy from your suppliers, check deliveries, and keep the kitchen stocked.",
     "backendOnly": "Purchases needs the server. It isn't available in the demo.",
@@ -3333,7 +3426,6 @@
     "orders": {
       "new": "New order",
       "newTitle": "New purchase order",
-      "title": "Purchase order {number}",
       "supplier": "Supplier",
       "pickSupplier": "Choose a supplier",
       "expectedOn": "Expected on",
@@ -3442,8 +3534,8 @@
     },
     "receive": {
       "title": "Receive a delivery",
-      "titleOrder": "Receive {number}",
-      "noPrices": "Just count what came. A manager checks the prices later.",
+      "titleOrder": "Receive order #{n}",
+      "noPrices": "Just count what came. Items on the order take its prices; a manager checks any others later.",
       "order": "Against order",
       "noOrder": "No order (bought direct)",
       "ordered": "ordered {quantity}, {received} so far",
@@ -3460,7 +3552,7 @@
       "direct": "Bought without an order",
       "directHint": "From the market, the milk van, or anyone not ordered in the app.",
       "changeSource": "Back to what arrived",
-      "checkIntro": "Tick what came. Tap Different if something was missing, damaged or priced differently.",
+      "checkIntro": "Everything is ticked as ordered. Untick what did not come, or tap Different if something was missing, damaged or priced differently.",
       "allCame": "Everything came as ordered",
       "tick": "{item} came as ordered",
       "different": "Different",
@@ -3476,10 +3568,10 @@
       "billHint": "Take a photo of the bill so you can find it later.",
       "billMore": "Bill number and note",
       "uploading": "Uploading photo…",
-      "photoLabel": "Bill photo"
+      "photoLabel": "Bill photo",
+      "more": "More than ordered: only {packs} were still to come. Check the count before you save."
     },
     "receipts": {
-      "title": "Delivery {number}",
       "list": "Deliveries",
       "none": "No deliveries on these days.",
       "priceChanges": "Prices to look at",
@@ -3587,6 +3679,16 @@
       "noItems": "Nothing yet. Add the ingredients you buy from them.",
       "addFromIngredients": "Add from my ingredients",
       "pickTitle": "Tick what you buy from them",
+      "copy": "Add to other branches",
+      "copyHint": "They go to the branches you tick with what they sell, at the same prices. A branch that already has a supplier of this name keeps it: only what it doesn't have is added.",
+      "copyAdd": {
+        "one": "Add to 1 branch",
+        "other": "Add to {count} branches"
+      },
+      "copied": {
+        "one": "{name} added to 1 branch.",
+        "other": "{name} added to {count} branches."
+      },
       "searchIngredients": "Search ingredients",
       "nothingToAdd": "All your ingredients are on their list already. Add new ones in Stock.",
       "addPicked": {
@@ -3594,6 +3696,7 @@
         "other": "Add {count} items"
       },
       "preferredFor": "Buy {item} from this supplier",
+      "replaces": "Instead of {name}, once saved",
       "comesIn": "Comes in",
       "price": "Price per pack",
       "priceError": "Enter a price.",
@@ -7576,6 +7679,7 @@
         "offers": "Offers",
         "promoCodes": "Promo codes",
         "inventory": "Inventory and purchasing",
+        "inventoryAdvanced": "Inventory Advanced",
         "shifts": "Shifts and attendance",
         "activityLog": "Activity log"
       },
@@ -7600,6 +7704,7 @@
         "offers": "Happy hours and automatic offers",
         "promoCodes": "Codes guests type in the cart for money off",
         "inventory": "Stock, recipes, wastage, suppliers and purchase orders",
+        "inventoryAdvanced": "Expiry dates, prepared items, transfers between branches, full counts, purchase approvals and returns, price alerts, food cost goal, usage report, charts and exports",
         "shifts": "Clock-in, rota and time off",
         "activityLog": "Who did what: refunds, discounts, voids, settings"
       },

@@ -23,8 +23,8 @@ const CountDialog = dynamic(
   () => import('@/components/admin/inventory/CountDialog').then((m) => m.CountDialog),
   { ssr: false },
 );
-const StockEntryDialog = dynamic(
-  () => import('@/components/admin/inventory/StockEntryDialog').then((m) => m.StockEntryDialog),
+const QuickWasteDialog = dynamic(
+  () => import('@/components/admin/inventory/QuickWasteDialog').then((m) => m.QuickWasteDialog),
   { ssr: false },
 );
 
@@ -114,7 +114,8 @@ export function KitchenIngredients() {
           ))}
         </ul>
       )}
-      {recording && <StockEntryDialog kind="wastage" onClose={() => setRecording(false)} />}
+      {/* The same quick form as the manager's: often-wasted items first, a reason each. */}
+      {recording && <QuickWasteDialog onClose={() => setRecording(false)} />}
       {receiving && <ReceiveDialog onClose={() => setReceiving(false)} />}
       {counting === 'start' && (
         <StartCountDialog onClose={() => setCounting(null)} onStarted={setCounting} />

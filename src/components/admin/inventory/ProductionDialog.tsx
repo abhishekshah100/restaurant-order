@@ -124,6 +124,7 @@ export function ProductionDialog({
           <>
             <Select
               id="production-item"
+              searchable
               label={t('adminInventory.production.item')}
               value={id}
               error={tried && wrong.item ? t('adminInventory.entry.pick') : undefined}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { attention, fullness, sameName, setupState } from '@/lib/inventorySetup';
+import { starterGroups } from '@/components/admin/inventory/setup/starterIngredients';
 import type { InventoryDashboard, RecipeSummary, StockItem, StockSummary } from '@/types/inventory';
 
 /* Inventory made easy: the Get started steps, what needs someone today, how full an item is. */
@@ -12,6 +13,7 @@ const item = (name: string, extra: Partial<StockItem> = {}): StockItem => ({
   onHand: 5,
   reorderLevel: 0,
   parLevel: 0,
+  levelsAuto: true,
   status: 'ok',
   openingDue: false,
   ...extra,
@@ -37,20 +39,19 @@ describe('Get started', () => {
     expect(oneNew).toMatchObject({ current: 'opening', needed: false, openingDue: 1 });
 
     const stocked = setupState([item('Onion'), item('Paneer')], [dish(0), dish(0)], none);
-    expect(stocked).toMatchObject({ current: 'levels', needed: false, finished: 2, dishes: 2 });
+    expect(stocked).toMatchObject({ current: 'recipes', needed: false, finished: 2, dishes: 2 });
   });
 
-  it('marks levels done when every item has one, recipes when any dish has one, or either skipped', () => {
-    const items = [item('Onion', { reorderLevel: 5 }), item('Paneer', { reorderLevel: 2 })];
+  it('marks recipes done when any dish has one, or skipped; warn levels need no step', () => {
+    const items = [item('Onion'), item('Paneer')];
     expect(setupState(items, [dish(2), dish(0)], none)).toMatchObject({
       current: null,
-      finished: 4,
-      withLevel: 2,
+      finished: 3,
       withRecipe: 1,
     });
-    const skipped = setupState([item('Onion')], [dish(0)], new Set(['levels', 'recipes'] as const));
-    expect(skipped.steps).toMatchObject({ levels: 'skipped', recipes: 'skipped' });
-    expect(skipped).toMatchObject({ current: null, finished: 4 });
+    const skipped = setupState([item('Onion')], [dish(0)], new Set(['recipes'] as const));
+    expect(skipped.steps).toMatchObject({ recipes: 'skipped' });
+    expect(skipped).toMatchObject({ current: null, finished: 3 });
     expect(sameName('  Paneer ', 'paneer')).toBe(true);
   });
 });
@@ -112,6 +113,38 @@ describe('Today: what needs someone', () => {
       { id: 'countDue', tone: 'info', count: 1, days: 10 },
     ]);
     expect(attention(summary({ tracked: 0 }), 0, old, now, false)).toEqual([]);
+  });
+  it('says which dishes stock cannot make, by sold-out mode', () => {
+    const cantMake = [
+      { slug: 'momo', name: 'Momo', size: 'Half', short: ['Buff'] },
+      { slug: 'momo', name: 'Momo', size: 'Full', short: ['Buff'] },
+      { slug: 'dal', name: 'Dal Bhat', short: ['Rice'] },
+    ];
+    const line = (soldOut: 'hide' | 'warn' | 'off') =>
+      attention(summary(), 0, board({ soldOut, cantMake }), now, false);
+    // Still on the menu: someone should buy before it runs out.
+    expect(line('warn')).toEqual([{ id: 'cantMake', tone: 'urgent', count: 2 }]);
+    expect(line('hide')).toEqual([{ id: 'soldOutByStock', tone: 'soon', count: 2 }]);
+    expect(line('off')).toEqual([]);
+  });
+
+  it("asks for today's few items until they're counted, instead of the weekly count", () => {
+    const old = { lastCount: { number: 3, at: '2026-11-03T09:00:00.000Z' } };
+    const items = ['Paneer', 'Rice'];
+    const ask = (dailyCount: InventoryDashboard['dailyCount']) =>
+      attention(summary(), 0, board({ ...old, dailyCount }), now, false).map((a) => a.id);
+    expect(ask({ items })).toEqual(['countToday']);
+    expect(ask({ items, countId: 'c1', status: 'counting' })).toEqual(['countToday']);
+    // Sent (a manager applies it) or in: done for today, and the weekly ask stays quiet.
+    expect(ask({ items, countId: 'c1', status: 'submitted' })).toEqual(['countDue']);
+    expect(ask(undefined)).toEqual(['countDue']);
+  });
+
+  it('lists orders the kitchen never started', () => {
+    const notMade = { total: 3, rounds: [] };
+    expect(attention(summary(), 0, board({ notMade }), now, false)).toEqual([
+      { id: 'notMade', tone: 'soon', count: 3 },
+    ]);
   });
 });
 
@@ -195,5 +228,13 @@ describe('prices up', () => {
         false,
       ),
     ).toEqual([{ id: 'priceUp', tone: 'urgent', count: 2, dishes: 2, overGoal: 1 }]);
+  });
+});
+
+describe('ready list', () => {
+  it('adds a Nepali kitchen group for branches in Nepal only', () => {
+    const nepal = starterGroups('NP');
+    expect(nepal.length).toBe(starterGroups('IN').length + 1);
+    expect(nepal.at(-1)?.items.map((i) => i.name)).toContain('Buff (buffalo meat)');
   });
 });

@@ -5,7 +5,7 @@ import { Dialog, Icon } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import type { PurchaseOrder } from '@/types/purchasing';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { docNumber } from './usePurchasingText';
+import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
 
 /**
@@ -25,6 +25,7 @@ export function ReceivePicker({
 }) {
   const t = useContent('common');
   const { clock } = useAdminWorkspace();
+  const text = usePurchasingText();
   return (
     <Dialog
       open
@@ -48,7 +49,7 @@ export function ReceivePicker({
                       <span className={styles.rowTitle}>{o.supplier.name}</span>
                       <span className={cx(styles.rowMeta, late && styles.lateText)}>
                         {[
-                          docNumber('PO', o.number),
+                          text.ref('order', o.number),
                           t.plural('adminPurchasing.orders.lineCount', o.lines.length),
                           o.expectedOn &&
                             (late

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
 import { failedMessage, useRefusedFields } from '@/api/formErrors';
-import { useContent, useIngredients } from '@/api/hooks';
+import { useContent, useIngredients, useSuppliers } from '@/api/hooks';
 import { useArchiveSupplier, useSaveSupplier, useSetSupplierItems } from '@/api/mutations';
 import {
   Button,
@@ -22,6 +22,7 @@ import { internationalPhone } from '@/lib/phone';
 import type { InventoryUnit } from '@/types/inventory';
 import type { Supplier, SupplierInput } from '@/types/purchasing';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { CopySupplierDialog, useCopyTargets } from './CopySupplierDialog';
 import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
 
@@ -46,12 +47,15 @@ export type Pane = 'details' | 'items';
 export function SupplierDialog({
   supplier,
   pane: startPane,
+  quick = false,
   onSaved,
   onClose,
 }: {
   supplier?: Supplier;
   pane?: Pane;
-  /** A new supplier saved: shown again, at What they sell. */
+  /** Opened from a picker: a new one is saved and handed back, without What they sell. */
+  quick?: boolean;
+  /** A new supplier saved: shown again, at What they sell (or, quick, picked). */
   onSaved: (saved: Supplier) => void;
   onClose: () => void;
 }) {
@@ -65,9 +69,18 @@ export function SupplierDialog({
   const setItems = useSetSupplierItems();
   const archive = useArchiveSupplier();
   const ingredients = useIngredients(branch.id).data?.ingredients ?? [];
+  // Starring this supplier for an item takes the star from another: say whose.
+  const others = (useSuppliers(branch.id).data?.suppliers ?? []).filter(
+    (s) => s.id !== supplier?.id,
+  );
+  const starredElsewhere = (ingredientId: string) =>
+    others.find((s) => s.items.some((i) => i.ingredientId === ingredientId && i.preferred));
   const [pane, setPane] = useState<Pane>(supplier ? (startPane ?? 'details') : 'details');
   const [moreDetails, setMoreDetails] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  // Add to other branches (Inventory Advanced), in its own dialog in place of this one.
+  const [copying, setCopying] = useState(false);
+  const copyTargets = useCopyTargets().length;
   const [form, setForm] = useState<SupplierInput>({
     name: supplier?.name ?? '',
     contactName: supplier?.contactName ?? '',
@@ -161,12 +174,13 @@ export function SupplierDialog({
       { branchId: branch.id, ...(supplier ? { id: supplier.id } : {}), body: body() },
       {
         onSuccess: (saved) => {
-          if (supplier) {
-            // Changed details: done, back to the list.
+          if (supplier || quick) {
+            // Changed details (or added from a picker): done.
             showToast(t('adminPurchasing.suppliers.saved', { name: saved.name }), {
               tone: 'success',
             });
-            onClose();
+            if (quick) onSaved(saved);
+            else onClose();
             return;
           }
           // A new supplier: on to what they sell, and the words say so.
@@ -246,7 +260,11 @@ export function SupplierDialog({
       loading={save.isPending}
       onClick={saveDetails}
     >
-      {supplier ? t('adminPurchasing.suppliers.save') : t('adminPurchasing.suppliers.addNext')}
+      {supplier
+        ? t('adminPurchasing.suppliers.save')
+        : quick
+          ? t('adminPurchasing.suppliers.add')
+          : t('adminPurchasing.suppliers.addNext')}
     </Button>
   ) : adding ? (
     <div className={styles.footButtons}>
@@ -280,6 +298,10 @@ export function SupplierDialog({
       {t('adminPurchasing.suppliers.saveItems')}
     </Button>
   );
+
+  if (copying && supplier) {
+    return <CopySupplierDialog supplier={supplier} onClose={() => setCopying(false)} />;
+  }
 
   return (
     <Dialog
@@ -425,6 +447,17 @@ export function SupplierDialog({
               </>
             )}
             {!supplier && <p className={styles.note}>{t('adminPurchasing.suppliers.nextHint')}</p>}
+            {supplier && manage && copyTargets > 0 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                iconStart="plus"
+                className={styles.addExtra}
+                onClick={() => setCopying(true)}
+              >
+                {t('adminPurchasing.suppliers.copy')}
+              </Button>
+            )}
             {supplier && manage && (
               <Button
                 variant={confirmArchive ? 'primary' : 'ghost'}
@@ -522,6 +555,10 @@ export function SupplierDialog({
                 {shownItems.map((item) => {
                   const ingredient = byId.get(item.ingredientId);
                   const current = supplier.items.find((i) => i.ingredientId === item.ingredientId);
+                  const replaces =
+                    item.preferred && !current?.preferred
+                      ? starredElsewhere(item.ingredientId)
+                      : undefined;
                   const update = (change: Partial<ItemDraft>) =>
                     setItemDrafts((all) =>
                       all.map((i) => (i.key === item.key ? { ...i, ...change } : i)),
@@ -542,7 +579,14 @@ export function SupplierDialog({
                         >
                           <Icon name={item.preferred ? 'starfill' : 'star'} size="sm" />
                         </button>
-                        <span className={styles.itemName}>{ingredient?.name ?? '—'}</span>
+                        <span className={styles.itemName}>
+                          {ingredient?.name ?? '—'}
+                          {replaces && (
+                            <span className={styles.replaces}>
+                              {t('adminPurchasing.suppliers.replaces', { name: replaces.name })}
+                            </span>
+                          )}
+                        </span>
                       </span>
                       {ingredient && (
                         <Select

@@ -7,14 +7,16 @@ import { useContent, useIngredients } from '@/api/hooks';
 import { useStartCount } from '@/api/mutations';
 import { Button, Dialog, SearchField, Select, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
+import { hasFeature } from '@/lib/adminPlan';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import styles from './Inventory.module.css';
 
-type Scope = 'all' | 'category' | 'items';
+type Scope = 'daily' | 'all' | 'category' | 'items';
 
 /**
- * Starting a count: of everything the branch tracks, one category (a shelf, the fridge), or
- * chosen items. What the stock is when it starts is what the count is compared with.
+ * Starting a count: today's few items (the app picks them), everything the branch tracks, one
+ * category (a shelf, the fridge), or chosen items. Each item is compared with the stock when it's
+ * counted.
  */
 export function StartCountDialog({
   onClose,
@@ -25,10 +27,14 @@ export function StartCountDialog({
 }) {
   const t = useContent('common');
   const { branch } = useAdminWorkspace();
+  // Everything, or a category: Inventory Advanced (today's items and chosen ones are Basic).
+  const scopes = hasFeature(branch, 'inventoryAdvanced')
+    ? (['daily', 'all', 'category', 'items'] as const)
+    : (['daily', 'items'] as const);
   const { showToast } = useToast();
   const ingredients = useIngredients(branch.id).data;
   const start = useStartCount();
-  const [scope, setScope] = useState<Scope>('all');
+  const [scope, setScope] = useState<Scope>('daily');
   const [categoryId, setCategoryId] = useState('');
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState('');
@@ -64,6 +70,13 @@ export function StartCountDialog({
         onSuccess: (count) => onStarted(count.id),
         onError: (error) => {
           const number = error instanceof ApiError ? error.body?.count : undefined;
+          const openId = error instanceof ApiError ? error.body?.countId : undefined;
+          // Already counting these: carry on with that count instead of stopping here.
+          if (isApiError(error, 'count_open') && openId) {
+            showToast(t('adminInventory.counts.carryOn', { number: number ?? '' }));
+            onStarted(openId);
+            return;
+          }
           showToast(
             isApiError(error, 'count_open')
               ? t('adminInventory.counts.errors.open', { number: number ?? '' })
@@ -94,7 +107,7 @@ export function StartCountDialog({
           aria-label={t('adminInventory.counts.what')}
           className={styles.reasons}
         >
-          {(['all', 'category', 'items'] as const).map((s) => (
+          {scopes.map((s) => (
             <button
               key={s}
               type="button"
@@ -108,6 +121,9 @@ export function StartCountDialog({
             </button>
           ))}
         </div>
+        {scope === 'daily' && (
+          <p className={styles.muted}>{t('adminInventory.counts.dailyHint')}</p>
+        )}
         {scope === 'all' && (
           <p className={styles.muted}>
             {t.plural('adminInventory.counts.allItems', tracked.length)}

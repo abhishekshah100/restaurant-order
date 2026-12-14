@@ -17,6 +17,29 @@ describe('recipe templates', () => {
     expect(findTemplate('Wild Mushroom Risotto', RECIPE_TEMPLATES)).toBeUndefined();
   });
 
+  it('knows Nepali dishes however the menu names them', () => {
+    const first = (name: string) => findTemplate(name, RECIPE_TEMPLATES)?.dishes[0];
+    expect(first('Chicken Jhol Momo')).toBe('Chicken Momo');
+    expect(first('Momo (Buff)')).toBe('Buff Momo');
+    expect(first('Steam Momo')).toBe('Veg Momo');
+    // "Chicken Chilli Momo" is momo, not Chilli Chicken.
+    expect(first('Chicken Chilli Momo')).toBe('Chicken Momo');
+    expect(first('Chicken Chowmein')).toBe('Chicken Chowmein');
+    expect(first('Thakali Set')).toBe('Dal Bhat');
+    expect(first('Mutton Thakali')).toBe('Mutton Dal Bhat');
+    expect(first('Samay Baji')).toBe('Samay Baji');
+    const buff = findTemplate('Buff Momo', RECIPE_TEMPLATES);
+    if (!buff) throw new Error('no template');
+    const ingredients = [
+      { id: 'b', name: 'Buff', unit: 'kg' as const },
+      { id: 't', name: 'Timur (Sichuan pepper)', unit: 'g' as const },
+    ];
+    expect(applyTemplate(buff, ingredients, 1).lines).toEqual([
+      { ingredientId: 'b', quantity: 150, unit: 'g' },
+      { ingredientId: 't', quantity: 1, unit: 'g' },
+    ]);
+  });
+
   it("fills in the restaurant's ingredients by their names (or others they go by), scaled", () => {
     const template = findTemplate('Paneer Tikka', RECIPE_TEMPLATES);
     if (!template) throw new Error('no template');

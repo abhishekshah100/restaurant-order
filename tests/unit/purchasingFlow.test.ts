@@ -34,6 +34,7 @@ describe('purchase order flow', () => {
   it('finds an order by its number or its supplier', () => {
     expect(matchesOrder(order(7, 'sent'), 'PO-0007')).toBe(true);
     expect(matchesOrder(order(7, 'sent'), '7')).toBe(true);
+    expect(matchesOrder(order(7, 'sent'), '#7')).toBe(true);
     expect(matchesOrder(order(7, 'sent'), '17')).toBe(false);
     expect(matchesOrder(order(7, 'sent'), 'sharma')).toBe(true);
   });

@@ -284,6 +284,11 @@ button.row:focus-visible {
   gap: 8px;
 }
 
+/* "Add or take away instead": a quiet link under the item, at its left. */
+.otherWays {
+  align-self: flex-start;
+}
+
 .reasons {
   display: flex;
   flex-wrap: wrap;

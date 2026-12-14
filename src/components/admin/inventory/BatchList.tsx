@@ -6,11 +6,13 @@ import { useContent, useStockBatches } from '@/api/hooks';
 import { useUpdateBatch, useWriteOffBatches } from '@/api/mutations';
 import { Button, Input } from '@/components/ui';
 import { DateInput } from '@/components/admin/DateInput';
+import { useTwoTaps } from '@/components/admin/useTwoTaps';
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
 import { isDayKey } from '@/lib/dayRange';
 import { newEntryId, parseQuantity } from '@/lib/inventory';
 import type { ExpiryState, StockBatch } from '@/types/inventory';
+import { hasFeature } from '@/lib/adminPlan';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useInventoryText } from './useInventoryText';
 import styles from './Inventory.module.css';
@@ -65,7 +67,10 @@ export function useWriteOff() {
             showToast(t.plural('adminInventory.expiry.writtenOff', batchIds.length), {
               tone: 'success',
             }),
-          onError: () => showToast(t('adminInventory.errors.failed'), { tone: 'error' }),
+          onError: (error) =>
+            showToast(failedMessage(t, error, t('adminInventory.errors.failed')), {
+              tone: 'error',
+            }),
         },
       ),
   };
@@ -78,11 +83,15 @@ export function useWriteOff() {
  */
 export function BatchList({ ingredientId }: { ingredientId: string }) {
   const t = useContent('common');
-  const { branch, can } = useAdminWorkspace();
+  const { branch, can: may } = useAdminWorkspace();
+  // Changing or writing off batches is Inventory Advanced (they're still shown).
+  const advanced = hasFeature(branch, 'inventoryAdvanced');
+  const can: typeof may = (...p) => advanced && may(...p);
   const text = useInventoryText();
   const date = useDayText();
   const batches = useStockBatches(branch.id, { ingredient: ingredientId }).data?.batches;
   const writeOff = useWriteOff();
+  const twoTaps = useTwoTaps();
   const [editing, setEditing] = useState<string | null>(null);
   if (!batches) return null;
 
@@ -131,12 +140,14 @@ export function BatchList({ ingredientId }: { ingredientId: string }) {
                   {can('inventory.wastage') && b.state !== 'ok' && (
                     <Button
                       size="sm"
-                      variant="secondary"
+                      variant={twoTaps.isArmed(b.id) ? 'primary' : 'secondary'}
                       iconStart="trash"
                       loading={writeOff.pending}
-                      onClick={() => writeOff.run([b.id])}
+                      onClick={() => twoTaps.tap(() => writeOff.run([b.id]), b.id)}
                     >
-                      {t('adminInventory.expiry.writeOff')}
+                      {twoTaps.isArmed(b.id)
+                        ? t('adminInventory.expiry.writeOffConfirm')
+                        : t('adminInventory.expiry.writeOff')}
                     </Button>
                   )}
                 </div>

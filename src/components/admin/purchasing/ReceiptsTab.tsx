@@ -9,7 +9,7 @@ import type { Receipt } from '@/types/purchasing';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { InfoTip } from '../inventory/InfoTip';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { docNumber, usePurchasingText } from './usePurchasingText';
+import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
 
 /** Quick ranges: the last week, the last month. */
@@ -97,9 +97,11 @@ export function ReceiptsTab({ today, onOpen }: { today: string; onOpen: (id: str
                 >
                   <span className={styles.rowTitle}>{c.name}</span>
                   <span className={styles.rowMeta}>
-                    {[c.supplier, docNumber('GRN', c.receiptNumber), clock.date(c.receivedAt)].join(
-                      ' · ',
-                    )}
+                    {[
+                      c.supplier,
+                      text.ref('delivery', c.receiptNumber),
+                      clock.date(c.receivedAt),
+                    ].join(' · ')}
                   </span>
                 </button>
                 <span className={styles.priceSide}>
@@ -155,8 +157,8 @@ export function ReceiptsTab({ today, onOpen }: { today: string; onOpen: (id: str
                     <span className={styles.rowMeta}>
                       {[
                         clock.dateTime(r.receivedAt),
-                        docNumber('GRN', r.number),
-                        r.order && docNumber('PO', r.order.number),
+                        text.ref('delivery', r.number),
+                        r.order && text.ref('order', r.order.number),
                         t.plural('adminPurchasing.orders.lineCount', r.lines.length),
                         r.receivedBy && t('adminInventory.by', { name: r.receivedBy }),
                       ]
@@ -203,7 +205,7 @@ export function ReceiptsTab({ today, onOpen }: { today: string; onOpen: (id: str
                     <span className={styles.rowMeta}>
                       {[
                         clock.dateTime(r.at),
-                        docNumber('RTN', r.number),
+                        text.ref('return', r.number),
                         r.lines
                           .map(
                             (l) =>

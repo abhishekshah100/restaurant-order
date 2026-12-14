@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { failedMessage } from '@/api/formErrors';
 import { api } from '@/api/endpoints';
 import { useContent } from '@/api/hooks';
 import { useToast } from '@/context/ToastContext';
@@ -23,7 +24,7 @@ export function useInventoryExport() {
 
   const download = async (
     kind: ExportKind,
-    query: { from?: string; to?: string; id?: string },
+    query: { from?: string; to?: string; id?: string; movement?: string; ingredient?: string },
     name: string,
   ) => {
     if (!token || busy) return;
@@ -31,8 +32,8 @@ export function useInventoryExport() {
     try {
       const blob = await api.inventoryExport(token, branch.id, kind, query);
       downloadFile(new Blob([blob], { type: 'text/csv' }), `${filePrefix} - ${name}.csv`);
-    } catch {
-      showToast(t('adminInventory.export.failed'), { tone: 'error' });
+    } catch (error) {
+      showToast(failedMessage(t, error, t('adminInventory.export.failed')), { tone: 'error' });
     } finally {
       setBusy(null);
     }

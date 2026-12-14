@@ -3,6 +3,8 @@
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
+import { ApiError, isApiError } from '@/api/client';
+import { failedMessage } from '@/api/formErrors';
 import {
   useContent,
   useIngredients,
@@ -10,12 +12,15 @@ import {
   useRecipes,
   useSuppliers,
 } from '@/api/hooks';
+import { useStartCount } from '@/api/mutations';
+import { useToast } from '@/context/ToastContext';
 import { useNow } from '@/hooks/useNow';
 import { Button, Chip, Dialog, Icon } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { ADMIN_NAV } from '@/lib/adminNav';
 import type { StockFilter } from '@/lib/inventory';
+import { hasFeature } from '@/lib/adminPlan';
 import { setupState, type SetupStep } from '@/lib/inventorySetup';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { CountsTab } from './CountsTab';
@@ -52,6 +57,10 @@ const CountDialog = dynamic(() => import('./CountDialog').then((m) => m.CountDia
   ssr: false,
   loading: () => <LoadingSignal />,
 });
+const NotMadeDialog = dynamic(() => import('./NotMadeDialog').then((m) => m.NotMadeDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
 const PriceRisesDialog = dynamic(
   () => import('./PriceRisesDialog').then((m) => m.PriceRisesDialog),
   { ssr: false, loading: () => <LoadingSignal /> },
@@ -76,9 +85,9 @@ const ReceiveDialog = dynamic(
 const PURCHASING_PATH =
   ADMIN_NAV.find((item) => item.id === 'purchasing')?.href ?? '/admin/dashboard/';
 
-type TabId = 'today' | 'stock' | 'recipes' | 'reports' | 'more';
+type TabId = 'today' | 'stock' | 'recipes' | 'reports';
 type ReportId = 'usage' | 'ledger' | 'wastage' | 'dashboard';
-type MoreId = 'ingredients' | 'counts' | 'transfers';
+type StockView = 'levels' | 'ingredients' | 'counts' | 'transfers';
 
 /**
  * /admin/dashboard/inventory/: the branch's stock, organised around jobs. Until ingredients and
@@ -86,11 +95,12 @@ type MoreId = 'ingredients' | 'counts' | 'transfers';
  * Then:
  * - Today: what needs someone, the four daily jobs (stock arrived, record wastage, count stock,
  *   correct a number), this week in numbers;
- * - Stock: every item, filterable (opened from Today already filtered);
+ * - Stock: every item, filterable (opened from Today already filtered), the ingredient list,
+ *   stock counts and other branches;
  * - Recipes: what each dish uses;
- * - Reports: where stock went, every stock change, wastage, charts;
- * - More: the ingredient list, stock counts, other branches.
- * Each by permission, as before. Backend only.
+ * - Reports: wastage, every stock change; with Inventory Advanced, where stock went and charts.
+ * Each by permission, as before; the Advanced parts by the package (`inventoryAdvanced`; other
+ * branches stay while stock is on its way from one). Backend only.
  */
 export function Inventory() {
   const t = useContent('common');
@@ -99,6 +109,7 @@ export function Inventory() {
   const today = clock.dayKey(useNow() ?? new Date());
   const viewer = can('inventory.view');
   const manager = can('inventory.manage');
+  const advanced = hasFeature(branch, 'inventoryAdvanced');
 
   const stock = useInventoryStock(branch.id, backend && viewer);
   const recipes = useRecipes(branch.id, backend && manager);
@@ -109,30 +120,32 @@ export function Inventory() {
 
   const reports = (
     [
-      ['usage', viewer],
-      ['ledger', viewer],
       ['wastage', viewer || can('inventory.wastage')],
-      ['dashboard', viewer],
+      ['ledger', viewer],
+      ['usage', viewer && advanced],
+      ['dashboard', viewer && advanced],
     ] as const
   )
     .filter(([, shown]) => shown)
     .map(([id]) => id as ReportId);
-  const more = (
+  const [stockView, setStockView] = useState<StockView>('levels');
+  const stockViews = (
     [
+      ['levels', viewer],
       ['ingredients', manager],
       ['counts', viewer || can('inventory.count', 'inventory.manage')],
-      ['transfers', viewer],
+      // Sending is Advanced; stock on its way here still arrives (Today opens it).
+      ['transfers', viewer && (advanced || stockView === 'transfers')],
     ] as const
   )
     .filter(([, shown]) => shown)
-    .map(([id]) => id as MoreId);
+    .map(([id]) => id as StockView);
   const tabs = (
     [
       ['today', true],
-      ['stock', viewer],
+      ['stock', stockViews.length > 0],
       ['recipes', manager],
       ['reports', reports.length > 0],
-      ['more', more.length > 0],
     ] as const
   )
     .filter(([, shown]) => shown)
@@ -140,10 +153,9 @@ export function Inventory() {
 
   const [chosen, setTab] = useState<TabId>('today');
   const tab = tabs.includes(chosen) ? chosen : 'today';
-  const [report, setReport] = useState<ReportId>('usage');
-  const [moreView, setMore] = useState<MoreId>('ingredients');
+  const [report, setReport] = useState<ReportId>('wastage');
   const shownReport = reports.includes(report) ? report : reports[0];
-  const shownMore = more.includes(moreView) ? moreView : more[0];
+  const shownStock = stockViews.includes(stockView) ? stockView : stockViews[0];
   const [setupOpen, setSetupOpen] = useState<{ step?: SetupStep } | null>(null);
   const [stockStatus, setStockStatus] = useState<StockFilter>('all');
   const [entry, setEntry] = useState<{ kind: StockEntryKind; ids?: string[] } | null>(null);
@@ -151,6 +163,9 @@ export function Inventory() {
   const [producing, setProducing] = useState(false);
   const [startingCount, setStartingCount] = useState(false);
   const [countId, setCountId] = useState<string | null>(null);
+  const [notMade, setNotMade] = useState(false);
+  const startDaily = useStartCount();
+  const { showToast } = useToast();
   const [arriving, setArriving] = useState<'receive' | 'noSupplier' | null>(null);
   const [ordering, setOrdering] = useState(false);
   const [prices, setPrices] = useState(false);
@@ -164,17 +179,39 @@ export function Inventory() {
   const go = (to: TodayGo) => {
     if (to.to === 'stock') {
       setStockStatus(to.status);
+      setStockView('levels');
       goTab('stock');
     } else if (to.to === 'order') {
       setOrdering(true);
     } else if (to.to === 'prices') {
       setPrices(true);
+    } else if (to.to === 'dailyCount') {
+      if (to.countId) setCountId(to.countId);
+      else if (!startDaily.isPending) {
+        // Today's items in one tap: the count starts and opens.
+        startDaily.mutate(
+          { branchId: branch.id, body: { scope: 'daily' } },
+          {
+            onSuccess: (count) => setCountId(count.id),
+            onError: (error) => {
+              const openId = error instanceof ApiError ? error.body?.countId : undefined;
+              if (isApiError(error, 'count_open') && typeof openId === 'string') setCountId(openId);
+              else
+                showToast(failedMessage(t, error, t('adminInventory.errors.failed')), {
+                  tone: 'error',
+                });
+            },
+          },
+        );
+      }
+    } else if (to.to === 'notMade') {
+      setNotMade(true);
     } else if (to.to === 'setup') {
       setTab('today');
       setSetupOpen({ ...(to.step ? { step: to.step } : {}) });
     } else {
-      setMore(to.to);
-      goTab('more');
+      setStockView(to.to);
+      goTab('stock');
     }
   };
   const goFromCharts = (to: DashboardGo) => {
@@ -227,14 +264,27 @@ export function Inventory() {
     body = <TodayTab setup={setup} onGo={go} onJob={job} />;
   } else if (tab === 'stock') {
     body = (
-      <StockTab
-        key={stockStatus}
-        initialStatus={stockStatus}
-        onOpen={setItem}
-        onRecord={record}
-        onProduce={() => setProducing(true)}
-        onOrder={() => setOrdering(true)}
-      />
+      <>
+        <SubViews
+          label={t('adminInventory.views.stock')}
+          ids={stockViews}
+          value={shownStock}
+          onChange={setStockView}
+        />
+        {shownStock === 'levels' && (
+          <StockTab
+            key={stockStatus}
+            initialStatus={stockStatus}
+            onOpen={setItem}
+            onRecord={record}
+            onProduce={advanced ? () => setProducing(true) : undefined}
+            onOrder={() => setOrdering(true)}
+          />
+        )}
+        {shownStock === 'ingredients' && <IngredientsTab />}
+        {shownStock === 'counts' && <CountsTab />}
+        {shownStock === 'transfers' && <TransfersTab />}
+      </>
     );
   } else if (tab === 'recipes') {
     body = <RecipesTab />;
@@ -266,20 +316,6 @@ export function Inventory() {
             )}
           </>
         )}
-      </>
-    );
-  } else if (tab === 'more') {
-    body = (
-      <>
-        <SubViews
-          label={t('adminInventory.views.more')}
-          ids={more}
-          value={shownMore}
-          onChange={setMore}
-        />
-        {shownMore === 'ingredients' && <IngredientsTab />}
-        {shownMore === 'counts' && <CountsTab />}
-        {shownMore === 'transfers' && <TransfersTab />}
       </>
     );
   }
@@ -340,6 +376,7 @@ export function Inventory() {
         />
       )}
       {countId && <CountDialog id={countId} onClose={() => setCountId(null)} />}
+      {notMade && <NotMadeDialog onClose={() => setNotMade(false)} />}
       {arriving === 'receive' && <ReceiveDialog onClose={() => setArriving(null)} />}
       {arriving === 'noSupplier' && (
         <Dialog
@@ -397,7 +434,7 @@ function SubViews<Id extends string>({
     <div className={styles.subViews} role="group" aria-label={label}>
       {ids.map((id) => (
         <Chip key={id} pressed={value === id} onClick={() => onChange(id)}>
-          {t(`adminInventory.tabs.${id as ReportId | MoreId}`)}
+          {t(`adminInventory.tabs.${id as ReportId | StockView}`)}
         </Chip>
       ))}
     </div>

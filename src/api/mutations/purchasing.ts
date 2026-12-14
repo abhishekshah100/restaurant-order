@@ -47,6 +47,20 @@ export const useSetSupplierItems = () =>
     api.setSupplierItems(token, v.branchId, v.id, v.items),
   );
 
+/** Added to other branches: their purchasing is read again too. */
+export const useCopySupplier = () => {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: (v: { branchId: string; id: string; branchIds: string[] }) =>
+      api.copySupplier(requireToken(token), v.branchId, v.id, v.branchIds),
+    onSettled: (_data, _error, v) =>
+      Promise.all(
+        [v.branchId, ...v.branchIds].map((id) => refreshAfter(client, 'purchasingChanged', id)),
+      ),
+  });
+};
+
 export const useSavePurchaseOrder = () =>
   usePurchasingMutation((token, v: { branchId: string; id?: string; body: OrderInput }) =>
     v.id

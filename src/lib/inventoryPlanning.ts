@@ -39,9 +39,14 @@ export function daysLeftById(
   return result;
 }
 
-/** Items that will run out within SOON_DAYS but aren't low or out yet (Today's early warning). */
+/**
+ * Items that will run out within SOON_DAYS but aren't low or out yet (Today's early warning);
+ * those already on an order on the way are taken care of.
+ */
 export const runningOutSoon = (items: readonly StockItem[], left: ReadonlyMap<string, number>) =>
-  items.filter((i) => i.status === 'ok' && (left.get(i.ingredientId) ?? Infinity) <= SOON_DAYS);
+  items.filter(
+    (i) => i.status === 'ok' && !i.onOrder && (left.get(i.ingredientId) ?? Infinity) <= SOON_DAYS,
+  );
 
 /* ---------- Ready orders ---------- */
 
@@ -50,16 +55,18 @@ export const packInUnit = (pack: SupplierItemView['pack'], unit: StockItem['unit
   (pack.size * UNITS[pack.unit].factor) / UNITS[unit].factor;
 
 /**
- * Whole packs to fill the shelf: up to "order up to" (or twice "warn at"), only once stock is at
- * or below "warn at", at least one. The server's own rule (purchasing-rules › suggestPacks).
+ * Whole packs to fill the shelf: up to "order up to" (or twice "warn at"), only once stock (with
+ * what's on order) is at or below "warn at", at least one.
  */
 export function packsToOrder(
-  level: Pick<StockItem, 'onHand' | 'reorderLevel' | 'parLevel'>,
+  level: Pick<StockItem, 'onHand' | 'reorderLevel' | 'parLevel' | 'onOrder'>,
   packSize: number,
 ): number {
-  if (level.reorderLevel <= 0 || level.onHand > level.reorderLevel || packSize <= 0) return 0;
+  // What's on an order on the way counts as had: it isn't ordered twice.
+  const have = level.onHand + (level.onOrder ?? 0);
+  if (level.reorderLevel <= 0 || have > level.reorderLevel || packSize <= 0) return 0;
   const target = level.parLevel > 0 ? level.parLevel : level.reorderLevel * 2;
-  return Math.max(1, Math.ceil((target - level.onHand) / packSize - 1e-9));
+  return Math.max(1, Math.ceil((target - have) / packSize - 1e-9));
 }
 
 interface ReadyLine {
@@ -102,7 +109,7 @@ export function readyOrders(
       if (item.status === 'out') noLevel.push(item);
       continue;
     }
-    if (item.onHand > item.reorderLevel) continue;
+    if (item.onHand + (item.onOrder ?? 0) > item.reorderLevel) continue;
     const offers = suppliers.flatMap((supplier) =>
       supplier.items
         .filter((i) => i.ingredientId === item.ingredientId)

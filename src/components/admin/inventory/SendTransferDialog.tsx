@@ -160,6 +160,7 @@ export function SendTransferDialog({
               </div>
               <Select
                 id={`${id}-ingredient`}
+                searchable
                 label={t('adminInventory.entry.ingredient')}
                 value={line.ingredientId}
                 error={problem === 'ingredient' ? t('adminInventory.entry.pick') : undefined}

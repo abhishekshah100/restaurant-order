@@ -12,6 +12,7 @@ import {
   useRenameIngredientCategory,
 } from '@/api/mutations';
 import { Button, Dialog, IconButton, Input, SearchField } from '@/components/ui';
+import { useTwoTaps } from '@/components/admin/useTwoTaps';
 import { useToast } from '@/context/ToastContext';
 import type { Ingredient, IngredientCategory } from '@/types/inventory';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -41,6 +42,7 @@ function CategoriesDialog({
   const create = useCreateIngredientCategory();
   const rename = useRenameIngredientCategory();
   const remove = useDeleteIngredientCategory();
+  const twoTaps = useTwoTaps();
   const [name, setName] = useState('');
   const [names, setNames] = useState<Record<string, string>>({});
   // Add was tapped with no name: the box says so.
@@ -82,13 +84,26 @@ function CategoriesDialog({
                   }
                 }}
               />
-              <IconButton
-                icon="trash"
-                label={t('adminInventory.categories.remove', { name: c.name })}
-                onClick={() =>
-                  remove.mutate({ branchId: branch.id, id: c.id }, { onError: failed })
-                }
-              />
+              {twoTaps.isArmed(c.id) ? (
+                <Button
+                  size="sm"
+                  iconStart="trash"
+                  onClick={() =>
+                    twoTaps.tap(
+                      () => remove.mutate({ branchId: branch.id, id: c.id }, { onError: failed }),
+                      c.id,
+                    )
+                  }
+                >
+                  {t('adminInventory.categories.removeConfirm')}
+                </Button>
+              ) : (
+                <IconButton
+                  icon="trash"
+                  label={t('adminInventory.categories.remove', { name: c.name })}
+                  onClick={() => twoTaps.tap(() => undefined, c.id)}
+                />
+              )}
             </div>
           );
         })}

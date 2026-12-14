@@ -248,8 +248,9 @@ export interface ApiErrorBody {
   status?: string;
   /** supplier_in_use: its open orders' numbers. */
   orders?: number[];
-  /** count_open: the open count's number. */
+  /** count_open: the open count's number, and its id (to carry on with it). */
   count?: number;
+  countId?: string;
   /** return_exceeds: how much each line can still take back. */
   lines?: { receiptLineId: string; available: number }[];
   /** plan_limit: which of the package's limits, what it allows, and how many there are now. */

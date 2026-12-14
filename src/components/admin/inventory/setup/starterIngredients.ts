@@ -1,8 +1,10 @@
+import type { CountryCode } from '@/types/branch';
 import type { InventoryUnit } from '@/types/inventory';
 
 /*
  * A ready list of ingredients most Indian restaurants keep, for Inventory › Get started: staff
- * tick what they use instead of typing every name. Each becomes the restaurant's own ingredient
+ * tick what they use instead of typing every name. Branches in Nepal also get a Nepali kitchen
+ * group (starterGroups). Each becomes the restaurant's own ingredient
  * (its name, unit and category are then theirs to change). Names and categories are written
  * here as they'll be saved; units are the ones stock is counted in.
  */
@@ -108,3 +110,27 @@ export const STARTER_INGREDIENTS: readonly StarterGroup[] = [
     items: [pc('Takeaway box'), pc('Carry bag'), pc('Paper napkins')],
   },
 ];
+
+/** What Nepali kitchens keep besides (momo, chowmein, thukpa, dal bhat, choila, samay baji). */
+const NEPALI_KITCHEN: StarterGroup = {
+  category: 'Nepali kitchen',
+  items: [
+    kg('Buff (buffalo meat)'),
+    kg('Pork'),
+    kg('Rice'),
+    kg('Red lentils (masoor)'),
+    kg('Black soybeans (bhatmas)'),
+    kg('Beaten rice (chiura)'),
+    kg('Rice flour'),
+    kg('Noodles'),
+    kg('Cabbage'),
+    kg('Spring onion'),
+    kg('Radish (mula)'),
+    g('Timur (Sichuan pepper)'),
+    g('Fenugreek seeds (methi)'),
+  ],
+};
+
+/** The ready list for a branch's country: Nepal adds its own kitchen's group. */
+export const starterGroups = (country: CountryCode): readonly StarterGroup[] =>
+  country === 'NP' ? [...STARTER_INGREDIENTS, NEPALI_KITCHEN] : STARTER_INGREDIENTS;
