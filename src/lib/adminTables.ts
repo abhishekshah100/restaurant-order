@@ -7,13 +7,7 @@ import type { AdminFloor, AdminFloorTable, FloorTableStatus, TableWaiter } from 
 
 /** The legend's groups: seated, waiting for food, eating and paid-still-seated are "Occupied". */
 export type FloorLegend =
-  | 'available'
-  | 'cleaning'
-  | 'reserved'
-  | 'occupied'
-  | 'needsWaiter'
-  | 'wantsBill'
-  | 'outOfService';
+  'available' | 'cleaning' | 'reserved' | 'occupied' | 'needsWaiter' | 'wantsBill' | 'outOfService';
 
 export const FLOOR_LEGEND: readonly FloorLegend[] = [
   'available',

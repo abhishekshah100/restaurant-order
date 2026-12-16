@@ -16,7 +16,7 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
 export function useSalesExport() {
   const t = useContent('common');
   const cart = useContent('cart');
-  const { branch, clock, region, filePrefix } = useAdminWorkspace();
+  const { branch, clock, filePrefix } = useAdminWorkspace();
   const { methodName } = usePaymentText();
 
   const words: SalesExportWords = {

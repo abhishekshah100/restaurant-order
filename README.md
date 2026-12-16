@@ -137,9 +137,12 @@ Details: [docs/architecture.md](docs/architecture.md).
 
 `npm run build` writes a self-contained static site to `out/`. Host it on any static host or CDN.
 Production: the web app on **Vercel**, the API on **Render**, the database on **Neon** and Redis
-on **Upstash**. Pushing `main` deploys both apps; database migrations are not run by the deploy
-and go on Neon by hand (`prisma migrate status`, then `prisma migrate deploy`, from
-`restaurant-backend`).
+on **Upstash**. Pushing `main` deploys both apps. Database migrations go on Neon by hand, before
+the API is pushed, and the API before this app (restaurant-backend › README › Deployment).
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the type check, lint, format check,
+unit tests and a live-style build on every push; the browser tests when asked for (Actions › CI ›
+Run workflow). It holds a deploy back only once Vercel › Deployment Checks requires `verify`.
 
 - URLs use trailing slashes (`/menu/`); every page is an `index.html` in its own folder. Serve
   `404.html` for unknown paths.

@@ -28,7 +28,15 @@ const plan = (over: Partial<BranchPlan> = {}): BranchPlan => ({
   endsAt: '2027-01-01T00:00:00.000Z',
   lockAt: '2027-01-08T00:00:00.000Z',
   daysLeft: 40,
-  limits: { staff: 5, branches: 1, floors: 2, tables: 20, dishes: 300, stations: null, reportDays: 30 },
+  limits: {
+    staff: 5,
+    branches: 1,
+    floors: 2,
+    tables: 20,
+    dishes: 300,
+    stations: null,
+    reportDays: 30,
+  },
   usage: { staff: 5, branches: 1, floors: 1, tables: 12, dishes: 80, stations: 1 },
   support: { phone: '9801234567', whatsapp: '', email: '' },
   ...over,
@@ -209,7 +217,15 @@ describe('contacting Restova', () => {
 
 describe('a smaller plan (downgrades)', () => {
   const NOW = new Date('2026-12-01T12:00:00Z');
-  const basicLimits = { staff: 5, branches: 1, floors: 2, tables: 20, dishes: 300, stations: null, reportDays: 30 };
+  const basicLimits = {
+    staff: 5,
+    branches: 1,
+    floors: 2,
+    tables: 20,
+    dishes: 300,
+    stations: null,
+    reportDays: 30,
+  };
 
   it('says a locked branch is locked, before anything else', () => {
     expect(planNotice(plan({ branchLocked: true }), NOW)).toEqual({

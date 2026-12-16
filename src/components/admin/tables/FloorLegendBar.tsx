@@ -10,15 +10,15 @@ export function FloorLegendBar({ counts }: { counts: Record<FloorLegend, number>
   return (
     <ul className={styles.legend} aria-label={t('adminTables.legend.label')}>
       {/* Out of service and to clean only when there's a table like that. */}
-      {FLOOR_LEGEND.filter(
-        (g) => (g !== 'outOfService' && g !== 'cleaning') || counts[g] > 0,
-      ).map((group) => (
-        <li key={group} className={cx(styles.item, tones[group])}>
-          <span className={styles.dot} aria-hidden="true" />
-          {t(`adminTables.legend.${group}`)}
-          <span className={styles.count}>{counts[group]}</span>
-        </li>
-      ))}
+      {FLOOR_LEGEND.filter((g) => (g !== 'outOfService' && g !== 'cleaning') || counts[g] > 0).map(
+        (group) => (
+          <li key={group} className={cx(styles.item, tones[group])}>
+            <span className={styles.dot} aria-hidden="true" />
+            {t(`adminTables.legend.${group}`)}
+            <span className={styles.count}>{counts[group]}</span>
+          </li>
+        ),
+      )}
     </ul>
   );
 }

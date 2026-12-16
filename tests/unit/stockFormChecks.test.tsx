@@ -5,7 +5,6 @@ import { BookingRulesDialog } from '@/components/admin/reservations/BookingRules
 import { AdminWorkspaceProvider } from '@/components/admin/shell/AdminWorkspace';
 import { ToastProvider } from '@/context/ToastContext';
 import type { AdminBranch, ReservationRules } from '@/types/admin';
-import type { StockItem } from '@/types/inventory';
 import { ApiTestProvider, testBranch } from '../apiState';
 
 /*
