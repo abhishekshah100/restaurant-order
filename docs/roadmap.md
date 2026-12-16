@@ -314,17 +314,14 @@ Delivery history, by phase:
 
 ## Next up
 
-The Sales report is done. In order, still to come:
+The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
+order, still to come:
 
 - **Inventory made simple (E1–E7, 2026-12-14 plan).** The app does the routine work, the admin
   only what needs a person. All seven are built (below): E1 quick wins, E2 easy setup, E3 easy
   buying, E4 recipes and sold-out modes, E5 right numbers, E6 the new menu and plan split, E7
   phones and the final check.
 
-- **Tax classes per dish (India).** Decided: a class on the category, with an override on the
-  dish; prices entered before tax. Alcohol goes on a separate VAT bill with its own number series
-  next to the GST invoice; one payment covers both. Bills, invoices, credit notes, the register
-  and the Sales report split by rate.
 - **Payment gateway and SMS OTP.** See [Before production](#before-production).
 - **More reports:** waiter performance; kitchen performance for any period (the kitchen's
   Activity page covers today only); profit and loss, which first needs expenses to be recorded.
@@ -339,7 +336,11 @@ Each report needs a read endpoint in the backend (aggregation belongs on the ser
   (Nepali dates BS1–BS4 are built, below).
 - **Kitchen K3: hold and fire** (a waiter holds a round's courses until they fire them). The
   design is agreed; not built.
-- **Inventory:** storage areas.
+- **Inventory:** storage areas (to be planned).
+- **Tax classes per dish (India), in 2027.** Decided: a class on the category, with an override on the
+  dish; prices entered before tax. Alcohol goes on a separate VAT bill with its own number series
+  next to the GST invoice; one payment covers both. Bills, invoices, credit notes, the register
+  and the Sales report split by rate.
 - **IRD / CBMS sync (Nepal).** Invoices keep room for the sync status; nothing is sent yet.
 - **Push notifications** for new orders and requests. Floor staff already get a chime, vibration
   and a toast on the open device; the notification types exist as master values.
