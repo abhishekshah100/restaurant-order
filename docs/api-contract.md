@@ -270,6 +270,7 @@ All are backend only. The extras each carries are in its JSDoc.
 | `count_open`, `count_closed`, `count_needs_notes`, `transfer_closed`                           | 409    | Stock counts and transfers                                    |
 | `expiry_required`                                                                              | 400    | These items track expiry: give the date (`ingredients`)       |
 | `po_not_editable`, `po_not_approved`, `po_closed`, `return_exceeds`, `supplier_in_use`         | 409    | Purchasing                                                    |
+| `supplier_item_gone`                                                                           | 409    | Kept as it was, but off the supplier's list (`ingredients`)   |
 | `role_system`, `role_in_use`, `staff_exists`, `account_elsewhere`, `own_account`, `last_admin` | 409    | Staff and roles                                               |
 | `wrong_password`                                                                               | 401    | The current password is wrong (changing one's own)            |
 | `password_change_required`                                                                     | 403    | Choose your own password before going on                      |
@@ -1923,7 +1924,13 @@ yet are added (`merged: true`). Preferred only where no other supplier is. 400 n
 staff member can't manage buying.
 
 Errors: `po_not_editable` and `po_closed` (`status`), `po_not_approved`, `return_exceeds`
-(`lines`), `supplier_in_use` (`orders`). A delivery puts stock in at once (weighted average cost).
+(`lines`), `supplier_in_use` (`orders`), `supplier_item_gone` (`ingredients`).
+`PATCH …/suppliers/:id/items` replaces the whole list. An item nobody changed is sent with
+`keepPack: true` and no `packId` or `unit`: its pack stays as kept, whatever its name or size, and
+so does its price when `price` is left out. If it's no longer on the list, the save is refused with
+`supplier_item_gone`. Correcting a delivery's price (`POST …/receipts/:id/prices`) moves the
+supplier's price only for their newest delivery of that item, in the pack size on their list.
+A delivery puts stock in at once (weighted average cost).
 Supplier lists fill themselves: an item ordered at a price (`POST`/`PATCH …/orders`) that the
 supplier's list lacks joins it at that price and pack; a delivery keeps each listed price current.
 `POST …/orders` takes an optional `entryId`: sent again, the same order answers. Staff who don't

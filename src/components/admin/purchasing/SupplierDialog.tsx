@@ -19,20 +19,15 @@ import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
 import { parseCost, unitsLike } from '@/lib/inventory';
 import { internationalPhone } from '@/lib/phone';
-import type { InventoryUnit } from '@/types/inventory';
+import { supplierItemInput, type SupplierItemDraft } from '@/lib/purchasingFlow';
 import type { Supplier, SupplierInput } from '@/types/purchasing';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { CopySupplierDialog, useCopyTargets } from './CopySupplierDialog';
 import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
 
-interface ItemDraft {
+interface ItemDraft extends SupplierItemDraft {
   key: number;
-  ingredientId: string;
-  measure: string;
-  price: string;
-  code: string;
-  preferred: boolean;
 }
 let nextKey = 1;
 
@@ -123,7 +118,11 @@ export function SupplierDialog({
         ? t('adminInventory.errors.nameTaken')
         : isApiError(error, 'supplier_in_use')
           ? t('adminPurchasing.errors.supplierInUse')
-          : failedMessage(t, error, t('adminInventory.errors.failed'), marked),
+          : isApiError(error, 'supplier_item_gone')
+            ? t('adminPurchasing.errors.supplierItemGone', {
+                name: error.body?.ingredients?.[0] ?? '',
+              })
+            : failedMessage(t, error, t('adminInventory.errors.failed'), marked),
       { tone: 'error' },
     );
   // The phone as it is saved ("+977…": the branch's code added to a local number).
@@ -207,32 +206,12 @@ export function SupplierDialog({
       {
         branchId: branch.id,
         id: supplier.id,
-        items: items.map((i) => {
-          const current = supplier.items.find((c) => c.ingredientId === i.ingredientId);
-          const ingredient = byId.get(i.ingredientId);
-          // Unchanged pack: send the one it had (as a pack or unit of the ingredient).
-          const keep =
-            !i.measure && current && ingredient
-              ? ingredient.packs.find(
-                  (p) => p.name === current.pack.name && p.quantity === current.pack.size,
-                )
-              : undefined;
-          return {
-            ingredientId: i.ingredientId,
-            ...(i.measure.startsWith('pack:')
-              ? { packId: i.measure.slice(5) }
-              : i.measure
-                ? { unit: i.measure as InventoryUnit }
-                : keep
-                  ? { packId: keep.id }
-                  : current
-                    ? { unit: current.pack.unit }
-                    : {}),
-            price: parseCost(i.price) ?? 0,
-            ...(i.code.trim() ? { supplierCode: i.code.trim() } : {}),
-            preferred: i.preferred,
-          };
-        }),
+        items: items.map((i) =>
+          supplierItemInput(
+            i,
+            supplier.items.find((c) => c.ingredientId === i.ingredientId),
+          ),
+        ),
       },
       {
         // Done: back to the list, where their card has Order from them.
