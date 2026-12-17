@@ -593,8 +593,15 @@ from their session (theirs to pay); the backend never shows another guest's.
 
 **The guest's session as a cookie.** Reads the backend answers only to the guest who may see
 them (one of their orders, their table's bill, a payment) add `?sessionId=` with the session
-saved on the device ([`guestQuery.ts`](../src/api/guestQuery.ts)). Checkout sends an
-`idempotencyKey` per press of "Place order", so a retried request never places a second order.
+saved on the device ([`guestQuery.ts`](../src/api/guestQuery.ts)).
+
+**One order for each checkout.** "Place order" sends an `idempotencyKey` kept on the device beside
+the cart ([`orderKey.ts`](../src/lib/orderKey.ts)) until the order is placed or the cart is
+emptied. When an answer never comes (a slow network), the guest is told to try again, and pressing
+again, even after a reload, opens the order already placed. If the cart, note, address or payment
+method changed meanwhile, the order opens as first sent and a message asks the guest to check it
+and add anything missing. Until that press is answered, the running order found at the table isn't
+offered for "Add to my order" (the same dishes would be made twice).
 
 **Table links are signed.** A dine-in session needs the `qr=` token from the link staff print
 (Settings › Tables › QR codes). An edited or forged link is refused (`403 qr_invalid`) and the

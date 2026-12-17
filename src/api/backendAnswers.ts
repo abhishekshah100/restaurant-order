@@ -14,6 +14,15 @@ type Adapt = (data: unknown, sessionToken: string | undefined) => Promise<unknow
 
 const orderOf: Adapt = async (data, token) => (await toAppOrders([data as BackendOrder], token))[0];
 
+/** An order just placed, or (`alreadyPlaced`) by an earlier request with the same key. */
+const placedOrder: Adapt = async (data, token) => {
+  const { alreadyPlaced } = data as { alreadyPlaced?: true };
+  return {
+    ...((await orderOf(data, token)) as object),
+    ...(alreadyPlaced ? { alreadyPlaced } : {}),
+  };
+};
+
 /** `{ orders: [...] }` (with whatever else the answer carries). */
 const ordersIn: Adapt = async (data, token) => {
   const answer = data as { orders: BackendOrder[] };
@@ -60,7 +69,7 @@ const asIs: Adapt = (data) => Promise.resolve(data);
 
 const ADAPTERS: readonly (readonly [HttpMethod, string, Adapt])[] = [
   // The guest's orders.
-  ['POST', 'orders', orderOf],
+  ['POST', 'orders', placedOrder],
   ['GET', 'orders/:id', orderOf],
   ['POST', 'orders/:id/rounds', orderOf],
   ['PATCH', 'orders/:id', changeOf],

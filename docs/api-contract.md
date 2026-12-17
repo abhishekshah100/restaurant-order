@@ -554,9 +554,12 @@ Places an order.
 
 - **Auth:** none (session in body).
 - **Request:** [`PlaceOrderRequest`](../src/api/contracts.ts)
-  `{ sessionId, customerName, method, kitchenNote, lines, fulfilment, paymentId?, promoCode? }`;
+  `{ sessionId, customerName, method, kitchenNote, lines, fulfilment, paymentId?, promoCode?,
+idempotencyKey? }`;
   `fulfilment` is [`FulfilmentRequest`](../src/api/contracts.ts).
-- **Response:** `201` `Order` ([`src/types/order.ts`](../src/types/order.ts)), with `live`.
+- **Response:** `201` `Order` ([`src/types/order.ts`](../src/types/order.ts)), with `live`. The same
+  `idempotencyKey` again in the session: `200`, the order it placed as it is now, with
+  `alreadyPlaced: true` (nothing placed, whatever the body says).
 - **Errors:** `400 invalid_request`, `402 payment_required`, `403 phone_not_verified`,
   `404 session_not_found`, `409 payment_conflict`, `409 mode_unavailable`,
   `409 ordering_unavailable`, `409 table_disabled`, `422 empty_order`, `422 item_unavailable`

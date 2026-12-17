@@ -147,6 +147,8 @@ function isOrderRound(v: unknown): v is OrderRound {
 export type StoredOrder = Omit<Order, 'branchId' | 'mode'> & {
   branchId?: string;
   mode?: Order['mode'];
+  /** The checkout's key: the same again answers this order. */
+  idempotencyKey?: string;
 };
 
 const SETTLEMENTS = new Set<string>(PAYMENT_SETTLEMENTS);

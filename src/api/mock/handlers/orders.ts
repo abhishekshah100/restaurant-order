@@ -82,12 +82,13 @@ export function tableOrders(
 
 function placeOrderBody(raw: unknown) {
   const body = objectBody(raw);
-  const { method, kitchenNote, paymentId, customerName } = body;
+  const { method, kitchenNote, paymentId, customerName, idempotencyKey } = body;
   if (
     typeof customerName !== 'string' ||
     typeof kitchenNote !== 'string' ||
     !isPaymentMethodId(method) ||
-    (paymentId !== undefined && typeof paymentId !== 'string')
+    (paymentId !== undefined && typeof paymentId !== 'string') ||
+    (idempotencyKey !== undefined && typeof idempotencyKey !== 'string')
   ) {
     fail(400, 'invalid_request');
   }
@@ -98,6 +99,7 @@ function placeOrderBody(raw: unknown) {
     method,
     kitchenNote,
     paymentId,
+    idempotencyKey,
   };
 }
 
@@ -107,6 +109,16 @@ function placeOrderBody(raw: unknown) {
 export const placeOrder: Handler = async (ctx, { body: raw }) => {
   const body = placeOrderBody(raw);
   const { session, branch } = await liveSession(ctx, body.sessionId);
+  // The same checkout again: the order it placed.
+  const placed =
+    body.idempotencyKey &&
+    ctx.db.orders
+      .read()
+      .find((o) => o.sessionId === session.id && o.idempotencyKey === body.idempotencyKey);
+  if (placed) {
+    const order = (await placedOrders(ctx)).find((o) => o.id === placed.id);
+    if (order) return ok({ ...liveOrder(order, ctx.now(), branch), alreadyPlaced: true });
+  }
   assertOrdering(branch, session.mode);
   if (session.mode === 'dineIn') await assertTableInService(ctx, branch.id, session.table);
   const [menu, promotions, labels, seedOrders] = await Promise.all([
@@ -183,7 +195,8 @@ export const placeOrder: Handler = async (ctx, { body: raw }) => {
         transactionRef: payment.transactionRef,
       })
     : built;
-  ctx.db.orders.write([order, ...stored]);
+  const { idempotencyKey } = body;
+  ctx.db.orders.write([{ ...order, ...(idempotencyKey ? { idempotencyKey } : {}) }, ...stored]);
   if (payment) {
     ctx.db.payments.write(payments.map((p) => (p === payment ? { ...p, orderIds: [id] } : p)));
   }

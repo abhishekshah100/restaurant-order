@@ -188,7 +188,8 @@
     },
     "payOnline": "Pay {total}",
     "placeOrder": "Place order · {total}",
-    "placeError": "Couldn't place the order on this device. Please ask a waiter."
+    "placeError": "Couldn't place the order on this device. Please ask a waiter.",
+    "alreadyPlaced": "Your first order went through. Please check it and add anything missing."
   },
   "processing": {
     "loading": "Loading payment",
