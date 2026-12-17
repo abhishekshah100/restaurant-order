@@ -506,6 +506,17 @@ export const purchaseReturnsQuery = (
     queryFn: token && branchId ? () => api.purchaseReturns(token, branchId, range) : skipToken,
   });
 
+/** What each supplier is owed (`purchase.pay`); without days, this month's bought and paid. */
+export const payablesQuery = (
+  token: string | null,
+  branchId: string | undefined,
+  range: { from?: string; to?: string },
+) =>
+  queryOptions({
+    queryKey: ['admin', 'purchasing', branchId, 'payables', range, token] as const,
+    queryFn: token && branchId ? () => api.payables(token, branchId, range) : skipToken,
+  });
+
 export const stockBatchesQuery = (
   token: string | null,
   branchId: string | undefined,

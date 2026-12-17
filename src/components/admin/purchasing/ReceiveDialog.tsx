@@ -100,14 +100,23 @@ export function ReceiveDialog({
 }) {
   const t = useContent('common');
   const { branch, can, clock } = useAdminWorkspace();
-  const prices = can('purchase.manage', 'purchase.approve', 'inventory.manage', 'reports.view');
+  const prices = can(
+    'purchase.manage',
+    'purchase.approve',
+    'purchase.pay',
+    'inventory.manage',
+    'reports.view',
+  );
   const text = usePurchasingText();
   const { showToast } = useToast();
   const receive = useReceive();
   const photos = useProofPhotos(branch.id, 'purchasing');
   const suppliers = useSuppliers(branch.id).data?.suppliers ?? [];
   const ingredients = useIngredients(branch.id).data?.ingredients ?? [];
-  const onTheWay = (usePurchaseOrders(branch.id, {}).data?.orders ?? [])
+  const purchasing = usePurchaseOrders(branch.id, {}).data;
+  // Deliveries are bills to pay here: what the bill says in all, and by when.
+  const billed = prices && purchasing?.paymentsFrom !== undefined;
+  const onTheWay = (purchasing?.orders ?? [])
     .filter((o) => ON_THE_WAY.includes(o.status))
     .sort((a, b) => (a.expectedOn ?? '9999').localeCompare(b.expectedOn ?? '9999'));
   const [entryId] = useState(newEntryId);
@@ -119,6 +128,8 @@ export function ReceiveDialog({
   const [lines, setLines] = useState<Line[] | null>(null);
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [note, setNote] = useState('');
+  const [billTotal, setBillTotal] = useState('');
+  const [dueOn, setDueOn] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
   const [tried, setTried] = useState(false);
   const now = useNow();
@@ -161,8 +172,13 @@ export function ReceiveDialog({
   });
   const arriving = shown.filter((l) => counted(l) && cameOf(l) > 0);
   const uploading = photos.unsettled([PHOTO]);
+  const billTotalWrong = billTotal.trim() !== '' && parseCost(billTotal) === null;
   const ready =
-    Boolean(supplierOf) && arriving.length > 0 && problems.every((p) => p === null) && !uploading;
+    Boolean(supplierOf) &&
+    arriving.length > 0 &&
+    problems.every((p) => p === null) &&
+    !billTotalWrong &&
+    !uploading;
   const checkedCount = shown.filter((l) => l.orderLineId && l.check !== 'open').length;
 
   const submit = () => {
@@ -179,6 +195,8 @@ export function ReceiveDialog({
           ...(invoiceNumber.trim() ? { invoiceNumber: invoiceNumber.trim() } : {}),
           ...(proofKey ? { proofKey } : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
+          ...(billed && billTotal.trim() ? { billTotal: parseCost(billTotal) ?? 0 } : {}),
+          ...(billed && dueOn ? { dueOn } : {}),
           lines: arriving.map<ReceiptLineInput>((l) => {
             const rejected = l.rejected.trim() ? (parseQuantity(l.rejected) ?? 0) : 0;
             const expires = expiresOf(l);
@@ -723,6 +741,34 @@ export function ReceiveDialog({
               label={t('adminPurchasing.receive.photoLabel')}
               max={1}
             />
+            {billed && (
+              <div className={styles.billRow}>
+                <Input
+                  id="grn-bill-total"
+                  label={t('adminPurchasing.receive.billTotal')}
+                  optional
+                  inputMode="decimal"
+                  autoComplete="off"
+                  maxLength={10}
+                  hint={t('adminPurchasing.receive.billTotalHint')}
+                  value={billTotal}
+                  error={
+                    tried && billTotalWrong
+                      ? t('adminPurchasing.receive.billTotalError')
+                      : undefined
+                  }
+                  onChange={(event) => setBillTotal(event.target.value.replace(/[^\d.]/g, ''))}
+                />
+                <DateInput
+                  id="grn-due"
+                  label={t('adminPurchasing.receive.dueOn')}
+                  optional
+                  hint={t('adminPurchasing.receive.dueOnHint')}
+                  value={dueOn}
+                  onChange={(event) => setDueOn(event.target.value)}
+                />
+              </div>
+            )}
             <button
               type="button"
               className={styles.moreToggle}

@@ -1,5 +1,7 @@
 import type {
+  BillInput,
   OrderInput,
+  PayablesResponse,
   PriceChangesResponse,
   PurchaseOrder,
   PurchaseOrdersResponse,
@@ -11,9 +13,13 @@ import type {
   ReturnInput,
   ReturnsResponse,
   Supplier,
+  SupplierAccount,
   SupplierCopyResult,
   SupplierInput,
   SupplierItemInput,
+  SupplierPayment,
+  SupplierPaymentInput,
+  SupplierPaymentsResponse,
   SuppliersResponse,
 } from '@/types/purchasing';
 import { apiDelete, apiGet, apiPatch, apiPost, backendBlob } from '../client';
@@ -93,6 +99,47 @@ export const purchasingApi = {
     apiGet<ReturnsResponse>(`${purchasing(branchId)}/returns${searchOf(range)}`, bearer(token)),
   createPurchaseReturn: (token: string, branchId: string, body: ReturnInput) =>
     apiPost<PurchaseReturn>(`${purchasing(branchId)}/returns`, body, bearer(token)),
+  /** What each supplier is owed, and bought and paid in the days given. */
+  payables: (token: string, branchId: string, range: { from?: string; to?: string }) =>
+    apiGet<PayablesResponse>(`${purchasing(branchId)}/payments${searchOf(range)}`, bearer(token)),
+  startSupplierPayments: (token: string, branchId: string, from: string) =>
+    apiPost<PayablesResponse>(`${purchasing(branchId)}/payments/start`, { from }, bearer(token)),
+  supplierPayments: (token: string, branchId: string, range: { from: string; to: string }) =>
+    apiGet<SupplierPaymentsResponse>(
+      `${purchasing(branchId)}/payments/history${searchOf(range)}`,
+      bearer(token),
+    ),
+  supplierAccount: (token: string, branchId: string, id: string, before?: string) =>
+    apiGet<SupplierAccount>(
+      `${purchasing(branchId)}/suppliers/${seg(id)}/account${searchOf({ before })}`,
+      bearer(token),
+    ),
+  setSupplierOpening: (token: string, branchId: string, id: string, amount: number) =>
+    apiPatch<SupplierAccount>(
+      `${purchasing(branchId)}/suppliers/${seg(id)}/opening`,
+      { amount },
+      bearer(token),
+    ),
+  paySupplier: (token: string, branchId: string, id: string, body: SupplierPaymentInput) =>
+    apiPost<SupplierPayment>(
+      `${purchasing(branchId)}/suppliers/${seg(id)}/payments`,
+      body,
+      bearer(token),
+    ),
+  cancelSupplierPayment: (token: string, branchId: string, id: string, reason: string) =>
+    apiPost<SupplierPayment>(
+      `${purchasing(branchId)}/payments/${seg(id)}/cancel`,
+      { reason },
+      bearer(token),
+    ),
+  setSupplierBill: (token: string, branchId: string, id: string, body: BillInput) =>
+    apiPatch<Receipt>(`${purchasing(branchId)}/receipts/${seg(id)}/bill`, body, bearer(token)),
+  setReturnCredit: (token: string, branchId: string, id: string, credit: number | null) =>
+    apiPatch<PurchaseReturn>(
+      `${purchasing(branchId)}/returns/${seg(id)}/credit`,
+      { credit },
+      bearer(token),
+    ),
   uploadPurchaseProof: (token: string, branchId: string, body: PaymentProofRequest) =>
     apiPost<PaymentProofResponse>(`${purchasing(branchId)}/proofs`, body, bearer(token)),
   /** An invoice photo's bytes (private). Backend only. */

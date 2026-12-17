@@ -76,7 +76,7 @@ export function useAuditText() {
       const n = num(key);
       return n === undefined ? '–' : money.format(n);
     };
-    /** With its paisa when it has some (expenses). */
+    /** With its paisa when it has some (expenses, supplier payments). */
     const exact = (key: string) => money.formatExact(num(key) ?? 0);
     const target = event.target?.id ?? '';
     const order = target;
@@ -287,6 +287,57 @@ export function useAuditText() {
           ),
           // Typed by staff, as they wrote it.
           reason: event.reason,
+        };
+      }
+      case 'supplier.paymentsStarted':
+        return {
+          title: say('supplier_paymentsStarted', { day: clock.day(str('from')) }),
+          detail: str('was')
+            ? t('adminAudit.details.was', { before: clock.day(str('was')) })
+            : undefined,
+        };
+      case 'supplier.paid':
+      case 'supplier.paymentCancelled':
+        return {
+          title: say(event.action.replace('.', '_'), {
+            amount: exact('amount'),
+            supplier: str('supplier'),
+          }),
+          detail: str('day')
+            ? t('adminAudit.details.supplierDay', { day: clock.day(str('day')) })
+            : undefined,
+          // Typed by staff, as they wrote it.
+          reason: event.reason,
+        };
+      case 'supplier.openingChanged':
+      case 'supplier.creditChanged':
+        return {
+          title: say(event.action.replace('.', '_'), {
+            amount: exact('amount'),
+            supplier: str('supplier'),
+            n: num('number') ?? '',
+          }),
+          detail: t('adminAudit.details.was', { before: money.formatExact(num('was') ?? 0) }),
+        };
+      case 'supplier.billChanged': {
+        const was = (d.was ?? {}) as { total?: unknown };
+        return {
+          title: say('supplier_billChanged', {
+            n: num('number') ?? '',
+            supplier: str('supplier'),
+          }),
+          detail: join(
+            'total' in d &&
+              (num('total') === undefined
+                ? t('adminAudit.details.billItems')
+                : t('adminAudit.details.billTotal', { amount: exact('total') })),
+            typeof was.total === 'number' &&
+              t('adminAudit.details.was', { before: money.formatExact(was.total) }),
+            'dueOn' in d &&
+              (str('dueOn')
+                ? t('adminAudit.details.billDue', { day: clock.day(str('dueOn')) })
+                : t('adminAudit.details.billNoDue')),
+          ),
         };
       }
       case 'menu.priceChanged': {

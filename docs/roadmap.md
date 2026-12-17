@@ -31,6 +31,7 @@ and Upstash (Redis).
 | Roles and permissions     | Done        | [settings.md](settings.md#staff--roles)                                       |
 | Cash register             | Done        | [staff-app.md](staff-app.md#cash-register)                                    |
 | Expenses                  | Built       | [staff-app.md](staff-app.md#expenses) (2026-12-17, not released)              |
+| Supplier payments         | Built       | [staff-app.md](staff-app.md#purchasing) (2026-12-17, not released)            |
 | Refunds and cancellations | Done        | [staff-app.md](staff-app.md#refunds--cancellations)                           |
 | Shifts and attendance     | Done        | [staff-app.md](staff-app.md#shifts--attendance)                               |
 | Inventory                 | Done        | [staff-app.md](staff-app.md#inventory)                                        |
@@ -321,6 +322,11 @@ migration `20261229090000_expenses`, then `db:catalog`): rent, electricity, sala
 costs with a photo of the bill, month totals by category and way paid, cash from the drawer kept in
 step with the cash register, Excel and print ([staff-app.md](staff-app.md#expenses)). Still open for
 it: expenses that repeat each month, and profit and loss, which can now be built on it.
+
+**Supplier bills and payments** is the second (built 2026-12-17, not released: migration
+`20261230090000_supplier_payments`, then `db:catalog`): what each supplier is owed, what's late, and
+what was paid, part by part ([staff-app.md](staff-app.md#purchasing)). Still open for it: a photo of
+the payment slip, and a printed statement for the supplier.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

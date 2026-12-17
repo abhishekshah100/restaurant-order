@@ -34,6 +34,12 @@ type AuditAction =
   | 'expense.added'
   | 'expense.changed'
   | 'expense.cancelled'
+  | 'supplier.paymentsStarted'
+  | 'supplier.openingChanged'
+  | 'supplier.paid'
+  | 'supplier.paymentCancelled'
+  | 'supplier.billChanged'
+  | 'supplier.creditChanged'
   | 'menu.priceChanged'
   | 'menu.availabilityChanged'
   | 'menu.dishRemoved'
@@ -55,7 +61,15 @@ type AuditAction =
 
 /** The log's areas, as the page filters them. */
 export type AuditArea =
-  'orders' | 'tables' | 'invoices' | 'cash' | 'expenses' | 'menu' | 'settings' | 'staff';
+  | 'orders'
+  | 'tables'
+  | 'invoices'
+  | 'cash'
+  | 'expenses'
+  | 'suppliers'
+  | 'menu'
+  | 'settings'
+  | 'staff';
 
 /** One entry: who did what to what, when, why; `details` as the action recorded them (major units). */
 export interface AuditEvent {
@@ -72,6 +86,7 @@ export interface AuditEvent {
       | 'cashSession'
       | 'cashDay'
       | 'expense'
+      | 'supplier'
       | 'dish'
       | 'branch'
       | 'staff'

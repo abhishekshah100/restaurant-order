@@ -4,15 +4,17 @@ import { useState } from 'react';
 import { api } from '@/api/endpoints';
 import { isApiError, isRemovedProof } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
-import { useContent, useReceipt } from '@/api/hooks';
-import { useConfirmPrices, useCreatePurchaseReturn } from '@/api/mutations';
+import { useContent, usePurchaseOrders, useReceipt } from '@/api/hooks';
+import { useConfirmPrices, useCreatePurchaseReturn, useSetSupplierBill } from '@/api/mutations';
 import { Button, Dialog, Icon, Input, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useAdminToken } from '@/hooks/useAdminSession';
 import { cx } from '@/lib/cx';
 import { newEntryId, parseCost, parseQuantity } from '@/lib/inventory';
+import { billDraft, billInput, billProblems } from '@/lib/supplierPayments';
 import type { Receipt, ReturnReason } from '@/types/purchasing';
 import { hasFeature } from '@/lib/adminPlan';
+import { DateInput } from '../DateInput';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { Qty } from './Qty';
 import { usePurchasingText } from './usePurchasingText';
@@ -271,11 +273,102 @@ function PricesForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void 
   );
 }
 
+/** The bill as its paper says: the total, the day to pay it, its number and date. */
+function BillForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void }) {
+  const t = useContent('common');
+  const { branch } = useAdminWorkspace();
+  const text = usePurchasingText();
+  const { showToast } = useToast();
+  const save = useSetSupplierBill();
+  const [draft, setDraft] = useState(() => billDraft(receipt));
+  const [tried, setTried] = useState(false);
+  const set = (change: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...change }));
+  const problems = billProblems(draft);
+  const submit = () => {
+    setTried(true);
+    if (problems.total) return;
+    const body = billInput(draft, receipt);
+    if (!body) {
+      onDone();
+      return;
+    }
+    save.mutate(
+      { branchId: branch.id, id: receipt.id, body },
+      {
+        onSuccess: () => {
+          showToast(t('adminPurchasing.receipts.billSaved'), { tone: 'success' });
+          onDone();
+        },
+        onError: (error) =>
+          showToast(failedMessage(t, error, t('adminInventory.errors.failed')), { tone: 'error' }),
+      },
+    );
+  };
+  return (
+    <section className={styles.billBox} aria-labelledby="bill-title">
+      <span id="bill-title" className={styles.blockTitle}>
+        {t('adminPurchasing.receipts.billTitle')}
+      </span>
+      <span className={styles.muted}>{t('adminPurchasing.receipts.billIntro')}</span>
+      <div className={styles.billRow}>
+        <Input
+          id="bill-total"
+          label={t('adminPurchasing.receipts.billTotal')}
+          optional
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={10}
+          hint={t('adminPurchasing.receipts.billTotalHint', {
+            amount: text.money((receipt.total ?? 0) + (receipt.tax ?? 0)),
+          })}
+          value={draft.total}
+          error={tried && problems.total ? t('adminPurchasing.receipts.billTotalError') : undefined}
+          onChange={(event) => set({ total: event.target.value.replace(/[^\d.]/g, '') })}
+        />
+        <DateInput
+          id="bill-due"
+          label={t('adminPurchasing.receipts.dueOn')}
+          optional
+          hint={t('adminPurchasing.receipts.dueOnHint')}
+          value={draft.dueOn}
+          onChange={(event) => set({ dueOn: event.target.value })}
+        />
+      </div>
+      <div className={styles.billRow}>
+        <Input
+          id="bill-number"
+          label={t('adminPurchasing.receipts.invoice')}
+          optional
+          maxLength={40}
+          value={draft.invoiceNumber}
+          onChange={(event) => set({ invoiceNumber: event.target.value })}
+        />
+        <DateInput
+          id="bill-date"
+          label={t('adminPurchasing.receipts.invoiceDate')}
+          optional
+          value={draft.invoiceDate}
+          onChange={(event) => set({ invoiceDate: event.target.value })}
+        />
+      </div>
+      <div className={styles.footButtons}>
+        <Button variant="secondary" onClick={onDone}>
+          {t('adminPurchasing.returns.cancel')}
+        </Button>
+        <Button iconStart="check" loading={save.isPending} onClick={submit}>
+          {t('adminPurchasing.receipts.saveBill')}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 /**
  * One delivery: from whom, against which order, when and who took it in, the bill's number and
  * photo; each item with what came, what was refused (and why) and sent back, its price (flagged
  * when far above what was expected, or still to confirm); the total. Managers confirm or correct
- * prices (opened by itself while some are to confirm) and send items back.
+ * prices (opened by itself while some are to confirm) and send items back; where supplier payments
+ * are tracked, its bill (total, day to pay) too.
  */
 export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useContent('common');
@@ -285,7 +378,10 @@ export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void
   const text = usePurchasingText();
   const receipt = useReceipt(branch.id, id).data;
   const manage = can('purchase.manage');
-  const [mode, setMode] = useState<'view' | 'prices' | 'return' | null>(null);
+  // Where supplier payments are tracked, its bill can be put right.
+  const tracked = usePurchaseOrders(branch.id, {}).data?.paymentsFrom !== undefined;
+  const setsBill = tracked && can('purchase.pay', 'purchase.manage');
+  const [mode, setMode] = useState<'view' | 'prices' | 'return' | 'bill' | null>(null);
   const pending = receipt?.lines.some((l) => l.pricePending) ?? false;
   // Prices still to confirm: that's the job, so it opens on it.
   const shown = mode ?? (pending && manage ? 'prices' : 'view');
@@ -318,14 +414,21 @@ export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void
       presentation="adaptive"
       className={styles.orderDialog}
       title={receipt ? text.ref('delivery', receipt.number) : t('adminInventory.loading')}
-      {...(receipt && manage && shown === 'view' && (canReturn || receipt.lines.length > 0)
+      {...(receipt && (manage || setsBill) && shown === 'view'
         ? {
             footer: (
               <div className={styles.footButtons}>
-                <Button variant="secondary" iconStart="tag" onClick={() => setMode('prices')}>
-                  {t('adminPurchasing.receipts.correctPrices')}
-                </Button>
-                {canReturn && (
+                {setsBill && (
+                  <Button variant="secondary" iconStart="pencil" onClick={() => setMode('bill')}>
+                    {t('adminPurchasing.receipts.bill')}
+                  </Button>
+                )}
+                {manage && (
+                  <Button variant="secondary" iconStart="tag" onClick={() => setMode('prices')}>
+                    {t('adminPurchasing.receipts.correctPrices')}
+                  </Button>
+                )}
+                {manage && canReturn && (
                   <Button variant="secondary" iconStart="back" onClick={() => setMode('return')}>
                     {t('adminPurchasing.returns.start')}
                   </Button>
@@ -375,6 +478,7 @@ export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void
               onDone={() => setMode('view')}
             />
           )}
+          {shown === 'bill' && <BillForm receipt={receipt} onDone={() => setMode('view')} />}
           {shown === 'return' && <ReturnForm receipt={receipt} onDone={() => setMode('view')} />}
 
           {shown === 'view' && (
@@ -450,6 +554,18 @@ export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void
                     <dt>{t('adminPurchasing.orders.grand')}</dt>
                     <dd>{text.money(receipt.total + (receipt.tax ?? 0))}</dd>
                   </div>
+                  {receipt.billTotal !== undefined && (
+                    <div>
+                      <dt>{t('adminPurchasing.receipts.billTotal')}</dt>
+                      <dd>{text.money(receipt.billTotal)}</dd>
+                    </div>
+                  )}
+                  {tracked && receipt.dueOn && (
+                    <div>
+                      <dt>{t('adminPurchasing.receipts.dueOn')}</dt>
+                      <dd>{clock.day(receipt.dueOn)}</dd>
+                    </div>
+                  )}
                 </dl>
               )}
               {receipt.note && (

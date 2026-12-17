@@ -15,6 +15,8 @@ export type CashMovementReason =
   | 'deposit'
   /** An expense paid from the drawer: it moves with the expense, never by hand. */
   | 'expense'
+  /** A supplier paid from the drawer: it moves with that payment, never by hand. */
+  | 'supplier'
   | 'other';
 
 export interface CashMovement {

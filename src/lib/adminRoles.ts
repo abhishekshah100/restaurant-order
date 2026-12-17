@@ -58,7 +58,13 @@ export const PERMISSION_GROUPS: readonly {
   },
   {
     id: 'purchasing',
-    permissions: ['purchase.view', 'purchase.manage', 'purchase.approve', 'purchase.receive'],
+    permissions: [
+      'purchase.view',
+      'purchase.manage',
+      'purchase.approve',
+      'purchase.receive',
+      'purchase.pay',
+    ],
     feature: 'inventory',
   },
   { id: 'menu', permissions: ['menu.manage', 'tables.manage'] },
@@ -143,7 +149,8 @@ export type PermissionWord =
   | 'purchase_view'
   | 'purchase_manage'
   | 'purchase_approve'
-  | 'purchase_receive';
+  | 'purchase_receive'
+  | 'purchase_pay';
 
 export interface RoleDraft {
   name: string;

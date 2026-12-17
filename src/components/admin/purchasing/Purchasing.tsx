@@ -1,15 +1,17 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import { useContent, usePurchaseOrders } from '@/api/hooks';
 import { Button } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
+import { useQueryParam } from '@/hooks/useQueryParam';
 import styles from '../inventory/Inventory.module.css';
 import own from './Purchasing.module.css';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { OrdersTab } from './OrdersTab';
+import { PaymentsTab } from './PaymentsTab';
 import { ReceiptsTab } from './ReceiptsTab';
 import { SuppliersTab } from './SuppliersTab';
 import { TodayTab } from './TodayTab';
@@ -27,13 +29,14 @@ const SettingsDialog = dynamic(() => import('./SettingsDialog').then((m) => m.Se
   ssr: false,
 });
 
-type TabId = 'today' | 'orders' | 'receipts' | 'suppliers';
-const TABS: readonly TabId[] = ['today', 'orders', 'receipts', 'suppliers'];
+type TabId = 'today' | 'orders' | 'receipts' | 'suppliers' | 'payments';
+const TABS: readonly TabId[] = ['today', 'orders', 'receipts', 'suppliers', 'payments'];
 
 /**
  * /admin/dashboard/purchasing/: buying for the branch. Today first (setting up, then what's low,
  * to approve, to send, arriving and prices to check), then orders, deliveries (prices to look
- * at, returns) and suppliers. Settings (approval, price alerts) for approvers, from the head.
+ * at, returns), suppliers and, for who pays them, their bills and payments (?tab=payments opens
+ * there). Settings (approval, price alerts) for approvers, from the head.
  * What staff can do follows their purchasing permissions; prices only for those who see them.
  * Backend only.
  */
@@ -42,7 +45,18 @@ export function Purchasing() {
   const { clock, branch, can } = useAdminWorkspace();
   const backend = isBackendEnabled();
   const today = clock.dayKey(useNow() ?? new Date());
-  const [tab, setTab] = useState<TabId>('today');
+  const pays = can('purchase.pay');
+  const [picked, setTab] = useState<TabId | null>(null);
+  const tabs = TABS.filter((id) => id !== 'payments' || pays);
+  const asked = useQueryParam('tab');
+  const tab = picked ?? tabs.find((id) => id === asked) ?? 'today';
+  // The last tabs are off-screen on a phone: a link to one brings it into view.
+  const chosen = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    chosen.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [tab]);
+  // A supplier to pay, from Today.
+  const [paying, setPaying] = useState<string | undefined>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const approves = can('purchase.approve');
   const settings = usePurchaseOrders(branch.id, {}, backend && approves).data;
@@ -76,14 +90,18 @@ export function Purchasing() {
       ) : (
         <>
           <div className={styles.tabs} role="tablist" aria-label={t('adminPurchasing.tabs.label')}>
-            {TABS.map((id) => (
+            {tabs.map((id) => (
               <button
                 key={id}
+                ref={tab === id ? chosen : undefined}
                 type="button"
                 role="tab"
                 aria-selected={tab === id}
                 className={styles.tab}
-                onClick={() => setTab(id)}
+                onClick={() => {
+                  setPaying(undefined);
+                  setTab(id);
+                }}
               >
                 {t(`adminPurchasing.tabs.${id}`)}
               </button>
@@ -95,8 +113,13 @@ export function Purchasing() {
               onReceive={(orderId) => setReceiving(orderId ? { orderId } : {})}
               onOpenReceipt={setReceipt}
               onSuppliers={() => setTab('suppliers')}
+              onPay={(supplierId) => {
+                setPaying(supplierId);
+                setTab('payments');
+              }}
             />
           )}
+          {tab === 'payments' && <PaymentsTab today={today} opened={paying} />}
           {tab === 'orders' && (
             <OrdersTab
               onOpen={setOrder}

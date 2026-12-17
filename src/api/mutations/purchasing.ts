@@ -3,12 +3,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminToken } from '@/hooks/useAdminSession';
 import type {
+  BillInput,
   OrderInput,
   PurchasingSettings,
   ReceiptInput,
   ReturnInput,
   SupplierInput,
   SupplierItemInput,
+  SupplierPaymentInput,
 } from '@/types/purchasing';
 import type { PaymentProofRequest } from '../contracts';
 import { api } from '../endpoints';
@@ -20,13 +22,14 @@ import { requireToken } from './shared';
 /** Purchasing changed: it, and the stock it moves, are read again. */
 function usePurchasingMutation<V extends { branchId: string }, R>(
   call: (token: string, variables: V) => Promise<R>,
+  /** A supplier paid: the cash register is read again too (it may have paid). */
+  changed: 'purchasingChanged' | 'supplierPaid' = 'purchasingChanged',
 ) {
   const client = useQueryClient();
   const token = useAdminToken();
   return useMutation({
     mutationFn: (variables: V) => call(requireToken(token), variables),
-    onSettled: (_data, _error, variables) =>
-      refreshAfter(client, 'purchasingChanged', branchOf(variables)),
+    onSettled: (_data, _error, variables) => refreshAfter(client, changed, branchOf(variables)),
   });
 }
 
@@ -97,6 +100,44 @@ export const useConfirmPrices = () =>
 export const useCreatePurchaseReturn = () =>
   usePurchasingMutation((token, v: { branchId: string; body: ReturnInput }) =>
     api.createPurchaseReturn(token, v.branchId, v.body),
+  );
+
+/* Supplier bills and payments. */
+
+/** POST …/purchasing/payments/start: deliveries from that day are bills to pay. */
+export const useStartSupplierPayments = () =>
+  usePurchasingMutation((token, v: { branchId: string; from: string }) =>
+    api.startSupplierPayments(token, v.branchId, v.from),
+  );
+
+export const useSetSupplierOpening = () =>
+  usePurchasingMutation((token, v: { branchId: string; id: string; amount: number }) =>
+    api.setSupplierOpening(token, v.branchId, v.id, v.amount),
+  );
+
+export const useSetSupplierBill = () =>
+  usePurchasingMutation((token, v: { branchId: string; id: string; body: BillInput }) =>
+    api.setSupplierBill(token, v.branchId, v.id, v.body),
+  );
+
+export const useSetReturnCredit = () =>
+  usePurchasingMutation((token, v: { branchId: string; id: string; credit: number | null }) =>
+    api.setReturnCredit(token, v.branchId, v.id, v.credit),
+  );
+
+export const usePaySupplier = () =>
+  usePurchasingMutation(
+    (token, v: { branchId: string; id: string; body: SupplierPaymentInput }) =>
+      api.paySupplier(token, v.branchId, v.id, v.body),
+    'supplierPaid',
+  );
+
+/** Kept, with why; its bills are owed again. */
+export const useCancelSupplierPayment = () =>
+  usePurchasingMutation(
+    (token, v: { branchId: string; id: string; reason: string }) =>
+      api.cancelSupplierPayment(token, v.branchId, v.id, v.reason),
+    'supplierPaid',
   );
 
 /** POST …/purchasing/proofs: an invoice photo kept privately; its key. */

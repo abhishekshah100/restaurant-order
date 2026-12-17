@@ -37,6 +37,7 @@ const AREAS = [
   'invoices',
   'cash',
   'expenses',
+  'suppliers',
   'menu',
   'settings',
   'staff',
@@ -55,6 +56,7 @@ const AREA_ICON = {
   invoices: 'list',
   cash: 'cash',
   expenses: 'list',
+  suppliers: 'store',
   menu: 'menu',
   settings: 'sliders',
   staff: 'user',
@@ -62,6 +64,8 @@ const AREA_ICON = {
 
 const areaOf = (action: AuditEvent['action']): AuditArea => {
   if (action.startsWith('cash.')) return 'cash';
+  if (action.startsWith('expense.')) return 'expenses';
+  if (action.startsWith('supplier.')) return 'suppliers';
   if (action.startsWith('menu.')) return 'menu';
   if (action.startsWith('settings.')) return 'settings';
   if (action.startsWith('table.')) return 'tables';

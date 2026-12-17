@@ -170,6 +170,8 @@ export const AFTER = {
   stockChanged: ['stock', 'menu'],
   recipeChanged: ['stock', 'menu'],
   purchasingChanged: ['purchasing', 'stock', 'menu'],
+  /** A supplier paid, or that cancelled (from the drawer: its cash too). */
+  supplierPaid: ['purchasing', 'cashRegister', 'cashSession'],
 
   /* Branch */
   featuresChanged: ['features', 'adminBranches', 'stock', 'menu'],

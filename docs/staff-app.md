@@ -248,7 +248,7 @@ Labels are `common › adminShell.nav.<id>` (plain words: Stock, Purchases, Acti
 | Money   | Expenses                | `expenses.manage`                                                            |                                              |
 | Manage  | Menu                    | `menu.manage`, `menu.availability.update`                                    |                                              |
 | Manage  | Stock                   | `inventory.view`, `.manage`, `.adjust`, `.wastage`, `.count`                 | low + out + expiring + expired               |
-| Manage  | Purchases               | `purchase.view`, `.manage`, `.approve`, `.receive`                           |                                              |
+| Manage  | Purchases               | `purchase.view`, `.manage`, `.approve`, `.receive`, `.pay`                   |                                              |
 | Manage  | Shifts & attendance     | `rota.plan`, `reports.view`, `attendance.fix`                                | time off and swaps waiting                   |
 | Reports | Sales                   | `reports.view`                                                               |                                              |
 | Reports | Activity log            | `audit.view`                                                                 |                                              |
@@ -1206,20 +1206,22 @@ batches are written off with one tap, never automatically.
 
 ## Purchasing
 
-- **Route:** `/admin/dashboard/purchasing/` (`purchase.view`, `.manage`, `.approve` or
-  `.receive`). Backend only, and only while inventory is on.
+- **Route:** `/admin/dashboard/purchasing/` (`purchase.view`, `.manage`, `.approve`, `.receive` or
+  `.pay`); `?tab=payments` opens on Payments. Backend only, and only while inventory is on.
 - **Components:** [`src/components/admin/purchasing/`](../src/components/admin/purchasing/):
   `Purchasing`, `TodayTab`, `OrdersTab`, `OrderEditor`, `OrderDialog`, `ReceiptsTab`,
   `ReceiveDialog`, `ReceiptDialog`, `SuppliersTab`, `SupplierDialog`, `SettingsDialog`, `OrderPrint`,
-  `useSendOrder`. Logic in [`src/lib/purchasingFlow.ts`](../src/lib/purchasingFlow.ts) and
-  [`src/lib/purchasingToday.ts`](../src/lib/purchasingToday.ts).
+  `useSendOrder`, `PaymentsTab`, `SupplierAccountDialog`, `PaySupplierDialog`, `AccountForms`,
+  `usePaymentsExcel`. Logic in [`src/lib/purchasingFlow.ts`](../src/lib/purchasingFlow.ts),
+  [`src/lib/purchasingToday.ts`](../src/lib/purchasingToday.ts) and
+  [`src/lib/supplierPayments.ts`](../src/lib/supplierPayments.ts).
 
 Tabs:
 
 - **Today:** until buying is set up, four steps (ingredients in Inventory, a supplier, what they
   sell, a first order). Then cards: running low by supplier (one tap makes the order with
   quantities filled in), to approve, to send, arriving today or late (Receive), delivered prices
-  to check. "All caught up" when nothing waits.
+  to check, bills to pay (late or within a week). "All caught up" when nothing waits.
 - **Orders:** every order as a card with its progress (placed, sent, arrived) and one next step:
   Approve, **Send on WhatsApp** (which also marks it sent), Receive. Views: to do, on the way,
   done, all; search. A new order shows the supplier's items with stock, last price and a suggested
@@ -1237,6 +1239,22 @@ Tabs:
   (`CopySupplierDialog`): tick branches in the same currency where you manage buying; the
   supplier goes there with what they sell at the same prices (one of the same name there keeps
   its details and gets what's missing). Not shown when no branch qualifies.
+- **Payments** (`purchase.pay`: Admin and Manager by default): what each supplier is owed.
+  - **Starting:** a card says what it does and asks from which day (today by default, up to a year
+    back). Deliveries since are bills to pay; earlier ones count as paid, and what was still owed
+    then is typed on the supplier ("Owed from before"). The day can change until the first payment.
+  - **The tab:** to pay, late, due in 7 days and paid ahead; then the suppliers, late ones first,
+    with what was bought and paid this or last month. **Excel** has the suppliers as they stand now
+    and the payments of that month.
+  - **A supplier:** the open bills and everything so far (deliveries, returns, payments). A bill opens
+    its delivery, where **Bill details** takes the paper's total (tax, transport, rounding), the day
+    to pay, number and date; stock keeps the items' prices. Receiving a delivery asks for the
+    total and day too, once started.
+  - **Paying:** tick bills (their sum fills the amount) or type an amount, which pays the oldest
+    first; how, the day, a cheque's number, a note. More than what's owed is saved only once ticked
+    as meant; it comes off the next bill. Cash from the drawer needs it open, and the register shows
+    "Supplier payment" with no Edit or Reverse.
+  - A wrong payment is **cancelled** with why, never changed: it stays in the list, crossed out.
 - **Settings** (from the page head, `purchase.approve`): whether orders need approval (off by
   default; every order, or those above an amount) and how far above the expected price a
   delivered one is flagged.
@@ -1250,9 +1268,10 @@ Tabs:
 - **Endpoints:** `GET /admin/branches/:branchId/audit` and `…/audit/export.csv`.
 
 Who did what at the branch, newest first: cancellations, refunds, discounts, write-offs, prices,
-settings, staff and roles, sign-ins, invoices. Filter by days (today without any; up to 92, back
-seven years), area (Orders & bills, Tables, Invoices, Cash drawer, Menu prices, Settings, Staff &
-roles) and person. Each entry is a sentence with why and the particulars, linking to its table.
+settings, staff and roles, sign-ins, invoices, expenses, supplier
+payments. Filter by days (today without any; up to 92, back
+seven years), area (Orders & bills, Tables, Invoices, Cash drawer, Expenses, Supplier payments,
+Menu prices, Settings, Staff & roles) and person. Each entry is a sentence with why and the particulars, linking to its table.
 100 at a time; the filtered days download as CSV. Entries can't be changed.
 
 - **View bill:** an entry about an order (refunds, discounts, cancellations, left-off amounts,

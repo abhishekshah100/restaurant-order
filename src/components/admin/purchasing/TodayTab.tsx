@@ -4,6 +4,7 @@ import { useState } from 'react';
 import {
   useContent,
   useInventoryStock,
+  usePayables,
   usePriceChanges,
   usePurchaseOrders,
   useSuppliers,
@@ -16,6 +17,7 @@ import { ADMIN_NAV, INVENTORY_READERS } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
 import { readyOrders } from '@/lib/inventoryPlanning';
 import { setupProgress, todayWork, type SetupStep } from '@/lib/purchasingToday';
+import { suppliersToPay } from '@/lib/supplierPayments';
 import type { PurchaseOrder } from '@/types/purchasing';
 import { InfoTip } from '../inventory/InfoTip';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -39,14 +41,16 @@ export interface TodayActions {
   onOpenReceipt: (id: string) => void;
   /** Suppliers, to add one or say what they sell. */
   onSuppliers: () => void;
+  /** Pay a supplier (Payments). */
+  onPay: (supplierId: string) => void;
 }
 
 /**
  * Purchasing › Today: where to start and what needs someone now. Until buying is set up, its four
  * steps (ingredients in Inventory, a supplier, what they sell, a first order) with the next one
  * to do. Then, as cards: what's running low by supplier (one tap makes the order, quantities
- * filled in), orders to approve, to send, arriving today or late (to receive) and delivered
- * prices to check; each opens where it's dealt with. "All caught up" when nothing waits.
+ * filled in), orders to approve, to send, arriving today or late (to receive), delivered
+ * prices to check and suppliers to pay (late or within a week); each opens where it's dealt with. "All caught up" when nothing waits.
  */
 export function TodayTab(actions: TodayActions) {
   const t = useContent('common');
@@ -59,6 +63,7 @@ export function TodayTab(actions: TodayActions) {
   const suppliers = useSuppliers(branch.id).data;
   const stock = useInventoryStock(branch.id, seesStock).data;
   const prices = usePriceChanges(branch.id, buys).data;
+  const payables = usePayables(branch.id, {}, can('purchase.pay')).data;
   const create = useSavePurchaseOrder();
   const [making, setMaking] = useState<string | null>(null);
   const entries = useEntryIds();
@@ -319,6 +324,41 @@ export function TodayTab(actions: TodayActions) {
                 </span>
               </button>
               <Icon name="chev" size="sm" className={styles.rowChev} />
+            </li>
+          ))}
+        </ul>
+      </Card>,
+    );
+  }
+
+  const toPay = suppliersToPay(payables?.suppliers ?? []);
+  if (toPay.length > 0) {
+    cards.push(
+      <Card
+        key="pay"
+        icon="cash"
+        tone={toPay.some((s) => s.overdue > 0) ? 'err' : 'info'}
+        title={t('adminPurchasing.today.pay.title')}
+        count={toPay.length}
+        hint={t('adminPurchasing.today.pay.hint')}
+      >
+        <ul className={styles.rows}>
+          {toPay.map((s) => (
+            <li key={s.id} className={cx(styles.row, s.overdue > 0 && styles.rowLate)}>
+              <span className={styles.rowMain}>
+                <span className={styles.rowTitle}>{s.name}</span>
+                <span className={styles.rowMeta}>
+                  {s.overdue > 0
+                    ? t('adminPurchasing.today.pay.late', { amount: text.money(s.overdue) })
+                    : t('adminPurchasing.today.pay.soon', {
+                        amount: text.money(s.dueSoon),
+                        date: clock.day(s.nextDue ?? today),
+                      })}
+                </span>
+              </span>
+              <Button size="sm" variant="secondary" onClick={() => actions.onPay(s.id)}>
+                {t('adminPurchasing.today.pay.open')}
+              </Button>
             </li>
           ))}
         </ul>

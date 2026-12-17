@@ -827,6 +827,13 @@ button.rowMain:hover .rowTitle {
   gap: 10px;
 }
 
+/* A bill's total and day: a full date needs the whole width on a phone. */
+.billRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
 .addExtra {
   justify-self: start;
 }

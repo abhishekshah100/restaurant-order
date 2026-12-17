@@ -73,6 +73,7 @@ import {
   receiptsQuery,
   receiptQuery,
   priceChangesQuery,
+  payablesQuery,
   purchaseReturnsQuery,
   adminStaffQuery,
   branchOrdersQuery,
@@ -504,6 +505,27 @@ export const usePurchaseReturns = (
   range: { from?: string; to?: string },
   enabled = true,
 ) => useQuery({ ...purchaseReturnsQuery(useAdminToken(), branchId, range), enabled });
+
+/** What each supplier is owed, with bought and paid in the days given. */
+export const usePayables = (
+  branchId: string | undefined,
+  range: { from?: string; to?: string },
+  enabled = true,
+) => useQuery({ ...payablesQuery(useAdminToken(), branchId, range), enabled });
+
+/** One supplier's bills and payments; its history a page at a time (`next`). */
+export function useSupplierAccount(branchId: string | undefined, id: string) {
+  const token = useAdminToken();
+  return useInfiniteQuery({
+    queryKey: ['admin', 'purchasing', branchId, 'account', id, token] as const,
+    queryFn:
+      token && branchId
+        ? ({ pageParam }) => api.supplierAccount(token, branchId, id, pageParam || undefined)
+        : skipToken,
+    initialPageParam: '',
+    getNextPageParam: (last) => last.next,
+  });
+}
 
 /** GET …/inventory/batches (an item's, or by state) */
 export const useStockBatches = (

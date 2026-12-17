@@ -295,6 +295,7 @@
       "invoices": "Invoices",
       "cash": "Cash drawer",
       "expenses": "Expenses",
+      "suppliers": "Supplier payments",
       "menu": "Menu prices",
       "settings": "Settings",
       "staff": "Staff & roles"
@@ -349,6 +350,12 @@
       "expense_added": "Added an expense of {amount} for {category}",
       "expense_changed": "Changed an expense to {amount} for {category}",
       "expense_cancelled": "Cancelled an expense of {amount} for {category}",
+      "supplier_paymentsStarted": "Started tracking supplier bills from {day}",
+      "supplier_openingChanged": "Set what was owed to {supplier} from before to {amount}",
+      "supplier_paid": "Paid {amount} to {supplier}",
+      "supplier_paymentCancelled": "Cancelled a payment of {amount} to {supplier}",
+      "supplier_billChanged": "Changed the bill of delivery #{n} from {supplier}",
+      "supplier_creditChanged": "Set what {supplier} gave back on return #{n} to {amount}",
       "menu_priceChanged": "Changed the price of {dish}: {before} → {after}",
       "menu_dishRemoved": "Removed {dish} from the menu",
       "menu_availabilityChanged": "{dish}: {before} → {after}",
@@ -374,6 +381,11 @@
       "bill": "Bill {before} → {after}",
       "was": "It was {before}",
       "expenseDay": "Expense of {day}",
+      "supplierDay": "Paid on {day}",
+      "billTotal": "Total {amount}",
+      "billItems": "Total from its items",
+      "billDue": "Pay by {day}",
+      "billNoDue": "No day to pay",
       "refunded": "{amount} refunded",
       "total": "Total {amount}",
       "on": "on {item}",
@@ -1910,7 +1922,7 @@
       "payOut": "Take cash out",
       "close": "Close drawer",
       "payInHint": "e.g. change from the bank",
-      "payOutHint": "e.g. paid a supplier",
+      "payOutHint": "e.g. taken to the bank",
       "closeHint": "Count the cash when your shift ends"
     },
     "movements": {
@@ -1927,7 +1939,8 @@
         "one": "{count} order paid or refunded in cash. Its amount shows once the drawer is closed and counted.",
         "other": "{count} orders paid or refunded in cash. Their amounts show once the drawer is closed and counted."
       },
-      "seeExpenses": "See expenses"
+      "seeExpenses": "See expenses",
+      "seePayments": "See supplier payments"
     },
     "reasons": {
       "float": "More change for the drawer",
@@ -1936,7 +1949,8 @@
       "bank": "Put in the bank",
       "other": "Something else",
       "deposit": "Booking deposit",
-      "expense": "Expense"
+      "expense": "Expense",
+      "supplier": "Supplier payment"
     },
     "move": {
       "titleIn": "Add cash to the drawer",
@@ -3576,7 +3590,8 @@
       "today": "Today",
       "orders": "Orders",
       "receipts": "Deliveries",
-      "suppliers": "Suppliers"
+      "suppliers": "Suppliers",
+      "payments": "Payments"
     },
     "pack": "{name} ({size})",
     "status": {
@@ -3762,7 +3777,12 @@
       "billMore": "Bill number and note",
       "uploading": "Uploading photo…",
       "photoLabel": "Bill photo",
-      "more": "More than ordered: only {packs} were still to come. Check the count before you save."
+      "more": "More than ordered: only {packs} were still to come. Check the count before you save.",
+      "billTotal": "Total on the bill",
+      "billTotalHint": "With tax, transport and rounding. Leave empty to use the items' prices.",
+      "billTotalError": "Enter an amount, or leave it empty.",
+      "dueOn": "Pay by",
+      "dueOnHint": "Leave empty to use the supplier's days to pay."
     },
     "receipts": {
       "list": "Deliveries",
@@ -3792,7 +3812,19 @@
       "pricesIntro": "Type the price per pack from the supplier's bill. Only the ones you change are saved.",
       "expectedPrice": "expected {price}",
       "pricePer": "Price per {pack}",
-      "correctPrices": "Correct a price"
+      "correctPrices": "Correct a price",
+      "bill": "Bill details",
+      "billTitle": "The supplier's bill",
+      "billIntro": "What the paper bill says. Stock keeps the prices of the items; this is only what you owe.",
+      "billTotal": "Total on the bill",
+      "billTotalHint": "The items come to {amount}. Leave empty to use that.",
+      "billTotalError": "Enter an amount, or leave it empty.",
+      "dueOn": "Pay by",
+      "dueOnHint": "Leave empty if there's no fixed day.",
+      "invoice": "Bill number",
+      "invoiceDate": "Date on the bill",
+      "saveBill": "Save bill",
+      "billSaved": "Bill saved"
     },
     "returns": {
       "start": "Send items back",
@@ -3970,6 +4002,13 @@
       "allGood": {
         "title": "All caught up",
         "hint": "Nothing is low, late or waiting. We'll show it here when something is."
+      },
+      "pay": {
+        "title": "Bills to pay",
+        "hint": "Late, or due in the next 7 days.",
+        "late": "{amount} late",
+        "soon": "{amount} due soon, next by {date}",
+        "open": "Pay"
       }
     },
     "flow": {
@@ -4002,6 +4041,192 @@
       "refused": "Refused at the door means you didn't accept it, so it never goes into stock. If you notice a problem later, use \"Send items back\" on the delivery instead.",
       "bill": "A photo of the supplier's bill is kept with the delivery, so you can check the prices and amounts later or show them to your accountant.",
       "returns": "Items sent back after a delivery was accepted. They come out of stock, and the supplier owes you the amount shown as credit."
+    },
+    "payments": {
+      "loading": "Loading payments…",
+      "failed": "We couldn't load the payments.",
+      "retry": "Try again",
+      "start": {
+        "title": "Keep track of what you owe suppliers",
+        "intro": "See what each supplier is owed, what's late and what was paid.",
+        "points": {
+          "bills": "Each delivery from the day you pick is a bill to pay.",
+          "before": "Deliveries before that day count as paid. If you still owe a supplier from before, you type that amount next.",
+          "stock": "Stock, orders and prices stay as they are."
+        },
+        "from": "Start from",
+        "fromHint": "If you're not sure, start from today.",
+        "action": "Start keeping track",
+        "done": "Started. Type what you already owed each supplier, if anything.",
+        "moveTitle": "Change the first day",
+        "move": "Save",
+        "moved": "First day changed",
+        "dayError": "Pick a day from {first} to today."
+      },
+      "since": "Deliveries from {date} are bills to pay.",
+      "change": "Change the day",
+      "totals": {
+        "label": "What you owe",
+        "owed": "To pay",
+        "overdue": "Late",
+        "dueSoon": "Due in 7 days",
+        "credit": "Paid ahead"
+      },
+      "period": {
+        "label": "Bought and paid in",
+        "thisMonth": "This month",
+        "lastMonth": "Last month"
+      },
+      "boughtPaid": "Bought {bought} · Paid {paid}",
+      "search": "Search suppliers",
+      "none": "No suppliers yet. Add one in Suppliers.",
+      "noneFound": "No supplier matches.",
+      "card": {
+        "open": "{name}: see bills and payments",
+        "nothing": "Nothing to pay",
+        "ahead": "Paid ahead {amount}",
+        "late": "{amount} late",
+        "bills": {
+          "one": "{count} bill",
+          "other": "{count} bills"
+        },
+        "next": "next by {date}",
+        "unconfirmed": {
+          "one": "{count} bill needs its price",
+          "other": "{count} bills need their prices"
+        },
+        "removed": "Archived",
+        "see": "See bills",
+        "pay": "Pay"
+      },
+      "account": {
+        "owed": "To pay",
+        "late": "{amount} of it is late",
+        "ahead": "They hold {amount} you paid ahead. It comes off the next bill.",
+        "settled": "Nothing to pay",
+        "terms": {
+          "one": "{count} day to pay each bill",
+          "other": "{count} days to pay each bill"
+        },
+        "opening": "Owed from before {date}",
+        "openingNone": "Nothing owed from before {date}",
+        "openingLeft": "{amount} of it still to pay",
+        "openingPaid": "All of it is paid",
+        "openingEdit": "Change",
+        "openingAdd": "Add an amount",
+        "openingLabel": "What you owed before {date}",
+        "openingHint": "Deliveries before that day aren't in the list, so type what was still unpaid then. Type 0 for nothing.",
+        "openingSave": "Save",
+        "openingSaved": "Saved",
+        "openingError": "Enter an amount, or 0.",
+        "bills": "Bills to pay",
+        "noBills": "No bills to pay.",
+        "history": "Everything so far",
+        "noHistory": "Nothing yet.",
+        "more": "Show older",
+        "bill": "Delivery #{n}",
+        "billNumber": "bill {number}",
+        "payBy": "pay by {date}",
+        "wasDue": "was due {date}",
+        "noDay": "no day set",
+        "ofTotal": "of {amount}",
+        "unconfirmed": "Price to confirm",
+        "returned": "Sent back from delivery #{n}",
+        "credit": "The supplier gives back",
+        "creditEdit": "Change",
+        "creditTyped": "as the supplier gave it",
+        "payment": "Paid: {method}",
+        "forBills": "for delivery {numbers}",
+        "cancelled": "Cancelled: {reason}",
+        "cancel": "Cancel payment",
+        "by": "by {name}",
+        "reference": "no. {number}",
+        "pay": "Pay this supplier",
+        "payAhead": "Pay ahead"
+      },
+      "creditForm": {
+        "title": "What the supplier gave back",
+        "label": "Amount they took off",
+        "hint": "The goods sent back come to the price of their items. Type what the supplier really took off, or leave empty to use the items' prices.",
+        "save": "Save",
+        "saved": "Saved",
+        "error": "Enter an amount, or leave it empty."
+      },
+      "pay": {
+        "title": "Pay {name}",
+        "owed": "To pay in all: {amount}",
+        "which": "What is it for?",
+        "whichHint": "Tick the bills you are paying. Tick none to pay the oldest first.",
+        "before": "Owed from before {date}",
+        "amount": "Amount",
+        "all": "Pay all: {amount}",
+        "method": "How did you pay?",
+        "drawerHint": "The cash comes out of the cash drawer, so the drawer must be open.",
+        "otherCashHint": "Cash that isn't from the drawer. The drawer's count doesn't change.",
+        "day": "Day",
+        "reference": "Cheque or transfer number",
+        "note": "Note",
+        "extra": "That's {amount} more than is owed for this.",
+        "advance": "Yes, the supplier keeps the extra for the next bill",
+        "save": "Save payment of {amount}",
+        "saveEmpty": "Save payment",
+        "done": "{amount} paid to {name}"
+      },
+      "cancel": {
+        "title": "Cancel this payment?",
+        "body": "It stays in the list, crossed out, and its bills are to pay again.",
+        "drawerOpen": "The cash goes back into the cash drawer.",
+        "drawerClosed": "That drawer is closed, so its count stays as it was.",
+        "why": "Why?",
+        "whyPlaceholder": "e.g. Typed for the wrong supplier",
+        "back": "Back",
+        "confirm": "Cancel payment",
+        "done": "Payment of {amount} cancelled"
+      },
+      "errors": {
+        "amount": "Enter how much you paid.",
+        "whole": "Cash from the drawer is counted in whole amounts. Leave out the part after the dot.",
+        "method": "Choose how you paid.",
+        "day": "Pick a day from {first} to today.",
+        "advance": "Tick this if you meant to pay more, or lower the amount.",
+        "why": "Say why.",
+        "drawer": "The cash drawer is closed. Open it first, or choose another way.",
+        "exceeds": "Only {amount} is to pay now. Someone may have paid it already. Check, then save again.",
+        "recorded": "This payment was already saved with other details. Close this and check the list.",
+        "cancelled": "This payment was cancelled already.",
+        "started": "A payment is recorded already, so the first day can't change.",
+        "failed": "That didn't save. Try again."
+      },
+      "report": {
+        "excel": "Excel",
+        "excelLabel": "Download supplier bills and payments in Excel",
+        "excelBusy": "Preparing…",
+        "excelFailed": "The file couldn't be made. Try again.",
+        "file": "{branch}-supplier-payments-{from}-to-{to}",
+        "sheets": {
+          "suppliers": "Suppliers",
+          "payments": "Payments",
+          "cancelled": "Cancelled"
+        },
+        "columns": {
+          "supplier": "Supplier",
+          "owed": "To pay now",
+          "overdue": "Late now",
+          "credit": "Paid ahead",
+          "nextDue": "Next day to pay",
+          "bought": "Bought {from} to {to}",
+          "paid": "Paid {from} to {to}",
+          "day": "Day",
+          "amount": "Amount",
+          "method": "How paid",
+          "bills": "For deliveries",
+          "reference": "Number",
+          "note": "Note",
+          "by": "Added by",
+          "reason": "Why cancelled"
+        },
+        "total": "Total"
+      }
     }
   },
   "adminTableCollect": {
@@ -6431,6 +6656,10 @@
         "purchase_receive": {
           "label": "Receive deliveries",
           "hint": "Record what came at the door, without prices."
+        },
+        "purchase_pay": {
+          "label": "Pay suppliers",
+          "hint": "See what each supplier is owed, record and cancel payments, and change bill totals."
         }
       }
     },

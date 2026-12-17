@@ -774,7 +774,8 @@ export type StaffPermission =
   | 'purchase.view'
   | 'purchase.manage'
   | 'purchase.approve'
-  | 'purchase.receive';
+  | 'purchase.receive'
+  | 'purchase.pay';
 
 /** A role staff can be given: built in (read-only) or the restaurant's own. */
 export interface AdminRole {

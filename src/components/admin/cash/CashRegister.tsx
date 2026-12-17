@@ -41,7 +41,7 @@ const CashSessionDialog = dynamic(
  * come with the drawer's sums (`orderCash`): a cashier counting blind sees how many there were.
  * Entries added by hand show a correction ("Edited by Asha · was ₹500") and a reversal (struck
  * through, who and why); with `onEdit` / `onReverse` (the open drawer, for staff who run and review it)
- * each one but a booking's deposit and an expense has Edit and Reverse.
+ * each one but a booking's deposit, an expense and a supplier's payment has Edit and Reverse.
  */
 export function MovementList({
   session,
@@ -133,8 +133,9 @@ function MoveRow({
   const t = useContent('common');
   const { money, clock, can, isOff } = useAdminWorkspace();
   const reason = t(`adminCash.reasons.${m.reason}`);
-  // A deposit moves with its booking, an expense with its expense: neither is changed here.
-  const changeable = !m.reversed && m.reason !== 'deposit' && m.reason !== 'expense';
+  // A deposit moves with its booking, an expense or a supplier's cash with its payment: none of
+  // them is changed here.
+  const changeable = !m.reversed && !['deposit', 'expense', 'supplier'].includes(m.reason);
   let edited: string | null = null;
   if (m.edited) {
     const was = m.edited.wasReason
@@ -181,6 +182,11 @@ function MoveRow({
         {m.reason === 'expense' && can('expenses.manage') && !isOff('expenses') && (
           <Link className={styles.linkButton} href={ADMIN_LINKS.expenses}>
             {t('adminCash.movements.seeExpenses')}
+          </Link>
+        )}
+        {m.reason === 'supplier' && can('purchase.pay') && !isOff('purchasing') && (
+          <Link className={styles.linkButton} href={ADMIN_LINKS.supplierPayments}>
+            {t('adminCash.movements.seePayments')}
           </Link>
         )}
         {changeable && (onEdit || onReverse) && (

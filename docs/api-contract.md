@@ -253,32 +253,34 @@ where listed.
 
 All are backend only. The extras each carries are in its JSDoc.
 
-| Code                                                                                           | Status | Meaning                                                       |
-| ---------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------- |
-| `bill_open`                                                                                    | 409    | The table still owes money (`due`)                            |
-| `register_closed`, `register_open`                                                             | 409    | No cash register is open / one already is                     |
-| `expense_movement`, `drawer_closed`                                                            | 409    | An expense's cash changes with it / its drawer closed         |
-| `expense_cancelled`, `entry_changed`                                                           | 409    | The expense is cancelled / this form's is saved and differs   |
-| `count_differs`                                                                                | 409    | The close count differs (`expected`, `difference`, `methods`) |
-| `day_open`, `day_signed_off`                                                                   | 409    | A session that day is open / the day is signed off            |
-| `invoice_issued`                                                                               | 409    | The tax invoice is issued: the buyer can't change             |
-| `table_occupied`, `nothing_to_move`                                                            | 409    | The table to move to has guests / nobody to move              |
-| `bill_paid`                                                                                    | 409    | Paid in full: money back is a refund, not a discount          |
-| `discount_limit`                                                                               | 403    | More off than the giver's limit (`limit`)                     |
-| `deposit_exists`                                                                               | 409    | The booking already has a deposit                             |
-| `feature_disabled`                                                                             | 403    | The restaurant doesn't have this module (`feature`)           |
-| `plan_limit`                                                                                   | 403    | The package allows no more (`limit`, `max`, `used`)           |
-| `plan_locked`                                                                                  | 403    | The plan ended (past grace) or is suspended (`status`)        |
-| `name_taken`, `opening_done`, `not_tracked`, `ingredient_in_use`                               | 409    | Inventory conflicts                                           |
-| `count_open`, `count_closed`, `count_needs_notes`, `transfer_closed`                           | 409    | Stock counts and transfers                                    |
-| `expiry_required`                                                                              | 400    | These items track expiry: give the date (`ingredients`)       |
-| `po_not_editable`, `po_not_approved`, `po_closed`, `return_exceeds`, `supplier_in_use`         | 409    | Purchasing                                                    |
-| `supplier_item_gone`                                                                           | 409    | Kept as it was, but off the supplier's list (`ingredients`)   |
-| `role_system`, `role_in_use`, `staff_exists`, `account_elsewhere`, `own_account`, `last_admin` | 409    | Staff and roles                                               |
-| `wrong_password`                                                                               | 401    | The current password is wrong (changing one's own)            |
-| `password_change_required`                                                                     | 403    | Choose your own password before going on                      |
-| `shift_type_exists`, `shift_overlap`, `time_off_overlap`, `colleague_busy`, `swap_open`        | 409    | Rota and shifts                                               |
-| `offer_scope_unknown`                                                                          | 422    | An offer names categories or dishes the menu lacks            |
+| Code                                                                                           | Status | Meaning                                                                     |
+| ---------------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------- |
+| `bill_open`                                                                                    | 409    | The table still owes money (`due`)                                          |
+| `register_closed`, `register_open`                                                             | 409    | No cash register is open / one already is                                   |
+| `expense_movement`, `drawer_closed`                                                            | 409    | An expense's cash changes with it / its drawer closed                       |
+| `expense_cancelled`, `entry_changed`                                                           | 409    | The expense is cancelled / this form's is saved and differs                 |
+| `supplier_movement`, `payments_off`, `payments_started`                                        | 409    | A supplier's cash changes with its payment / not started / started and paid |
+| `payment_exceeds`, `payment_cancelled`                                                         | 409    | More than the supplier is owed (`owed`) / the payment is cancelled          |
+| `count_differs`                                                                                | 409    | The close count differs (`expected`, `difference`, `methods`)               |
+| `day_open`, `day_signed_off`                                                                   | 409    | A session that day is open / the day is signed off                          |
+| `invoice_issued`                                                                               | 409    | The tax invoice is issued: the buyer can't change                           |
+| `table_occupied`, `nothing_to_move`                                                            | 409    | The table to move to has guests / nobody to move                            |
+| `bill_paid`                                                                                    | 409    | Paid in full: money back is a refund, not a discount                        |
+| `discount_limit`                                                                               | 403    | More off than the giver's limit (`limit`)                                   |
+| `deposit_exists`                                                                               | 409    | The booking already has a deposit                                           |
+| `feature_disabled`                                                                             | 403    | The restaurant doesn't have this module (`feature`)                         |
+| `plan_limit`                                                                                   | 403    | The package allows no more (`limit`, `max`, `used`)                         |
+| `plan_locked`                                                                                  | 403    | The plan ended (past grace) or is suspended (`status`)                      |
+| `name_taken`, `opening_done`, `not_tracked`, `ingredient_in_use`                               | 409    | Inventory conflicts                                                         |
+| `count_open`, `count_closed`, `count_needs_notes`, `transfer_closed`                           | 409    | Stock counts and transfers                                                  |
+| `expiry_required`                                                                              | 400    | These items track expiry: give the date (`ingredients`)                     |
+| `po_not_editable`, `po_not_approved`, `po_closed`, `return_exceeds`, `supplier_in_use`         | 409    | Purchasing                                                                  |
+| `supplier_item_gone`                                                                           | 409    | Kept as it was, but off the supplier's list (`ingredients`)                 |
+| `role_system`, `role_in_use`, `staff_exists`, `account_elsewhere`, `own_account`, `last_admin` | 409    | Staff and roles                                                             |
+| `wrong_password`                                                                               | 401    | The current password is wrong (changing one's own)                          |
+| `password_change_required`                                                                     | 403    | Choose your own password before going on                                    |
+| `shift_type_exists`, `shift_overlap`, `time_off_overlap`, `colleague_busy`, `swap_open`        | 409    | Rota and shifts                                                             |
+| `offer_scope_unknown`                                                                          | 422    | An offer names categories or dishes the menu lacks                          |
 
 Extras: `attemptsLeft` (number), `resendAt` (epoch ms), `shortBy` and `amountDue` (`Price`),
 `items` (dish names), `reservation` (`{ id, guestName, at }`), `tables`
@@ -1969,6 +1971,35 @@ Supplier lists fill themselves: an item ordered at a price (`POST`/`PATCH …/or
 supplier's list lacks joins it at that price and pack; a delivery keeps each listed price current.
 `POST …/orders` takes an optional `entryId`: sent again, the same order answers. Staff who don't
 see prices receive an ordered line at the order's price (`pricePending: false` when it has one).
+
+### Supplier bills and payments
+
+`purchase.pay` (the last two rows: `purchase.manage` too). Off until the branch starts.
+
+| Method | Path                         | What it does                                                                           |
+| ------ | ---------------------------- | -------------------------------------------------------------------------------------- |
+| GET    | `…/payments?from&to`         | What each supplier is owed now, and bought and paid in those days (30 without)         |
+| POST   | `…/payments/start`           | Start, or move the first day (`{ from }`)                                              |
+| GET    | `…/payments/history?from&to` | Every payment of those days, cancelled ones too                                        |
+| POST   | `…/payments/:id/cancel`      | Cancel one, kept with why (`{ reason }`)                                               |
+| GET    | `…/suppliers/:id/account`    | One supplier: what's owed, open bills, and everything so far (30 at a time, `?before`) |
+| PATCH  | `…/suppliers/:id/opening`    | What was owed before the first day (`{ amount }`)                                      |
+| POST   | `…/suppliers/:id/payments`   | Pay (`SupplierPaymentInput`)                                                           |
+| PATCH  | `…/receipts/:id/bill`        | The delivery's bill: `{ total?, dueOn?, invoiceNumber?, invoiceDate? }`                |
+| PATCH  | `…/returns/:id/credit`       | What the supplier took off (`{ credit }`)                                              |
+
+- Deliveries since `startedOn` are the bills; earlier ones count as paid. `GET …/orders` carries
+  `paymentsFrom` once started. Without it, `409 payments_off`; once a live payment exists the day
+  can't move (`409 payments_started`).
+- A bill is `billTotal` (the paper's total, also taken by `POST …/receipts`), else its items with
+  their tax. `null` empties it. `dueOn` comes from the supplier's days to pay unless given.
+- A payment with no `bills` and no `opening` pays whatever is owed, oldest first. More than what it's
+  for is `409 payment_exceeds` (`owed`) unless `advance: true`; the extra comes off the next bill.
+- `method` is as for [expenses](#expenses): from the `drawer` it adds a `supplier` movement to the cash
+  register, which the register's own edit and reverse refuse (`409 supplier_movement`). Cancelled
+  while that drawer is open, the cash goes back; a closed drawer stays as it was counted.
+- The same `entryId` again answers the same payment; with other details, `409 entry_changed`.
+- `day`: from `startedOn` to today, at most a year back (`400 day`).
 
 ## Shifts and rota
 

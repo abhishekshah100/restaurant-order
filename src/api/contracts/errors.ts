@@ -113,6 +113,16 @@ export type ApiErrorCode =
   | 'deposit_movement'
   /** 409: cash an expense took out moves with the expense; it can't be changed by hand. */
   | 'expense_movement'
+  /** 409: cash a supplier was paid moves with that payment; it can't be changed by hand. */
+  | 'supplier_movement'
+  /** 409: the branch doesn't track supplier payments yet. */
+  | 'payments_off'
+  /** 409: a supplier payment is recorded, so the first day tracked can't move. */
+  | 'payments_started'
+  /** 409: more than the supplier is owed (`owed`), with no `advance` meant. */
+  | 'payment_exceeds'
+  /** 409: the supplier payment was cancelled already. */
+  | 'payment_cancelled'
   /** 409: the expense was cancelled: it can't change any more. */
   | 'expense_cancelled'
   /** 409: the drawer the expense was paid from is closed: its amount and way stay. */
@@ -243,6 +253,8 @@ export interface ApiErrorBody {
   staff?: number;
   /** table_in_use: the tables that can't go yet, and why. */
   tables?: TableInUse[];
+  /** payment_exceeds: what the supplier is owed for what the payment is for. */
+  owed?: Price;
   /** bill_open: what the table still owes. */
   due?: Price;
   /** count_differs: what the drawer should hold, and counted - expected (negative: short). */

@@ -301,6 +301,7 @@ export const ADMIN_LINKS = {
   settings: section('settings'),
   cash: section('cash'),
   expenses: section('expenses'),
+  supplierPayments: `${section('purchasing')}?tab=payments`,
   rota: section('team'),
   attendance: `${section('team')}attendance/`,
   teamRequests: `${section('team')}requests/`,
