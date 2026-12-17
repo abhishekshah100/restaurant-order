@@ -42,6 +42,7 @@ const NAV_FEATURES: Partial<Record<AdminNavId, PlanFeature>> = {
   purchasing: 'inventory',
   team: 'shifts',
   sales: 'reports',
+  kitchenTimes: 'kitchenActivity',
   audit: 'activityLog',
 };
 

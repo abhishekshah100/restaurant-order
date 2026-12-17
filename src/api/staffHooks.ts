@@ -50,6 +50,7 @@ import {
   cashSessionQuery,
   cashDayQuery,
   cashReportQuery,
+  kitchenReportQuery,
   salesReportQuery,
   salesByBranchQuery,
   inventoryAlertsQuery,
@@ -432,6 +433,16 @@ export const useSalesByBranch = (
 ) =>
   useQuery({
     ...salesByBranchQuery(useAdminToken(), branchId, range),
+    placeholderData: keepPreviousData,
+  });
+
+/** GET …/reports/kitchen: kitchen times; the last days' stay while new ones load. Backend only. */
+export const useKitchenReport = (
+  branchId: string | undefined,
+  query: { from: string; to: string; station?: string },
+) =>
+  useQuery({
+    ...kitchenReportQuery(useAdminToken(), branchId, query),
     placeholderData: keepPreviousData,
   });
 

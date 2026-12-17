@@ -134,6 +134,7 @@ sections further down. The full list the backend serves is `BACKEND_ROUTES` in
 | GET    | [`/admin/branches/:branchId/events`](#get-adminbranchesbranchidevents)                                                                            | Kitchen                          |
 | GET    | [`/admin/branches/:branchId/reports/sales`](#get-adminbranchesbranchidreportssales)                                                               | Reports                          |
 | GET    | [`/admin/branches/:branchId/reports/sales/branches`](#get-adminbranchesbranchidreportssalesbranches)                                              | Reports                          |
+| GET    | [`/admin/branches/:branchId/reports/kitchen`](#get-adminbranchesbranchidreportskitchen)                                                           | Reports                          |
 
 ## Conventions
 
@@ -1889,6 +1890,29 @@ The restaurant's branches side by side.
   - Only branches where the staff member has `reports.view`. Each in its own calendar and
     currency; never added to another's. The page shows "All branches" only when there are two or
     more.
+
+### GET /admin/branches/:branchId/reports/kitchen
+
+How long the kitchen took on some days (restaurant-backend › ADR-091). Backend only. Types:
+[`contracts/kitchen-report.ts`](../src/api/contracts/kitchen-report.ts).
+
+- **Auth:** bearer token (`reports.view`, plan feature `kitchenActivity`).
+- **Request:** query `?from=YYYY-MM-DD&to=YYYY-MM-DD&station=<id>` (the last 7 days, whole tickets).
+- **Response:** `200` `KitchenReport` `{ from, to, previous, station, totals, before, days, hours,
+stations, dishes, generatedAt }`. Every row has `tickets`, `timed`, `averageReady` (minutes, one
+  decimal, or `null`) and `late`; `totals` and `before` also `items`, `averageStart`,
+  `averageCook`, `nineInTen`, `averageLate`, `open`, `unmarked` and `cancelled`.
+- **Errors:** as the Sales report; `403 feature_disabled` for `station` without `prepStations`,
+  `404 not_found` for no such station.
+- **Rules:**
+  - A ticket is one round, on the day and hour it was ordered (branch time). Cancelled ones are
+    only in `cancelled`.
+  - `timed`: marked ready within 4 hours. The rest are `open` (3 hours at most) or `unmarked`, in no
+    average and never `late`.
+  - `late`: ready after the kitchen board's due time, by the menu's prep times now.
+  - `previous` is empty (`to` before `from`) when the package's history has no days before.
+  - `stations` is `[]` with one kitchen; `dishes` are at most 10, slowest first, on 3 timed tickets
+    or more.
 
 ## Inventory
 

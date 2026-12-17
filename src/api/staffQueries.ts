@@ -372,6 +372,21 @@ export const salesByBranchQuery = (
     staleTime: 60_000,
   });
 
+/** GET …/reports/kitchen: how long the kitchen took on some days, whole tickets or one station's part. */
+export const kitchenReportQuery = (
+  token: string | null,
+  branchId: string | undefined,
+  { from, to, station }: { from: string; to: string; station?: string },
+) =>
+  queryOptions({
+    queryKey: ['admin', 'reports', 'kitchen', branchId, from, to, station, token] as const,
+    queryFn:
+      token && branchId
+        ? () => api.kitchenReport(token, branchId, { from, to, station })
+        : skipToken,
+    staleTime: 60_000,
+  });
+
 /** GET …/cash-register/sessions/:id: one session in full (a closed one doesn't change). */
 export const cashSessionQuery = (token: string | null, branchId: string | undefined, id: string) =>
   queryOptions({

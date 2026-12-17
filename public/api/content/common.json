@@ -641,6 +641,7 @@
       "attendance": "Attendance · Shifts & attendance · Admin",
       "teamRequests": "Requests · Shifts & attendance · Admin",
       "sales": "Sales · Admin",
+      "kitchenTimes": "Kitchen times · Admin",
       "photos": "Proof photos",
       "plan": "My plan · Settings · Admin",
       "legal": "Privacy & terms · Settings · Admin"
@@ -674,6 +675,7 @@
       "purchasing": "Purchases",
       "audit": "Activity log",
       "sales": "Sales",
+      "kitchenTimes": "Kitchen times",
       "groups": {
         "service": "Service",
         "money": "Money",
@@ -7923,6 +7925,104 @@
       "noRecipe": "Sold without a recipe",
       "noRecipeHint": "Add their recipes in Inventory to see what they cost.",
       "empty": "No dish was costed on these days. Add recipes in Inventory; costs show once dishes are cooked."
+    }
+  },
+  "adminKitchenTimes": {
+    "title": "Kitchen times",
+    "presetsLabel": "Show kitchen times for",
+    "needsServer": {
+      "title": "Kitchen times need the server",
+      "body": "Connect the app to the restaurant server to see them."
+    },
+    "empty": {
+      "title": "No tickets on these days",
+      "body": "Pick other days, or check back once the kitchen has had orders."
+    },
+    "none": "–",
+    "underOne": "Under 1 min",
+    "minutes": "{count} min",
+    "percent": "{count}%",
+    "average": "{minutes} on average",
+    "late": "{count} late",
+    "tickets": {
+      "one": "1 ticket",
+      "other": "{count} tickets"
+    },
+    "unmarked": {
+      "one": "1 of {total} was never marked ready on the kitchen board (or hours too late), so it isn't in these times.",
+      "other": "{count} of {total} were never marked ready on the kitchen board (or hours too late), so they aren't in these times."
+    },
+    "open": {
+      "one": "1 ticket is still being made.",
+      "other": "{count} tickets are still being made."
+    },
+    "cancelled": {
+      "one": "1 cancelled ticket is left out.",
+      "other": "{count} cancelled tickets are left out."
+    },
+    "counted": "A ticket is one round of an order, on the day it was ordered. Late means ready after the time shown on the kitchen board. Takeaway ordered for a later time counts only for late tickets and cooking.",
+    "kpi": {
+      "label": "Kitchen times at a glance",
+      "nothingBefore": "No times in {span}",
+      "ready": {
+        "label": "Order to ready",
+        "hint": "From ordered to ready, on average.",
+        "nineInTen": "On average. 9 in 10 tickets were ready within {minutes}."
+      },
+      "start": {
+        "label": "Wait to start",
+        "hint": "From ordered until cooking was started."
+      },
+      "cook": {
+        "label": "Cooking",
+        "hint": "From started to ready."
+      },
+      "late": {
+        "label": "Late tickets",
+        "hint": "Ready after the time on the board.",
+        "by": "{late} of {timed}, by {minutes} on average."
+      },
+      "tickets": {
+        "label": "Tickets",
+        "items": {
+          "one": "1 dish made.",
+          "other": "{count} dishes made."
+        }
+      }
+    },
+    "days": {
+      "title": {
+        "day": "Order to ready, by day",
+        "week": "Order to ready, by week",
+        "month": "Order to ready, by month"
+      },
+      "hint": {
+        "day": "Average minutes each day. Tap a day to see it on its own.",
+        "week": "Average minutes, 7 days at a time. Tap a week to see it.",
+        "month": "Average minutes each month. Tap a month to see it."
+      }
+    },
+    "hours": {
+      "title": "Busiest hours",
+      "hint": "Busiest {hours}, by tickets ordered."
+    },
+    "table": {
+      "ready": "Order to ready",
+      "tickets": "Tickets"
+    },
+    "stations": {
+      "filter": "Show",
+      "all": "Whole tickets",
+      "title": "By station",
+      "hint": "How long each station took for its part, on average.",
+      "backToAll": "See whole tickets"
+    },
+    "dishes": {
+      "title": "Slowest dishes",
+      "hint": "From ordered to ready, on average, on the tickets that waited for the dish. Only dishes on 3 tickets or more.",
+      "empty": "Not enough tickets with a time yet.",
+      "menuTime": "Menu says {minutes}",
+      "noMenuTime": "No time on the menu"
     }
   },
   "devSetup": {

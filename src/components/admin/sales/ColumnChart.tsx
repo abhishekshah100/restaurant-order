@@ -134,25 +134,28 @@ export function ColumnChart({
           </span>
         ))}
       </div>
-      <table className="visually-hidden">
-        <caption>{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{tableHeads[0]}</th>
-            <th scope="col">{tableHeads[1]}</th>
-            {tableHeads[2] && <th scope="col">{tableHeads[2]}</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {columns.map((c) => (
-            <tr key={c.key}>
-              <th scope="row">{c.title}</th>
-              <td>{c.valueText}</td>
-              {tableHeads[2] && <td>{c.detail}</td>}
+      {/* Hidden by its box: a table itself would stay as wide as its words. */}
+      <div className="visually-hidden">
+        <table>
+          <caption>{caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{tableHeads[0]}</th>
+              <th scope="col">{tableHeads[1]}</th>
+              {tableHeads[2] && <th scope="col">{tableHeads[2]}</th>}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {columns.map((c) => (
+              <tr key={c.key}>
+                <th scope="row">{c.title}</th>
+                <td>{c.valueText}</td>
+                {tableHeads[2] && <td>{c.detail}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

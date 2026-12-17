@@ -23,6 +23,7 @@ type AdminPage =
   | 'refunds'
   | 'expenses'
   | 'sales'
+  | 'kitchenTimes'
   | 'inventory'
   | 'purchasing'
   | 'audit'

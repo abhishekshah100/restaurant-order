@@ -30,6 +30,7 @@ export type AdminNavId =
   | 'refunds'
   | 'expenses'
   | 'sales'
+  | 'kitchenTimes'
   | 'inventory'
   | 'purchasing'
   | 'audit'
@@ -197,8 +198,15 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     needs: ['rota.plan', 'reports.view', 'attendance.fix'],
   },
 
-  /* Reports: the manager's sales report; who did what (owners, and whom they let). */
+  /* Reports: the manager's sales report; how long the kitchen took; who did what (owners, and whom they let). */
   { id: 'sales', href: section('sales'), icon: 'chart', group: 'reports', needs: ['reports.view'] },
+  {
+    id: 'kitchenTimes',
+    href: section('kitchen-times'),
+    icon: 'flame',
+    group: 'reports',
+    needs: ['reports.view'],
+  },
   { id: 'audit', href: section('audit'), icon: 'shield', group: 'reports', needs: ['audit.view'] },
 
   {
@@ -372,6 +380,14 @@ export function salesPath(days?: DayRange, view: 'branch' | 'branches' = 'branch
   if (view === 'branches') search.set('view', 'branches');
   const query = search.toString();
   return query ? `${section('sales')}?${query}` : section('sales');
+}
+
+/** Kitchen times on the days picked (none: the last 7 days), whole tickets or one station's part. */
+export function kitchenTimesPath(days?: DayRange, station?: string): string {
+  const search = new URLSearchParams(days ? { from: days.from, to: days.to } : {});
+  if (station) search.set('station', station);
+  const query = search.toString();
+  return query ? `${section('kitchen-times')}?${query}` : section('kitchen-times');
 }
 
 /** Expenses on the days picked (none: this month). */

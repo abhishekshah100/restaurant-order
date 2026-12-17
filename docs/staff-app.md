@@ -30,6 +30,7 @@ Settings (`/admin/dashboard/settings/*`) are covered separately in [settings.md]
 - [Sales report](#sales-report)
 - [Inventory](#inventory)
 - [Purchasing](#purchasing)
+- [Kitchen times](#kitchen-times)
 - [Activity log](#activity-log)
 - [QR codes](#qr-codes)
 - [Kitchen workspace](#kitchen-workspace)
@@ -41,41 +42,42 @@ Settings (`/admin/dashboard/settings/*`) are covered separately in [settings.md]
 All routes are static pages under `src/app/admin/`. Dynamic values (table number, view, days) are
 read from the query string, so new tables or days never need a new build.
 
-| Route                                       | Page                              | Main component                     |
-| ------------------------------------------- | --------------------------------- | ---------------------------------- |
-| `/admin/login/`                             | Staff sign-in                     | `admin/AdminLogin`                 |
-| `/admin/select-branch/`                     | Branch picker                     | `admin/AdminSelectBranch`          |
-| `/admin/dashboard/`                         | Home (waiter home)                | `admin/home/AdminHome`             |
-| `/admin/dashboard/tables/`                  | Floor plan (`?floor=`)            | `admin/tables/FloorPlan`           |
-| `/admin/dashboard/tables/view/?table=5`     | One table                         | `admin/tables/TableDetail`         |
-| `/admin/dashboard/tables/history/?table=5`  | One table's past orders           | `admin/tables/TableHistory`        |
-| `/admin/dashboard/tables/qr/`               | QR code sheet                     | `admin/tables/qr/TableQrCodes`     |
-| `/admin/dashboard/requests/`                | Waiter and bill requests          | `admin/requests/RequestsBoard`     |
-| `/admin/dashboard/requests/history/`        | Past requests                     | `admin/requests/RequestHistory`    |
-| `/admin/dashboard/orders/`                  | Today's orders (`?view=`)         | `admin/orders/OrdersBoard`         |
-| `/admin/dashboard/orders/ready/`, `unpaid/` | Orders, opened on that view       | `admin/orders/OrdersBoard`         |
-| `/admin/dashboard/orders/history/`          | Orders on past days               | `admin/orders/OrderHistory`        |
-| `/admin/dashboard/menu/`                    | Menu and availability             | `admin/menu/MenuBoard`             |
-| `/admin/dashboard/reservations/`            | Reservations (`?day=`)            | `admin/reservations/...Board`      |
-| `/admin/dashboard/reservations/history/`    | Past bookings                     | `admin/reservations/...History`    |
-| `/admin/dashboard/team/`                    | Shifts & attendance › Rota        | `admin/team/RotaPlanner`           |
-| `/admin/dashboard/team/attendance/`         | Shifts & attendance › Attendance  | `admin/team/Attendance`            |
-| `/admin/dashboard/team/requests/`           | Shifts & attendance › Requests    | `admin/team/RotaRequests`          |
-| `/admin/dashboard/payments/`                | Today's payments (`?view=`)       | `admin/payments/PaymentsBoard`     |
-| `/admin/dashboard/payments/history/`        | Payment history                   | `admin/payments/PaymentHistory`    |
-| `/admin/dashboard/payments/invoices/`       | Invoices & credit notes           | `admin/payments/InvoiceList`       |
-| `/admin/dashboard/refunds/`                 | Refunds & cancellations           | `admin/refunds/RefundsPage`        |
-| `/admin/dashboard/cash/`                    | Cash register                     | `admin/cash/CashRegister`          |
-| `/admin/dashboard/expenses/`                | Expenses (`?from=&to=`)           | `admin/expenses/Expenses`          |
-| `/admin/dashboard/sales/`                   | Sales report (`?from=&to=&view=`) | `admin/sales/SalesReportPage`      |
-| `/admin/dashboard/inventory/`               | Inventory                         | `admin/inventory/Inventory`        |
-| `/admin/dashboard/purchasing/`              | Purchasing                        | `admin/purchasing/Purchasing`      |
-| `/admin/dashboard/audit/`                   | Audit log                         | `admin/audit/AuditLog`             |
-| `/admin/dashboard/settings/*`               | Settings                          | see [settings.md](settings.md)     |
-| `/admin/kitchen-dashboard/`                 | Kitchen board                     | `kitchen/board/KitchenBoard`       |
-| `/admin/kitchen-dashboard/print-desk/`      | Print desk (backend only)         | `kitchen/printDesk/PrintDesk`      |
-| `/admin/kitchen-dashboard/stock/`           | Kitchen stock                     | `kitchen/stock/KitchenStock`       |
-| `/admin/kitchen-dashboard/activity/`        | Kitchen activity                  | `kitchen/activity/KitchenActivity` |
+| Route                                       | Page                                                | Main component                        |
+| ------------------------------------------- | --------------------------------------------------- | ------------------------------------- |
+| `/admin/login/`                             | Staff sign-in                                       | `admin/AdminLogin`                    |
+| `/admin/select-branch/`                     | Branch picker                                       | `admin/AdminSelectBranch`             |
+| `/admin/dashboard/`                         | Home (waiter home)                                  | `admin/home/AdminHome`                |
+| `/admin/dashboard/tables/`                  | Floor plan (`?floor=`)                              | `admin/tables/FloorPlan`              |
+| `/admin/dashboard/tables/view/?table=5`     | One table                                           | `admin/tables/TableDetail`            |
+| `/admin/dashboard/tables/history/?table=5`  | One table's past orders                             | `admin/tables/TableHistory`           |
+| `/admin/dashboard/tables/qr/`               | QR code sheet                                       | `admin/tables/qr/TableQrCodes`        |
+| `/admin/dashboard/requests/`                | Waiter and bill requests                            | `admin/requests/RequestsBoard`        |
+| `/admin/dashboard/requests/history/`        | Past requests                                       | `admin/requests/RequestHistory`       |
+| `/admin/dashboard/orders/`                  | Today's orders (`?view=`)                           | `admin/orders/OrdersBoard`            |
+| `/admin/dashboard/orders/ready/`, `unpaid/` | Orders, opened on that view                         | `admin/orders/OrdersBoard`            |
+| `/admin/dashboard/orders/history/`          | Orders on past days                                 | `admin/orders/OrderHistory`           |
+| `/admin/dashboard/menu/`                    | Menu and availability                               | `admin/menu/MenuBoard`                |
+| `/admin/dashboard/reservations/`            | Reservations (`?day=`)                              | `admin/reservations/...Board`         |
+| `/admin/dashboard/reservations/history/`    | Past bookings                                       | `admin/reservations/...History`       |
+| `/admin/dashboard/team/`                    | Shifts & attendance › Rota                          | `admin/team/RotaPlanner`              |
+| `/admin/dashboard/team/attendance/`         | Shifts & attendance › Attendance                    | `admin/team/Attendance`               |
+| `/admin/dashboard/team/requests/`           | Shifts & attendance › Requests                      | `admin/team/RotaRequests`             |
+| `/admin/dashboard/payments/`                | Today's payments (`?view=`)                         | `admin/payments/PaymentsBoard`        |
+| `/admin/dashboard/payments/history/`        | Payment history                                     | `admin/payments/PaymentHistory`       |
+| `/admin/dashboard/payments/invoices/`       | Invoices & credit notes                             | `admin/payments/InvoiceList`          |
+| `/admin/dashboard/refunds/`                 | Refunds & cancellations                             | `admin/refunds/RefundsPage`           |
+| `/admin/dashboard/cash/`                    | Cash register                                       | `admin/cash/CashRegister`             |
+| `/admin/dashboard/expenses/`                | Expenses (`?from=&to=`)                             | `admin/expenses/Expenses`             |
+| `/admin/dashboard/sales/`                   | Sales report (`?from=&to=&view=`)                   | `admin/sales/SalesReportPage`         |
+| `/admin/dashboard/kitchen-times/`           | Kitchen times (`?from=&to=&station=`, backend only) | `admin/kitchenTimes/KitchenTimesPage` |
+| `/admin/dashboard/inventory/`               | Inventory                                           | `admin/inventory/Inventory`           |
+| `/admin/dashboard/purchasing/`              | Purchasing                                          | `admin/purchasing/Purchasing`         |
+| `/admin/dashboard/audit/`                   | Audit log                                           | `admin/audit/AuditLog`                |
+| `/admin/dashboard/settings/*`               | Settings                                            | see [settings.md](settings.md)        |
+| `/admin/kitchen-dashboard/`                 | Kitchen board                                       | `kitchen/board/KitchenBoard`          |
+| `/admin/kitchen-dashboard/print-desk/`      | Print desk (backend only)                           | `kitchen/printDesk/PrintDesk`         |
+| `/admin/kitchen-dashboard/stock/`           | Kitchen stock                                       | `kitchen/stock/KitchenStock`          |
+| `/admin/kitchen-dashboard/activity/`        | Kitchen activity                                    | `kitchen/activity/KitchenActivity`    |
 
 Component paths are relative to [`src/components/`](../src/components/). Link builders for these
 routes (`tablePath`, `tableHistoryPath`, `floorPath`, `ordersPath`, `orderHistoryPath`,
@@ -251,6 +253,7 @@ Labels are `common › adminShell.nav.<id>` (plain words: Stock, Purchases, Acti
 | Manage  | Purchases               | `purchase.view`, `.manage`, `.approve`, `.receive`, `.pay`                   |                                              |
 | Manage  | Shifts & attendance     | `rota.plan`, `reports.view`, `attendance.fix`                                | time off and swaps waiting                   |
 | Reports | Sales                   | `reports.view`                                                               |                                              |
+| Reports | Kitchen times           | `reports.view` (plan feature `kitchenActivity`)                              |                                              |
 | Reports | Activity log            | `audit.view`                                                                 |                                              |
 |         | Settings                | `branch.settings.manage`, `tables.manage`, `branches.manage`, `staff.manage` |                                              |
 
@@ -1259,6 +1262,28 @@ Tabs:
   default; every order, or those above an amount) and how far above the expected price a
   delivered one is flagged.
 
+## Kitchen times
+
+How long the kitchen took on any days (2026-12-17, ADR-091), for managers (`reports.view`, plan
+feature `kitchenActivity`). Backend only.
+
+- **Route:** `/admin/dashboard/kitchen-times/` with `?from=&to=` (the last 7 days without) and
+  `&station=<id>`.
+- **Components:** [`src/components/admin/kitchenTimes/`](../src/components/admin/kitchenTimes/):
+  `KitchenTimesPage` (days, station) and `KitchenTimesReport` (the sections), with the Sales report's
+  presets, charts and styles. Logic in [`src/lib/kitchenReport.ts`](../src/lib/kitchenReport.ts).
+  Wording in `common › adminKitchenTimes`.
+- **Endpoint:** `GET /admin/branches/:branchId/reports/kitchen?from=&to=&station=`.
+- **Headline**, each against the days just before: order to ready (and within how long 9 in 10
+  were), wait to start, cooking, late tickets (share, and by how long), tickets.
+- **By day** (weeks after 45 days, months after 190; tap one to open it), **busiest hours** by
+  tickets, **by station** (with preparation stations) and the **slowest dishes** beside the menu's
+  prep time.
+- **What counts:** a ticket is one round, on the day it was ordered. Late is what the board showed
+  as late. Tickets never marked ready (or more than 4 hours after) are named on the page and left
+  out of the times, as are cancelled ones. A takeaway for a later slot counts only for late tickets
+  and cooking.
+
 ## Activity log
 
 - **Route:** `/admin/dashboard/audit/` (`audit.view`: admins; managers only when an owner adds it
@@ -1505,7 +1530,8 @@ it, using [`src/lib/kitchenItems.ts`](../src/lib/kitchenItems.ts) (`kitchenItem`
 - Today's numbers (tickets, finished, items cooked, average and longest ticket, ready on time,
   cancelled), tickets by hour in the branch's time zone, the most-ordered dishes, and a feed of
   every ticket event (received, started, ready, served, cancelled) with who marked it. The feed
-  filters by event kind and searches by order, table, guest, dish or staff.
+  filters by event kind and searches by order, table, guest, dish or staff. Past days: Reports ›
+  [Kitchen times](#kitchen-times).
 
 ### Stock
 
@@ -1563,6 +1589,7 @@ calls are in [`src/api/endpoints/`](../src/api/endpoints/); backend-only routes 
 | `GET /admin/branches/:id/payments/history`                       | Payment history           | backend only        |
 | `GET /admin/branches/:id/invoices[/:id]`, `…/register.csv`       | Invoices, Sales           | backend only        |
 | `GET /admin/branches/:id/reports/sales[/branches]`               | Sales report              | backend only        |
+| `GET /admin/branches/:id/reports/kitchen`                        | Kitchen times             | backend only        |
 | `/admin/branches/:id/cash-register/...`                          | Cash register             | backend only        |
 | `GET /admin/branches/:id/audit`, `…/audit/export.csv`            | Audit log                 | backend only        |
 | `PATCH /admin/branches/:id/orders/:id/rounds/:r/status`          | Kitchen board             | `kitchen`           |

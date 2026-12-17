@@ -32,7 +32,8 @@ and Upstash (Redis).
 | Cash register             | Done        | [staff-app.md](staff-app.md#cash-register)                                    |
 | Expenses                  | Done        | [staff-app.md](staff-app.md#expenses)                                         |
 | Supplier payments         | Done        | [staff-app.md](staff-app.md#purchasing)                                       |
-| Promo code screen         | Built       | [settings.md](settings.md#promo-codes) (released 2026-12-17)                  |
+| Promo code screen         | Done        | [settings.md](settings.md#promo-codes) (released 2026-12-17)                  |
+| Kitchen times             | Built       | [staff-app.md](staff-app.md#kitchen-times) (2026-12-17, not released)         |
 | Refunds and cancellations | Done        | [staff-app.md](staff-app.md#refunds--cancellations)                           |
 | Shifts and attendance     | Done        | [staff-app.md](staff-app.md#shifts--attendance)                               |
 | Inventory                 | Done        | [staff-app.md](staff-app.md#inventory)                                        |
@@ -334,6 +335,11 @@ the payment slip, and a printed statement for the supplier.
 pauses its own codes, and every order keeps what its code gave ([settings.md](settings.md#promo-codes)).
 Clients see it once the platform owner adds Promo codes to a package. Still open for it: one code for
 every branch at once, codes on orders staff take, and a report by code.
+
+**Kitchen times** is the fourth (built 2026-12-17, not released: no migration, no new permission): how
+long the kitchen took on any days, late tickets, busiest hours, stations and slowest dishes
+([staff-app.md](staff-app.md#kitchen-times)). Still open for it: Excel and print, by order type, and
+branches side by side.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:
