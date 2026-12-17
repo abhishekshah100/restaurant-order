@@ -1,20 +1,13 @@
 'use client';
 
 import { useContent, usePaymentProof } from '@/api/hooks';
+import type { ProofSource } from '@/api/staffQueries';
 import { Icon, Spinner } from '@/components/ui';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import styles from './ProofPicker.module.css';
 
 /** One proof photo, read with the admin's token; a tap opens it full size in a new tab. */
-function ProofThumb({
-  proofKey,
-  n,
-  source,
-}: {
-  proofKey: string;
-  n: number;
-  source: 'payments' | 'inventory';
-}) {
+function ProofThumb({ proofKey, n, source }: { proofKey: string; n: number; source: ProofSource }) {
   const t = useContent('common');
   const { branch } = useAdminWorkspace();
   const { url, failed, removed } = usePaymentProof(branch.id, proofKey, source);
@@ -57,14 +50,14 @@ function ProofThumb({
 
 /**
  * The proof photos staff took with a payment (a UPI screen, a card slip), or with wastage
- * (`source: 'inventory'`).
+ * (`source: 'inventory'`), or of an expense's bill (`'expenses'`).
  */
 export function ProofThumbs({
   proofs,
   source = 'payments',
 }: {
   proofs: readonly string[];
-  source?: 'payments' | 'inventory';
+  source?: ProofSource;
 }) {
   const t = useContent('common');
   return (

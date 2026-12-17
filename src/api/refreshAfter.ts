@@ -45,6 +45,7 @@ export const READS = {
   invoices: under('admin', 'invoices'),
   cashRegister: under('admin', 'cash-register'),
   cashSession: under('admin', 'cash-session'),
+  expenses: under('admin', 'expenses'),
   shifts: under('admin', 'shift'),
   rota: under('admin', 'rota'),
   stock: ofBranch(['admin', 'inventory']),
@@ -161,6 +162,8 @@ export const AFTER = {
   /* Money */
   /** The drawer opened, closed, counted, checked, cash in or out, the day signed off. */
   cashChanged: ['cashRegister', 'cashSession'],
+  /** An expense added, corrected or cancelled (from the drawer: its cash too), or a category. */
+  expensesChanged: ['expenses', 'cashRegister', 'cashSession'],
 
   /* Stock */
   /** Stock moved (counts, wastage, transfers…): dishes can sell out or come back. */

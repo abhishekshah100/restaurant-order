@@ -28,6 +28,7 @@ export type AdminNavId =
   | 'payments'
   | 'cash'
   | 'refunds'
+  | 'expenses'
   | 'sales'
   | 'inventory'
   | 'purchasing'
@@ -133,7 +134,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     needs: ['kitchen.update'],
   },
 
-  /* Money: taking it, the drawer, giving it back. */
+  /* Money: taking it, the drawer, giving it back, what the place costs. */
   {
     id: 'payments',
     href: section('payments'),
@@ -154,6 +155,13 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     icon: 'refresh',
     group: 'money',
     needs: ['refunds.give', 'orders.cancel', 'reports.view'],
+  },
+  {
+    id: 'expenses',
+    href: section('expenses'),
+    icon: 'list',
+    group: 'money',
+    needs: ['expenses.manage'],
   },
 
   /* Manage: the menu, stock, buying and the team. */
@@ -292,6 +300,7 @@ export const ADMIN_LINKS = {
   unpaidOrders: `${section('orders')}unpaid/`,
   settings: section('settings'),
   cash: section('cash'),
+  expenses: section('expenses'),
   rota: section('team'),
   attendance: `${section('team')}attendance/`,
   teamRequests: `${section('team')}requests/`,
@@ -363,6 +372,10 @@ export function salesPath(days?: DayRange, view: 'branch' | 'branches' = 'branch
   const query = search.toString();
   return query ? `${section('sales')}?${query}` : section('sales');
 }
+
+/** Expenses on the days picked (none: this month). */
+export const expensesPath = (days?: DayRange): string =>
+  days ? `${ADMIN_LINKS.expenses}?from=${days.from}&to=${days.to}` : ADMIN_LINKS.expenses;
 
 /** Payments › History: the days picked (none: the last 7 days). */
 export function paymentHistoryPath(

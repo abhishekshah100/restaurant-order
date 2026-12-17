@@ -20,6 +20,7 @@ import type {
   PaymentHistoryQuery,
   OrderHistoryQuery,
   AuditQuery,
+  ExpensesFilter,
 } from './contracts';
 import { liveRefresh } from './liveState';
 import {
@@ -85,6 +86,8 @@ import {
   reservationsQuery,
   branchServiceQuery,
   serviceSummaryQuery,
+  expenseCategoriesQuery,
+  type ProofSource,
 } from './staffQueries';
 
 /* Staff screens' hooks (admin, kitchen, platform, developer setup); guest hooks are in ./hooks. */
@@ -378,6 +381,37 @@ export const useCashRegister = (branchId: string | undefined, enabled = true) =>
 export const useCashDay = (branchId: string | undefined, day: string) =>
   useQuery(cashDayQuery(useAdminToken(), branchId, day));
 
+/**
+ * GET …/expenses: the days' sums (from the first page) and their expenses, a page at a time
+ * (`fetchNextPage` for more). Backend only.
+ */
+export function useExpenses(
+  branchId: string | undefined,
+  filter: Omit<ExpensesFilter, 'cursor'>,
+  enabled = true,
+) {
+  const token = useAdminToken();
+  return useInfiniteQuery({
+    enabled,
+    queryKey: ['admin', 'expenses', branchId, 'list', token, filter] as const,
+    queryFn:
+      token && branchId
+        ? ({ pageParam }) =>
+            api.expenses(token, branchId, {
+              ...filter,
+              ...(pageParam ? { cursor: pageParam } : {}),
+            })
+        : skipToken,
+    initialPageParam: '',
+    getNextPageParam: (page) => page.next,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** GET …/expenses/categories: the restaurant's own list, hidden ones too. Backend only. */
+export const useExpenseCategories = (branchId: string | undefined, enabled = true) =>
+  useQuery({ ...expenseCategoriesQuery(useAdminToken(), branchId), enabled });
+
 /** GET …/cash-register/report: closed sessions day by day, and by staff. */
 export const useCashReport = (branchId: string | undefined, range: { from: string; to: string }) =>
   useQuery(cashReportQuery(useAdminToken(), branchId, range));
@@ -523,7 +557,7 @@ export const useIngredients = (branchId: string | undefined, enabled = true) =>
 export function usePaymentProof(
   branchId: string | undefined,
   key: string,
-  source: 'payments' | 'inventory' = 'payments',
+  source: ProofSource = 'payments',
 ) {
   const photo = useQuery(paymentProofQuery(useAdminToken(), branchId, key, source));
   const url = useMemo(

@@ -10,6 +10,8 @@ export interface Money {
   readonly minorUnit: number;
   /** "₹1,424", "रू 2,280": a price or total in major units, without decimals. */
   format(amount: Price): string;
+  /** "₹1,424", or "₹1,424.50" when it isn't whole (expenses: bills have paisa). */
+  formatExact(amount: Price): string;
   /** "₹33.90": from minor units, always with the currency's decimals (bill lines). */
   formatMinor(minor: number): string;
   /** "+₹0.20" / "−₹0.45": signed, for the round-off line. */
@@ -63,6 +65,8 @@ export function createMoney(region: MoneyRegion): Money {
   const money: Money = {
     minorUnit,
     format: (amount) => `${sign(amount)}${whole(amount)}`,
+    formatExact: (amount) =>
+      Number.isInteger(amount) ? money.format(amount) : money.formatMinor(money.toMinor(amount)),
     formatMinor: (minor) => `${sign(minor)}${decimals(minor / minorUnit)}`,
     formatSignedMinor: (minor) => `${minor < 0 ? MINUS : '+'}${decimals(minor / minorUnit)}`,
     addOnPrice: (amount, freeLabel) => (amount === 0 ? freeLabel : `+${whole(amount)}`),

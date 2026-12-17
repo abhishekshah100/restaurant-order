@@ -92,6 +92,16 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['POST', 'admin/branches/:branchId/cash-register/sessions/:id/check'],
   ['GET', 'admin/branches/:branchId/cash-register/report'],
   ['PATCH', 'admin/branches/:branchId/cash-register/limit'],
+  // Expenses.
+  ['GET', 'admin/branches/:branchId/expenses'],
+  ['POST', 'admin/branches/:branchId/expenses'],
+  ['PATCH', 'admin/branches/:branchId/expenses/:id'],
+  ['POST', 'admin/branches/:branchId/expenses/:id/cancel'],
+  ['GET', 'admin/branches/:branchId/expenses/categories'],
+  ['POST', 'admin/branches/:branchId/expenses/categories'],
+  ['PATCH', 'admin/branches/:branchId/expenses/categories/:id'],
+  ['POST', 'admin/branches/:branchId/expenses/proofs'],
+  ['GET', 'admin/branches/:branchId/expenses/proofs/:key'],
   // Preparation stations (ADR-063).
   ['GET', 'admin/branches/:branchId/stations'],
   ['POST', 'admin/branches/:branchId/stations'],

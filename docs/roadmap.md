@@ -30,6 +30,7 @@ and Upstash (Redis).
 | Master values             | Done        | [masters-and-config.md](masters-and-config.md)                                |
 | Roles and permissions     | Done        | [settings.md](settings.md#staff--roles)                                       |
 | Cash register             | Done        | [staff-app.md](staff-app.md#cash-register)                                    |
+| Expenses                  | Built       | [staff-app.md](staff-app.md#expenses) (2026-12-17, not released)              |
 | Refunds and cancellations | Done        | [staff-app.md](staff-app.md#refunds--cancellations)                           |
 | Shifts and attendance     | Done        | [staff-app.md](staff-app.md#shifts--attendance)                               |
 | Inventory                 | Done        | [staff-app.md](staff-app.md#inventory)                                        |
@@ -314,6 +315,13 @@ Delivery history, by phase:
 
 ## Next up
 
+**Phase 2 (from 2026-12-17)** is built one feature at a time on the `phase-2` branch, against a local
+database, and released only once approved. **Expenses** is the first (built 2026-12-17, not released:
+migration `20261229090000_expenses`, then `db:catalog`): rent, electricity, salaries and other
+costs with a photo of the bill, month totals by category and way paid, cash from the drawer kept in
+step with the cash register, Excel and print ([staff-app.md](staff-app.md#expenses)). Still open for
+it: expenses that repeat each month, and profit and loss, which can now be built on it.
+
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:
 
@@ -324,7 +332,7 @@ order, still to come:
 
 - **Payment gateway and SMS OTP.** See [Before production](#before-production).
 - **More reports:** waiter performance; kitchen performance for any period (the kitchen's
-  Activity page covers today only); profit and loss, which first needs expenses to be recorded.
+  Activity page covers today only); profit and loss, from the expenses now recorded.
 
 Each report needs a read endpoint in the backend (aggregation belongs on the server).
 

@@ -307,6 +307,13 @@ export const cashRegisterQuery = (token: string | null, branchId: string | undef
     refetchInterval: liveRefresh(BRANCH_SERVICE_REFRESH_MS),
   });
 
+/** GET …/expenses/categories: the restaurant's own list, hidden ones too. */
+export const expenseCategoriesQuery = (token: string | null, branchId: string | undefined) =>
+  queryOptions({
+    queryKey: ['admin', 'expenses', branchId, 'categories', token] as const,
+    queryFn: token && branchId ? () => api.expenseCategories(token, branchId) : skipToken,
+  });
+
 /** GET …/cash-register/days/:day: the day's register (today's changes while shown). */
 export const cashDayQuery = (token: string | null, branchId: string | undefined, day: string) =>
   queryOptions({
@@ -555,6 +562,9 @@ export const ingredientsQuery = (token: string | null, branchId: string | undefi
     queryFn: token && branchId ? () => api.ingredients(token, branchId) : skipToken,
   });
 
+/** Where a proof photo is kept: payments and deposits, wastage, or expenses. */
+export type ProofSource = 'payments' | 'inventory' | 'expenses';
+
 /**
  * GET /admin/branches/:branchId/payment-proofs/:key: a proof photo's bytes (private: the admin's
  * token). A photo never changes (its key is its content's hash), so it's read once.
@@ -563,8 +573,8 @@ export const paymentProofQuery = (
   token: string | null,
   branchId: string | undefined,
   key: string,
-  /** Where it's kept: a payment's or deposit's, or a wastage entry's. */
-  source: 'payments' | 'inventory' = 'payments',
+  /** Where it's kept: a payment's or deposit's, a wastage entry's, or an expense's. */
+  source: ProofSource = 'payments',
 ) =>
   queryOptions({
     queryKey: ['admin', 'payment-proof', source, branchId, key, token] as const,
@@ -573,7 +583,9 @@ export const paymentProofQuery = (
         ? () =>
             source === 'inventory'
               ? api.inventoryProof(token, branchId, key)
-              : api.paymentProof(token, branchId, key)
+              : source === 'expenses'
+                ? api.expenseProof(token, branchId, key)
+                : api.paymentProof(token, branchId, key)
         : skipToken,
     staleTime: Infinity,
     // Once more after a hiccup; never for a photo deleted after the time they're kept.

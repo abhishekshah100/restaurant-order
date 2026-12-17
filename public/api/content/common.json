@@ -294,6 +294,7 @@
       "tables": "Tables",
       "invoices": "Invoices",
       "cash": "Cash drawer",
+      "expenses": "Expenses",
       "menu": "Menu prices",
       "settings": "Settings",
       "staff": "Staff & roles"
@@ -345,6 +346,9 @@
       "cash_checked": "Checked a closed drawer that needed review",
       "cash_signedOff": "Signed off the day {day}",
       "cash_limitChanged": "Changed the cash difference limit from {before} to {after}",
+      "expense_added": "Added an expense of {amount} for {category}",
+      "expense_changed": "Changed an expense to {amount} for {category}",
+      "expense_cancelled": "Cancelled an expense of {amount} for {category}",
       "menu_priceChanged": "Changed the price of {dish}: {before} → {after}",
       "menu_dishRemoved": "Removed {dish} from the menu",
       "menu_availabilityChanged": "{dish}: {before} → {after}",
@@ -368,6 +372,8 @@
     "details": {
       "fromTo": "{from} → {to}",
       "bill": "Bill {before} → {after}",
+      "was": "It was {before}",
+      "expenseDay": "Expense of {day}",
       "refunded": "{amount} refunded",
       "total": "Total {amount}",
       "on": "on {item}",
@@ -569,6 +575,7 @@
       "payments": "Payments · Admin",
       "paymentHistory": "Payment history · Admin",
       "cash": "Cash register · Admin",
+      "expenses": "Expenses · Admin",
       "refunds": "Refunds & cancellations · Admin",
       "table": "Table · Admin",
       "qrCodes": "Table QR codes · Admin",
@@ -627,6 +634,7 @@
       "payments": "Payments",
       "cash": "Cash register",
       "refunds": "Refunds & cancellations",
+      "expenses": "Expenses",
       "more": "More",
       "settings": "Settings",
       "inventory": "Stock",
@@ -1918,7 +1926,8 @@
       "hiddenOrders": {
         "one": "{count} order paid or refunded in cash. Its amount shows once the drawer is closed and counted.",
         "other": "{count} orders paid or refunded in cash. Their amounts show once the drawer is closed and counted."
-      }
+      },
+      "seeExpenses": "See expenses"
     },
     "reasons": {
       "float": "More change for the drawer",
@@ -1926,7 +1935,8 @@
       "withdrawal": "Owner took cash",
       "bank": "Put in the bank",
       "other": "Something else",
-      "deposit": "Booking deposit"
+      "deposit": "Booking deposit",
+      "expense": "Expense"
     },
     "move": {
       "titleIn": "Add cash to the drawer",
@@ -2174,6 +2184,189 @@
       "done": "Cash at start is now {amount}",
       "changed": "Changed",
       "byName": "Changed by {name}"
+    }
+  },
+  "adminExpenses": {
+    "title": "Expenses",
+    "subtitle": "Rent, electricity, salaries and everything else the restaurant pays for.",
+    "backendOnly": "Expenses need the server. They aren't available in the demo.",
+    "loading": "Loading expenses",
+    "failed": "Couldn't load the expenses.",
+    "retry": "Try again",
+    "add": "Add expense",
+    "categories": "Categories",
+    "excel": "Excel",
+    "excelBusy": "Preparing the file…",
+    "excelLabel": "Download these expenses as an Excel file",
+    "excelFailed": "Couldn't make the file. Try again.",
+    "print": "Print",
+    "period": {
+      "label": "Quick days",
+      "thisMonth": "This month",
+      "lastMonth": "Last month"
+    },
+    "range": "{from} – {to}",
+    "total": "Spent",
+    "count": {
+      "one": "{count} expense",
+      "other": "{count} expenses"
+    },
+    "taxLine": "{amount} tax in it",
+    "filtered": "These totals are only for what you picked below.",
+    "clear": "Clear filters",
+    "filter": {
+      "category": "Category",
+      "allCategories": "All categories",
+      "method": "How it was paid",
+      "allMethods": "Paid: all"
+    },
+    "byCategory": "By category",
+    "byMethod": "By how it was paid",
+    "share": "{percent}%",
+    "shareSmall": "under 1%",
+    "only": "Show only {name}",
+    "list": {
+      "title": "Expenses",
+      "by": "by {name}",
+      "bill": "Bill {number}",
+      "photo": "Photo",
+      "edited": "Edited",
+      "cancelled": "Cancelled",
+      "open": "See the expense of {amount} for {category}",
+      "more": "Show more",
+      "none": "No expenses on these days",
+      "noneBody": "Add what the restaurant paid for, and the totals show here.",
+      "noneFiltered": "Nothing matches",
+      "noneFilteredBody": "Try other filters or other days."
+    },
+    "methods": {
+      "drawer": "Cash from the drawer",
+      "cash": "Cash",
+      "cashOther": "Other cash",
+      "bank": "Bank transfer or cheque",
+      "card": "Card",
+      "wallet": "Wallet or QR"
+    },
+    "form": {
+      "addTitle": "Add an expense",
+      "editTitle": "Correct the expense",
+      "amount": "How much?",
+      "category": "What was it for?",
+      "categoryPick": "Choose a category",
+      "stockHint": "Food and stock you buy go in Purchases, so they aren't counted twice.",
+      "method": "How was it paid?",
+      "drawerHint": "The cash drawer will show this money as taken out.",
+      "otherCashHint": "For cash that didn't come from the drawer.",
+      "day": "On which day?",
+      "paidTo": "Paid to",
+      "paidToPlaceholder": "For example: the landlord",
+      "more": "Bill number, tax and note",
+      "billNumber": "Bill number",
+      "tax": "Tax on the bill",
+      "taxHint": "VAT or GST, if the bill shows it. It is already part of the amount.",
+      "note": "Note",
+      "photo": "Photo of the bill",
+      "photoHint": "Photos are deleted after some time. Keep the paper bill too.",
+      "photoKept": "Photo of the bill",
+      "photoRemove": "Remove photo",
+      "locked": "The drawer this was paid from is closed, so the amount and how it was paid can't change. If they are wrong, cancel this expense and add it again.",
+      "save": "Add {amount}",
+      "saveEmpty": "Add expense",
+      "saveEdit": "Save changes",
+      "added": "{amount} added",
+      "saved": "Expense changed"
+    },
+    "details": {
+      "title": "Expense",
+      "category": "For",
+      "day": "Day",
+      "method": "Paid with",
+      "paidTo": "Paid to",
+      "bill": "Bill number",
+      "tax": "Tax on the bill",
+      "note": "Note",
+      "photo": "Photo of the bill",
+      "photoRemoved": "The photo was deleted after the time photos are kept.",
+      "added": "Added",
+      "edited": "Last changed",
+      "cancelled": "Cancelled",
+      "who": "{time} by {name}",
+      "edit": "Correct",
+      "cancel": "Cancel expense"
+    },
+    "cancel": {
+      "title": "Cancel this expense?",
+      "body": "It stays in the list, crossed out, and no longer counts in the totals. This can't be undone.",
+      "drawerOpen": "The cash goes back into the drawer in the app.",
+      "drawerClosed": "The drawer it was paid from is already closed and stays as it was counted.",
+      "why": "Why?",
+      "whyPlaceholder": "For example: added twice",
+      "back": "Go back",
+      "confirm": "Cancel expense",
+      "done": "Expense of {amount} cancelled"
+    },
+    "manage": {
+      "title": "Expense categories",
+      "body": "All your branches share this list. A hidden category is not offered for new expenses, and its old ones stay.",
+      "new": "New category",
+      "newPlaceholder": "For example: Music licence",
+      "add": "Add",
+      "rename": "Rename",
+      "name": "Name",
+      "save": "Save",
+      "cancel": "Cancel",
+      "hide": "Hide",
+      "show": "Show again",
+      "hidden": "Hidden",
+      "added": "{name} added",
+      "saved": "Category changed",
+      "renameLabel": "Rename {name}",
+      "hideLabel": "Hide {name}",
+      "showLabel": "Show {name} again"
+    },
+    "errors": {
+      "failed": "Couldn't save the expense. Try again.",
+      "amount": "Type how much was paid, for example 1250 or 1250.50.",
+      "whole": "Cash from the drawer has no small coins: use a whole amount.",
+      "category": "Choose what it was for.",
+      "method": "Choose how it was paid.",
+      "day": "Choose a day from {first} until today.",
+      "tax": "Type the tax, not more than the amount.",
+      "photo": "Wait for the photo, or remove it.",
+      "drawer": "The cash drawer is closed. Open it in Cash register, or choose another way.",
+      "drawerClosed": "The drawer was closed meanwhile, so the amount and how it was paid stay as they were.",
+      "cancelled": "This expense was already cancelled.",
+      "recorded": "This expense is already saved, with other details. Close this and look at the list.",
+      "why": "Say why.",
+      "name": "Type a name.",
+      "nameTaken": "You already have a category with this name.",
+      "category_failed": "Couldn't save the category. Try again."
+    },
+    "report": {
+      "title": "Expenses",
+      "list": "Every expense",
+      "cut": "Only the latest {shown} are listed. Download the Excel file for all of them.",
+      "file": "{branch} - Expenses {from} to {to}",
+      "cancelledNote": "Cancelled expenses are left out.",
+      "sheets": {
+        "summary": "Summary",
+        "list": "Expenses",
+        "cancelled": "Cancelled"
+      },
+      "item": "Item",
+      "value": "Amount",
+      "columns": {
+        "day": "Day",
+        "category": "Category",
+        "paidTo": "Paid to",
+        "method": "Paid with",
+        "bill": "Bill number",
+        "note": "Note",
+        "tax": "Tax",
+        "amount": "Amount",
+        "by": "Added by",
+        "reason": "Why cancelled"
+      }
     }
   },
   "adminRefunds": {
@@ -6122,6 +6315,10 @@
           "label": "Review cash and sign off",
           "hint": "Day-end summary, reports, the difference limit and signing off each day."
         },
+        "expenses_manage": {
+          "label": "Record expenses",
+          "hint": "Add, correct and cancel expenses, see their totals, and change the categories."
+        },
         "kitchen_update": {
           "label": "Run the kitchen",
           "hint": "Start, ready and out of stock on kitchen tickets."
@@ -7681,6 +7878,7 @@
         "inventory": "Inventory and purchasing",
         "inventoryAdvanced": "Inventory Advanced",
         "shifts": "Shifts and attendance",
+        "expenses": "Expenses",
         "activityLog": "Activity log"
       },
       "hints": {
@@ -7706,6 +7904,7 @@
         "inventory": "Stock, recipes, wastage, suppliers and purchase orders",
         "inventoryAdvanced": "Expiry dates, prepared items, transfers between branches, full counts, purchase approvals and returns, price alerts, food cost goal, usage report, charts and exports",
         "shifts": "Clock-in, rota and time off",
+        "expenses": "Rent, electricity, salaries and other costs, with bills and monthly totals",
         "activityLog": "Who did what: refunds, discounts, voids, settings"
       },
       "addOn": "Add-on",

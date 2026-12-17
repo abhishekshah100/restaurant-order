@@ -24,6 +24,7 @@ export * from './contracts/payments';
 export * from './contracts/service-requests';
 export * from './contracts/offers';
 export * from './contracts/cash-register';
+export * from './contracts/expenses';
 export * from './contracts/inventory';
 export * from './contracts/reservation-rules';
 export * from './contracts/audit-log';

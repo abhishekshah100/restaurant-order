@@ -1,12 +1,14 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import type { CashMovement, CashOrderEntry, CashSession } from '@/api/contracts';
 import { useCashRegister, useContent } from '@/api/hooks';
 import { useNow } from '@/hooks/useNow';
 import { Button, Icon, Tabs } from '@/components/ui';
+import { ADMIN_LINKS } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { OpenDrawerFields } from './OpenDrawerFields';
@@ -39,7 +41,7 @@ const CashSessionDialog = dynamic(
  * come with the drawer's sums (`orderCash`): a cashier counting blind sees how many there were.
  * Entries added by hand show a correction ("Edited by Asha · was ₹500") and a reversal (struck
  * through, who and why); with `onEdit` / `onReverse` (the open drawer, for staff who run and review it)
- * each one but a booking's deposit has Edit and Reverse.
+ * each one but a booking's deposit and an expense has Edit and Reverse.
  */
 export function MovementList({
   session,
@@ -129,9 +131,10 @@ function MoveRow({
   onReverse?: (movement: CashMovement) => void;
 }) {
   const t = useContent('common');
-  const { money, clock } = useAdminWorkspace();
+  const { money, clock, can, isOff } = useAdminWorkspace();
   const reason = t(`adminCash.reasons.${m.reason}`);
-  const changeable = !m.reversed && m.reason !== 'deposit';
+  // A deposit moves with its booking, an expense with its expense: neither is changed here.
+  const changeable = !m.reversed && m.reason !== 'deposit' && m.reason !== 'expense';
   let edited: string | null = null;
   if (m.edited) {
     const was = m.edited.wasReason
@@ -175,6 +178,11 @@ function MoveRow({
         <span className={styles.moveAmount}>
           {money.format(m.kind === 'in' ? m.amount : -m.amount)}
         </span>
+        {m.reason === 'expense' && can('expenses.manage') && !isOff('expenses') && (
+          <Link className={styles.linkButton} href={ADMIN_LINKS.expenses}>
+            {t('adminCash.movements.seeExpenses')}
+          </Link>
+        )}
         {changeable && (onEdit || onReverse) && (
           <span className={styles.moveActions}>
             {onEdit && (

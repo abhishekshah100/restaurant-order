@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_PROOFS } from '@/api/contracts';
 import {
+  useUploadExpenseProof,
   useUploadInventoryProof,
   useUploadPaymentProof,
   useUploadPurchaseProof,
@@ -28,13 +29,13 @@ let nextId = 0;
  */
 export function useProofPhotos(
   branchId: string,
-  kept: 'payments' | 'purchasing' | 'inventory' = 'payments',
+  kept: 'payments' | 'purchasing' | 'inventory' | 'expenses' = 'payments',
 ) {
   const payments = useUploadPaymentProof();
   const purchasing = useUploadPurchaseProof();
   const inventory = useUploadInventoryProof();
-  const upload = (kept === 'purchasing' ? purchasing : kept === 'inventory' ? inventory : payments)
-    .mutateAsync;
+  const expenses = useUploadExpenseProof();
+  const upload = { payments, purchasing, inventory, expenses }[kept].mutateAsync;
   const [byRow, setByRow] = useState<Readonly<Record<string, readonly ProofPhoto[]>>>({});
   const current = useRef(byRow);
   current.current = byRow;

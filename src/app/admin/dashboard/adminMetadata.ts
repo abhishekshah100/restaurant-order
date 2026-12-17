@@ -21,6 +21,7 @@ type AdminPage =
   | 'paymentHistory'
   | 'cash'
   | 'refunds'
+  | 'expenses'
   | 'sales'
   | 'inventory'
   | 'purchasing'

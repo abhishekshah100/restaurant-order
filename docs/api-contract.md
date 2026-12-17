@@ -37,6 +37,7 @@ answers differently from the mock (orders as data, its `{ success, data }` envel
 - [Audit log](#audit-log)
 - [Preparation stations](#preparation-stations)
 - [Cash register](#cash-register)
+- [Expenses](#expenses)
 - [Reports](#reports)
 - [Inventory](#inventory)
 - [Purchasing](#purchasing)
@@ -256,6 +257,8 @@ All are backend only. The extras each carries are in its JSDoc.
 | ---------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------- |
 | `bill_open`                                                                                    | 409    | The table still owes money (`due`)                            |
 | `register_closed`, `register_open`                                                             | 409    | No cash register is open / one already is                     |
+| `expense_movement`, `drawer_closed`                                                            | 409    | An expense's cash changes with it / its drawer closed         |
+| `expense_cancelled`, `entry_changed`                                                           | 409    | The expense is cancelled / this form's is saved and differs   |
 | `count_differs`                                                                                | 409    | The close count differs (`expected`, `difference`, `methods`) |
 | `day_open`, `day_signed_off`                                                                   | 409    | A session that day is open / the day is signed off            |
 | `invoice_issued`                                                                               | 409    | The tax invoice is issued: the buyer can't change             |
@@ -1778,6 +1781,34 @@ One drawer per branch. Backend only. Types in
   while the drawer is closed), `409 count_differs` (`expected`, `difference`, `methods`) until
   a differing count comes with a `note`, `409 day_open`, `409 day_signed_off`.
 - The report covers the last 30 days by default, at most 92.
+
+## Expenses
+
+Backend only. Types in [`contracts/expenses.ts`](../src/api/contracts/expenses.ts). `…` stands for
+`/admin/branches/:branchId/expenses`. All need `expenses.manage` and the `expenses` feature.
+
+| Method | Path               | What it does                                                                |
+| ------ | ------------------ | --------------------------------------------------------------------------- |
+| GET    | `…?from&to&…`      | The days' totals, by category and way, and a page of expenses, newest first |
+| POST   | `…`                | Record one (`{ entryId, day, categoryId, amount, method, tax?, … }`)        |
+| PATCH  | `…/:id`            | Correct one, sent whole (what's left out is emptied)                        |
+| POST   | `…/:id/cancel`     | Cancel it, kept with why (`{ reason }`)                                     |
+| GET    | `…/categories`     | The restaurant's categories, hidden ones too                                |
+| POST   | `…/categories`     | Add one (`{ name }`; `409 name_taken`)                                      |
+| PATCH  | `…/categories/:id` | Rename, hide or show one (`{ name?, hidden? }`)                             |
+| POST   | `…/proofs`         | Keep a bill photo (`{ dataUrl }` → `{ key }`); `GET …/proofs/:key` reads it |
+
+- Filters: `category`, `method`, `cursor`, `limit` (100, at most 5000); at most 366 days. The totals
+  are of everything asked for, not the page, and follow the filters. Cancelled ones are listed and
+  never counted.
+- `method`: `drawer` (the open cash drawer, else `409 register_closed`), `cash`, `bank`, `card`,
+  `wallet`. From the drawer it adds an `expense` movement to the cash register, which the register's
+  own edit and reverse refuse (`409 expense_movement`).
+- The same `entryId` again answers the same expense; with other details, `409 entry_changed`.
+- Once the drawer it was paid from closed (`drawerClosed`), another amount or way is
+  `409 drawer_closed`; a cancelled one never changes (`409 expense_cancelled`).
+- `day`: today or up to a year back (`400 day`). Reading and recording stay within the package's History
+  days (`403 plan_limit`).
 
 ## Reports
 

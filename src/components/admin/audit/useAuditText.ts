@@ -32,7 +32,7 @@ const words = (code: string) => {
  */
 export function useAuditText() {
   const t = useContent('common');
-  const { money } = useAdminWorkspace();
+  const { money, clock } = useAdminWorkspace();
   const { methodName } = usePaymentText();
   const settingsWords = {
     section: (key: string) => known('adminAudit.settings.sections', key),
@@ -76,6 +76,8 @@ export function useAuditText() {
       const n = num(key);
       return n === undefined ? '–' : money.format(n);
     };
+    /** With its paisa when it has some (expenses). */
+    const exact = (key: string) => money.formatExact(num(key) ?? 0);
     const target = event.target?.id ?? '';
     const order = target;
     const join = (...parts: (string | false | undefined)[]) =>
@@ -268,6 +270,25 @@ export function useAuditText() {
         return {
           title: say('cash_limitChanged', { before: cash('before'), after: cash('after') }),
         };
+      case 'expense.added':
+      case 'expense.changed':
+      case 'expense.cancelled': {
+        const was = (d.was ?? {}) as { amount?: unknown };
+        return {
+          title: say(event.action.replace('.', '_'), {
+            amount: exact('amount'),
+            category: str('category'),
+          }),
+          detail: join(
+            typeof was.amount === 'number' &&
+              t('adminAudit.details.was', { before: money.formatExact(was.amount) }),
+            str('day') && t('adminAudit.details.expenseDay', { day: clock.day(str('day')) }),
+            str('paidTo'),
+          ),
+          // Typed by staff, as they wrote it.
+          reason: event.reason,
+        };
+      }
       case 'menu.priceChanged': {
         const priceOf = (side: unknown) =>
           side &&

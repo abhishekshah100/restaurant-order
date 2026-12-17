@@ -32,6 +32,7 @@ export type PlanFeature =
   | 'inventory'
   | 'inventoryAdvanced'
   | 'shifts'
+  | 'expenses'
   | 'activityLog';
 
 /** What a package limits; null: unlimited. Floors, tables, dishes and stations count per branch. */

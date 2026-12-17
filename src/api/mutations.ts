@@ -16,6 +16,7 @@ export * from './mutations/shifts';
 export * from './mutations/reservations';
 export * from './mutations/menu';
 export * from './mutations/cash-register';
+export * from './mutations/expenses';
 export * from './mutations/purchasing';
 export * from './mutations/inventory';
 export * from './mutations/settings';

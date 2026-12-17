@@ -7,7 +7,15 @@ import type { Price } from '@/types/menu';
 export type DrawerCount = { value: Price; quantity: number }[];
 
 /** Why cash went in or out of the drawer, other than an order's. */
-export type CashMovementReason = 'float' | 'supplies' | 'withdrawal' | 'bank' | 'deposit' | 'other';
+export type CashMovementReason =
+  | 'float'
+  | 'supplies'
+  | 'withdrawal'
+  | 'bank'
+  | 'deposit'
+  /** An expense paid from the drawer: it moves with the expense, never by hand. */
+  | 'expense'
+  | 'other';
 
 export interface CashMovement {
   id: string;

@@ -36,6 +36,7 @@ const NAV_FEATURES: Partial<Record<AdminNavId, PlanFeature>> = {
   requests: 'waiterRequests',
   refunds: 'refunds',
   cash: 'cashRegister',
+  expenses: 'expenses',
   reservations: 'reservations',
   inventory: 'inventory',
   purchasing: 'inventory',

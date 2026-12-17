@@ -111,6 +111,14 @@ export type ApiErrorCode =
   | 'already_reversed'
   /** 409: a booking's deposit moves with the booking; it can't be reversed by hand. */
   | 'deposit_movement'
+  /** 409: cash an expense took out moves with the expense; it can't be changed by hand. */
+  | 'expense_movement'
+  /** 409: the expense was cancelled: it can't change any more. */
+  | 'expense_cancelled'
+  /** 409: the drawer the expense was paid from is closed: its amount and way stay. */
+  | 'drawer_closed'
+  /** 409: this form's expense is already recorded, and differs (`expense`). */
+  | 'entry_changed'
   /**
    * 409: the count at close differs from what's expected (`expected`, `difference` for the cash,
    * `methods` for card and UPI): say why.

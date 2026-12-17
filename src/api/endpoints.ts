@@ -10,6 +10,7 @@ import { tablesApi } from './endpoints/tables';
 import { shiftsApi } from './endpoints/shifts';
 import { menuApi } from './endpoints/menu';
 import { cashApi } from './endpoints/cash';
+import { expensesApi } from './endpoints/expenses';
 import { inventoryApi } from './endpoints/inventory';
 import { purchasingApi } from './endpoints/purchasing';
 import { billingApi } from './endpoints/billing';
@@ -31,6 +32,7 @@ export const api = {
   ...shiftsApi,
   ...menuApi,
   ...cashApi,
+  ...expensesApi,
   ...inventoryApi,
   ...purchasingApi,
   ...billingApi,

@@ -1,0 +1,370 @@
+/*
+ * The Expenses page (its summary, days and rows look like Payments › History) and its dialogs:
+ * the form, one expense in full, the categories.
+ */
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.headText {
+  display: grid;
+  gap: 4px;
+}
+
+.title {
+  font: var(--font-h);
+}
+
+.subtitle,
+.hint {
+  color: var(--ink-2);
+  font: var(--font-small);
+}
+
+.headActions,
+.months {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.days {
+  display: grid;
+  gap: 12px;
+}
+
+.summaryHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* ---------- The sums beside the list (above it on phones) ---------- */
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.side {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 1200px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .side {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.card {
+  min-width: 0;
+  padding: 16px;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+}
+
+.cardTitle {
+  font: var(--font-h3);
+}
+
+.breakdown {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  list-style: none;
+}
+
+.share {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+.share[aria-pressed='true'] {
+  background: var(--brand-tint-2);
+}
+
+.share:focus-visible {
+  box-shadow: var(--focus);
+}
+
+@media (hover: hover) {
+  .share:hover:not([aria-pressed='true']) {
+    background: var(--ink-a04);
+  }
+}
+
+.shareHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shareName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: var(--font-label);
+}
+
+.shareAmount {
+  font: var(--font-price);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--ink-a05);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+}
+
+.shareMeta {
+  color: var(--ink-3);
+  font: var(--font-meta);
+}
+
+/* ---------- The list ---------- */
+
+.panel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+  overflow: hidden;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.filterNote {
+  grid-column: 1 / -1;
+}
+
+.list {
+  list-style: none;
+}
+
+.state {
+  padding: 32px 16px;
+}
+
+/* Cancelled: kept in the list, quieter, its amount crossed out. */
+.cancelledRow > * {
+  opacity: 0.65;
+}
+
+.struck {
+  text-decoration: line-through;
+}
+
+/* ---------- The dialogs ---------- */
+
+.form {
+  display: grid;
+  gap: 16px;
+}
+
+.methods {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.label {
+  font: var(--font-label);
+}
+
+.pair {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 560px) {
+  .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.locked {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--bg);
+  color: var(--ink-2);
+  font: var(--font-small);
+}
+
+.locked svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.link {
+  min-height: 36px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--brand-600);
+  font: var(--font-label);
+  cursor: pointer;
+}
+
+.link:focus-visible {
+  border-radius: var(--r-sm);
+  box-shadow: var(--focus);
+}
+
+.actions {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.big {
+  font: var(--font-h1);
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: grid;
+  gap: 8px;
+}
+
+.facts div {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.facts dt {
+  color: var(--ink-2);
+  font: var(--font-small);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: var(--font-small-strong);
+}
+
+/* ---------- Categories ---------- */
+
+.addRow {
+  display: grid;
+  gap: 8px;
+}
+
+@media (min-width: 480px) {
+  .addRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+
+.categories {
+  display: grid;
+  list-style: none;
+}
+
+.categories > li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.categoryRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.categoryName {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+  font: var(--font-label);
+}
+
+.categoryName[data-hidden] {
+  color: var(--ink-3);
+}
+
+.tag {
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  font: var(--font-meta-strong);
+}
+
+.rowButtons {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}

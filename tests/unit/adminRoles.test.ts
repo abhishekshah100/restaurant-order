@@ -26,16 +26,18 @@ const waiter: AdminRole = {
 describe('roles', () => {
   it('groups every permission once', () => {
     const all = PERMISSION_GROUPS.flatMap((g) => g.permissions);
-    expect(all).toHaveLength(34);
-    expect(new Set(all).size).toBe(34);
+    expect(all).toHaveLength(35);
+    expect(new Set(all).size).toBe(35);
     expect(permissionWord('menu.availability.update')).toBe('menu_availability_update');
   });
 
   it('hides the groups and permissions of what the package leaves out', () => {
     const shown = (features?: string[]) => groupsFor(features).flatMap((g) => g.permissions);
-    expect(shown()).toHaveLength(34);
+    expect(shown()).toHaveLength(35);
     expect(shown(['ordering', 'reservations'])).toContain('reservations.manage');
+    expect(shown(['ordering', 'expenses'])).toContain('expenses.manage');
     const basic = shown(['ordering']);
+    expect(basic).not.toContain('expenses.manage');
     expect(basic).not.toContain('reservations.manage');
     expect(basic).not.toContain('inventory.view');
     for (const p of ['refunds.give', 'discounts.give', 'tables.assign', 'reports.view'] as const) {

@@ -30,7 +30,17 @@ const AuditBill = dynamic(() => import('./AuditBill').then((m) => m.AuditBill), 
 /** Setting changes shown before "Show all". */
 const CHANGES_SHOWN = 5;
 
-const AREAS = ['all', 'orders', 'tables', 'invoices', 'cash', 'menu', 'settings', 'staff'] as const;
+const AREAS = [
+  'all',
+  'orders',
+  'tables',
+  'invoices',
+  'cash',
+  'expenses',
+  'menu',
+  'settings',
+  'staff',
+] as const;
 type AreaFilter = (typeof AREAS)[number];
 const isArea = (v: string | null): v is AreaFilter => AREAS.some((a) => a === v);
 
@@ -44,6 +54,7 @@ const AREA_ICON = {
   tables: 'table',
   invoices: 'list',
   cash: 'cash',
+  expenses: 'list',
   menu: 'menu',
   settings: 'sliders',
   staff: 'user',

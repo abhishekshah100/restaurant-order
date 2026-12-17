@@ -38,6 +38,7 @@ const BUILT_IN: PlanFeature[] = [
   'inventory',
   'inventoryAdvanced',
   'shifts',
+  'expenses',
   'activityLog',
 ];
 

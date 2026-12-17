@@ -760,6 +760,7 @@ export type StaffPermission =
   | 'payments.collect'
   | 'cash.manage'
   | 'cash.review'
+  | 'expenses.manage'
   | 'service.respond'
   | 'kitchen.update'
   | 'reservations.manage'

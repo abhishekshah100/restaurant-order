@@ -26,6 +26,7 @@ Settings (`/admin/dashboard/settings/*`) are covered separately in [settings.md]
 - [Payments](#payments)
 - [Refunds & cancellations](#refunds--cancellations)
 - [Cash register](#cash-register)
+- [Expenses](#expenses)
 - [Sales report](#sales-report)
 - [Inventory](#inventory)
 - [Purchasing](#purchasing)
@@ -65,6 +66,7 @@ read from the query string, so new tables or days never need a new build.
 | `/admin/dashboard/payments/invoices/`       | Invoices & credit notes           | `admin/payments/InvoiceList`       |
 | `/admin/dashboard/refunds/`                 | Refunds & cancellations           | `admin/refunds/RefundsPage`        |
 | `/admin/dashboard/cash/`                    | Cash register                     | `admin/cash/CashRegister`          |
+| `/admin/dashboard/expenses/`                | Expenses (`?from=&to=`)           | `admin/expenses/Expenses`          |
 | `/admin/dashboard/sales/`                   | Sales report (`?from=&to=&view=`) | `admin/sales/SalesReportPage`      |
 | `/admin/dashboard/inventory/`               | Inventory                         | `admin/inventory/Inventory`        |
 | `/admin/dashboard/purchasing/`              | Purchasing                        | `admin/purchasing/Purchasing`      |
@@ -243,6 +245,7 @@ Labels are `common › adminShell.nav.<id>` (plain words: Stock, Purchases, Acti
 | Money   | Payments                | `payments.collect`, `reports.view`                                           |                                              |
 | Money   | Cash register           | `cash.manage`, `cash.review`                                                 |                                              |
 | Money   | Refunds & cancellations | `refunds.give`, `orders.cancel`, `reports.view`                              |                                              |
+| Money   | Expenses                | `expenses.manage`                                                            |                                              |
 | Manage  | Menu                    | `menu.manage`, `menu.availability.update`                                    |                                              |
 | Manage  | Stock                   | `inventory.view`, `.manage`, `.adjust`, `.wastage`, `.count`                 | low + out + expiring + expired               |
 | Manage  | Purchases               | `purchase.view`, `.manage`, `.approve`, `.receive`                           |                                              |
@@ -1054,6 +1057,34 @@ Cash payments and cash refunds need the drawer open (see [Collecting](#collectin
 package has the **Cash register** feature (`cashRegister`, 2026-12-02: not in Basic; the platform
 owner can tick it for any client). Without it the page, its menu link and the `cash.*`
 permissions are hidden, and Collect takes cash with no drawer.
+
+## Expenses
+
+What the restaurant pays for besides stock: rent, electricity, salaries, repairs. Sidebar **Money ›
+Expenses** (`expenses.manage`: Admin and Manager by default), where the package has the **Expenses**
+feature (`expenses`). Backend only.
+
+- **Route:** `/admin/dashboard/expenses/`, with `?from=&to=` (this month without; a Nepali month where
+  the branch shows the Nepali calendar). Components:
+  [`src/components/admin/expenses/`](../src/components/admin/expenses/). Rules of the form and the
+  months: [`src/lib/expenses.ts`](../src/lib/expenses.ts). Wording: `common › adminExpenses`.
+- **The page:** This month, Last month, any From–To (up to a year, two years back) and the financial years, all within the package's History days (so is the day of a new expense; Last month shows only when all of it can be seen); what was spent, by category and by how it was paid (a tap narrows everything to it, totals
+  too); then the expenses under their day. **Excel** (Summary, Expenses, Cancelled; every expense)
+  and **Print** (what the page has read; the totals are always whole).
+- **Adding** (`ExpenseFormDialog`): how much (paisa too), what for, how it was paid, the day (today, or
+  up to a year back), paid to, one photo of the bill; its number, the tax on it and a note under
+  "more". Where the package has stock, the form says food goes in Purchases. Sent with an entry id,
+  so a retry records it once.
+- **Cash from the drawer** (offered with the Cash register feature): takes the cash out of the open
+  drawer in the same step, in whole amounts; with the drawer closed it's refused. The cash register
+  lists it as "Expense" with **See expenses** and no Edit or Reverse: it changes with the expense.
+- **Correcting and cancelling** (`ExpenseDetailsDialog`): while the drawer is open it follows; once it
+  closed, the amount and the way are locked. Cancelling asks why: the expense stays, crossed out, and
+  leaves every total; its cash goes back only into a drawer still open. Nothing is deleted, and every
+  step is in the activity log.
+- **Categories** (`CategoriesDialog`): twelve to start with, shared by the restaurant's branches; add,
+  rename, hide.
+- **Photos** are deleted after the restaurant's time for keeping proof photos (90 days unless changed).
 
 ## Sales report
 
