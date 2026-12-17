@@ -3905,7 +3905,8 @@
       "notApproved": "It needs approval before it's sent.",
       "closed": "Nothing more can be received on that order.",
       "returnExceeds": "That's more than came in.",
-      "supplierInUse": "The supplier has open orders. Close them first."
+      "supplierInUse": "The supplier has open orders. Close them first.",
+      "supplierItemGone": "{name} was removed from this supplier by someone else. Close this and open it again."
     },
     "today": {
       "suppliers": "Suppliers",

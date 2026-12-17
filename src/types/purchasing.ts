@@ -195,7 +195,10 @@ export interface SupplierInput {
 
 export interface SupplierItemInput extends PackInputs {
   ingredientId: string;
-  price: number;
+  /** Not changed in the form: the server keeps the pack it has (409 supplier_item_gone). */
+  keepPack?: true;
+  /** Left out with `keepPack`, the price stays too. */
+  price?: number;
   supplierCode?: string;
   preferred?: boolean;
 }

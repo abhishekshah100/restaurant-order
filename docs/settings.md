@@ -593,7 +593,9 @@ Rules:
 - Changing someone's email or mobile number signs them out.
 - The server keeps the rules: nobody changes their own role or status or removes themselves, the
   restaurant keeps at least one active admin, and staff can only give roles whose permissions
-  they hold themselves.
+  they hold themselves. A feature the package leaves out never gets in the way: an owner gives
+  every role on every package (ADR-087). Giving, changing or taking away an admin takes a role
+  over the whole restaurant: nobody whose role is at one branch can.
 - **One login, one restaurant to look after it** (ADR-066): an email whose login works at
   another restaurant (or is the platform's) can't be added ("This email's login is used by another
   restaurant. Use a different email.", 409 `account_elsewhere`). Someone's login (new password,
@@ -628,6 +630,11 @@ Rules:
   editor's own limit.
 - Groups of a module that's off (inventory and purchasing) are hidden.
 - A role still held by staff can't be deleted; nobody can give permissions they don't have.
+- A role is the whole restaurant's, so changing one takes managing staff at every branch where
+  someone holds it (403 otherwise).
+- "Add and remove branches" (`branches.manage`: also the legal texts, the package and how long
+  proof photos are kept) works only in the built-in Admin role, which covers the whole restaurant;
+  the form for the restaurant's own roles doesn't offer it.
 
 ## Branches
 

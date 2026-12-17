@@ -85,15 +85,23 @@ const PERMISSION_FEATURES: Partial<Record<StaffPermission, string>> = {
 };
 
 /**
+ * Works only in a role held across the whole restaurant (the built-in Admin's); the restaurant's
+ * own roles are held at one branch, so their form doesn't offer it.
+ */
+const RESTAURANT_WIDE: readonly StaffPermission[] = ['branches.manage'];
+
+/**
  * The groups a role form shows: those of modules the restaurant doesn't have stay hidden, and so
  * do permissions of features its package leaves out (a role keeps them for when they're back).
- * Without `features` (the mock): all.
+ * Without `features` (the mock): all. `own`: one of the restaurant's own roles.
  */
-export const groupsFor = (features: readonly string[] | undefined) => {
+export const groupsFor = (features: readonly string[] | undefined, own = false) => {
   const has = (feature: string | undefined) => !feature || !features || features.includes(feature);
   return PERMISSION_GROUPS.filter((g) => has(g.feature)).map((g) => ({
     ...g,
-    permissions: g.permissions.filter((p) => has(PERMISSION_FEATURES[p])),
+    permissions: g.permissions.filter(
+      (p) => has(PERMISSION_FEATURES[p]) && !(own && RESTAURANT_WIDE.includes(p)),
+    ),
   }));
 };
 
@@ -150,7 +158,9 @@ export function roleDraft(from?: AdminRole, copyName?: string): RoleDraft {
   return {
     name: copyName ?? from?.name ?? '',
     description: from?.description ?? '',
-    permissions: [...(from?.permissions ?? [])],
+    permissions: (from?.permissions ?? []).filter(
+      (p) => copyName === undefined || !RESTAURANT_WIDE.includes(p),
+    ),
     ...(from?.discountLimitBp !== undefined ? { discountLimitBp: from.discountLimitBp } : {}),
   };
 }

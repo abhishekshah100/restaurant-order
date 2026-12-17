@@ -6,6 +6,7 @@ import {
   matchesOrder,
   nextAction,
   progressOf,
+  supplierItemInput,
   viewCounts,
 } from '@/lib/purchasingFlow';
 import type { PoStatus, SupplierItemView } from '@/types/purchasing';
@@ -140,5 +141,57 @@ describe('changing an order', () => {
       { ingredientId: 'milk', measure: 'l', quantity: 6 },
       { ingredientId: 'ghee', measure: '', quantity: 10 },
     ]);
+  });
+});
+
+describe('saving what a supplier sells', () => {
+  const dozen: SupplierItemView = {
+    ingredientId: 'eggs',
+    name: 'Eggs',
+    pack: { name: 'dozen', size: 12, unit: 'pc' },
+    price: 180,
+    preferred: true,
+  };
+  const draft = { ingredientId: 'eggs', measure: '', price: '180', code: '', preferred: true };
+
+  it('keeps an untouched item as it is, naming no unit', () => {
+    expect(supplierItemInput(draft, dozen)).toEqual({
+      ingredientId: 'eggs',
+      keepPack: true,
+      preferred: true,
+    });
+  });
+
+  it('keeps the pack when only the price changes', () => {
+    expect(supplierItemInput({ ...draft, price: '190' }, dozen)).toEqual({
+      ingredientId: 'eggs',
+      keepPack: true,
+      price: 190,
+      preferred: true,
+    });
+  });
+
+  it('sends a pack or unit chosen on purpose, with its price', () => {
+    expect(supplierItemInput({ ...draft, measure: 'pc' }, dozen)).toEqual({
+      ingredientId: 'eggs',
+      unit: 'pc',
+      price: 180,
+      preferred: true,
+    });
+    expect(supplierItemInput({ ...draft, measure: 'pack:p1', code: ' E1 ' }, dozen)).toEqual({
+      ingredientId: 'eggs',
+      packId: 'p1',
+      price: 180,
+      supplierCode: 'E1',
+      preferred: true,
+    });
+  });
+
+  it('counts a new item in its own unit', () => {
+    expect(supplierItemInput(draft, undefined)).toEqual({
+      ingredientId: 'eggs',
+      price: 180,
+      preferred: true,
+    });
   });
 });

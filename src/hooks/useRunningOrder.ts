@@ -2,17 +2,19 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
-import { isApiError } from '@/api/client';
+import { ApiError, isApiError } from '@/api/client';
 import { useBranch, useContent, useSessionOrders } from '@/api/hooks';
 import { useAddRound } from '@/api/mutations';
 import { useGuestSession } from '@/context/GuestSessionContext';
 import { useToast } from '@/context/ToastContext';
 import { orderLine } from '@/lib/cartLine';
 import { openTab } from '@/lib/lifecycle';
+import { orderUnanswered } from '@/lib/orderKey';
 import { orderPath } from '@/lib/orders';
 import type { PaymentMethodId } from '@/types/branch';
 import type { Order } from '@/types/order';
 import { useCart } from './useCart';
+import { useOrderRejected } from './useOrderRejected';
 import { useRequestFailed } from './useRequestFailed';
 
 /**
@@ -20,6 +22,8 @@ import { useRequestFailed } from './useRequestFailed';
  * ordered at the table, the cart adds rounds to it instead of checking out again. Null when
  * there's none (or the guest isn't dining in, or, paying at the end of the meal, their bill is
  * paid: then it's a new order); undefined until their orders have been read.
+ * Null too while a first order has no clear answer yet (lib/orderKey): a running order seen then
+ * is that one, and sent as a round the same dishes would be made twice. "Place order" opens it.
  * Read only once the cart has a dish: it decides what the cart's button does, so a guest who
  * only browses never asks.
  */
@@ -31,6 +35,7 @@ export function useOpenTab(): Order | null | undefined {
   const { data } = useSessionOrders(dineIn && count > 0 ? session.id : undefined);
   if (session && !dineIn) return null;
   if (!session || !data) return undefined;
+  if (orderUnanswered(session.id)) return null;
   return openTab(data.orders, session.id, payAtEnd);
 }
 
@@ -52,7 +57,9 @@ export function useAddRoundAction(tab: Order | null | undefined) {
   const { mutateAsync } = useAddRound();
   const { showToast } = useToast();
   const requestFailed = useRequestFailed();
+  const rejected = useOrderRejected();
   const t = useContent('cart');
+  const checkout = useContent('checkout');
   const inFlight = useRef(false);
   const [adding, setAdding] = useState(false);
 
@@ -80,13 +87,30 @@ export function useAddRoundAction(tab: Order | null | undefined) {
         } else if (isApiError(error, 'bill_paid')) {
           // Its bill was paid meanwhile: likewise, a new order with its own bill.
           showToast(t('tab.paid'));
-        } else requestFailed();
+        } else if (!(error instanceof ApiError) || error.isNetworkError) requestFailed();
+        else if (!rejected(error)) {
+          // Refused, with nothing the guest can fix here.
+          showToast(checkout('payment.placeError'), { tone: 'error' });
+        }
       } finally {
         inFlight.current = false;
         setAdding(false);
       }
     },
-    [tab, sessionId, lines, kitchenNote, mutateAsync, clear, showToast, t, router, requestFailed],
+    [
+      tab,
+      sessionId,
+      lines,
+      kitchenNote,
+      mutateAsync,
+      clear,
+      showToast,
+      t,
+      checkout,
+      router,
+      requestFailed,
+      rejected,
+    ],
   );
 
   return { addRound, adding };

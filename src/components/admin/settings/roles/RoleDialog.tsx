@@ -46,7 +46,7 @@ export function RoleDialog({
   const t = useContent('common');
   // The groups of modules the restaurant has (a role keeps the others' permissions).
   const { branch } = useAdminWorkspace();
-  const groups = groupsFor(branch.features);
+  const groups = groupsFor(branch.features, !readOnly);
   const shown = new Set(groups.flatMap((g) => g.permissions));
   const [draft, setDraft] = useState(initial);
   const [tried, setTried] = useState(false);

@@ -1,6 +1,7 @@
 import type { DeliveryQuote } from '@/lib/fulfilment';
 import type { PaymentMethodId } from '@/types/branch';
 import type { Price } from '@/types/menu';
+import type { Order } from '@/types/order';
 import type { FulfilmentRequest, OrderLineRequest } from './orders';
 
 /* ---------- Delivery ---------- */
@@ -42,8 +43,11 @@ export interface PlaceOrderRequest {
   /** A promo code the guest applied in the cart (`POST /promos/validate` accepted it). */
   promoCode?: string;
   /**
-   * The client's key for this checkout: the same key again (a retried request) returns the order
-   * already placed instead of placing another. One per press of "Place order".
+   * The client's key for this checkout: the same key again (a retried request, "Place order"
+   * pressed again) returns the order already placed instead of placing another.
    */
   idempotencyKey?: string;
 }
+
+/** POST /orders: the order. `alreadyPlaced`: an earlier request with the same key placed it (200). */
+export type PlaceOrderResponse = Order & { alreadyPlaced?: true };

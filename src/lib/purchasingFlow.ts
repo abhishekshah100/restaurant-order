@@ -1,5 +1,12 @@
-import type { StockItem } from '@/types/inventory';
-import type { PoStatus, PurchaseOrder, ReturnReason, SupplierItemView } from '@/types/purchasing';
+import type { InventoryUnit, StockItem } from '@/types/inventory';
+import type {
+  PoStatus,
+  PurchaseOrder,
+  ReturnReason,
+  SupplierItemInput,
+  SupplierItemView,
+} from '@/types/purchasing';
+import { parseCost } from './inventory';
 import { packInUnit, packsToOrder } from './inventoryPlanning';
 
 /*
@@ -188,4 +195,40 @@ export function editableLines(
     }
   }
   return { listed, extras };
+}
+
+/** One item of a supplier's list as the form holds it (`measure` "": the pack not touched). */
+export interface SupplierItemDraft {
+  ingredientId: string;
+  /** "pack:<id>", a unit, or "" for the pack it has (a new item: the ingredient's own unit). */
+  measure: string;
+  price: string;
+  code: string;
+  preferred: boolean;
+}
+
+/**
+ * What saving sends for one item. A pack nobody chose again is never named, only kept
+ * (`keepPack`): the supplier's may be one the ingredient no longer has, and naming its unit
+ * instead turned "a dozen at 180" into "1 piece at 180". An untouched price isn't sent either.
+ */
+export function supplierItemInput(
+  draft: SupplierItemDraft,
+  current: SupplierItemView | undefined,
+): SupplierItemInput {
+  const keep = current !== undefined && !draft.measure;
+  const price = parseCost(draft.price) ?? 0;
+  return {
+    ingredientId: draft.ingredientId,
+    ...(draft.measure.startsWith('pack:')
+      ? { packId: draft.measure.slice(5) }
+      : draft.measure
+        ? { unit: draft.measure as InventoryUnit }
+        : keep
+          ? { keepPack: true as const }
+          : {}),
+    ...(keep && price === current.price ? {} : { price }),
+    ...(draft.code.trim() ? { supplierCode: draft.code.trim() } : {}),
+    preferred: draft.preferred,
+  };
 }

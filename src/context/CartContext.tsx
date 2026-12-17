@@ -22,6 +22,7 @@ import { lineKey, unitPrice } from '@/lib/cartLine';
 import type { ReorderLine } from '@/lib/lifecycle';
 import { normaliseConfig } from '@/lib/options';
 import { EMPTY_CART, cartReducer, parseCart } from '@/lib/cartReducer';
+import { forgetOrderKey } from '@/lib/orderKey';
 import { STORAGE_KEYS, readJSON, writeJSON } from '@/lib/storage';
 import { useGuestSession } from './GuestSessionContext';
 import { DESKTOP_QUERY, matchesNow } from '@/hooks/useMediaQuery';
@@ -330,7 +331,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [restore, guestId]);
 
   useEffect(() => {
-    if (sessionId) writeJSON(STORAGE_KEYS.cart, { sessionId, ...cart });
+    if (!sessionId) return;
+    writeJSON(STORAGE_KEYS.cart, { sessionId, ...cart });
+    // Emptied: what comes next is another order.
+    if (cart.lines.length === 0 && !cart.editing) forgetOrderKey();
   }, [cart, sessionId]);
 
   // Keep carts in sync across tabs on the same device.

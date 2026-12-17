@@ -140,6 +140,13 @@ describe("a backend order in the screens' shape", () => {
     expect(cancelled.rounds?.[0]?.timeline[0]?.note).toBe('Taken by Arjun');
   });
 
+  it('says when an order sent again was already placed', async () => {
+    const sent = { method: 'POST' as const, path: 'orders', body: { sessionId: 'tok-1' } };
+    const again = { ...backendOrder(), alreadyPlaced: true } as unknown as Order;
+    expect(await adaptBackendAnswer(sent, again)).toMatchObject({ alreadyPlaced: true });
+    expect(await read(backendOrder())).not.toHaveProperty('alreadyPlaced');
+  });
+
   it('adapts the orders in lists and changes, and leaves other answers as they are', async () => {
     const list = await adaptBackendAnswer<{ orders: Order[] }>(
       { method: 'GET', path: 'sessions/tok-2/orders' },

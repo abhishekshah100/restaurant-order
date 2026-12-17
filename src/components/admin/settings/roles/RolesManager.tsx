@@ -39,7 +39,13 @@ export function RolesManager() {
   const { branch } = useAdminWorkspace();
   const { showToast } = useToast();
   // Counted as the role form shows them: without what the package leaves out.
-  const shown = new Set(groupsFor(branch.features).flatMap((g) => g.permissions));
+  const shownFor = (own: boolean) =>
+    new Set(groupsFor(branch.features, own).flatMap((g) => g.permissions));
+  const shown = { system: shownFor(false), own: shownFor(true) };
+  const allowed = (role: AdminRole) => {
+    const all = role.system ? shown.system : shown.own;
+    return { count: role.permissions.filter((p) => all.has(p)).length, total: all.size };
+  };
   const query = useAdminRoles(branch.id);
   const save = useSaveRole();
   const remove = useRemoveRole();
@@ -123,10 +129,7 @@ export function RolesManager() {
                   ? t.plural('adminSettings.roles.staff', role.staff)
                   : t('adminSettings.roles.nobody')}
                 {' · '}
-                {t('adminSettings.roles.allowed', {
-                  count: role.permissions.filter((p) => shown.has(p)).length,
-                  total: shown.size,
-                })}
+                {t('adminSettings.roles.allowed', allowed(role))}
               </p>
             </div>
             <div className={styles.actions}>

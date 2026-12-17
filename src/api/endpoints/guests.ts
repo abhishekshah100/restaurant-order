@@ -18,6 +18,7 @@ import type {
   OtpChallenge,
   Payment,
   PlaceOrderRequest,
+  PlaceOrderResponse,
   PromoQuote,
   SendOtpRequest,
   ServiceRequestListResponse,
@@ -45,7 +46,7 @@ export const guestsApi = {
   verifyOtp: (body: VerifyOtpRequest) => apiPost<VerifyOtpResponse>('otp/verify', body),
   /** POST /otp/pass: a remembered guest's number confirmed without a code. */
   redeemGuestPass: (body: GuestPassRequest) => apiPost<VerifyOtpResponse>('otp/pass', body),
-  placeOrder: (body: PlaceOrderRequest) => apiPost<OrderResponse>('orders', body),
+  placeOrder: (body: PlaceOrderRequest) => apiPost<PlaceOrderResponse>('orders', body),
   getOrder: (id: string) => apiGet<OrderResponse>(`orders/${seg(id)}${guestQuery()}`),
   addRound: (id: string, body: AddRoundRequest) =>
     apiPost<OrderResponse>(`orders/${seg(id)}/rounds`, body),

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ApiError } from '@/api/client';
 import { useBranch, useContent } from '@/api/hooks';
 import { useCreateOrder } from '@/api/mutations';
 import { useCheckout } from '@/context/CheckoutContext';
@@ -9,6 +10,7 @@ import { useGuestSession } from '@/context/GuestSessionContext';
 import { useToast } from '@/context/ToastContext';
 import { orderLine } from '@/lib/cartLine';
 import { payLaterMethod } from '@/lib/fulfilment';
+import { forgetOrderKey, orderRefused, startOrder } from '@/lib/orderKey';
 import { orderPath } from '@/lib/orders';
 import { STORAGE_KEYS, readJSON, removeKey, writeJSON } from '@/lib/storage';
 import type { FulfilmentRequest } from '@/api/contracts';
@@ -16,6 +18,10 @@ import type { PaymentMethodId } from '@/types/branch';
 import { useCart } from './useCart';
 import { useFulfilmentRequest, useOrderBill } from './useFulfilment';
 import { useOrderRejected } from './useOrderRejected';
+import { useRequestFailed } from './useRequestFailed';
+
+/** Long enough to read on the confirmation page it opens with. */
+const ALREADY_PLACED_MS = 8000;
 
 /**
  * Places the order from the current cart (POST /orders) and opens the confirmation. Only
@@ -25,6 +31,10 @@ import { useOrderRejected } from './useOrderRejected';
  * Calls are ignored while an order is being placed (a double tap places one order) and when
  * the cart is empty. `placing` stays true until the confirmation page takes over, so a submit
  * button can stay disabled.
+ *
+ * Pressed again after an answer that never came, it opens the order the first press placed
+ * (lib/orderKey); if the cart or how it's fulfilled changed meanwhile, the guest is told to check
+ * it.
  *
  * The cart and checkout session are cleared by the confirmation page (see
  * useFinishPlacedOrder); clearing here would trip the checkout guard's
@@ -44,6 +54,7 @@ export function usePlaceOrderState(): {
   const { mutateAsync: createOrder } = useCreateOrder();
   const { showToast } = useToast();
   const rejected = useOrderRejected();
+  const requestFailed = useRequestFailed();
   const t = useContent('checkout');
   const inFlight = useRef(false);
   const [placing, setPlacing] = useState(false);
@@ -56,28 +67,51 @@ export function usePlaceOrderState(): {
       paymentId?: string,
       customerName?: string,
     ) => {
+      const orderLines = lines.map(orderLine);
+      const sent = JSON.stringify([orderLines, kitchenNote, fulfilment, method]);
+      const { key, earlier } = startOrder(sessionId, sent);
       try {
         const order = await createOrder({
           sessionId,
           customerName: customerName ?? session.name,
           method,
           kitchenNote,
-          lines: lines.map(orderLine),
+          lines: orderLines,
           fulfilment,
           ...(paymentId ? { paymentId } : {}),
           ...(promoCode ? { promoCode } : {}),
-          // One per press: a retry of this request places nothing twice.
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: key,
         });
+        forgetOrderKey();
+        if (order.alreadyPlaced && earlier !== undefined && earlier !== sent) {
+          showToast(t('payment.alreadyPlaced'), { duration: ALREADY_PLACED_MS });
+        }
         writeJSON(STORAGE_KEYS.justPlaced, order.id, 'session');
         router.replace(orderPath(order.id, 'confirmed'));
       } catch (error) {
         inFlight.current = false;
         setPlacing(false);
+        // No clear answer (offline, too slow, the server failing): it may be placed.
+        if (!(error instanceof ApiError) || error.isNetworkError) {
+          requestFailed();
+          return;
+        }
+        if (error.status < 500) orderRefused(sessionId, earlier);
         if (!rejected(error)) showToast(t('payment.placeError'), { tone: 'error' });
       }
     },
-    [lines, session.name, kitchenNote, promoCode, createOrder, router, showToast, rejected, t],
+    [
+      lines,
+      session.name,
+      kitchenNote,
+      promoCode,
+      createOrder,
+      router,
+      showToast,
+      rejected,
+      requestFailed,
+      t,
+    ],
   );
 
   const placeOrder = useCallback(

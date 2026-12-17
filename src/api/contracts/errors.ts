@@ -162,6 +162,8 @@ export type ApiErrorCode =
   | 'return_exceeds'
   /** 409: the supplier has open purchase orders (`orders`: their numbers). */
   | 'supplier_in_use'
+  /** 409: an item sent with `keepPack` isn't on the supplier's list any more (`ingredients`). */
+  | 'supplier_item_gone'
   /** 409: nothing the supplier sells is low. */
   /** 403: the restaurant doesn't have this feature (`feature`): the platform switches it on. */
   | 'feature_disabled'
@@ -248,7 +250,7 @@ export interface ApiErrorBody {
   difference?: Price;
   /** count_differs: the card and UPI totals checked, against what was taken that way. */
   methods?: { method: string; expected: Price; difference: Price }[];
-  /** opening_done, not_tracked: the ingredients, by name. */
+  /** opening_done, not_tracked, supplier_item_gone: the ingredients, by name. */
   ingredients?: string[];
   /** ingredient_in_use: the branches still holding some. */
   branches?: string[];
