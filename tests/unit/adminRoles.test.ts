@@ -50,6 +50,16 @@ describe('roles', () => {
     expect(basic).toContain('orders.cancel');
   });
 
+  it('offers "Add and remove branches" only in the Admin role, which covers the restaurant', () => {
+    const shown = (own: boolean) => groupsFor(undefined, own).flatMap((g) => g.permissions);
+    expect(shown(false)).toContain('branches.manage');
+    expect(shown(true)).not.toContain('branches.manage');
+    expect(shown(true)).toHaveLength(33);
+    const admin: AdminRole = { ...waiter, permissions: ['orders.view', 'branches.manage'] };
+    expect(roleDraft(admin).permissions).toContain('branches.manage');
+    expect(roleDraft(admin, 'Admin (copy)').permissions).toEqual(['orders.view']);
+  });
+
   it('opens a copy of a role under a new name, and sends the permissions in order', () => {
     const draft = roleDraft(waiter, 'Waiter (copy)');
     expect(draft).toEqual({
