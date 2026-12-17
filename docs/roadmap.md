@@ -32,7 +32,7 @@ and Upstash (Redis).
 | Cash register             | Done        | [staff-app.md](staff-app.md#cash-register)                                    |
 | Expenses                  | Done        | [staff-app.md](staff-app.md#expenses)                                         |
 | Supplier payments         | Done        | [staff-app.md](staff-app.md#purchasing)                                       |
-| Promo code screen         | Built       | [settings.md](settings.md#promo-codes) (2026-12-17, not released)             |
+| Promo code screen         | Built       | [settings.md](settings.md#promo-codes) (released 2026-12-17)                  |
 | Refunds and cancellations | Done        | [staff-app.md](staff-app.md#refunds--cancellations)                           |
 | Shifts and attendance     | Done        | [staff-app.md](staff-app.md#shifts--attendance)                               |
 | Inventory                 | Done        | [staff-app.md](staff-app.md#inventory)                                        |
@@ -329,7 +329,7 @@ it: expenses that repeat each month, and profit and loss, which can now be built
 what was paid, part by part ([staff-app.md](staff-app.md#purchasing)). Still open for it: a photo of
 the payment slip, and a printed statement for the supplier.
 
-**The promo code screen** is the third (built 2026-12-17, not released: migration
+**The promo code screen** is the third (released 2026-12-17: migration
 `20261231090000_promo_code_admin`, no new permission): the restaurant adds, changes, limits, hides and
 pauses its own codes, and every order keeps what its code gave ([settings.md](settings.md#promo-codes)).
 Clients see it once the platform owner adds Promo codes to a package. Still open for it: one code for
