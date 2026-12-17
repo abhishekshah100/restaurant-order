@@ -284,7 +284,7 @@ shapes the shell, from [`src/lib/adminPlan.ts`](../src/lib/adminPlan.ts):
   pad no offers or codes; Home doesn't ask for them, so Offers today never shows.
 - **Promo codes** (part of offers, in no package until the platform owner adds it): without it,
   guests' carts have no code box and the server ignores codes (GET /branches › `promoCodes:
-false`); the codes stay in Settings › Offers.
+false`) and Settings › Offers has no Promo codes tab; the codes are kept for when it's back.
 - **Order tracking** (part of ordering, in no package until added): without it, guests see no
   order status, steps or Track order (GET /branches › `orderTracking: false`). Staff screens
   are unchanged.

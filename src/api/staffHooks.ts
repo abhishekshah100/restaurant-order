@@ -39,6 +39,7 @@ import {
   devSetupTemplatesQuery,
   devSetupClientsQuery,
   adminOffersQuery,
+  adminPromoCodesQuery,
   adminSearchSuggestionsQuery,
   adminCartSuggestionsQuery,
   requestHistoryQuery,
@@ -603,6 +604,10 @@ export const useAdminRoles = (branchId: string | undefined) =>
 /** GET /admin/branches/:branchId/offers: the branch's automatic offers, paused ones too. */
 export const useAdminOffers = (branchId: string | undefined) =>
   useQuery(adminOffersQuery(useAdminToken(), branchId));
+
+/** GET /admin/branches/:branchId/promo-codes: the branch's promo codes, with how often each was used. */
+export const useAdminPromoCodes = (branchId: string | undefined) =>
+  useQuery(adminPromoCodesQuery(useAdminToken(), branchId));
 
 /** Admin › Menu › Search suggestions: what guests see now, and where each came from. */
 export const useAdminSearchSuggestions = (branchId: string | undefined) =>

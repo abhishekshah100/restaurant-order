@@ -23,20 +23,22 @@ const ERROR_KEYS = {
   promo_expired: 'expired',
   promo_mode_not_eligible: 'modeNotEligible',
   promo_limit_reached: 'limitReached',
+  promo_used_up: 'usedUp',
   below_minimum: 'belowMinimum',
 } as const satisfies Record<PromoError['error'], string>;
 
 const FIELD_ID = 'promo-code';
 
-/** "10% off orders above ₹299, up to ₹100", from the code's rules. */
+/** The restaurant's own words, or the code's rules: "10% off orders above ₹299, up to ₹100". */
 function useDescribePromo(): (promo: PromoCode) => string {
   const t = useContent('cart');
   const { money } = useRegion();
   return (promo) =>
+    promo.description ??
     t(`promo.codes.${promo.descriptionKey}`, {
-      discount: promo.type === 'percent' ? `${promo.value}%` : money.format(promo.value),
-      minOrder: money.format(promo.minOrder),
-      maxDiscount: money.format(promo.maxDiscount ?? 0),
+      discount: promo.type === 'percent' ? `${promo.value}%` : money.formatExact(promo.value),
+      minOrder: money.formatExact(promo.minOrder),
+      maxDiscount: money.formatExact(promo.maxDiscount ?? 0),
     });
 }
 

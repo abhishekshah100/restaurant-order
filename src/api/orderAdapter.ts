@@ -103,6 +103,7 @@ export interface BackendOrder {
   itemTotal: number;
   total: number;
   promoCode?: string;
+  promoTerms?: Order['promoTerms'];
   discounts?: Order['discounts'];
   payment: {
     method: PaymentMethod;
@@ -369,6 +370,7 @@ function toAppOrder(
     ...(order.rush ? { rush: true } : {}),
     total: order.total,
     ...(order.promoCode ? { promoCode: order.promoCode } : {}),
+    ...(order.promoTerms ? { promoTerms: order.promoTerms } : {}),
     ...(order.discounts ? { discounts: order.discounts } : {}),
     payment: {
       method: order.payment.method,

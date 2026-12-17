@@ -193,6 +193,10 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['POST', 'admin/branches/:branchId/offers'],
   ['PATCH', 'admin/branches/:branchId/offers/:offerId'],
   ['DELETE', 'admin/branches/:branchId/offers/:offerId'],
+  ['GET', 'admin/branches/:branchId/promo-codes'],
+  ['POST', 'admin/branches/:branchId/promo-codes'],
+  ['PATCH', 'admin/branches/:branchId/promo-codes/:code'],
+  ['DELETE', 'admin/branches/:branchId/promo-codes/:code'],
   ['POST', 'promos/validate'],
   ['POST', 'delivery/quote'],
   // Guests' visits, their one-time codes, and the signed table QR links staff print.

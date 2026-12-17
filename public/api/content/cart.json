@@ -190,8 +190,11 @@
     "rejected": "Your promo code can't be used on this order any more. Check the cart and try again.",
     "onTab": "{code} is on order #{id}: its discount is worked out on your whole bill, this round included.",
     "codes": {
+      "percent": "{discount} off your order",
+      "percentAbove": "{discount} off orders above {minOrder}",
       "percentCapped": "{discount} off orders above {minOrder}, up to {maxDiscount}",
       "percentUpTo": "{discount} off your order, up to {maxDiscount}",
+      "flatAbove": "{discount} off orders above {minOrder}",
       "flatDelivery": "{discount} off delivery orders above {minOrder}"
     },
     "modes": {
@@ -205,6 +208,7 @@
       "expired": "{code} has expired.",
       "modeNotEligible": "{code} can't be used on {mode} orders.",
       "limitReached": "You've already used {code}.",
+      "usedUp": "{code} has been used up. It can't be used any more.",
       "belowMinimum": "Add {amount} more to use {code}."
     }
   }

@@ -23,7 +23,8 @@ import type { OrderLineRequest } from './orders';
  * `POST /promos/validate` — what a promo code takes off these lines for the session (its
  * branch and mode), now. 200 → the quote. Errors: 400 invalid_request, 404 session_not_found,
  * 422 promo_invalid, 422 promo_expired, 422 promo_mode_not_eligible, 422 promo_limit_reached
- * (the guest's orders with it, across the sessions of their verified number), 422 below_minimum
+ * (the guest's orders with it, across the sessions of their verified number), 422 promo_used_up
+ * (everyone's orders with it, where it has a limit in all), 422 below_minimum
  * (`shortBy`: the items, before discounts, are below the code's `minOrder`). `POST /orders` and
  * `POST /payments` (purpose `order`) check a `promoCode` the same way and answer the same errors.
  */

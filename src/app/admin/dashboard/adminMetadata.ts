@@ -41,6 +41,7 @@ type AdminPage =
   | 'paymentQrs'
   | 'plan'
   | 'offers'
+  | 'promoCodes'
   | 'roles'
   | 'staff'
   | 'rota'

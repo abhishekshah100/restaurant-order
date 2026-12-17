@@ -35,6 +35,34 @@ export interface PromoCode {
   /** How many orders one guest (their verified mobile number) can use it on. */
   perGuestLimit?: number;
   descriptionKey: PromoDescriptionKey;
+  /** The restaurant's own words for it, shown instead of the rules in words. */
+  description?: string;
+}
+
+/** What a code takes off: kept on every order placed with it, whatever happens to the code. */
+export type PromoTerms = Pick<PromoCode, 'code' | 'type' | 'value' | 'minOrder' | 'maxDiscount'>;
+
+/**
+ * A code as staff manage it (Settings › Offers › Promo codes), paused and hidden ones too. Its
+ * first and last day are calendar days in branch time, both included.
+ */
+export interface StaffPromoCode extends Omit<
+  PromoCode,
+  'validFrom' | 'validTo' | 'descriptionKey'
+> {
+  /** Paused (false): nobody can use it; orders that have it keep it. */
+  active: boolean;
+  /** False: not shown in the cart; guests told the code can use it. */
+  listed: boolean;
+  startsOn?: string;
+  endsOn?: string;
+  /** How many orders it can be used on in all. */
+  totalLimit?: number;
+  /** Orders placed with it (cancelled ones aside), and what it took off them in all. */
+  uses: number;
+  takenOff: Price;
+  /** An order has it: it can be paused, not removed. */
+  used: boolean;
 }
 
 /**

@@ -44,6 +44,10 @@ type AuditAction =
   | 'menu.availabilityChanged'
   | 'menu.dishRemoved'
   | 'settings.changed'
+  /** A promo code (`code`, its rules `before` and `after`; ADR-090). */
+  | 'promo.added'
+  | 'promo.changed'
+  | 'promo.removed'
   /** The restaurant's own privacy notice or terms saved (`doc`; `own` false: back to Restova's). */
   | 'legal.changed'
   /** The system deleted proof photos past the restaurant's time for keeping them (`count`, `days`). */
@@ -88,6 +92,7 @@ export interface AuditEvent {
       | 'expense'
       | 'supplier'
       | 'dish'
+      | 'promo'
       | 'branch'
       | 'staff'
       | 'role';

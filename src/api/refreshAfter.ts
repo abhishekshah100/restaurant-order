@@ -56,6 +56,7 @@ export const READS = {
   legal: under('admin', 'legal'),
   guestLegal: under('legal'),
   offers: ofBranch(['admin', 'offers']),
+  promoCodes: ofBranch(['admin', 'promo-codes']),
   staff: under('admin', 'staff'),
   roles: under('admin', 'roles'),
   adminBranches: under('admin', 'branches'),
@@ -158,6 +159,7 @@ export const AFTER = {
   searchSuggestionsChanged: ['searchSuggestions', 'menu'],
   cartSuggestionsChanged: ['cartSuggestions', 'menu'],
   offersChanged: ['offers', 'promotions'],
+  promoCodesChanged: ['promoCodes', 'promotions'],
 
   /* Money */
   /** The drawer opened, closed, counted, checked, cash in or out, the day signed off. */

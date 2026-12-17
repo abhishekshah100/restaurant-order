@@ -8,7 +8,7 @@ import type {
 import type { BillLineKey, OrderMode } from './branch';
 import type { LineConfig } from './cart';
 import type { Price } from './menu';
-import type { AppliedOffer, OrderDiscount } from './promotion';
+import type { AppliedOffer, OrderDiscount, PromoTerms } from './promotion';
 
 /** A charge on a bill: the service charge or a tax, in minor units (paise). */
 export interface ChargeLine {
@@ -369,6 +369,8 @@ export interface Order {
    * discount is worked out again over every round.
    */
   promoCode?: string;
+  /** What the code gave when the order was placed; absent on orders from before it was kept. */
+  promoTerms?: PromoTerms;
   /** The discounts on `total`: automatic offers, then the promo code. */
   discounts?: OrderDiscount[];
   payment: {

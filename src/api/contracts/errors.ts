@@ -81,6 +81,9 @@ export type ApiErrorCode =
   | 'promo_mode_not_eligible'
   /** 422: the guest has used the promo code as often as it allows (`perGuestLimit`). */
   | 'promo_limit_reached'
+  | 'promo_used_up'
+  | 'promo_code_taken'
+  | 'promo_code_used'
   /** 401: no admin account matches this email or mobile number and password. */
   | 'invalid_credentials'
   /** 429: too many requests from this device (sign-in: too many wrong passwords); try later. */

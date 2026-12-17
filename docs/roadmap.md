@@ -30,8 +30,9 @@ and Upstash (Redis).
 | Master values             | Done        | [masters-and-config.md](masters-and-config.md)                                |
 | Roles and permissions     | Done        | [settings.md](settings.md#staff--roles)                                       |
 | Cash register             | Done        | [staff-app.md](staff-app.md#cash-register)                                    |
-| Expenses                  | Built       | [staff-app.md](staff-app.md#expenses) (2026-12-17, not released)              |
-| Supplier payments         | Built       | [staff-app.md](staff-app.md#purchasing) (2026-12-17, not released)            |
+| Expenses                  | Done        | [staff-app.md](staff-app.md#expenses)                                         |
+| Supplier payments         | Done        | [staff-app.md](staff-app.md#purchasing)                                       |
+| Promo code screen         | Built       | [settings.md](settings.md#promo-codes) (2026-12-17, not released)             |
 | Refunds and cancellations | Done        | [staff-app.md](staff-app.md#refunds--cancellations)                           |
 | Shifts and attendance     | Done        | [staff-app.md](staff-app.md#shifts--attendance)                               |
 | Inventory                 | Done        | [staff-app.md](staff-app.md#inventory)                                        |
@@ -317,16 +318,22 @@ Delivery history, by phase:
 ## Next up
 
 **Phase 2 (from 2026-12-17)** is built one feature at a time on the `phase-2` branch, against a local
-database, and released only once approved. **Expenses** is the first (built 2026-12-17, not released:
-migration `20261229090000_expenses`, then `db:catalog`): rent, electricity, salaries and other
+database, and released only once approved. **Expenses** is the first (released 2026-12-17,
+migration `20261229090000_expenses`): rent, electricity, salaries and other
 costs with a photo of the bill, month totals by category and way paid, cash from the drawer kept in
 step with the cash register, Excel and print ([staff-app.md](staff-app.md#expenses)). Still open for
 it: expenses that repeat each month, and profit and loss, which can now be built on it.
 
-**Supplier bills and payments** is the second (built 2026-12-17, not released: migration
-`20261230090000_supplier_payments`, then `db:catalog`): what each supplier is owed, what's late, and
+**Supplier bills and payments** is the second (released 2026-12-17, migration
+`20261230090000_supplier_payments`): what each supplier is owed, what's late, and
 what was paid, part by part ([staff-app.md](staff-app.md#purchasing)). Still open for it: a photo of
 the payment slip, and a printed statement for the supplier.
+
+**The promo code screen** is the third (built 2026-12-17, not released: migration
+`20261231090000_promo_code_admin`, no new permission): the restaurant adds, changes, limits, hides and
+pauses its own codes, and every order keeps what its code gave ([settings.md](settings.md#promo-codes)).
+Clients see it once the platform owner adds Promo codes to a package. Still open for it: one code for
+every branch at once, codes on orders staff take, and a report by code.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

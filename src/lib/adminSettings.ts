@@ -40,6 +40,7 @@ export type SettingsSectionId =
   | 'paymentQrs'
   | 'plan'
   | 'offers'
+  | 'promoCodes'
   | 'services'
   | 'delivery'
   | 'pickup'
@@ -146,7 +147,16 @@ const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       {
         id: 'offers',
         icon: 'tag',
-        pages: [{ id: 'offers', href: settingsPath('offers'), needs: MANAGE, feature: 'offers' }],
+        pages: [
+          { id: 'offers', href: settingsPath('offers'), needs: MANAGE, feature: 'offers' },
+          {
+            id: 'promoCodes',
+            href: settingsPath('promo-codes'),
+            needs: MANAGE,
+            feature: 'promoCodes',
+            backendOnly: true,
+          },
+        ],
       },
     ],
   },

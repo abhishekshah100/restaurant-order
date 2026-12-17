@@ -1,12 +1,14 @@
 import type { AdminBranch } from '@/types/admin';
 import type { FeaturesResponse, PlanKeep } from '@/types/admin';
-import type { AutoOffer } from '@/types/promotion';
+import type { AutoOffer, StaffPromoCode } from '@/types/promotion';
 import { apiDelete, apiGet, apiPatch, apiPost } from '../client';
 import type {
   AdminBranchesResponse,
   BranchSettingsResponse,
   CreateBranchRequest,
+  NewPromoRequest,
   OfferRequest,
+  PromoRulesRequest,
   SetBranchStatusRequest,
   UpdateBranchSettingsRequest,
 } from '../contracts';
@@ -70,4 +72,16 @@ export const branchesApi = {
     apiPatch<AutoOffer>(`admin/branches/${seg(branchId)}/offers/${seg(id)}`, body, bearer(token)),
   removeOffer: (token: string, branchId: string, id: string) =>
     apiDelete(`admin/branches/${seg(branchId)}/offers/${seg(id)}`, bearer(token)),
+  promoCodes: (token: string, branchId: string) =>
+    apiGet<StaffPromoCode[]>(`admin/branches/${seg(branchId)}/promo-codes`, bearer(token)),
+  createPromoCode: (token: string, branchId: string, body: NewPromoRequest) =>
+    apiPost<StaffPromoCode>(`admin/branches/${seg(branchId)}/promo-codes`, body, bearer(token)),
+  updatePromoCode: (token: string, branchId: string, code: string, body: PromoRulesRequest) =>
+    apiPatch<StaffPromoCode>(
+      `admin/branches/${seg(branchId)}/promo-codes/${seg(code)}`,
+      body,
+      bearer(token),
+    ),
+  removePromoCode: (token: string, branchId: string, code: string) =>
+    apiDelete(`admin/branches/${seg(branchId)}/promo-codes/${seg(code)}`, bearer(token)),
 };

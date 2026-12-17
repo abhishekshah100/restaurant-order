@@ -437,7 +437,9 @@ Each branch has promo codes and automatic offers (`GET /branches/:id/promotions`
 [`handlers/orderPricing.ts`](../src/api/mock/handlers/orderPricing.ts)) and is the authority.
 
 - **Promo codes**: `{ code, type: 'percent' | 'flat', value, minOrder, maxDiscount?, modes[],
-validFrom?, validTo?, perGuestLimit?, descriptionKey }`.
+validFrom?, validTo?, perGuestLimit?, descriptionKey, description? }`. The restaurant manages them in
+  Settings › Offers › Promo codes; paused, hidden and used-up codes aren't in the list (a hidden one
+  still works when typed). `description`, the restaurant's own words, is shown instead of the rules.
 - **Automatic offers**: `{ id, days[], from, to, scope: { categories?, dishes? }, type: 'percent' |
 'flat' | 'priceOverride', value, labelKey }`. `from` / `to` are "HH:MM" branch time; a `to` at or
   before `from` runs past midnight and belongs to the day it started (`isOfferActive`).
@@ -453,7 +455,8 @@ How they add up:
 - Offers come off each item first, the best one per line (`bestOffer`); they never stack on one
   line. A percentage is rounded to a whole unit per item, so offer prices are whole (₹179 → ₹143).
 - The code comes off the item total after offers: a percentage capped at `maxDiscount`, a flat
-  amount never more than the items (`promoDiscount`).
+  amount never more than the items (`promoDiscount`). An order keeps its code's terms
+  (`Order.promoTerms`), so later rounds are priced by them whatever happens to the code.
 - Both come off before tax under `discountBeforeTax`.
 
 In the app:

@@ -230,12 +230,15 @@ where listed.
 
 ### Promotions
 
-| Code                      | Status | Meaning                                           |
-| ------------------------- | ------ | ------------------------------------------------- |
-| `promo_invalid`           | 422    | No such code at the branch, or not usable yet     |
-| `promo_expired`           | 422    | The code's `validTo` has passed                   |
-| `promo_mode_not_eligible` | 422    | The code is not for the session's order mode      |
-| `promo_limit_reached`     | 422    | The guest has used the code `perGuestLimit` times |
+| Code                      | Status | Meaning                                               |
+| ------------------------- | ------ | ----------------------------------------------------- |
+| `promo_invalid`           | 422    | No such code at the branch, paused, or not usable yet |
+| `promo_expired`           | 422    | The code's `validTo` has passed                       |
+| `promo_mode_not_eligible` | 422    | The code is not for the session's order mode          |
+| `promo_limit_reached`     | 422    | The guest has used the code `perGuestLimit` times     |
+| `promo_used_up`           | 422    | All guests together have used it `totalLimit` times   |
+| `promo_code_taken`        | 409    | Staff: the branch has a code with that name           |
+| `promo_code_used`         | 409    | Staff: orders have the code; pause it instead         |
 
 ### Service, floor and branches
 
@@ -484,7 +487,8 @@ The branch's promo codes and automatic offers (mock-owned).
   - Every server price applies offers first (per item, at pricing time, recorded as
     `OrderItem.offer`), then the code (on the item total after offers); both before service charge
     and tax when the branch's `tax.discountBeforeTax` is true.
-  - A branch created by `POST /admin/branches` starts with its source branch's promotions.
+  - Paused and hidden codes, and codes used as often as they can be, are left out. Nothing here says
+    a hidden code exists, or what a code's limit in all is.
 
 ### GET /branches/:id/floors
 
@@ -769,13 +773,18 @@ Quotes what a promo code takes off these lines for the session, now.
   `{ code, descriptionKey, discount, offerDiscount }`.
 - **Errors:** `400 invalid_request`, `404 session_not_found`, `422 promo_invalid`,
   `422 promo_expired`, `422 promo_mode_not_eligible`, `422 promo_limit_reached`,
-  `422 below_minimum` (`shortBy`).
+  `422 promo_used_up`, `422 below_minimum` (`shortBy`).
 - **Rules:**
   - Match `code` ignoring case and surrounding spaces; return it as the branch lists it.
   - Check the session's mode, validity dates, the per-guest limit (orders with the code across the
     sessions of the guest's verified number) and `minOrder` on the item total before discounts.
   - The code applies after automatic offers and is capped by its own rules.
-  - `POST /orders` and `POST /payments` (`order`) check a `promoCode` the same way.
+  - `POST /orders` and `POST /payments` (`order`) check a `promoCode` the same way. An order's limits
+    are checked once more as it's written, so two guests never share the last use.
+  - An order paid online is priced by the code as it was when the payment opened, even if the code
+    has been paused, changed or used up since (the guest's own limit still counts).
+  - The order answers `promoTerms` (`{ code, type, value, minOrder, maxDiscount? }`): what its code
+    gave when it was placed. Every later price of that order uses them.
 
 ### POST /delivery/quote
 
@@ -1570,6 +1579,10 @@ Types in [`contracts/staff.ts`](../src/api/contracts/staff.ts).
 | POST   | `/admin/branches/:branchId/offers`                  | A new offer (`OfferRequest`)                  |
 | PATCH  | `/admin/branches/:branchId/offers/:offerId`         | Change an offer                               |
 | DELETE | `/admin/branches/:branchId/offers/:offerId`         | Remove an offer                               |
+| GET    | `/admin/branches/:branchId/promo-codes`             | Settings › Offers: the promo codes            |
+| POST   | `/admin/branches/:branchId/promo-codes`             | A new promo code (`NewPromoRequest`)          |
+| PATCH  | `/admin/branches/:branchId/promo-codes/:code`       | Its rules replaced (`PromoRulesRequest`)      |
+| DELETE | `/admin/branches/:branchId/promo-codes/:code`       | Remove a code no order has used               |
 | POST   | `/admin/branches/:branchId/settings/image`          | Upload the branch's photo                     |
 
 - **Staff stations** (plan feature `prepStations`, backend only): `PATCH …/staff/:staffId`

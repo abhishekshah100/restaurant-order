@@ -41,27 +41,28 @@ Routes are under `/admin/dashboard/settings/`; components under
 [`src/components/admin/settings/`](../src/components/admin/settings/). The menu has three groups
 of sections; a section with several pages shows them as tabs.
 
-| Group             | Section          | Tab (page)           | Route         | Component                       | Needs                    | Saves via            |
-| ----------------- | ---------------- | -------------------- | ------------- | ------------------------------- | ------------------------ | -------------------- |
-| Your branch       | Restaurant info  | Details              | `branch/`     | `details/BranchDetailsEditor`   | `branch.settings.manage` | `details`            |
-| Your branch       | Restaurant info  | Guest info           | `help-page/`  | `help/HelpPageEditor`           | `branch.settings.manage` | `help`               |
-| Your branch       | Restaurant info  | Privacy & terms      | `legal/`      | `legal/LegalSettings`           | `branches.manage`        | `.../legal/:doc`     |
-| Your branch       | Opening hours    | Opening hours        | `hours/`      | `hours/OpeningHoursEditor`      | `branch.settings.manage` | `hours`              |
-| Your branch       | Floor plan       | Floor plan           | `floor-plan/` | `floorPlan/FloorPlanEditor`     | `tables.manage`          | `PATCH .../floors`   |
-| Your branch       | Kitchen stations | Kitchen stations     | `stations/`   | `stations/StationsManager`      | `branch.settings.manage` | `.../stations`       |
-| Orders & money    | How guests order | Overview             | `services/`   | `services/ServicesEditor`       | `branch.settings.manage` | `services`           |
-| Orders & money    | How guests order | Takeaway             | `pickup/`     | `pickup/PickupEditor`           | `branch.settings.manage` | `pickup`             |
-| Orders & money    | How guests order | Delivery             | `delivery/`   | `delivery/DeliveryZonesEditor`  | `branch.settings.manage` | `delivery`           |
-| Orders & money    | Bills & payments | Tax & service charge | `tax/`        | `tax/TaxEditor`                 | `branch.settings.manage` | `tax`                |
-| Orders & money    | Bills & payments | Payment methods      | `payments/`   | `payments/PaymentMethodsEditor` | `branch.settings.manage` | `payments`           |
-| Orders & money    | Bills & payments | Payment QR codes     | `payment-qr/` | `payments/PaymentQrEditor`      | `branch.settings.manage` | `paymentQrs`         |
-| Orders & money    | Bills & payments | Proof photos         | `photos/`     | `PhotosSettings`                | `branches.manage`        | `photos`             |
-| Orders & money    | Offers           | Offers               | `offers/`     | `offers/OffersManager`          | `branch.settings.manage` | `.../offers`         |
-| People & branches | Staff & roles    | Staff                | `staff/`      | `staff/StaffManager`            | `staff.manage`           | `.../staff`          |
-| People & branches | Staff & roles    | Roles & permissions  | `roles/`      | `roles/RolesManager`            | `staff.manage`           | `.../roles`          |
-| People & branches | Branches         | Branches             | `branches/`   | `branches/BranchesManager`      | `branches.manage`        | POST / DELETE        |
-| People & branches | Branches         | Modules              | `modules/`    | `ModulesSettings`               | super admins only        | `PATCH .../features` |
-| People & branches | My plan          | My plan              | `plan/`       | `PlanSettings`                  | `branches.manage`        | read only            |
+| Group             | Section          | Tab (page)           | Route          | Component                       | Needs                    | Saves via            |
+| ----------------- | ---------------- | -------------------- | -------------- | ------------------------------- | ------------------------ | -------------------- |
+| Your branch       | Restaurant info  | Details              | `branch/`      | `details/BranchDetailsEditor`   | `branch.settings.manage` | `details`            |
+| Your branch       | Restaurant info  | Guest info           | `help-page/`   | `help/HelpPageEditor`           | `branch.settings.manage` | `help`               |
+| Your branch       | Restaurant info  | Privacy & terms      | `legal/`       | `legal/LegalSettings`           | `branches.manage`        | `.../legal/:doc`     |
+| Your branch       | Opening hours    | Opening hours        | `hours/`       | `hours/OpeningHoursEditor`      | `branch.settings.manage` | `hours`              |
+| Your branch       | Floor plan       | Floor plan           | `floor-plan/`  | `floorPlan/FloorPlanEditor`     | `tables.manage`          | `PATCH .../floors`   |
+| Your branch       | Kitchen stations | Kitchen stations     | `stations/`    | `stations/StationsManager`      | `branch.settings.manage` | `.../stations`       |
+| Orders & money    | How guests order | Overview             | `services/`    | `services/ServicesEditor`       | `branch.settings.manage` | `services`           |
+| Orders & money    | How guests order | Takeaway             | `pickup/`      | `pickup/PickupEditor`           | `branch.settings.manage` | `pickup`             |
+| Orders & money    | How guests order | Delivery             | `delivery/`    | `delivery/DeliveryZonesEditor`  | `branch.settings.manage` | `delivery`           |
+| Orders & money    | Bills & payments | Tax & service charge | `tax/`         | `tax/TaxEditor`                 | `branch.settings.manage` | `tax`                |
+| Orders & money    | Bills & payments | Payment methods      | `payments/`    | `payments/PaymentMethodsEditor` | `branch.settings.manage` | `payments`           |
+| Orders & money    | Bills & payments | Payment QR codes     | `payment-qr/`  | `payments/PaymentQrEditor`      | `branch.settings.manage` | `paymentQrs`         |
+| Orders & money    | Bills & payments | Proof photos         | `photos/`      | `PhotosSettings`                | `branches.manage`        | `photos`             |
+| Orders & money    | Offers           | Offers               | `offers/`      | `offers/OffersManager`          | `branch.settings.manage` | `.../offers`         |
+| Orders & money    | Offers           | Promo codes          | `promo-codes/` | `offers/PromoCodesManager`      | `branch.settings.manage` | `.../promo-codes`    |
+| People & branches | Staff & roles    | Staff                | `staff/`       | `staff/StaffManager`            | `staff.manage`           | `.../staff`          |
+| People & branches | Staff & roles    | Roles & permissions  | `roles/`       | `roles/RolesManager`            | `staff.manage`           | `.../roles`          |
+| People & branches | Branches         | Branches             | `branches/`    | `branches/BranchesManager`      | `branches.manage`        | POST / DELETE        |
+| People & branches | Branches         | Modules              | `modules/`     | `ModulesSettings`               | super admins only        | `PATCH .../features` |
+| People & branches | My plan          | My plan              | `plan/`        | `PlanSettings`                  | `branches.manage`        | read only            |
 
 "Saves via" names the section of `PATCH /admin/branches/:branchId/settings` unless an endpoint is
 given. The old `rota/` and `shifts/` addresses point to Shifts & attendance (see
@@ -507,6 +508,30 @@ single dishes) and the discount: a percentage off, an amount off each item, or a
 each. Each card has Pause / Switch on, Edit and Remove. Saving refreshes the guest promotions, so
 menu prices follow at once; orders keep the offer's name as it was.
 
+### Promo codes
+
+Purpose: codes guests type in the cart for money off (2026-12-17, restaurant-backend › ADR-090). A tab
+beside Offers, shown only where the package has `promoCodes` (in no package until the platform owner
+adds it) and only with the backend.
+
+- **Route:** `/admin/dashboard/settings/promo-codes/`.
+- **Components:** [`PromoCodesManager`](../src/components/admin/settings/offers/PromoCodesManager.tsx)
+  (the list), `PromoCodeDialog` (add and edit), `usePromoText` (the rules in words, shared with the
+  Activity log). Logic in [`src/lib/adminPromoCodes.ts`](../src/lib/adminPromoCodes.ts).
+- **Endpoints:** `GET`, `POST /admin/branches/:branchId/promo-codes`, `PATCH` and `DELETE
+…/promo-codes/:code` (`NewPromoRequest`, `PromoRulesRequest`).
+
+A code has a percentage off (with the most it can take off) or an amount off, the smallest order, a
+first and last day, uses per guest and in all, the ways of ordering, the line guests read (ours when
+empty), and whether it's shown in the cart. Each card says how often it was used and what it took off.
+
+- **It never makes an order free:** a percentage stays under 100, an amount off needs a larger
+  smallest order.
+- **Orders keep what they got.** Changing or pausing a code doesn't touch an order placed with it,
+  even when a round is added later.
+- **Pause, not remove:** once an order has it, a code can only be paused. Its name never changes.
+- Adding, changing, pausing and removing are in the Activity log, with what changed.
+
 ## Services
 
 Purpose: which ways of ordering the branch offers.
@@ -771,6 +796,10 @@ does not manage. Shapes are in [api-contract.md](api-contract.md) and
 | `POST /admin/branches/:branchId/offers`                          | Add an offer                         | 400, 422 `offer_scope_unknown`     |
 | `PATCH …/offers/:offerId`                                        | Replace an offer                     | 400, 404, 422                      |
 | `DELETE …/offers/:offerId`                                       | Remove an offer                      | 404                                |
+| `GET /admin/branches/:branchId/promo-codes`                      | Every promo code, with its uses      | 401, 403                           |
+| `POST /admin/branches/:branchId/promo-codes`                     | Add a promo code                     | 400, 409 `promo_code_taken`        |
+| `PATCH …/promo-codes/:code`                                      | Replace its rules (pause, switch on) | 400, 404                           |
+| `DELETE …/promo-codes/:code`                                     | Remove one never used                | 404, 409 `promo_code_used`         |
 | `POST /admin/branches/:branchId/settings/image`                  | Upload the restaurant image or a QR  | 400                                |
 | `GET`, `POST /admin/branches/:branchId/staff`                    | Staff list, add staff                | 400, 403                           |
 | `PATCH …/staff/:id`; `POST …/password`, `…/remove`, `…/restore`  | Change a staff member                | 400, 403, 409                      |

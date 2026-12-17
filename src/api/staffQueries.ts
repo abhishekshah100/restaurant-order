@@ -246,6 +246,13 @@ export const adminOffersQuery = (token: string | null, branchId: string | undefi
     queryFn: token && branchId ? () => api.offers(token, branchId) : skipToken,
   });
 
+/** GET …/promo-codes: every promo code with its uses, to manage (Settings › Offers). */
+export const adminPromoCodesQuery = (token: string | null, branchId: string | undefined) =>
+  queryOptions({
+    queryKey: ['admin', 'promo-codes', branchId, token] as const,
+    queryFn: token && branchId ? () => api.promoCodes(token, branchId) : skipToken,
+  });
+
 /** GET …/service-requests/history: Requests › History for these days and kind. */
 export const requestHistoryQuery = (
   token: string | null,

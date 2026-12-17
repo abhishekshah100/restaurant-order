@@ -138,7 +138,7 @@ export function useCartAction(): { action: CartAction; payment: CartPayment } {
           // The round's share of the tab, as the server will work it out (taxes and the tab's
           // promo code on the whole tab, the offers on now on the round).
           const items = [...tab.items, ...offerLines];
-          const promo = findPromo(codes, tab.promoCode);
+          const promo = tab.promoTerms ?? findPromo(codes, tab.promoCode);
           const discounts = discountsFor(items, promo, branch.currency.minorUnit);
           const share = calculateBill(items, branch, undefined, discounts).total - tab.total;
           setPrompt({ purpose: 'round', order: tab, round, amount: share });

@@ -8,7 +8,9 @@ import type {
   ChangePasswordRequest,
   CreateBranchRequest,
   LegalDoc,
+  NewPromoRequest,
   OfferRequest,
+  PromoRulesRequest,
   RoleInput,
   SetBranchStatusRequest,
   StationAssignRequest,
@@ -215,6 +217,49 @@ export function useRemoveOffer() {
       api.removeOffer(requireToken(token), branchId, id),
     onSettled: (_data, _error, variables) =>
       refreshAfter(client, 'offersChanged', branchOf(variables)),
+  });
+}
+
+/** POST …/promo-codes: a new promo code (409 promo_code_taken). */
+export function useAddPromoCode() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({ branchId, body }: { branchId: string; body: NewPromoRequest }) =>
+      api.createPromoCode(requireToken(token), branchId, body),
+    onSettled: (_data, _error, variables) =>
+      refreshAfter(client, 'promoCodesChanged', branchOf(variables)),
+  });
+}
+
+/** PATCH …/promo-codes/:code: its rules replaced (pausing and resuming too). */
+export function useChangePromoCode() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({
+      branchId,
+      code,
+      body,
+    }: {
+      branchId: string;
+      code: string;
+      body: PromoRulesRequest;
+    }) => api.updatePromoCode(requireToken(token), branchId, code, body),
+    onSettled: (_data, _error, variables) =>
+      refreshAfter(client, 'promoCodesChanged', branchOf(variables)),
+  });
+}
+
+/** DELETE …/promo-codes/:code: one no order has used (409 promo_code_used). */
+export function useRemovePromoCode() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({ branchId, code }: { branchId: string; code: string }) =>
+      api.removePromoCode(requireToken(token), branchId, code),
+    onSettled: (_data, _error, variables) =>
+      refreshAfter(client, 'promoCodesChanged', branchOf(variables)),
   });
 }
 

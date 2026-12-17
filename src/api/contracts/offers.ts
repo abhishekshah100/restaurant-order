@@ -1,5 +1,5 @@
 import type { OrderMode } from '@/types/branch';
-import type { AutoOffer } from '@/types/promotion';
+import type { AutoOffer, StaffPromoCode } from '@/types/promotion';
 
 /* ---------- Settings › Offers ---------- */
 
@@ -26,3 +26,18 @@ export interface OfferRequest {
   type: AutoOffer['type'];
   value: number;
 }
+
+/**
+ * `GET /admin/branches/:branchId/promo-codes` → `StaffPromoCode[]`: every promo code, paused and
+ * hidden ones too, in list order (`branch.settings.manage`; 403 feature_disabled where the package
+ * has no promo codes).
+ *
+ * `POST …/promo-codes` (`NewPromoRequest` → 201 `StaffPromoCode`; 409 promo_code_taken), `PATCH
+ * …/promo-codes/:code` (`PromoRulesRequest` → `StaffPromoCode`: its rules replaced in full, its
+ * name kept) and `DELETE …/promo-codes/:code` (204; 409 promo_code_used once an order has it:
+ * pause it instead). 400 invalid_request: a percentage of 100 or more, an amount off without a
+ * larger minimum order, dates the wrong way round, no way of ordering. Orders keep what the code
+ * gave when they were placed (`Order.promoTerms`): nothing here changes a bill.
+ */
+export type PromoRulesRequest = Omit<StaffPromoCode, 'code' | 'uses' | 'takenOff' | 'used'>;
+export type NewPromoRequest = PromoRulesRequest & { code: string };

@@ -3,6 +3,7 @@
 import type { AuditEvent } from '@/api/contracts';
 import { useContent } from '@/api/hooks';
 import { usePaymentText } from '../payments/usePaymentText';
+import { usePromoText, type PromoRulesView } from '../settings/offers/usePromoText';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { settingsChanges, type SettingChange } from './settingsChanges';
 
@@ -34,6 +35,7 @@ export function useAuditText() {
   const t = useContent('common');
   const { money, clock } = useAdminWorkspace();
   const { methodName } = usePaymentText();
+  const promoText = usePromoText();
   const settingsWords = {
     section: (key: string) => known('adminAudit.settings.sections', key),
     field: (key: string) => known('adminAudit.settings.fields', key),
@@ -56,6 +58,22 @@ export function useAuditText() {
   function known(group: string, key: string): string | undefined {
     const said: unknown = t.get(`${group}.${key}` as Parameters<typeof t.get>[0]);
     return typeof said === 'string' ? said : undefined;
+  }
+  /** A promo code's rules, each in words (Settings › Offers › Promo codes). */
+  function promoRules(rules: PromoRulesView) {
+    const word = (key: 'on' | 'paused' | 'shown' | 'hidden' | 'noLimit' | 'noDates') =>
+      t(`adminAudit.details.promo.${key}`);
+    return {
+      active: word(rules.active === false ? 'paused' : 'on'),
+      listed: word(rules.listed === false ? 'hidden' : 'shown'),
+      discount: promoText.discount(rules),
+      minOrder: promoText.minOrder(rules),
+      modes: promoText.modes(rules),
+      dates: promoText.dates(rules) ?? word('noDates'),
+      perGuestLimit: String(rules.perGuestLimit ?? word('noLimit')),
+      totalLimit: String(rules.totalLimit ?? word('noLimit')),
+      description: rules.description ?? t('adminAudit.settings.empty'),
+    };
   }
   return (event: AuditEvent): AuditText => {
     const text = describe(event);
@@ -393,6 +411,28 @@ export function useAuditText() {
             sections: sections.map((s) => settingsWords.section(s) ?? words(s)).join(', '),
           }),
           ...(changes.length > 0 ? { changes } : {}),
+        };
+      }
+      case 'promo.added':
+      case 'promo.removed': {
+        const rules = (d.after ?? d.before ?? {}) as PromoRulesView;
+        return {
+          title: say(event.action.replace('.', '_'), { code: str('code') }),
+          detail: join(promoText.discount(rules), promoText.minOrder(rules)),
+        };
+      }
+      case 'promo.changed': {
+        const before = promoRules((d.before ?? {}) as PromoRulesView);
+        const after = promoRules((d.after ?? {}) as PromoRulesView);
+        return {
+          title: say('promo_changed', { code: str('code') }),
+          changes: (Object.keys(after) as (keyof typeof after)[])
+            .filter((field) => before[field] !== after[field])
+            .map((field) => ({
+              label: t(`adminAudit.details.promo.${field}`),
+              before: before[field],
+              after: after[field],
+            })),
         };
       }
       case 'legal.changed':

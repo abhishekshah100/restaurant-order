@@ -1,6 +1,13 @@
 import type { OrderMode } from '@/types/branch';
 import type { Dish, Price } from '@/types/menu';
-import type { AppliedOffer, AutoOffer, OrderDiscount, PromoCode, Weekday } from '@/types/promotion';
+import type {
+  AppliedOffer,
+  AutoOffer,
+  OrderDiscount,
+  PromoCode,
+  PromoTerms,
+  Weekday,
+} from '@/types/promotion';
 import { itemTotal, percentOf, type BillDiscount } from './pricing';
 
 /*
@@ -234,7 +241,9 @@ export type PromoProblem =
   /** Not for this order mode. */
   | 'promo_mode_not_eligible'
   /** The guest has used it `perGuestLimit` times already. */
-  | 'promo_limit_reached';
+  | 'promo_limit_reached'
+  /** Everyone together has used it as often as it allows. */
+  | 'promo_used_up';
 
 /** Every answer that turns a code down, the cart's minimum (`below_minimum`) included. */
 export const PROMO_REFUSALS = [
@@ -242,6 +251,7 @@ export const PROMO_REFUSALS = [
   'promo_expired',
   'promo_mode_not_eligible',
   'promo_limit_reached',
+  'promo_used_up',
   'below_minimum',
 ] as const satisfies readonly (PromoProblem | 'below_minimum')[];
 
@@ -274,7 +284,7 @@ export const availablePromos = (codes: readonly PromoCode[], mode: OrderMode, at
  * the cart is from it.
  */
 export function promoDiscount(
-  promo: PromoCode,
+  promo: PromoTerms,
   {
     itemTotalMinor,
     offerMinor,
@@ -304,7 +314,7 @@ export function promoDiscount(
  */
 export function discountsFor(
   lines: readonly (OfferLine & { offer?: AppliedOffer })[],
-  promo: PromoCode | undefined,
+  promo: PromoTerms | undefined,
   minorUnit: number,
 ): BillDiscount[] {
   const offers = offerDiscounts(lines, minorUnit);

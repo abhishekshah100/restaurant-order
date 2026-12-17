@@ -360,6 +360,9 @@
       "menu_dishRemoved": "Removed {dish} from the menu",
       "menu_availabilityChanged": "{dish}: {before} → {after}",
       "settings_changed": "Changed settings: {sections}",
+      "promo_added": "Added promo code {code}",
+      "promo_changed": "Changed promo code {code}",
+      "promo_removed": "Removed promo code {code}",
       "legal_changed": "Changed the restaurant's own {doc}",
       "legal_reset": "{doc}: back to Restova's text",
       "staff_added": "Added {name} as {role}",
@@ -403,7 +406,24 @@
       "sizesOff": "sizes off: {sizes}",
       "none": "none",
       "moveNote": "Note: {note}",
-      "movedOrders": "Orders {orders}"
+      "movedOrders": "Orders {orders}",
+      "promo": {
+        "active": "Status",
+        "listed": "In the cart",
+        "discount": "Discount",
+        "minOrder": "Smallest order",
+        "modes": "Works for",
+        "dates": "Days",
+        "perGuestLimit": "Uses per guest",
+        "totalLimit": "Uses in all",
+        "description": "What guests read",
+        "on": "On",
+        "paused": "Paused",
+        "shown": "Shown",
+        "hidden": "Hidden",
+        "noLimit": "No limit",
+        "noDates": "No limit"
+      }
     },
     "bill": {
       "view": "View bill",
@@ -607,6 +627,7 @@
       "branches": "Branches · Settings · Admin",
       "services": "Services · Settings · Admin",
       "offers": "Offers · Settings · Admin",
+      "promoCodes": "Promo codes · Settings · Admin",
       "reservationHistory": "Reservation history · Admin",
       "tableHistory": "Table order history · Admin",
       "roles": "Roles & permissions · Settings · Admin",
@@ -5543,7 +5564,7 @@
       },
       "offers": {
         "title": "Offers",
-        "description": "Happy hours and other automatic discounts."
+        "description": "Happy hours, other automatic discounts and promo codes."
       },
       "team": {
         "title": "Staff & roles",
@@ -5568,6 +5589,8 @@
       "tax": "Tax & service charge",
       "payments": "Payment methods",
       "paymentQrs": "Payment QR codes",
+      "offers": "Offers",
+      "promoCodes": "Promo codes",
       "staff": "Staff",
       "roles": "Roles & permissions",
       "branches": "Branches",
@@ -6454,6 +6477,102 @@
       },
       "pauseShort": "Pause",
       "resumeShort": "Switch on"
+    },
+    "promoCodes": {
+      "title": "Promo codes",
+      "subtitle": "Codes guests type in the cart to get money off. They apply after any offer. Changing or pausing a code never changes an order already placed with it.",
+      "add": "Add promo code",
+      "loading": "Loading promo codes",
+      "failed": "Couldn't load the promo codes.",
+      "retry": "Try again",
+      "empty": "No promo codes yet. Add one, such as 10% off a guest's first order.",
+      "standing": {
+        "live": "On",
+        "paused": "Paused",
+        "upcoming": "Not started",
+        "ended": "Ended",
+        "usedUp": "Used up"
+      },
+      "hidden": "Hidden from guests",
+      "quoted": "“{text}”",
+      "off": {
+        "percent": "{value}% off",
+        "flat": "{amount} off",
+        "capped": "{off}, up to {max}"
+      },
+      "minOrder": "Orders from {amount}",
+      "anyOrder": "Any order",
+      "perGuest": {
+        "one": "Once per guest",
+        "other": "{count} times per guest"
+      },
+      "notUsed": "Not used yet",
+      "usedTimes": {
+        "one": "Used once",
+        "other": "Used {count} times"
+      },
+      "usedOf": "Used {count} of {limit} times",
+      "takenOff": "{amount} off in all",
+      "editLabel": "Edit {code}",
+      "paused": "{code} paused: guests can't use it",
+      "resumed": "{code} is on",
+      "saved": "{code} saved",
+      "added": "{code} added",
+      "removed": "{code} removed",
+      "saveFailed": "Couldn't save the promo code. Try again.",
+      "usedNow": "A guest has just used {code}, so it can't be removed. Pause it instead.",
+      "removeBody": "No order has used it, so nothing else changes. Guests can't use it any more.",
+      "removeConfirm": "Remove code",
+      "dialog": {
+        "addTitle": "Add promo code",
+        "addDescription": "Guests type it in the cart.",
+        "editTitle": "Edit {code}",
+        "editDescription": "Orders already placed with it keep what they got.",
+        "code": "Code",
+        "codePlaceholder": "e.g. WELCOME10",
+        "codeHint": "3 to 20 letters and numbers. It can't be changed later.",
+        "discount": "Discount",
+        "types": {
+          "percent": "% off",
+          "flat": "Amount off"
+        },
+        "value": {
+          "percent": "Percent off the order",
+          "flat": "Off the order ({symbol})"
+        },
+        "maxDiscount": "Most it can take off ({symbol})",
+        "minOrder": "Smallest order ({symbol})",
+        "minOrderHint": "The food total before any discount.",
+        "startsOn": "First day",
+        "endsOn": "Last day",
+        "endsOnHint": "Works until the end of this day.",
+        "perGuest": "Uses per guest",
+        "perGuestHint": "Guests are known by their mobile number. Empty: no limit.",
+        "total": "Uses in all",
+        "totalHint": "All guests together. Empty: no limit.",
+        "modes": "Works for",
+        "description": "What guests read",
+        "descriptionPlaceholder": "e.g. A welcome gift for new guests",
+        "descriptionHint": "Empty: we write it from the rules above.",
+        "listed": "Show it in the cart",
+        "listedHint": "Off: only guests you tell the code can use it.",
+        "active": "Switched on",
+        "activeHint": "Paused codes stay here but can't be used.",
+        "save": "Save code",
+        "addSubmit": "Add code"
+      },
+      "errors": {
+        "code": "Use 3 to 20 letters and numbers.",
+        "taken": "This branch already has that code.",
+        "value": "Enter a number above 0.",
+        "percent": "Keep it under 100%, so an order is never free.",
+        "amount": "Enter an amount above 0, or leave it empty.",
+        "minOrder": "Enter an amount, or leave it empty.",
+        "minOrderFlat": "Make it more than the amount off, so an order is never free.",
+        "dates": "The last day can't be before the first.",
+        "modes": "Pick at least one way of ordering.",
+        "count": "Enter a whole number from 1, or leave it empty."
+      }
     },
     "roles": {
       "subtitle": "Each role is a set of permissions. Give staff a role and they can do exactly that, at every branch they work at.",
