@@ -611,6 +611,12 @@ opens (`idempotencyKey`, `entryId`): pressed again in the same form they're reco
 opened again, it's a new one. A whole table's payment has none: its repeat says nothing is left to
 pay.
 
+**Every endpoint goes to the backend.** A route missing from `api/backend.ts` used to stay on the
+demo data without a sound, and the screen said it worked ("Mark made", audit H8).
+`tests/unit/backendRoutes.test.ts` calls every endpoint function with stand-in values and fails
+when its request isn't in the list (file downloads go straight to the backend). A round marked
+made (Stock › not made) shows `madeAt`: staff can cancel it but not change it (`roundChangeable`).
+
 **Table links are signed.** A dine-in session needs the `qr=` token from the link staff print
 (Settings › Tables › QR codes). An edited or forged link is refused (`403 qr_invalid`) and the
 guest lands on the start screen with a message (`lib/scan › refusedScan`); a table out of service

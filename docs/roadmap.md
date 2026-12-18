@@ -345,8 +345,9 @@ branches side by side.
 released (2026-12-18, migration `20270101090000_repeat_keys`): an added round, a refund or a cash entry
 sent twice after a lost answer is recorded once
 ([data-and-api.md](data-and-api.md#connecting-restaurant-backend-area-by-area)). Its follow-up, a
-payment taken in person once per press, is released too (2026-12-18, no migration). Next: T09, T10, T14,
-T19.
+payment taken in person once per press, is released too (2026-12-18, no migration). T09 ("Mark
+made" reaches the server and stays made; migration `20270102090000_order_round_made`) is built,
+not released. Next: T10, T14, T19.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

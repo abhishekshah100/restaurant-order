@@ -158,6 +158,15 @@ describe("a backend order in the screens' shape", () => {
     }
   });
 
+  it('keeps when a manager marked a round made', async () => {
+    const order = backendOrder();
+    const [first] = order.rounds;
+    const made = { ...order, rounds: first ? [{ ...first, madeAt: PLACED }] : [] };
+    const sent = { method: 'GET' as const, path: 'admin/branches/b1/orders/A007' };
+    const adapted = (await adaptBackendAnswer(sent, made as unknown as Order)) as Order;
+    expect(adapted.rounds?.[0]?.madeAt).toBe(PLACED);
+  });
+
   it('adapts the orders in lists and changes, and leaves other answers as they are', async () => {
     const list = await adaptBackendAnswer<{ orders: Order[] }>(
       { method: 'GET', path: 'sessions/tok-2/orders' },

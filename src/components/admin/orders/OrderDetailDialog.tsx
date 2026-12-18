@@ -143,7 +143,7 @@ function OrderDialog({
       </span>
     ) : !past && can('orders.take') && roundOpenForStaff(order, round) ? (
       <span className={styles.roundActions}>
-        {onChangeItems && (
+        {onChangeItems && round.madeAt === undefined && (
           <Button
             size="sm"
             variant="secondary"

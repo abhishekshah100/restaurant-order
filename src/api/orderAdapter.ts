@@ -74,6 +74,7 @@ interface BackendRound {
   changeableUntil: string;
   changedAt?: string;
   dismissedAt?: string;
+  madeAt?: string;
   cancelledBy?: 'guest' | 'restaurant';
   cancelReason?: string;
   stations?: RoundStationPart[];
@@ -287,6 +288,7 @@ function roundOf(round: BackendRound, order: BackendOrder, words: Words, now: nu
     changeableUntil: round.changeableUntil,
     ...(round.changedAt ? { changedAt: round.changedAt } : {}),
     ...(round.dismissedAt ? { dismissedAt: round.dismissedAt } : {}),
+    ...(round.madeAt ? { madeAt: round.madeAt } : {}),
     ...(round.stations ? { stations: round.stations } : {}),
     ...(round.tickets ? { tickets: round.tickets } : {}),
     ...(round.printing ? { printing: round.printing } : {}),

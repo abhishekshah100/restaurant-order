@@ -1970,6 +1970,9 @@ total, rounds: [{ roundId, code, token?, table?, mode, round, placedAt, items: [
 quantity }] }] }`: rounds of the last week placed over two hours ago that the kitchen never moved
 and nobody handed over (oldest first, up to 50); they take no stock until `POST …/made` `{ rounds:
 [roundId…] }` (`inventory.manage`, up to 100; `400` for another branch's) marks them made. A
+round marked made keeps that (`madeAt` on the round, staff only) and its stock through any later
+change to the order; sent again, nothing more is taken. It can't be changed any more
+(`409 window_closed`), only cancelled, which records its stock as wastage. A
 transfer received short records the shortfall at the receiver as `wastage` reason `transit`
 (ref the transfer). Recipe portions carry `unpriced: true` when something they use has no price;
 stock entered without a price takes the first price it gets.

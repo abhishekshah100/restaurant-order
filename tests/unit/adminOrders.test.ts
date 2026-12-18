@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { orderHistoryPath, ordersPath } from '@/lib/adminNav';
 import {
   editableRound,
+  roundChangeable,
   roundOpenForStaff,
   filterOrders,
   modeCounts,
@@ -168,5 +169,14 @@ describe('changing an order', () => {
     expect(roundOpenForStaff(tab, round(2, 'received'))).toBe(true);
     const served = order('A110', { table: 5, rounds: [round(1, 'ready'), round(2, 'served')] });
     expect(editableRound(served)).toBeNull();
+  });
+
+  it('never offers a round marked made, which can still be cancelled', () => {
+    const made = { ...round(2, 'received'), madeAt: '2026-12-18T10:00:00Z' };
+    const tab = order('A112', { table: 5, status: 'received', rounds: [round(1, 'served'), made] });
+    expect(editableRound(tab)).toBeNull();
+    expect(roundChangeable(tab, made)).toBe(false);
+    expect(roundOpenForStaff(tab, made)).toBe(true);
+    expect(roundChangeable(tab, round(2, 'received'))).toBe(true);
   });
 });

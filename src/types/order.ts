@@ -234,6 +234,11 @@ export interface OrderRound {
   changedAt?: string;
   /** ISO: cancelled, and the kitchen put it away (Dismiss): off every kitchen screen. */
   dismissedAt?: string;
+  /**
+   * Staff only. ISO: marked made by a manager though the kitchen never moved it (Stock › not
+   * made). It keeps its stock: it can't be changed any more, only cancelled.
+   */
+  madeAt?: string;
   /** Minutes until it's ready, while it's being made. */
   etaMinutes?: number;
   /** Expected ready time, e.g. "7:58 PM". */

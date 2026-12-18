@@ -144,9 +144,15 @@ export const CANCEL_REASONS: readonly CancelReason[] = CANCELLATION_REASONS;
 export const roundOpenForStaff = (order: Order, round: Pick<OrderRound, 'status'>): boolean =>
   order.status !== 'cancelled' && round.status === 'received' && dueOn(order) > 0;
 
+/** A round staff may still change: open for staff, and not marked made (that one only cancels). */
+export const roundChangeable = (
+  order: Order,
+  round: Pick<OrderRound, 'status' | 'madeAt'>,
+): boolean => roundOpenForStaff(order, round) && round.madeAt === undefined;
+
 /**
  * The round a waiter can still change: the latest one not cancelled, while it's open for staff
- * (roundOpenForStaff: not started, not paid). An order without rounds is one round.
+ * and not marked made (roundChangeable). An order without rounds is one round.
  */
 export function editableRound(
   order: Order,
@@ -155,5 +161,5 @@ export function editableRound(
     { number: 1, status: order.status, items: order.items, kitchenNote: order.kitchenNote },
   ];
   const latest = rounds.filter((r) => r.status !== 'cancelled').at(-1);
-  return latest && roundOpenForStaff(order, latest) ? latest : null;
+  return latest && roundChangeable(order, latest) ? latest : null;
 }

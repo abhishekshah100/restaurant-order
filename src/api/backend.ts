@@ -144,6 +144,7 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['GET', 'admin/branches/:branchId/inventory/recipes/:slug'],
   ['PATCH', 'admin/branches/:branchId/inventory/recipes/:slug'],
   ['PATCH', 'admin/branches/:branchId/inventory/settings'],
+  ['POST', 'admin/branches/:branchId/inventory/made'],
   // The restaurant's optional modules (super admins switch them).
   ['GET', 'admin/branches/:branchId/features'],
   ['PATCH', 'admin/branches/:branchId/plan/keep'],
