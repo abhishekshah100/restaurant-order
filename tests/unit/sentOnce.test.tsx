@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { ApiError } from '@/api/client';
 import { CashMoveDialog } from '@/components/admin/cash/CashMoveDialog';
 import { OrderPad } from '@/components/admin/orderPad/OrderPad';
+import { CollectDialog } from '@/components/admin/payments/CollectDialog';
 import { RefundDialog } from '@/components/admin/payments/RefundDialog';
 import { AdminWorkspaceProvider } from '@/components/admin/shell/AdminWorkspace';
 import type { AdminBranch } from '@/types/admin';
@@ -10,7 +11,8 @@ import type { Order } from '@/types/order';
 import { ApiTestProvider, testBranch, testMenu } from '../apiState';
 
 /*
- * The staff's forms that add a round, give a refund or record cash in or out: pressed again after
+ * The staff's forms that add a round, take a payment, give a refund or record cash in or out:
+ * pressed again after
  * a lost answer, the same form goes with the same id, so the server records it once. Opened
  * again, it's a new one. Sent again changed, it says what was recorded.
  */
@@ -31,11 +33,15 @@ const mutation = {
     sent.push(variables);
     answers.shift()?.(handlers);
   },
+  mutateAsync: (variables: Sent) =>
+    new Promise((onSuccess, onError) => mutation.mutate(variables, { onSuccess, onError })),
 };
 vi.mock('@/api/mutations', async (original) => ({
   ...(await original<object>()),
   useMoveCash: () => mutation,
   useRefundOrder: () => mutation,
+  useCollectPayment: () => mutation,
+  useCollectTablePayment: () => mutation,
   useAddStaffRound: () => mutation,
 }));
 vi.mock('@/api/adminDashboard', async (original) => ({
@@ -193,5 +199,41 @@ describe("a waiter's added round", () => {
     expect(toasts.at(-1)).toBe(
       'Your first items were already added to order A105. Check it and add anything missing.',
     );
+  });
+});
+
+describe('a payment', () => {
+  const unpaid = {
+    ...order,
+    charges: undefined,
+    payment: { status: 'unpaid', method: 'counter', paid: 0, transactions: [] },
+  } as unknown as Order;
+
+  it('keeps its id until the form is closed, and says what was taken', async () => {
+    const open = () =>
+      show(
+        <CollectDialog
+          target={{ kind: 'order', order: unpaid }}
+          onClose={() => undefined}
+          onPrint={() => undefined}
+        />,
+      );
+    const press = async () =>
+      fireEvent.click(await screen.findByRole('button', { name: /^Collect ₹/ }));
+    const view = open();
+    answers.push(lost, differs);
+    await press();
+    await press();
+    expect(sent[0]?.body).toMatchObject({ method: 'cash', entryId: expect.stringMatching(UUID) });
+    expect(sent[1]?.body.entryId).toBe(sent[0]?.body.entryId);
+    await vi.waitFor(() =>
+      expect(toasts.at(-1)).toBe(
+        'This payment was already saved, for ₹50. Close this and check the bill.',
+      ),
+    );
+    view.unmount();
+    open();
+    await press();
+    expect(sent[2]?.body.entryId).not.toBe(sent[0]?.body.entryId);
   });
 });

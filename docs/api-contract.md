@@ -1210,10 +1210,10 @@ Staff took the payment in person (cash, card machine, QR wallet), at any point o
 
 - **Auth:** bearer token.
 - **Request:** [`CollectPaymentRequest`](../src/api/contracts.ts)
-  `{ method?, parts?, deposit?, amount?, tip?, waive? }`.
+  `{ entryId?, method?, parts?, deposit?, amount?, tip?, waive? }`.
 - **Response:** `200` `Order`.
 - **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `404 not_found`,
-  `409 order_closed`, `409 nothing_to_pay`.
+  `409 order_closed`, `409 nothing_to_pay`, `409 entry_changed`.
 - **Rules:**
   - `method` is one of the branch's `payments.atTable`.
   - `amount` (more than 0, at most what is due) records a split-bill part; the rest stays due.
@@ -1223,6 +1223,9 @@ Staff took the payment in person (cash, card machine, QR wallet), at any point o
     held deposit pays first; `waive` (`{ amount, reason }`) leaves part of the bill and settles
     the rest.
   - Cash needs an open cash register (`409 register_closed`).
+  - `entryId` is the form's own id: sent again, the order as it is now, with nothing more taken
+    (also once it's paid or the drawer closed); with another amount or other ways,
+    `409 entry_changed` (`amount`: what was taken).
 
 ### POST /admin/branches/:branchId/tables/:table/payment
 

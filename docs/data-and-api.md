@@ -603,11 +603,13 @@ method changed meanwhile, the order opens as first sent and a message asks the g
 and add anything missing. Until that press is answered, the running order found at the table isn't
 offered for "Add to my order" (the same dishes would be made twice).
 
-**One round, refund or cash entry for each press** (restaurant-backend › ADR-092). "Add to my order"
-uses the same key: pressed again it adds nothing, and until it's answered the cart stays with that
-running order, even if its bill is paid meanwhile. A waiter's added round, a refund and cash in or out
-carry an id made when the form opens (`idempotencyKey`, `entryId`): pressed again in the same form
-they're recorded once; closed and opened again, it's a new one.
+**One round, payment, refund or cash entry for each press** (restaurant-backend › ADR-092). "Add to
+my order" uses the same key: pressed again it adds nothing, and until it's answered the cart stays
+with that running order, even if its bill is paid meanwhile. A waiter's added round, an order's
+payment (Payments board and order dialog), a refund and cash in or out carry an id made when the form
+opens (`idempotencyKey`, `entryId`): pressed again in the same form they're recorded once; closed and
+opened again, it's a new one. A whole table's payment has none: its repeat says nothing is left to
+pay.
 
 **Table links are signed.** A dine-in session needs the `qr=` token from the link staff print
 (Settings › Tables › QR codes). An edited or forged link is refused (`403 qr_invalid`) and the

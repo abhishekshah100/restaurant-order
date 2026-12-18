@@ -823,6 +823,24 @@ describe('Payments for staff: split bills, tips and refunds (mock)', () => {
     expect((await refund(placed.id, { ...form, entryId: 'form-2' })).status).toBe(200);
   });
 
+  it('takes a payment once when the same form is sent again', async () => {
+    const atFive = await guest('blr-indiranagar', { mode: 'dineIn', table: 5 });
+    const placed = await place(atFive);
+    const share = { method: 'cash', amount: 100, entryId: 'pay-1' };
+    expect((await collect(placed.id, share)).status).toBe(200);
+    const again = await collect(placed.id, share);
+    expect(again.status).toBe(200);
+    expect((again.body as Order).payment.paid).toBe(100);
+    const changed = await collect(placed.id, { ...share, amount: 120 });
+    expect(changed.status).toBe(409);
+    expect(changed.body).toMatchObject({ error: 'entry_changed', amount: 100 });
+    // The rest, as its own payment; then the first form sent again still answers.
+    expect((await collect(placed.id, { method: 'cash', entryId: 'pay-2' })).status).toBe(200);
+    const paid = await collect(placed.id, share);
+    expect(paid.status).toBe(200);
+    expect((paid.body as Order).payment.status).toBe('paid');
+  });
+
   it('records the refund when the restaurant cancels an order that was paid', async () => {
     const atFive = await guest('blr-indiranagar', { mode: 'dineIn', table: 5 });
     const placed = await place(atFive);

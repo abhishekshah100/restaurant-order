@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
+import { isApiError } from '@/api/client';
 import { useContent } from '@/api/hooks';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import {
@@ -16,6 +17,7 @@ import { Button, Dialog } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { dueOn, editableRound, liveRounds, roundOpenForStaff } from '@/lib/adminOrders';
 import { paidAmount } from '@/lib/lifecycle';
+import { newEntryId } from '@/lib/inventory';
 import { isFinished } from '@/lib/orders';
 import type { CancelReason } from '@/types/admin';
 import type { Order, OrderRound } from '@/types/order';
@@ -91,12 +93,23 @@ function OrderDialog({
   const rush = useSetRush();
   const [view, setView] = useState<OrderDialogView>(initialView);
   const choice = useCollectChoice([order]);
+  // One id while the dialog is open: pressed again after a lost answer, it's the same payment.
+  const [entryId] = useState(newEntryId);
   const receipt = useReceiptAfterCollect();
   const [reason, setReason] = useState<CancelReason>('outOfStock');
 
   const due = dueOn(order);
   const finished = isFinished(order);
   const failed = () => showToast(t('adminOrder.failed'), { tone: 'error' });
+  const collectFailed = (error: unknown) =>
+    isApiError(error, 'nothing_to_pay')
+      ? showToast(t('adminPayments.nothingToPay'), { tone: 'error' })
+      : isApiError(error, 'entry_changed')
+        ? showToast(
+            t('adminPayments.collect.recorded', { amount: money.format(error.body?.amount ?? 0) }),
+            { tone: 'error' },
+          )
+        : failed();
   const tickets = useTicketPrints();
   const target = { branchId: branch.id, orderId: order.id };
 
@@ -171,7 +184,7 @@ function OrderDialog({
         disabled={!choice.ready}
         onClick={() =>
           collect.mutate(
-            { ...target, body: choice.body },
+            { ...target, body: { ...choice.body, entryId } },
             {
               onSuccess: (paid) => {
                 showToast(t('adminOrder.collect.done', { order: order.id }), {
@@ -180,7 +193,7 @@ function OrderDialog({
                 });
                 onClose();
               },
-              onError: failed,
+              onError: collectFailed,
             },
           )
         }

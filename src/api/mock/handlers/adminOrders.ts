@@ -268,6 +268,13 @@ export const collectPayment: Handler = async (ctx, { params, body, headers }) =>
   const labels = await ctx.seed.orderLabels(branch);
   const order = await storedOrder(ctx, branch, params.id);
   const now = new Date(ctx.now());
+  // Sent again (the first answer was lost): the payment already taken, as the server answers it.
+  const entryId = isObject(body) ? body.entryId : undefined;
+  const took = madeBefore(ctx, order.id, entryId);
+  if (took !== undefined && amount !== undefined && took !== amount) {
+    fail(409, 'entry_changed', { amount: took });
+  }
+  if (took !== undefined) return ok(liveOrder(order, now.getTime(), branch));
   if (liveOrder(order, now.getTime(), branch).status === 'cancelled') fail(409, 'order_closed');
   const due = amountDue(order);
   if (due <= 0) fail(409, 'nothing_to_pay');
@@ -287,7 +294,9 @@ export const collectPayment: Handler = async (ctx, { params, body, headers }) =>
     by: account.name,
     tip,
   });
-  return saveOrder(ctx, branch, taken, now);
+  const answer = saveOrder(ctx, branch, taken, now);
+  rememberMade(ctx, order.id, entryId, amount ?? rest);
+  return answer;
 };
 
 /**

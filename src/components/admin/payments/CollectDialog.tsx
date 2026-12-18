@@ -1,11 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import { useContent } from '@/api/hooks';
 import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useCollectPayment, useCollectTablePayment } from '@/api/mutations';
 import { Button, Dialog, IconButton } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
+import { newEntryId } from '@/lib/inventory';
 import type { Order } from '@/types/order';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useReceiptAfterCollect } from '../shell/ReceiptPrints';
@@ -57,6 +59,8 @@ function CollectForm({
   const choice = useCollectChoice(orders);
   const { body, toCollect } = choice;
   const receipt = useReceiptAfterCollect();
+  // One id while the form is open: pressed again after a lost answer, it's the same payment.
+  const [entryId] = useState(newEntryId);
 
   const busy = collect.isPending || collectTable.isPending;
   const failed = (error: unknown) =>
@@ -65,7 +69,9 @@ function CollectForm({
         ? t('adminPayments.nothingToPay')
         : isApiError(error, 'register_closed')
           ? t('adminCash.errors.closed')
-          : failedMessage(t, error, t('adminPayments.failed')),
+          : isApiError(error, 'entry_changed')
+            ? t('adminPayments.collect.recorded', { amount: format(error.body?.amount ?? 0) })
+            : failedMessage(t, error, t('adminPayments.failed')),
       { tone: 'error' },
     );
   // The message offers the receipt for what was just paid.
@@ -93,7 +99,7 @@ function CollectForm({
       return;
     }
     collect
-      .mutateAsync({ branchId: branch.id, orderId: target.order.id, body })
+      .mutateAsync({ branchId: branch.id, orderId: target.order.id, body: { ...body, entryId } })
       .then(
         (order) =>
           done(

@@ -89,6 +89,11 @@ export interface CollectPaymentRequest {
    * what's due.
    */
   waive?: Waiver;
+  /**
+   * The form's own id (`newEntryId`): sent again, the payment already taken answers and nothing
+   * more is taken; with another amount or other ways, 409 entry_changed (`amount`: the one taken).
+   */
+  entryId?: string;
 }
 
 /**
