@@ -1,0 +1,197 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { ApiError } from '@/api/client';
+import { CashMoveDialog } from '@/components/admin/cash/CashMoveDialog';
+import { OrderPad } from '@/components/admin/orderPad/OrderPad';
+import { RefundDialog } from '@/components/admin/payments/RefundDialog';
+import { AdminWorkspaceProvider } from '@/components/admin/shell/AdminWorkspace';
+import type { AdminBranch } from '@/types/admin';
+import type { Order } from '@/types/order';
+import { ApiTestProvider, testBranch, testMenu } from '../apiState';
+
+/*
+ * The staff's forms that add a round, give a refund or record cash in or out: pressed again after
+ * a lost answer, the same form goes with the same id, so the server records it once. Opened
+ * again, it's a new one. Sent again changed, it says what was recorded.
+ */
+
+interface Sent {
+  body: { entryId?: string; idempotencyKey?: string; amount?: number; lines?: unknown[] };
+}
+interface Handlers {
+  onSuccess: (data: unknown) => void;
+  onError: (error: unknown) => void;
+}
+const sent: Sent[] = [];
+/** How each press is answered, in order. */
+const answers: ((handlers: Handlers) => void)[] = [];
+const mutation = {
+  isPending: false,
+  mutate: (variables: Sent, handlers: Handlers) => {
+    sent.push(variables);
+    answers.shift()?.(handlers);
+  },
+};
+vi.mock('@/api/mutations', async (original) => ({
+  ...(await original<object>()),
+  useMoveCash: () => mutation,
+  useRefundOrder: () => mutation,
+  useAddStaffRound: () => mutation,
+}));
+vi.mock('@/api/adminDashboard', async (original) => ({
+  ...(await original<object>()),
+  useBranchMenu: () => ({ sellable: testMenu() }),
+}));
+const toasts: string[] = [];
+vi.mock('@/context/ToastContext', async (original) => ({
+  ...(await original<object>()),
+  useToast: () => ({ showToast: (message: string) => toasts.push(message) }),
+}));
+
+const lost = ({ onError }: Handlers) => onError(new ApiError(0, 'x'));
+const differs = ({ onError }: Handlers) =>
+  onError(new ApiError(409, 'x', { error: 'entry_changed', amount: 50 }));
+
+const region = testBranch();
+const branch = {
+  id: region.id,
+  name: region.name,
+  shortName: region.shortName,
+  permissions: ['cash.manage', 'refunds.give', 'orders.take'],
+} as unknown as AdminBranch;
+const show = (ui: React.ReactNode) =>
+  render(
+    <ApiTestProvider>
+      <AdminWorkspaceProvider branch={branch} region={region} canSwitch={false}>
+        {ui}
+      </AdminWorkspaceProvider>
+    </ApiTestProvider>,
+  );
+const UUID = /^[0-9a-f-]{36}$/;
+
+const order = {
+  id: 'A105',
+  mode: 'dineIn',
+  table: 4,
+  customerName: 'Asha',
+  placedAt: '2026-12-17T07:30:00Z',
+  status: 'served',
+  items: [],
+  itemTotal: 500,
+  total: 500,
+  charges: [],
+  timeline: [],
+  payment: {
+    status: 'paid',
+    method: 'counter',
+    paid: 500,
+    transactions: [
+      {
+        id: 'A105-T1',
+        kind: 'payment',
+        amount: 500,
+        channel: 'inPerson',
+        method: 'cash',
+        at: '2026-12-17T08:00:00Z',
+      },
+    ],
+  },
+} as unknown as Order;
+
+// jsdom doesn't lay anything out: the dialog only watches its size for scroll hints.
+vi.stubGlobal(
+  'ResizeObserver',
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  },
+);
+
+beforeEach(() => {
+  sent.length = 0;
+  answers.length = 0;
+  toasts.length = 0;
+});
+
+describe('cash paid in or out', () => {
+  const open = async () => {
+    const view = show(<CashMoveDialog kind="out" onClose={() => undefined} />);
+    fireEvent.change(await screen.findByLabelText('How much?'), { target: { value: '50' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Bought supplies' }));
+    return view;
+  };
+  const save = () => fireEvent.click(screen.getByRole('button', { name: /50/ }));
+
+  it('keeps its id until the form is closed, and says what was recorded', async () => {
+    const view = await open();
+    answers.push(lost, differs);
+    save();
+    save();
+    expect(sent[0]?.body.entryId).toMatch(UUID);
+    expect(sent[1]?.body.entryId).toBe(sent[0]?.body.entryId);
+    expect(toasts.at(-1)).toBe(
+      'This entry was already saved, for ₹50. Close this and check the list.',
+    );
+    view.unmount();
+    await open();
+    save();
+    expect(sent[2]?.body.entryId).not.toBe(sent[0]?.body.entryId);
+  });
+});
+
+describe('a refund', () => {
+  it('keeps its id until the form is closed, and says what was given back', async () => {
+    const open = async () => {
+      const view = show(<RefundDialog order={order} onClose={() => undefined} />);
+      fireEvent.click(await screen.findByRole('radio', { name: 'Goodwill' }));
+      return view;
+    };
+    const press = () => fireEvent.click(screen.getByRole('button', { name: /^Refund/ }));
+    const view = await open();
+    answers.push(lost, differs);
+    press();
+    press();
+    expect(sent[0]?.body).toMatchObject({ amount: 500, entryId: expect.stringMatching(UUID) });
+    expect(sent[1]?.body.entryId).toBe(sent[0]?.body.entryId);
+    expect(toasts.at(-1)).toBe(
+      'This refund was already saved, for ₹50. Close this and check the order.',
+    );
+    view.unmount();
+    await open();
+    press();
+    expect(sent[2]?.body.entryId).not.toBe(sent[0]?.body.entryId);
+  });
+});
+
+describe("a waiter's added round", () => {
+  const open = async () => {
+    show(<OrderPad target={{ kind: 'add', table: 4, order }} onClose={() => undefined} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Garlic Naan' }));
+    fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
+  };
+  const press = () => fireEvent.click(screen.getByRole('button', { name: /Send to kitchen/ }));
+  const added = ({ onSuccess }: Handlers) => onSuccess({ ...order, alreadyAdded: 2 });
+
+  it('is sent again with the same key', async () => {
+    await open();
+    answers.push(lost, added);
+    press();
+    press();
+    expect(sent[0]?.body.idempotencyKey).toMatch(UUID);
+    expect(sent[1]?.body).toEqual(sent[0]?.body);
+    expect(toasts.at(-1)).toBe('Added to order A105');
+  });
+
+  it('says so when dishes were changed after a first try that went through', async () => {
+    await open();
+    answers.push(lost, added);
+    press();
+    fireEvent.click(screen.getByRole('button', { name: /Increase|More|Add one/ }));
+    press();
+    expect(sent[1]?.body.idempotencyKey).toBe(sent[0]?.body.idempotencyKey);
+    expect(toasts.at(-1)).toBe(
+      'Your first items were already added to order A105. Check it and add anything missing.',
+    );
+  });
+});

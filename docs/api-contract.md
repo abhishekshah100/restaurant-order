@@ -262,7 +262,7 @@ All are backend only. The extras each carries are in its JSDoc.
 | `bill_open`                                                                                    | 409    | The table still owes money (`due`)                                          |
 | `register_closed`, `register_open`                                                             | 409    | No cash register is open / one already is                                   |
 | `expense_movement`, `drawer_closed`                                                            | 409    | An expense's cash changes with it / its drawer closed                       |
-| `expense_cancelled`, `entry_changed`                                                           | 409    | The expense is cancelled / this form's is saved and differs                 |
+| `expense_cancelled`, `entry_changed`                                                           | 409    | The expense is cancelled / what this form sent is saved and differs         |
 | `supplier_movement`, `payments_off`, `payments_started`                                        | 409    | A supplier's cash changes with its payment / not started / started and paid |
 | `payment_exceeds`, `payment_cancelled`                                                         | 409    | More than the supplier is owed (`owed`) / the payment is cancelled          |
 | `count_differs`                                                                                | 409    | The close count differs (`expected`, `difference`, `methods`)               |
@@ -629,8 +629,10 @@ Sends another round to the kitchen on the guest's running dine-in order (their t
 
 - **Auth:** none (session in body).
 - **Request:** [`AddRoundRequest`](../src/api/contracts.ts)
-  `{ sessionId, lines, kitchenNote, method?, paymentId? }`.
-- **Response:** `201` `Order` (the new round last in `rounds`).
+  `{ sessionId, lines, kitchenNote, method?, paymentId?, idempotencyKey? }`.
+- **Response:** `201` `Order` (the new round last in `rounds`). Sent again with the same
+  `idempotencyKey`: `200`, the order as it is now with `alreadyAdded` (the number of the round the
+  first one added); nothing is added, whatever the body says, also once the bill is paid.
 - **Errors:** `400 invalid_request`, `402 payment_required` (`amountDue`),
   `403 phone_not_verified`, `404 not_found`, `404 session_not_found`, `409 mode_unavailable`,
   `409 order_closed`, `409 bill_paid`, `409 payment_conflict`, `409 ordering_unavailable`,
@@ -1180,8 +1182,9 @@ A phone order's caller changed their details (2026-12-02).
 A waiter adds a round to an open dine-in order.
 
 - **Auth:** bearer token.
-- **Request:** [`StaffRoundRequest`](../src/api/contracts.ts) `{ kitchenNote?, lines }`.
-- **Response:** `201` `Order`.
+- **Request:** [`StaffRoundRequest`](../src/api/contracts.ts) `{ kitchenNote?, lines, idempotencyKey? }`.
+- **Response:** `201` `Order`; sent again with the same `idempotencyKey`, `200` with `alreadyAdded`,
+  as for a guest's round.
 - **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `404 not_found`,
   `409 mode_unavailable`, `409 order_closed`, `422 empty_order`, `422 item_unavailable`.
 - **Rules:**
@@ -1240,12 +1243,14 @@ Staff took the whole table's payment in person.
 Staff give money back on an order that stands.
 
 - **Auth:** bearer token.
-- **Request:** [`RefundRequest`](../src/api/contracts.ts) `{ amount, reason, note?, items? }`;
+- **Request:** [`RefundRequest`](../src/api/contracts.ts) `{ entryId?, amount, reason, note?, items? }`;
   `items` is `RefundPick[]` (`{ round, position, quantity }`: a line of a round, 0 first).
 - **Response:** `200` `Order`.
 - **Errors:** `400 invalid_request` (amount or reason), `401 unauthorized`, `403 forbidden`,
-  `404 not_found`, `409 nothing_to_refund`.
+  `404 not_found`, `409 nothing_to_refund`, `409 entry_changed`.
 - **Rules:**
+  - `entryId` is the form's own id: sent again, the order as it is now, with nothing more given
+    back; with another amount or reason, `409 entry_changed` (`amount`: the one given).
   - `amount` is at most what has been paid and not yet refunded.
   - Refund the way it was paid: online through the partner (status `started`), in person in cash
     (`done`). The order stays paid; record `payment.refundAmount` and a refund transaction.
@@ -1772,7 +1777,7 @@ One drawer per branch. Backend only. Types in
 | GET    | `…`                       | The open session (or none), recent sessions, the limit                  |
 | GET    | `…/sessions/:id`          | One session in full                                                     |
 | POST   | `…/open`                  | Open the drawer with a float (`{ float, count? }`)                      |
-| POST   | `…/movements`             | Cash in or out (`{ kind, amount, reason, note? }`)                      |
+| POST   | `…/movements`             | Cash in or out (`{ entryId?, kind, amount, reason, note? }`)            |
 | POST   | `…/movements/:id/reverse` | A wrong cash in or out undone on the open drawer (`{ note }`)           |
 | PATCH  | `…/movements/:id`         | A cash in or out corrected (`{ amount, reason, note? }`)                |
 | PATCH  | `…/float`                 | The open drawer's opening balance corrected (`{ float, count?, note }`) |
@@ -1785,6 +1790,9 @@ One drawer per branch. Backend only. Types in
 
 - Open, movements, reverse, edits and close need `cash.manage`; sign-off, check and the limit need
   `cash.review`. A `count` (notes and coins) must add up to its amount (`400 count`).
+- Cash in or out sent again with the same `entryId` answers the drawer it went through (also once
+  that's closed) and records nothing more; with another amount, reason or direction,
+  `409 entry_changed` (`amount`: the one recorded).
 - A reversed movement stays in `movements` with `reversed: { at, by?, note }` and is left out of
   the sums; reversing answers the session (`409 register_closed` once its drawer is closed,
   `409 already_reversed`, `409 deposit_movement` for a booking's deposit).

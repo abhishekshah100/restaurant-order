@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ApiResponse } from '@/api/client';
 import type {
+  AddRoundResponse,
   AdminOrdersResponse,
   AdminSignInResponse,
   ApiErrorBody,
@@ -792,6 +793,34 @@ describe('Payments for staff: split bills, tips and refunds (mock)', () => {
       (await refund(placed.id, { amount: placed.total - 50, reason: 'goodwill' })).status,
     ).toBe(200);
     expect((await refund(placed.id, { amount: 1, reason: 'goodwill' })).status).toBe(409);
+  });
+
+  it('gives a refund and adds a round once when the same form is sent again', async () => {
+    const atFive = await guest('blr-indiranagar', { mode: 'dineIn', table: 5 });
+    const placed = await place(atFive);
+    const add = (idempotencyKey: string) =>
+      call(
+        'POST',
+        `admin/branches/blr-indiranagar/orders/${placed.id}/rounds`,
+        { lines: linesOf('blr-indiranagar', 'garlic-naan', 1), idempotencyKey },
+        admin,
+      );
+    expect((await add('key-round-1')).status).toBe(201);
+    const again = await add('key-round-1');
+    expect([again.status, (again.body as AddRoundResponse).alreadyAdded]).toEqual([200, 2]);
+    expect((again.body as Order).rounds).toHaveLength(2);
+    expect((await add('key-round-2')).status).toBe(201);
+
+    await collect(placed.id, { method: 'cash' });
+    const form = { entryId: 'form-1', amount: 50, reason: 'goodwill' };
+    expect((await refund(placed.id, form)).status).toBe(200);
+    const second = await refund(placed.id, form);
+    expect(second.status).toBe(200);
+    expect((second.body as Order).payment.refundAmount).toBe(50);
+    const changed = await refund(placed.id, { ...form, amount: 60 });
+    expect(changed.status).toBe(409);
+    expect(changed.body).toMatchObject({ error: 'entry_changed', amount: 50 });
+    expect((await refund(placed.id, { ...form, entryId: 'form-2' })).status).toBe(200);
   });
 
   it('records the refund when the restaurant cancels an order that was paid', async () => {

@@ -16,7 +16,7 @@ import type { OrderLineRequest } from './orders';
  * share of the tab. 201 → the order. Errors: 400 invalid_request, 402 payment_required
  * (`amountDue`), 403 phone_not_verified, 404 not_found / session_not_found, 409 mode_unavailable
  * (not a dine-in order at the session's table), 409 order_closed, 409 payment_conflict,
- * 422 empty_order.
+ * 422 empty_order. Sent again with the same `idempotencyKey` → 200 `AddRoundResponse`.
  */
 export interface AddRoundRequest {
   sessionId: string;
@@ -25,7 +25,18 @@ export interface AddRoundRequest {
   /** `perRound` branches only: how this round is paid. */
   method?: PaymentMethodId;
   paymentId?: string;
+  /**
+   * The client's key for this round: the same key again (a retried request) answers the order
+   * with the round already added instead of adding another.
+   */
+  idempotencyKey?: string;
 }
+
+/**
+ * The order, with its new round; `alreadyAdded`: the number of the round an earlier request with
+ * the same key added (200). Staff's added rounds answer the same.
+ */
+export type AddRoundResponse = Order & { alreadyAdded?: number };
 
 /**
  * `PATCH /orders/:id` — change what's in the order: the items (and kitchen note) of its latest

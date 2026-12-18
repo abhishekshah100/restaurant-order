@@ -1606,6 +1606,7 @@
     "send": "Send to kitchen",
     "sentNew": "Order {order} sent to the kitchen",
     "sentAdd": "Added to order {order}",
+    "alreadyAdded": "Your first items were already added to order {order}. Check it and add anything missing.",
     "failed": "Couldn't send the order. Check the items and try again.",
     "titleEdit": "Change order {order}",
     "subtitleEdit": "{name} · Table {table} · Round {round}",
@@ -2150,6 +2151,7 @@
       "happened": "Write what happened before closing.",
       "limit": "Enter an amount (0 or more).",
       "closed": "The drawer is closed. Open it first.",
+      "recorded": "This entry was already saved, for {amount}. Close this and check the list.",
       "failed": "Couldn't save that. Try again."
     },
     "stale": "This drawer has been open since {date}. Close it and count the cash, then open a fresh one for today.",
@@ -5405,7 +5407,8 @@
       "inPerson": "Hand {amount} back to the guest in cash now.",
       "confirm": "Refund {amount}",
       "done": "{amount} refunded on order #{order}",
-      "nothing": "Nothing paid on this order is left to refund."
+      "nothing": "Nothing paid on this order is left to refund.",
+      "recorded": "This refund was already saved, for {amount}. Close this and check the order."
     },
     "order": {
       "title": "Order #{order}",

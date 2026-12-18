@@ -149,6 +149,11 @@ export type StoredOrder = Omit<Order, 'branchId' | 'mode'> & {
   mode?: Order['mode'];
   /** The checkout's key: the same again answers this order. */
   idempotencyKey?: string;
+  /**
+   * The keys its added rounds and its refunds were sent with, and what each made: the round's
+   * number, or the amount given back. The same again makes nothing more.
+   */
+  sentOnce?: Record<string, number>;
 };
 
 const SETTLEMENTS = new Set<string>(PAYMENT_SETTLEMENTS);

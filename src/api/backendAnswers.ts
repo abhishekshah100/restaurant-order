@@ -23,6 +23,15 @@ const placedOrder: Adapt = async (data, token) => {
   };
 };
 
+/** An order with a round just added, or (`alreadyAdded`) the one an earlier request added. */
+const addedRound: Adapt = async (data, token) => {
+  const { alreadyAdded } = data as { alreadyAdded?: number };
+  return {
+    ...((await orderOf(data, token)) as object),
+    ...(alreadyAdded !== undefined ? { alreadyAdded } : {}),
+  };
+};
+
 /** `{ orders: [...] }` (with whatever else the answer carries). */
 const ordersIn: Adapt = async (data, token) => {
   const answer = data as { orders: BackendOrder[] };
@@ -71,7 +80,7 @@ const ADAPTERS: readonly (readonly [HttpMethod, string, Adapt])[] = [
   // The guest's orders.
   ['POST', 'orders', placedOrder],
   ['GET', 'orders/:id', orderOf],
-  ['POST', 'orders/:id/rounds', orderOf],
+  ['POST', 'orders/:id/rounds', addedRound],
   ['PATCH', 'orders/:id', changeOf],
   ['POST', 'orders/:id/cancel', changeOf],
   ['GET', 'sessions/:id/orders', ordersIn],
@@ -84,7 +93,7 @@ const ADAPTERS: readonly (readonly [HttpMethod, string, Adapt])[] = [
   ['GET', 'admin/branches/:branchId/orders/:id', orderOf],
   ['POST', 'admin/branches/:branchId/tables/:table/orders', orderOf],
   ['POST', 'admin/branches/:branchId/orders/phone', orderOf],
-  ['POST', 'admin/branches/:branchId/orders/:id/rounds', orderOf],
+  ['POST', 'admin/branches/:branchId/orders/:id/rounds', addedRound],
   ['PATCH', 'admin/branches/:branchId/orders/:id/rounds/:round', changeOf],
   ['PATCH', 'admin/branches/:branchId/orders/:id/rounds/:round/status', orderOf],
   ['POST', 'admin/orders/:id/served', orderOf],

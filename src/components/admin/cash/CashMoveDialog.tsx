@@ -9,6 +9,7 @@ import { useEditCashMove, useMoveCash } from '@/api/mutations';
 import { Button, Dialog, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { MOVEMENT_REASONS } from '@/lib/cashRegister';
+import { newEntryId } from '@/lib/inventory';
 import { AmountInput, parseAmount } from '../payments/PaymentFields';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import payments from '../payments/PaymentDialogs.module.css';
@@ -34,6 +35,8 @@ export function CashMoveDialog({
   const { showToast } = useToast();
   const add = useMoveCash();
   const edit = useEditCashMove();
+  // One entry per form: sent again after a lost answer, the server records it once.
+  const [entryId] = useState(newEntryId);
   const move = editing ? edit : add;
   const [amountText, setAmount] = useState(editing ? String(editing.amount) : '');
   const [reason, setReason] = useState<CashMovementReason | null>(editing?.reason ?? null);
@@ -67,12 +70,14 @@ export function CashMoveDialog({
             ? t(editing ? 'adminCash.reverse.closed' : 'adminCash.errors.closed')
             : isApiError(error, 'already_reversed')
               ? t('adminCash.reverse.already')
-              : failedMessage(t, error, t('adminCash.errors.failed')),
+              : isApiError(error, 'entry_changed')
+                ? t('adminCash.errors.recorded', { amount: money.format(error.body?.amount ?? 0) })
+                : failedMessage(t, error, t('adminCash.errors.failed')),
           { tone: 'error' },
         ),
     };
     if (editing) edit.mutate({ branchId: branch.id, id: editing.id, body }, handlers);
-    else add.mutate({ branchId: branch.id, body: { kind, ...body } }, handlers);
+    else add.mutate({ branchId: branch.id, body: { entryId, kind, ...body } }, handlers);
   };
 
   return (

@@ -147,6 +147,17 @@ describe("a backend order in the screens' shape", () => {
     expect(await read(backendOrder())).not.toHaveProperty('alreadyPlaced');
   });
 
+  it('says which round an earlier request added, to a guest and to staff', async () => {
+    const again = { ...backendOrder(), alreadyAdded: 2 } as unknown as Order;
+    for (const path of ['orders/A105/rounds', 'admin/branches/b1/orders/A105/rounds']) {
+      const sent = { method: 'POST' as const, path, body: {} };
+      expect(await adaptBackendAnswer(sent, again)).toMatchObject({ alreadyAdded: 2 });
+      expect(await adaptBackendAnswer(sent, backendOrder() as unknown as Order)).not.toHaveProperty(
+        'alreadyAdded',
+      );
+    }
+  });
+
   it('adapts the orders in lists and changes, and leaves other answers as they are', async () => {
     const list = await adaptBackendAnswer<{ orders: Order[] }>(
       { method: 'GET', path: 'sessions/tok-2/orders' },

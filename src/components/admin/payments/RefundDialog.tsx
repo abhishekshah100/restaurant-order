@@ -9,6 +9,7 @@ import { useRefundOrder } from '@/api/mutations';
 import { Button, Dialog, QuantityStepper, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { MAX_REFUND_NOTE, REFUND_REASONS, ledgerOf, refundable } from '@/lib/adminPayments';
+import { newEntryId } from '@/lib/inventory';
 import { refundLineKey, refundNeedsItems, refundableLines, valueOfPicks } from '@/lib/refundItems';
 import type { Order, RefundReason } from '@/types/order';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -33,6 +34,8 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
   const { amount: format, methodName } = usePaymentText();
   const { showToast } = useToast();
   const refund = useRefundOrder();
+  // One refund per form: sent again after a lost answer, the server gives nothing more back.
+  const [entryId] = useState(newEntryId);
   const [mode, setMode] = useState<'full' | 'custom'>('full');
   const [custom, setCustom] = useState('');
   const [reason, setReason] = useState<RefundReason>('complaint');
@@ -78,6 +81,7 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
         branchId: branch.id,
         orderId: order.id,
         body: {
+          entryId,
           amount,
           reason,
           ...(note.trim() ? { note: note.trim() } : {}),
@@ -96,7 +100,9 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
           showToast(
             isApiError(error, 'register_closed')
               ? t('adminCash.errors.closed')
-              : failedMessage(t, error, t('adminPayments.failed')),
+              : isApiError(error, 'entry_changed')
+                ? t('adminPayments.refund.recorded', { amount: format(error.body?.amount ?? 0) })
+                : failedMessage(t, error, t('adminPayments.failed')),
             { tone: 'error' },
           ),
       },

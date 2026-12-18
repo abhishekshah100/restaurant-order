@@ -130,7 +130,10 @@ export type ApiErrorCode =
   | 'expense_cancelled'
   /** 409: the drawer the expense was paid from is closed: its amount and way stay. */
   | 'drawer_closed'
-  /** 409: this form's expense is already recorded, and differs (`expense`). */
+  /**
+   * 409: what this form sent is already recorded, and differs (an expense: `expense`; a refund, or
+   * cash in or out: `amount`).
+   */
   | 'entry_changed'
   /**
    * 409: the count at close differs from what's expected (`expected`, `difference` for the cash,
@@ -256,6 +259,8 @@ export interface ApiErrorBody {
   staff?: number;
   /** table_in_use: the tables that can't go yet, and why. */
   tables?: TableInUse[];
+  /** entry_changed: what the refund, or the cash in or out, was recorded with. */
+  amount?: Price;
   /** payment_exceeds: what the supplier is owed for what the payment is for. */
   owed?: Price;
   /** bill_open: what the table still owes. */

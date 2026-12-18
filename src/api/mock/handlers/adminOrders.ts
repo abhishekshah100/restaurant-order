@@ -28,7 +28,7 @@ import { floorActivity } from './adminService';
 import { adminBranch, signedInAccount } from './adminSessions';
 import { kitchenNoteOf } from './orderChanges';
 import { offerLines } from './orderPricing';
-import { branchOrders, placedOrders } from './orders';
+import { branchOrders, madeBefore, placedOrders, rememberMade } from './orders';
 
 /*
  * The staff's order endpoints: today's orders at a branch (GET /admin/branches/:branchId/orders);
@@ -115,6 +115,10 @@ export const addStaffRound: Handler = async (ctx, { params, body: raw, headers }
   const { account, branch, menu, promotions, labels, now } = staff;
   const body = objectBody(raw);
   const order = await storedOrder(ctx, branch, params.id);
+  const added = madeBefore(ctx, order.id, body.idempotencyKey);
+  if (added !== undefined) {
+    return ok({ ...liveOrder(order, now.getTime(), branch), alreadyAdded: added });
+  }
   if (order.mode !== 'dineIn') fail(409, 'mode_unavailable');
   if (liveOrder(order, now.getTime(), branch).status === 'cancelled') fail(409, 'order_closed');
 
@@ -149,6 +153,7 @@ export const addStaffRound: Handler = async (ctx, { params, body: raw, headers }
   const { payment } = settlePayment(order, paidAmount(order), next.total);
   const updated: Order = { ...next, payment };
   ctx.db.orders.write(ctx.db.orders.read().map((o) => (o.id === order.id ? updated : o)));
+  rememberMade(ctx, order.id, body.idempotencyKey, round.number);
   return ok(liveOrder(updated, now.getTime(), branch), 201);
 };
 
@@ -330,6 +335,10 @@ export const refundOrder: Handler = async (ctx, { params, body, headers }) => {
   const order = await storedOrder(ctx, branch, params.id);
   const now = new Date(ctx.now());
   const live = liveOrder(order, now.getTime(), branch);
+  const entryId = isObject(body) ? body.entryId : undefined;
+  const given = madeBefore(ctx, order.id, entryId);
+  if (given !== undefined && given !== amount) fail(409, 'entry_changed', { amount: given });
+  if (given !== undefined) return ok(live);
   const available = refundable(live);
   if (available <= 0) fail(409, 'nothing_to_refund');
   if (amount > available) fail(400, 'invalid_request');
@@ -373,7 +382,7 @@ export const refundOrder: Handler = async (ctx, { params, body, headers }) => {
     ...order,
     payment: { ...order.payment, refundAmount: (order.payment.refundAmount ?? 0) + amount },
   };
-  return saveOrder(
+  const answer = saveOrder(
     ctx,
     branch,
     withRefund(refunded, order, {
@@ -386,6 +395,8 @@ export const refundOrder: Handler = async (ctx, { params, body, headers }) => {
     }),
     now,
   );
+  rememberMade(ctx, order.id, entryId, amount);
+  return answer;
 };
 
 /** A refund body's dishes: whole lines and counts only (anything else: 400). */

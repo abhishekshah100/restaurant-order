@@ -34,6 +34,22 @@ export async function placedOrders(ctx: MockContext): Promise<Order[]> {
     .sort((a, b) => b.placedAt.localeCompare(a.placedAt));
 }
 
+/** What an earlier request with this key made on an order: its round's number, or its refund. */
+export const madeBefore = (ctx: MockContext, orderId: string, key: unknown): number | undefined =>
+  typeof key === 'string'
+    ? ctx.db.orders.read().find((o) => o.id === orderId)?.sentOnce?.[key]
+    : undefined;
+
+/** Keeps what a request with this key made on an order. */
+export function rememberMade(ctx: MockContext, orderId: string, key: unknown, made: number) {
+  if (typeof key !== 'string') return;
+  ctx.db.orders.write(
+    ctx.db.orders
+      .read()
+      .map((o) => (o.id === orderId ? { ...o, sentOnce: { ...o.sentOnce, [key]: made } } : o)),
+  );
+}
+
 /** One branch's orders as read now: placed ones with their live status, plus the drawn history. */
 export async function branchOrders(
   ctx: MockContext,

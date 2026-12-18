@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import { ApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
@@ -42,6 +42,7 @@ import {
 } from '@/lib/orderPad';
 import { calculateBill, itemTotal } from '@/lib/pricing';
 import { activeOffers, applyOffers, offerDiscounts } from '@/lib/promotions';
+import { ALREADY_PLACED_MS } from '@/lib/orderKey';
 import { lastRound, type TicketJob } from '@/lib/ticketPrinting';
 import type { CartLine, LineConfig } from '@/types/cart';
 import type { Dish } from '@/types/menu';
@@ -195,8 +196,10 @@ function Pad({
   };
   const sending =
     take.isPending || takePhone.isPending || addRound.isPending || editRound.isPending;
-  // One order per pad: sent again after a lost answer, the server returns the one it took.
+  // One order or round per pad: sent again after a lost answer, the server returns the one it took.
   const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // What an added round without a clear answer had in it: the server may have added that.
+  const unansweredRound = useRef<string | null>(null);
 
   // A change starts from the round's items as they can be ordered today (the rest come off).
   const [start] = useState(() =>
@@ -278,20 +281,12 @@ function Pad({
       : undefined;
 
   const send = () => {
-    const done = (order: Order) => {
-      showToast(
-        target.kind === 'new'
-          ? t('adminOrderPad.sentNew', { order: order.id })
-          : t('adminOrderPad.sentAdd', { order: order.id }),
-        {
-          tone: 'success',
-          ...printAfter({
-            kind: 'sent',
-            order,
-            round: target.kind === 'new' ? 1 : lastRound(order),
-          }),
-        },
-      );
+    const done = (message: string, order: Order, round: number, duration?: number) => {
+      showToast(message, {
+        tone: 'success',
+        ...(duration !== undefined ? { duration } : {}),
+        ...printAfter({ kind: 'sent', order, round }),
+      });
       onClose();
     };
     const failed = (error: unknown) =>
@@ -381,16 +376,42 @@ function Pad({
             ...printFlag,
           },
         },
-        { onSuccess: done, onError: failed },
+        {
+          onSuccess: (order) => done(t('adminOrderPad.sentNew', { order: order.id }), order, 1),
+          onError: failed,
+        },
       );
     } else {
+      const body = { kitchenNote: note, lines: padRequest(lines) };
+      const sent = JSON.stringify(body);
+      const earlier = unansweredRound.current;
       addRound.mutate(
         {
           branchId: branch.id,
           orderId: target.order.id,
-          body: { kitchenNote: note, lines: padRequest(lines), ...printFlag },
+          body: { ...body, idempotencyKey, ...printFlag },
         },
-        { onSuccess: done, onError: failed },
+        {
+          onSuccess: (order) => {
+            // Changed since the first try, which went through: only the first is on the order.
+            const changed =
+              order.alreadyAdded !== undefined && earlier !== null && earlier !== sent;
+            done(
+              t(changed ? 'adminOrderPad.alreadyAdded' : 'adminOrderPad.sentAdd', {
+                order: order.id,
+              }),
+              order,
+              order.alreadyAdded ?? lastRound(order),
+              changed ? ALREADY_PLACED_MS : undefined,
+            );
+          },
+          onError: (error) => {
+            const refused =
+              error instanceof ApiError && !error.isNetworkError && error.status < 500;
+            if (!refused) unansweredRound.current ??= sent;
+            failed(error);
+          },
+        },
       );
     }
   };

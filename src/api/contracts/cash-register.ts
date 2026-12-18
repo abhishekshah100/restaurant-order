@@ -204,13 +204,18 @@ export interface OpenRegisterRequest {
   count?: DrawerCount;
 }
 export interface CashMovementRequest {
+  /**
+   * The form's own id (`newEntryId`): sent again, the entry already recorded answers (its drawer);
+   * with another amount or reason, 409 entry_changed (`amount`: the one recorded).
+   */
+  entryId?: string;
   kind: 'in' | 'out';
   amount: Price;
   reason: CashMovementReason;
   note?: string;
 }
 /** PATCH …/cash-register/movements/:id: a cash in or out corrected (it stays in or out). */
-export type EditCashMoveRequest = Omit<CashMovementRequest, 'kind'>;
+export type EditCashMoveRequest = Omit<CashMovementRequest, 'kind' | 'entryId'>;
 /** PATCH …/cash-register/float: the open drawer's opening balance corrected, and why. */
 export interface EditFloatRequest {
   float: Price;

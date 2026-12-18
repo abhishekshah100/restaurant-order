@@ -296,3 +296,133 @@ describe('a round the server refuses', () => {
     ]);
   });
 });
+
+describe('"Add to my order" pressed again after an answer that never came', () => {
+  const FIRST_WENT = 'Your first order went through. Please check it and add anything missing.';
+  const NO_ANSWER = "We couldn't reach the restaurant. Check your connection and try again.";
+  const dish = (slug: string) => testMenu().getDish(slug) as Dish;
+
+  beforeEach(() => {
+    replace.mockClear();
+    toasts.length = 0;
+  });
+  afterEach(() => {
+    network.rounds.length = 0;
+    window.localStorage.clear();
+  });
+
+  const open = () =>
+    renderHook(
+      () => {
+        const tab = useOpenTab();
+        return { cart: useCart(), order: usePlaceOrderState(), tab, round: useAddRoundAction(tab) };
+      },
+      { wrapper },
+    );
+  type View = ReturnType<typeof open>;
+  const add = ({ result }: View, slug: string) =>
+    act(() =>
+      result.current.cart.addItem(dish(slug), defaultConfig(dish(slug)), 1, { toast: false }),
+    );
+  const press = ({ result }: View) => act(() => result.current.round.addRound());
+  /** The server gets the round, its answer never arrives. */
+  const loseAnswer = () =>
+    network.rounds.push(async (go, body) => {
+      await go(body);
+      throw new ApiError(0, 'orders/A105/rounds');
+    });
+  const rounds = () =>
+    (storedOrders()[0] as unknown as { rounds?: { items: unknown[] }[] }).rounds ?? [];
+
+  /** A guest whose first order is in, with one more dish in the cart. */
+  async function start(): Promise<View> {
+    await verifiedGuest();
+    const view = open();
+    await waitFor(() => expect(view.result.current.cart.hydrated).toBe(true));
+    add(view, 'dahi-kebab');
+    act(() => view.result.current.order.placeOrder('counter'));
+    await waitFor(() => expect(view.result.current.tab?.id).toBe('A105'));
+    act(() => view.result.current.cart.clear());
+    add(view, 'garlic-naan');
+    await waitFor(() => expect(view.result.current.tab?.id).toBe('A105'));
+    return view;
+  }
+
+  it('adds one round, however often it fails first', async () => {
+    const view = await start();
+    for (let i = 0; i < 4; i += 1) {
+      loseAnswer();
+      await press(view);
+    }
+    expect(toasts).toEqual([NO_ANSWER, NO_ANSWER, NO_ANSWER, NO_ANSWER]);
+    await press(view);
+    expect(rounds()).toHaveLength(2);
+    expect(view.result.current.cart.lines).toHaveLength(0);
+    expect(toasts.at(-1)).toMatch(/2/);
+    expect(toasts).not.toContain(FIRST_WENT);
+  });
+
+  it('adds one round after the page was reloaded, and says so when the cart changed', async () => {
+    const view = await start();
+    loseAnswer();
+    await press(view);
+    view.unmount();
+    const again = open();
+    await waitFor(() => expect(again.result.current.tab?.id).toBe('A105'));
+    add(again, 'dahi-kebab');
+    await press(again);
+    expect(rounds()).toHaveLength(2);
+    expect(rounds()[1]?.items).toHaveLength(1);
+    expect(toasts.at(-1)).toBe(FIRST_WENT);
+  });
+
+  it('keeps to that order when its bill was paid meanwhile, so nothing is made twice', async () => {
+    const view = await start();
+    loseAnswer();
+    await press(view);
+    view.unmount();
+    pay();
+    const again = open();
+    await waitFor(() => expect(again.result.current.tab?.id).toBe('A105'));
+    await press(again);
+    expect(rounds()).toHaveLength(2);
+    expect(storedOrders()).toHaveLength(1);
+    expect(again.result.current.cart.lines).toHaveLength(0);
+  });
+
+  it('goes on to a new order when the round never arrived and the bill was paid', async () => {
+    const view = await start();
+    network.rounds.push(() => Promise.reject(new ApiError(0, 'orders/A105/rounds')));
+    await press(view);
+    view.unmount();
+    pay();
+    const again = open();
+    await waitFor(() => expect(again.result.current.tab?.id).toBe('A105'));
+    await press(again);
+    expect(rounds()).toHaveLength(1);
+    await waitFor(() => expect(again.result.current.tab).toBeNull());
+    expect(again.result.current.cart.lines).toHaveLength(1);
+    act(() => again.result.current.order.placeOrder('counter'));
+    await waitFor(() => expect(storedOrders()).toHaveLength(2));
+  });
+
+  it('adds a second round on purpose', async () => {
+    const view = await start();
+    await press(view);
+    await waitFor(() => expect(rounds()).toHaveLength(2));
+    add(view, 'garlic-naan');
+    await waitFor(() => expect(view.result.current.tab?.id).toBe('A105'));
+    await press(view);
+    expect(rounds()).toHaveLength(3);
+  });
+
+  /** The bill paid at the counter. */
+  function pay() {
+    const [order] = JSON.parse(window.localStorage.getItem(MOCK_KEYS.orders) ?? '[]') as {
+      total: number;
+      payment: object;
+    }[];
+    const paid = { ...order, payment: { ...order?.payment, status: 'paid', paid: order?.total } };
+    window.localStorage.setItem(MOCK_KEYS.orders, JSON.stringify([paid]));
+  }
+});

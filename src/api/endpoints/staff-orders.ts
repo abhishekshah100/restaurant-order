@@ -1,6 +1,7 @@
 import type { AdminServiceRequest } from '@/types/admin';
 import { apiGet, apiPatch, apiPost } from '../client';
 import type {
+  AddRoundResponse,
   AcknowledgeRequestResponse,
   AdminOrdersFilter,
   AdminOrdersResponse,
@@ -99,7 +100,7 @@ export const staffOrdersApi = {
       bearer(token),
     ),
   addStaffRound: (token: string, branchId: string, orderId: string, body: StaffRoundRequest) =>
-    apiPost<OrderResponse>(
+    apiPost<AddRoundResponse>(
       `admin/branches/${seg(branchId)}/orders/${seg(orderId)}/rounds`,
       body,
       bearer(token),

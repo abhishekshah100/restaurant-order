@@ -38,6 +38,7 @@ import {
   withTransaction,
 } from '../tab';
 import { offerLines } from './orderPricing';
+import { madeBefore, rememberMade } from './orders';
 
 /*
  * After an order is placed (see api/contracts): another round on a running dine-in order,
@@ -246,6 +247,8 @@ export const addRound: Handler = async (ctx, { params, body: raw }) => {
   const body = objectBody(raw);
   const target = await targetOrder(ctx, params.id, stringField(body, 'sessionId'), body.paymentId);
   const { order, session, branch, labels } = target;
+  const added = madeBefore(ctx, order.id, body.idempotencyKey);
+  if (added !== undefined) return ok({ ...target.live, alreadyAdded: added });
   assertOrdering(branch);
   await assertTableInService(ctx, branch.id, order.table);
   if (!ctx.db.otp.read()[session.id]?.verified) fail(403, 'phone_not_verified');
@@ -262,10 +265,12 @@ export const addRound: Handler = async (ctx, { params, body: raw }) => {
   const online = perRound && isPaymentMethodId(method) && isOnlineMethod(method);
   let note = labels.onBill;
   if (perRound) note = online ? labels.paidOnline : labels.payInPerson.counter;
-  const { next, share } = planRound(target, body, note);
+  const { round, next, share } = planRound(target, body, note);
   const payment = online ? takePayment(ctx, target, 'round', paymentId, share) : undefined;
   const settled = settlePayment(order, paidAmount(order) + (payment?.amount ?? 0), next.total);
-  return ok(save(ctx, target, { ...next, payment: settled.payment }, payment), 201);
+  const saved = save(ctx, target, { ...next, payment: settled.payment }, payment);
+  rememberMade(ctx, order.id, body.idempotencyKey, round.number);
+  return ok(saved, 201);
 };
 
 /** PATCH /orders/:id */

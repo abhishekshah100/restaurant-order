@@ -9,7 +9,14 @@ import { useGuestSession } from '@/context/GuestSessionContext';
 import { useToast } from '@/context/ToastContext';
 import { orderLine } from '@/lib/cartLine';
 import { openTab } from '@/lib/lifecycle';
-import { orderUnanswered } from '@/lib/orderKey';
+import {
+  ALREADY_PLACED_MS,
+  forgetOrderKey,
+  orderRefused,
+  orderUnanswered,
+  roundUnanswered,
+  startOrder,
+} from '@/lib/orderKey';
 import { orderPath } from '@/lib/orders';
 import type { PaymentMethodId } from '@/types/branch';
 import type { Order } from '@/types/order';
@@ -24,6 +31,9 @@ import { useRequestFailed } from './useRequestFailed';
  * paid: then it's a new order); undefined until their orders have been read.
  * Null too while a first order has no clear answer yet (lib/orderKey): a running order seen then
  * is that one, and sent as a round the same dishes would be made twice. "Place order" opens it.
+ * The order a round was sent to with no clear answer stays the one to add to, paid meanwhile or
+ * not: as a new order the same dishes would be made twice. Sent again, the server answers the
+ * round it has, or refuses it.
  * Read only once the cart has a dish: it decides what the cart's button does, so a guest who
  * only browses never asks.
  */
@@ -36,6 +46,9 @@ export function useOpenTab(): Order | null | undefined {
   if (session && !dineIn) return null;
   if (!session || !data) return undefined;
   if (orderUnanswered(session.id)) return null;
+  const sentTo = roundUnanswered(session.id);
+  const waiting = data.orders.find((o) => o.id === sentTo);
+  if (waiting) return waiting;
   return openTab(data.orders, session.id, payAtEnd);
 }
 
@@ -48,7 +61,8 @@ export interface RoundPayment {
 /**
  * "Add to my order": the cart goes to the kitchen as the tab's next round (POST
  * /orders/:id/rounds), then the cart empties and tracking opens. On `endOfMeal` branches it
- * goes on the bill; on `perRound` ones it's sent with how it was paid.
+ * goes on the bill; on `perRound` ones it's sent with how it was paid. Pressed again after an
+ * answer that never came, it's added once (lib/orderKey).
  */
 export function useAddRoundAction(tab: Order | null | undefined) {
   const router = useRouter();
@@ -68,19 +82,32 @@ export function useAddRoundAction(tab: Order | null | undefined) {
       if (!tab || !sessionId || lines.length === 0 || inFlight.current) return;
       inFlight.current = true;
       setAdding(true);
+      const orderLines = lines.map(orderLine);
+      const sent = JSON.stringify([orderLines, kitchenNote]);
+      const { key, earlier } = startOrder(sessionId, sent, tab.id);
       try {
         const order = await mutateAsync({
           orderId: tab.id,
           sessionId,
-          lines: lines.map(orderLine),
+          lines: orderLines,
           kitchenNote,
           ...payment,
+          idempotencyKey: key,
         });
-        const round = order.rounds?.[order.rounds.length - 1]?.number ?? 1;
+        const round = order.alreadyAdded ?? order.rounds?.[order.rounds.length - 1]?.number ?? 1;
+        forgetOrderKey();
         clear();
-        showToast(t('tab.added', { round }));
+        if (order.alreadyAdded !== undefined && earlier !== undefined && earlier !== sent) {
+          showToast(checkout('payment.alreadyPlaced'), { duration: ALREADY_PLACED_MS });
+        } else showToast(t('tab.added', { round }));
         router.push(orderPath(order.id, 'track'));
       } catch (error) {
+        // Nothing more goes on this order: what's in the cart is a new one from here.
+        const over = isApiError(error, 'order_closed') || isApiError(error, 'bill_paid');
+        if (over) orderRefused(sessionId, undefined);
+        else if (error instanceof ApiError && !error.isNetworkError && error.status < 500) {
+          orderRefused(sessionId, earlier);
+        }
         // The order was cancelled meanwhile: the cart checks out as a new order instead.
         if (isApiError(error, 'order_closed')) {
           showToast(t('tab.closed'), { tone: 'error' });

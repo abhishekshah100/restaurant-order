@@ -341,6 +341,11 @@ long the kitchen took on any days, late tickets, busiest hours, stations and slo
 ([staff-app.md](staff-app.md#kitchen-times)). Still open for it: Excel and print, by order type, and
 branches side by side.
 
+**Fixes from the audit** go in between, one at a time. T05 to T07 are released (2026-12-17). T08 is
+built, not released (migration `20270101090000_repeat_keys`): an added round, a refund or a cash entry
+sent twice after a lost answer is recorded once
+([data-and-api.md](data-and-api.md#connecting-restaurant-backend-area-by-area)). Next: T09, T10, T14, T19.
+
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:
 

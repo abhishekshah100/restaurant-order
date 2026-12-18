@@ -119,6 +119,11 @@ export interface FixPaymentRequest {
 }
 
 export interface RefundRequest {
+  /**
+   * The form's own id (`newEntryId`): sent again, the refund already given answers and nothing
+   * more is given back; with another amount or reason, 409 entry_changed (`amount`: the one given).
+   */
+  entryId?: string;
   amount: Price;
   reason: RefundReason;
   note?: string;
@@ -194,9 +199,12 @@ export interface CancelByStaffRequest {
  * order at the table: a new round, priced like the guest's own, on the same bill (what's been
  * paid stays paid). Authorised like GET /admin/branches. 201 → `Order`. Errors: 400, 401, 403,
  * 404 not_found (no such order at the branch), 409 mode_unavailable (not dine-in) /
- * order_closed (cancelled), 422 empty_order / item_unavailable.
+ * order_closed (cancelled), 422 empty_order / item_unavailable. Sent again with the same
+ * `idempotencyKey` → 200 `AddRoundResponse`.
  */
 export interface StaffRoundRequest {
+  /** The pad's key for this round: sent again (a retry), it's added once. */
+  idempotencyKey?: string;
   kitchenNote?: string;
   lines: OrderLineRequest[];
   /**

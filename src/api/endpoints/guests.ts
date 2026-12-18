@@ -3,6 +3,7 @@ import { apiDelete, apiGet, apiPatch, apiPost } from '../client';
 import { guestQuery } from '../guestQuery';
 import type {
   AddRoundRequest,
+  AddRoundResponse,
   CancelOrderRequest,
   ChangeOrderRequest,
   CreatePaymentRequest,
@@ -49,7 +50,7 @@ export const guestsApi = {
   placeOrder: (body: PlaceOrderRequest) => apiPost<PlaceOrderResponse>('orders', body),
   getOrder: (id: string) => apiGet<OrderResponse>(`orders/${seg(id)}${guestQuery()}`),
   addRound: (id: string, body: AddRoundRequest) =>
-    apiPost<OrderResponse>(`orders/${seg(id)}/rounds`, body),
+    apiPost<AddRoundResponse>(`orders/${seg(id)}/rounds`, body),
   changeOrder: (id: string, body: ChangeOrderRequest) =>
     apiPatch<OrderChangeResponse>(`orders/${seg(id)}`, body),
   cancelOrder: (id: string, body: CancelOrderRequest) =>

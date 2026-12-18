@@ -10,7 +10,7 @@ import { useGuestSession } from '@/context/GuestSessionContext';
 import { useToast } from '@/context/ToastContext';
 import { orderLine } from '@/lib/cartLine';
 import { payLaterMethod } from '@/lib/fulfilment';
-import { forgetOrderKey, orderRefused, startOrder } from '@/lib/orderKey';
+import { ALREADY_PLACED_MS, forgetOrderKey, orderRefused, startOrder } from '@/lib/orderKey';
 import { orderPath } from '@/lib/orders';
 import { STORAGE_KEYS, readJSON, removeKey, writeJSON } from '@/lib/storage';
 import type { FulfilmentRequest } from '@/api/contracts';
@@ -19,9 +19,6 @@ import { useCart } from './useCart';
 import { useFulfilmentRequest, useOrderBill } from './useFulfilment';
 import { useOrderRejected } from './useOrderRejected';
 import { useRequestFailed } from './useRequestFailed';
-
-/** Long enough to read on the confirmation page it opens with. */
-const ALREADY_PLACED_MS = 8000;
 
 /**
  * Places the order from the current cart (POST /orders) and opens the confirmation. Only
