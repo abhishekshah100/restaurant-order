@@ -491,6 +491,20 @@ describe('Orders a waiter takes at the table (mock)', () => {
     const placed = await place(atFive);
     expect((await addTo(placed.id, { lines }, 'ktm-thamel')).status).toBe(404);
   });
+  it('never adds to a bill paid in full: more is a new order, as the backend says', async () => {
+    const order = (await take(6, { customerName: 'Asha', lines })).body as Order;
+    const pay = (await call(
+      'POST',
+      `admin/branches/blr-indiranagar/orders/${order.id}/payment`,
+      { method: 'cash' },
+      admin,
+    )) as { status: number };
+    expect(pay.status).toBe(200);
+    const refused = await addTo(order.id, { lines });
+    expect(refused.status).toBe(409);
+    expect(refused.body).toMatchObject({ error: 'bill_paid' });
+    expect((await take(6, { customerName: 'Asha', lines })).status).toBe(201);
+  });
 });
 
 describe('POST /admin/service-requests/:id/acknowledge (mock)', () => {
@@ -663,7 +677,7 @@ describe('Changing an order and paying at any time (mock)', () => {
     expect((await change(placed.id, 1, { lines: linesOf('blr-indiranagar') })).status).toBe(409);
   });
 
-  it('takes payment in advance; what is added later is due, and a cut is given back', async () => {
+  it('takes payment in advance; a cut is given back, and more is a new order to pay', async () => {
     const atFive = await guest('blr-indiranagar', { mode: 'dineIn', table: 5 });
     const placed = await place(atFive);
     // Paid before the food arrives.
@@ -674,18 +688,27 @@ describe('Changing an order and paying at any time (mock)', () => {
       .body as OrderChangeResponse;
     expect(cut.refunded).toBe(placed.total - cut.order.total);
 
+    // The paid bill never goes up (audit H3): more is refused there, and goes on a new order.
+    const lines = linesOf('blr-indiranagar', 'dahi-kebab', 2);
+    const refused = await call(
+      'POST',
+      `admin/branches/blr-indiranagar/orders/${placed.id}/rounds`,
+      { lines },
+      admin,
+    );
+    expect(refused.status).toBe(409);
     const more = (
       await call(
         'POST',
-        `admin/branches/blr-indiranagar/orders/${placed.id}/rounds`,
-        { lines: linesOf('blr-indiranagar', 'dahi-kebab', 2) },
+        'admin/branches/blr-indiranagar/tables/5/orders',
+        { customerName: 'Asha', lines },
         admin,
       )
     ).body as Order;
     const table = (await call('GET', 'admin/branches/blr-indiranagar/tables/5', undefined, admin))
       .body as TableDetailResponse;
-    // Only the new round is still to pay.
-    expect(table.due).toBe(more.total - cut.order.total);
+    // Only the new order is still to pay.
+    expect(table.due).toBe(more.total);
   });
 
   it("collects the whole table's orders at once", async () => {

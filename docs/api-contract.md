@@ -269,7 +269,7 @@ All are backend only. The extras each carries are in its JSDoc.
 | `day_open`, `day_signed_off`                                                                   | 409    | A session that day is open / the day is signed off                          |
 | `invoice_issued`                                                                               | 409    | The tax invoice is issued: the buyer can't change                           |
 | `table_occupied`, `nothing_to_move`                                                            | 409    | The table to move to has guests / nobody to move                            |
-| `bill_paid`                                                                                    | 409    | Paid in full: money back is a refund, not a discount                        |
+| `bill_paid`                                                                                    | 409    | Paid in full: more is a new order, money back a refund (not a discount)     |
 | `discount_limit`                                                                               | 403    | More off than the giver's limit (`limit`)                                   |
 | `deposit_exists`                                                                               | 409    | The booking already has a deposit                                           |
 | `feature_disabled`                                                                             | 403    | The restaurant doesn't have this module (`feature`)                         |
@@ -1174,8 +1174,11 @@ A phone order's caller changed their details (2026-12-02).
   - While the order is open, even after the kitchen starts (dishes have their own window).
   - Checked as when it was taken; a new area with another fee prices the bill again (anything
     paid beyond it refunded). The expected delivery time stays.
+  - Paid in full, a dearer area keeps the fee paid: the bill and its invoice never go up (T10,
+    ADR-094). The form says so on a paid delivery.
   - Only what differs is written; the activity log records each change (`order.detailsChanged`,
-    `{ name|phone|pickupAt|address: { from, to } }`).
+    `{ name|phone|pickupAt|address: { from, to } }`, and `feeKept: { fee, areaFee }` when a paid
+    delivery kept its fee).
 
 ### POST /admin/branches/:branchId/orders/:id/rounds
 
@@ -1186,9 +1189,13 @@ A waiter adds a round to an open dine-in order.
 - **Response:** `201` `Order`; sent again with the same `idempotencyKey`, `200` with `alreadyAdded`,
   as for a guest's round.
 - **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `404 not_found`,
-  `409 mode_unavailable`, `409 order_closed`, `422 empty_order`, `422 item_unavailable`.
+  `409 mode_unavailable`, `409 order_closed`, `409 bill_paid`, `422 empty_order`,
+  `422 item_unavailable`.
 - **Rules:**
   - Priced like the guest's own round, on the same bill; what has been paid stays paid.
+  - Paid in full (perhaps while the pad was open): `409 bill_paid`, and the pad turns the dishes
+    into a new order for the same guest at that table, on review to send (T10). A repeat of a
+    round sent before the payment still answers `alreadyAdded`.
 
 ### PATCH /admin/branches/:branchId/orders/:id/rounds/:round
 

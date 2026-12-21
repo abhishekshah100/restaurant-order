@@ -38,6 +38,7 @@ export function PadReview({
   details,
   shortBy,
   printTickets,
+  notice,
 }: {
   target: PadTarget;
   menu: MenuCatalog;
@@ -60,6 +61,8 @@ export function PadReview({
   shortBy?: string | undefined;
   /** Print the station tickets on this device when sent (kept on the device). */
   printTickets?: { on: boolean; onChange: (on: boolean) => void };
+  /** Why the pad changed what it's for (the bill was paid meanwhile), above everything. */
+  notice?: string | undefined;
 }) {
   const t = useContent('common');
   const cart = useContent('cart');
@@ -67,6 +70,11 @@ export function PadReview({
 
   return (
     <div className={styles.review}>
+      {notice && (
+        <p className={styles.removed} role="status">
+          {notice}
+        </p>
+      )}
       {details}
       {target.kind === 'new' && (
         <Input

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
-import { ApiError } from '@/api/client';
+import { ApiError, isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useQuery } from '@tanstack/react-query';
 import { useBranchMenu } from '@/api/adminDashboard';
@@ -118,7 +118,7 @@ export function OrderPad({
 }
 
 function Pad({
-  target,
+  target: opened,
   onClose,
   onPhoneTaken,
 }: {
@@ -126,6 +126,10 @@ function Pad({
   onClose: () => void;
   onPhoneTaken?: ((order: Order, paidNow: boolean) => void) | undefined;
 }) {
+  // What it opened for; adding to a bill that's paid meanwhile, a new order with the same dishes.
+  const [target, setTarget] = useState(opened);
+  // Said on the review (not a toast, which would cover Send) when that happened.
+  const [notice, setNotice] = useState<string | undefined>();
   const t = useContent('common');
   const cart = useContent('cart');
   const { branch, region, money, can } = useAdminWorkspace();
@@ -406,6 +410,16 @@ function Pad({
             );
           },
           onError: (error) => {
+            // Paid while the pad was open: its bill never goes up, so the dishes become a new
+            // order for the same guest, on review to check and send (audit H3).
+            if (isApiError(error, 'bill_paid')) {
+              const name = target.order.customerName;
+              setTarget({ kind: 'new', table: target.table, guest: name });
+              setGuest(name);
+              setStep('review');
+              setNotice(t('adminOrderPad.billPaid', { order: target.order.id, name }));
+              return;
+            }
             const refused =
               error instanceof ApiError && !error.isNetworkError && error.status < 500;
             if (!refused) unansweredRound.current ??= sent;
@@ -450,6 +464,7 @@ function Pad({
         bill={priced.bill}
         onQuantity={(key, quantity) => setLines(setQuantity(lines, key, quantity))}
         removed={start.skipped}
+        notice={notice}
         onAddMore={() => setStep('menu')}
         guest={guest}
         onGuest={setGuest}

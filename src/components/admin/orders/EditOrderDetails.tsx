@@ -8,6 +8,7 @@ import { useEditOrderDetails } from '@/api/mutations';
 import { Button } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useMinute } from '@/hooks/useOffers';
+import { dueOn } from '@/lib/adminOrders';
 import { deliveryAreas, pickupOptions } from '@/lib/fulfilment';
 import {
   detailsChanges,
@@ -80,6 +81,10 @@ export function EditOrderDetails({ order, onDone }: { order: Order; onDone: () =
   return (
     <div className={styles.editDetails}>
       <p className={styles.editDetailsHint}>{t('adminOrder.details.hint')}</p>
+      {/* Paid: its bill and invoice never go up, so a dearer area's fee isn't charged (H3). */}
+      {mode === 'delivery' && dueOn(order) <= 0 && (
+        <p className={styles.editDetailsHint}>{t('adminOrder.details.paidFee')}</p>
+      )}
       <PhoneDetails
         mode={mode}
         value={draft}

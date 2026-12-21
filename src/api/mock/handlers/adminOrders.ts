@@ -121,6 +121,8 @@ export const addStaffRound: Handler = async (ctx, { params, body: raw, headers }
   }
   if (order.mode !== 'dineIn') fail(409, 'mode_unavailable');
   if (liveOrder(order, now.getTime(), branch).status === 'cancelled') fail(409, 'order_closed');
+  // Paid in full: more goes on a new order, as the backend says (audit H3).
+  if (amountDue(order) <= 0) fail(409, 'bill_paid');
 
   const items = toOrderItems(
     offerLines(body, branch, { ...staff, pricedAt: now }),

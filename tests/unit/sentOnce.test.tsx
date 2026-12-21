@@ -43,6 +43,7 @@ vi.mock('@/api/mutations', async (original) => ({
   useCollectPayment: () => mutation,
   useCollectTablePayment: () => mutation,
   useAddStaffRound: () => mutation,
+  useTakeTableOrder: () => mutation,
 }));
 vi.mock('@/api/adminDashboard', async (original) => ({
   ...(await original<object>()),
@@ -199,6 +200,28 @@ describe("a waiter's added round", () => {
     expect(toasts.at(-1)).toBe(
       'Your first items were already added to order A105. Check it and add anything missing.',
     );
+  });
+
+  it('becomes a new order for the same guest, dishes kept, when the bill was paid meanwhile', async () => {
+    await open();
+    answers.push(({ onError }) => onError(new ApiError(409, 'x', { error: 'bill_paid' })));
+    press();
+    // Said on the pad, above the dishes: a toast would cover Send.
+    expect(
+      screen.getByText(
+        'Order A105 was paid while you were adding to it, so these dishes are kept as a new order for Asha. Check them and send.',
+      ),
+    ).toHaveProperty('tagName', 'P');
+    expect(toasts).toEqual([]);
+    expect(screen.getByText('New order · Table 4')).toBeTruthy();
+    expect(screen.getByDisplayValue('Asha')).toBeTruthy();
+    answers.push(({ onSuccess }) => onSuccess({ ...order, id: 'A106' }));
+    press();
+    expect(sent[1]).toMatchObject({
+      table: 4,
+      body: { customerName: 'Asha', lines: sent[0]?.body.lines },
+    });
+    expect(toasts.at(-1)).toContain('A106');
   });
 });
 

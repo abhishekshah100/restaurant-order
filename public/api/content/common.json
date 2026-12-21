@@ -1548,6 +1548,7 @@
     "details": {
       "title": "Edit details · {order}",
       "hint": "Change what the caller asked for. Only what you change is saved.",
+      "paidFee": "This bill is paid. A dearer area keeps the delivery fee it has; a cheaper one gives back the difference.",
       "save": "Save details",
       "saved": "Details saved for order {order}",
       "pickupGone": "That takeaway time isn't available any more. Pick another.",
@@ -1560,6 +1561,7 @@
     "titleNew": "New order · Table {table}",
     "titleAdd": "Add to order {order}",
     "subtitleAdd": "{name} · Table {table} · same bill, a new round for the kitchen",
+    "billPaid": "Order {order} was paid while you were adding to it, so these dishes are kept as a new order for {name}. Check them and send.",
     "close": "Close",
     "back": "Back",
     "steps": {
