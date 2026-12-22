@@ -113,7 +113,7 @@ sections further down. The full list the backend serves is `BACKEND_ROUTES` in
 | POST   | [`/admin/branches/:branchId/tables/:table/payment`](#post-adminbranchesbranchidtablestablepayment)                                                | Admin orders and payments        |
 | POST   | [`/admin/branches/:branchId/orders/:id/refund`](#post-adminbranchesbranchidordersidrefund)                                                        | Admin orders and payments        |
 | POST   | [`/admin/branches/:branchId/orders/:id/cancel`](#post-adminbranchesbranchidordersidcancel)                                                        | Admin orders and payments        |
-| POST   | [`/admin/orders/:id/served`](#post-adminordersidserved)                                                                                           | Admin orders and payments        |
+| POST   | [`/admin/branches/:branchId/orders/:id/served`](#post-adminbranchesbranchidordersidserved)                                                        | Admin orders and payments        |
 | POST   | [`/admin/service-requests/:id/acknowledge`](#post-adminservice-requestsidacknowledge)                                                             | Admin orders and payments        |
 | POST   | [`/admin/service-requests/:id/resolve`](#post-adminservice-requestsidresolve)                                                                     | Admin orders and payments        |
 | PATCH  | [`/admin/branches/:branchId/menu/dishes/:slug/availability`](#patch-adminbranchesbranchidmenudishesslugavailability)                              | Admin menu                       |
@@ -1304,9 +1304,10 @@ The restaurant cancels an order it cannot complete.
     guest's words, shown on their order page.
   - Anything already paid starts a refund. Not allowed after served, picked up or delivered.
 
-### POST /admin/orders/:id/served
+### POST /admin/branches/:branchId/orders/:id/served
 
-The food is at the table, or handed over at the counter.
+The food is at the table, or handed over at the counter: that branch's order with this code
+(ADR-098, audit M9).
 
 - **Auth:** bearer token.
 - **Request:** [`MarkServedRequest`](../src/api/contracts.ts) `{ round?, station? }`
@@ -1318,6 +1319,10 @@ The food is at the table, or handed over at the counter.
   - `round` names one round of a running order; without it every round ready now is marked.
   - Delivery orders cannot be marked served (`409 not_ready`).
   - Idempotent. The guest's tracking moves to Served or Picked up.
+  - Authorised at `:branchId` (`service.respond`); another branch's order with the same code is
+    `404`. The old address `POST /admin/orders/:id/served` (no branch) still answers for screens
+    opened before, and refuses (`409 conflict`) a code at two branches the person serves; it goes
+    once every open screen has the new web app.
 
 ### POST /admin/service-requests/:id/acknowledge
 

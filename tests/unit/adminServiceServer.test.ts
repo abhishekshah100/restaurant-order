@@ -25,8 +25,9 @@ import { createTestServer, testMenu } from '../apiState';
 
 /*
  * The floor staff's endpoints on the mock server: GET /admin/branches/:branchId/service (counts,
- * queue, tables), POST /admin/service-requests/:id/resolve and POST /admin/orders/:id/served,
- * with what the guest sees afterwards. Dine-in food is ready 18 minutes after it's ordered.
+ * queue, tables), POST /admin/service-requests/:id/resolve and POST
+ * /admin/branches/:branchId/orders/:id/served, with what the guest sees afterwards. Dine-in food
+ * is ready 18 minutes after it's ordered.
  */
 
 const START = Date.parse('2026-10-14T19:00:00+05:30');
@@ -107,8 +108,12 @@ const floor = async (branchId: BranchId = 'blr-indiranagar') => {
   return res.body as BranchServiceResponse;
 };
 
-const served = (orderId: string, body: unknown = {}, headers = admin) =>
-  call('POST', `admin/orders/${orderId}/served`, body, headers);
+const served = (
+  orderId: string,
+  body: unknown = {},
+  headers = admin,
+  branchId: BranchId = 'blr-indiranagar',
+) => call('POST', `admin/branches/${branchId}/orders/${orderId}/served`, body, headers);
 
 describe('GET /admin/branches/:branchId/service (mock)', () => {
   it('counts and lists what needs doing at the branch', async () => {
@@ -250,7 +255,7 @@ describe('POST /admin/service-requests/:id/resolve (mock)', () => {
   });
 });
 
-describe('POST /admin/orders/:id/served (mock)', () => {
+describe('POST /admin/branches/:branchId/orders/:id/served (mock)', () => {
   it('serves a ready order: it leaves the queue and the guest sees Served', async () => {
     const session = await guest();
     const order = await place(session);
@@ -303,17 +308,28 @@ describe('POST /admin/orders/:id/served (mock)', () => {
       fulfilment: { mode: 'takeaway', pickupAt: null },
     });
     now = Date.parse(order.pickup!.at) + MINUTE_MS;
-    expect((await served(order.id)).body).toMatchObject({ status: 'pickedUp' });
+    expect((await served(order.id, {}, admin, 'ktm-thamel')).body).toMatchObject({
+      status: 'pickedUp',
+    });
   });
 
   it('answers 404, 401 and 403', async () => {
     expect(error(await served('Z999'))).toBe('not_found');
     const order = await place(await guest());
     expect((await served(order.id, {}, {})).status).toBe(401);
+    // Another branch's address doesn't find it (audit M9).
+    expect(error(await served(order.id, {}, admin, 'ktm-thamel'))).toBe('not_found');
 
     // The drawn history is already served (A097) or still cooking (A101).
     expect((await served('A097')).status).toBe(200);
     expect(error(await served('A101'))).toBe('not_ready');
+  });
+
+  it('still answers the old address without the branch (ADR-098)', async () => {
+    const order = await place(await guest());
+    expect(error(await call('POST', `admin/orders/${order.id}/served`, {}, admin))).toBe(
+      'not_ready',
+    );
   });
 });
 

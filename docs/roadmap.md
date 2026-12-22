@@ -354,7 +354,9 @@ or a dish taken off the menu is refused by name, never priced another way; no mi
 built, not released. T11 (VAT is a choice: a new client is asked whether it's registered, and tax
 is charged only with its number; no migration) is built, not released. T12 (each branch its own invoice
 prefix: a new branch gets a free one, a prefix another branch has, removed ones too, is refused
-by name in Settings; no migration) is built, not released.
+by name in Settings; no migration) is built, not released. T13 ("Served" names its branch:
+`POST /admin/branches/:branchId/orders/:id/served`, the old address kept for open screens and
+refusing a code it can't tell apart; no migration) is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

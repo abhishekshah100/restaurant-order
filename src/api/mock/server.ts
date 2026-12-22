@@ -160,6 +160,7 @@ const ROUTES: [HttpMethod, string, Handler][] = [
   ['GET', 'admin/branches/:branchId/payments/history', paymentHistory],
   ['POST', 'admin/service-requests/:id/acknowledge', acknowledgeServiceRequest],
   ['POST', 'admin/service-requests/:id/resolve', resolveServiceRequest],
+  ['POST', 'admin/branches/:branchId/orders/:id/served', markOrderServed],
   ['POST', 'admin/orders/:id/served', markOrderServed],
   ['POST', 'sessions', createSession],
   ['PATCH', 'sessions/:id', updateSession],

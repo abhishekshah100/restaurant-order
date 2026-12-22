@@ -347,17 +347,22 @@ function roundOf(body: unknown): number | undefined {
   return round;
 }
 
-/** POST /admin/orders/:id/served */
+/**
+ * POST /admin/branches/:branchId/orders/:id/served, and the old address without the branch
+ * (ADR-098): with the branch, only that branch's order (another branch's with the same code is
+ * 404).
+ */
 export const markOrderServed: Handler = async (ctx, { params, body, headers }) => {
   const round = roundOf(body);
-  const order = (await placedOrders(ctx)).find((o) => o.id === params.id);
+  const atBranch = (o: { branchId: string }) => !params.branchId || o.branchId === params.branchId;
+  const order = (await placedOrders(ctx)).find((o) => o.id === params.id && atBranch(o));
   if (!order && isDemoFloorOn() && isDemoId(params.id)) {
     serveDemo(params.id);
     return ok({});
   }
   if (!order) {
     // The drawn history doesn't move: it can only be served already.
-    const drawn = (await ctx.seed.orders()).history.find((o) => o.id === params.id);
+    const drawn = (await ctx.seed.orders()).history.find((o) => o.id === params.id && atBranch(o));
     if (!drawn) fail(404, 'not_found');
     const branch = await adminBranch(ctx, headers, drawn.branchId);
     const current = (await branchOrders(ctx, branch)).history.find((o) => o.id === params.id);

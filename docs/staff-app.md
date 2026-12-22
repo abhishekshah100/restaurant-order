@@ -407,7 +407,7 @@ allowed to use it.
   updates `withoutRequest`, `withAcknowledged`, `withoutReadyRound`) and
   [`src/lib/adminHome.ts`](../src/lib/adminHome.ts).
 - **Endpoints:** `GET /admin/branches/:branchId/service`, `…/tables`, `…/reservations` and the
-  menu; `POST /admin/service-requests/:id/resolve`; `POST /admin/orders/:id/served`.
+  menu; `POST /admin/service-requests/:id/resolve`; `POST /admin/branches/:branchId/orders/:id/served`.
 
 Behaviour:
 
@@ -667,7 +667,7 @@ Behaviour:
   sharing one row (icon above the label under 560px). Logic in
   [`src/lib/adminOrders.ts`](../src/lib/adminOrders.ts).
 - **Endpoints:** `GET /admin/branches/:branchId/orders` (today's orders in the branch's time zone,
-  newest first, or `?from=&to=` for past days); `POST /admin/orders/:id/served`;
+  newest first, or `?from=&to=` for past days); `POST /admin/branches/:branchId/orders/:id/served`;
   `POST .../orders/:id/payment`; `POST .../orders/:id/cancel`; `PATCH .../orders/:id/rush`; plus
   the order pad endpoints.
 
@@ -1567,7 +1567,7 @@ calls are in [`src/api/endpoints/`](../src/api/endpoints/); backend-only routes 
 | `GET /admin/branches/:id/service/summary`                        | Bar badges and alerts     | `adminService`      |
 | `POST /admin/service-requests/:id/acknowledge`                   | Requests                  | `adminService`      |
 | `POST /admin/service-requests/:id/resolve`                       | Home, Requests, table     | `adminService`      |
-| `POST /admin/orders/:id/served`                                  | Home, Orders              | `adminService`      |
+| `POST /admin/branches/:branchId/orders/:id/served`               | Home, Orders              | `adminService`      |
 | `GET /admin/branches/:id/tables`                                 | Floor plan, Home          | `adminTables`       |
 | `GET /admin/branches/:id/tables/:table`                          | Table page                | `adminTables`       |
 | `POST /admin/branches/:id/tables/:table/free`                    | Table page                | `adminTables`       |

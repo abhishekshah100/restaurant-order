@@ -79,20 +79,21 @@ export const useResolveRequest = () =>
   );
 
 /**
- * POST /admin/orders/:id/served: the round (every ready round without one; one station's ready
- * part with `station`) is at the table or handed over. It leaves the queue at once (back if the
- * server refuses); orders refresh.
+ * POST /admin/branches/:branchId/orders/:id/served: the round (every ready round without one;
+ * one station's ready part with `station`) is at the table or handed over. It leaves the queue
+ * at once (back if the server refuses); orders refresh.
  */
 export const useMarkServed = () =>
   useOptimisticService(
     (
       token,
       {
+        branchId,
         orderId,
         round,
         station,
       }: { branchId: string; orderId: string; round?: number; station?: string },
-    ) => api.markOrderServed(token, orderId, { round, ...(station ? { station } : {}) }),
+    ) => api.markOrderServed(token, branchId, orderId, { round, ...(station ? { station } : {}) }),
     (service, { orderId, round, station }) => withoutReadyRound(service, orderId, round, station),
     'served',
   );

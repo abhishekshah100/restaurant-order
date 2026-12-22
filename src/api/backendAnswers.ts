@@ -96,7 +96,7 @@ const ADAPTERS: readonly (readonly [HttpMethod, string, Adapt])[] = [
   ['POST', 'admin/branches/:branchId/orders/:id/rounds', addedRound],
   ['PATCH', 'admin/branches/:branchId/orders/:id/rounds/:round', changeOf],
   ['PATCH', 'admin/branches/:branchId/orders/:id/rounds/:round/status', orderOf],
-  ['POST', 'admin/orders/:id/served', orderOf],
+  ['POST', 'admin/branches/:branchId/orders/:id/served', orderOf],
   ['POST', 'admin/branches/:branchId/orders/:id/payment', orderOf],
   ['POST', 'admin/branches/:branchId/orders/:id/cancel', orderOf],
   ['POST', 'admin/branches/:branchId/orders/:id/refund', orderOf],

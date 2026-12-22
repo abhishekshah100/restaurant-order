@@ -207,8 +207,12 @@ export const staffOrdersApi = {
       {},
       bearer(token),
     ),
-  markOrderServed: (token: string, id: string, body: MarkServedRequest) =>
-    apiPost<MarkServedResponse>(`admin/orders/${seg(id)}/served`, body, bearer(token)),
+  markOrderServed: (token: string, branchId: string, id: string, body: MarkServedRequest) =>
+    apiPost<MarkServedResponse>(
+      `admin/branches/${seg(branchId)}/orders/${seg(id)}/served`,
+      body,
+      bearer(token),
+    ),
   orderHistory: (token: string, branchId: string, query: OrderHistoryQuery) => {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {

@@ -245,7 +245,7 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['POST', 'admin/branches/:branchId/orders/:id/rounds/:round/cancel'],
   ['POST', 'admin/branches/:branchId/orders/:id/rounds/:round/items/:position/unavailable'],
   ['POST', 'admin/branches/:branchId/orders/:id/unavailable'],
-  ['POST', 'admin/orders/:id/served'],
+  ['POST', 'admin/branches/:branchId/orders/:id/served'],
   ['POST', 'admin/branches/:branchId/orders/:id/payment'],
   ['POST', 'admin/branches/:branchId/tables/:table/payment'],
   ['POST', 'admin/branches/:branchId/orders/:id/cancel'],
