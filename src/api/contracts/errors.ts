@@ -152,6 +152,8 @@ export type ApiErrorCode =
   | 'nothing_to_move'
   /** 409: the bill is paid in full: money back is a refund, not a discount. */
   | 'bill_paid'
+  /** 409: a branch charges VAT or GST without its number (`branches`: their names). */
+  | 'tax_number_missing'
   /** 403: more off than the giver's discount limit (`limit`, a percentage). */
   | 'discount_limit'
   /** 409: the booking already has a deposit (one at most). */
@@ -272,7 +274,7 @@ export interface ApiErrorBody {
   methods?: { method: string; expected: Price; difference: Price }[];
   /** opening_done, not_tracked, supplier_item_gone: the ingredients, by name. */
   ingredients?: string[];
-  /** ingredient_in_use: the branches still holding some. */
+  /** ingredient_in_use: the branches still holding some; tax_number_missing: those charging tax without their number. */
   branches?: string[];
   /** po_not_editable, po_closed: where the order stands. */
   status?: string;

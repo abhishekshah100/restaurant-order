@@ -6,12 +6,26 @@ import { useContent } from '@/api/hooks';
 import { useCreatePlatformClient } from '@/api/mutations';
 import { isApiError } from '@/api/client';
 import { failedMessage, useRefusedFields } from '@/api/formErrors';
-import { Banner, Button, Chip, Dialog, Input, Select } from '@/components/ui';
+import { Banner, Button, Chip, Dialog, Input, OptionGroup, Select } from '@/components/ui';
+import { REGION_PRESETS } from '@/config/regions';
+import { cleanTaxId, taxIdOf } from '@/lib/branchSettings';
 import styles from './Platform.module.css';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type Box = 'name' | 'city' | 'address' | 'owner' | 'phone' | 'email' | 'password' | 'tables';
+type Box =
+  | 'name'
+  | 'city'
+  | 'address'
+  | 'owner'
+  | 'phone'
+  | 'email'
+  | 'password'
+  | 'tables'
+  | 'vat'
+  | 'taxId'
+  | 'legalName'
+  | 'service';
 
 /** Each box's field in the request (POST /platform/clients), for the server's refusals. */
 const PATH_OF: Record<Box, string> = {
@@ -23,11 +37,23 @@ const PATH_OF: Record<Box, string> = {
   email: 'owner.email',
   password: 'owner.password',
   tables: 'tables',
+  vat: 'tax',
+  taxId: 'tax.taxId',
+  legalName: 'tax.legalName',
+  service: 'serviceChargeBp',
+};
+
+/** The country's usual service charge, as a percentage to type ("10"; "" for none). */
+const serviceOf = (country: 'NP' | 'IN') => {
+  const bp = REGION_PRESETS[country].tax.serviceCharge?.rateBp;
+  return bp ? String(bp / 100) : '';
 };
 
 /**
  * New client: the restaurant, its first branch (Nepal or India), the owner's sign-in, how many
- * tables, the package and whether it starts on the trial. Made live (Dev setup can't touch it),
+ * tables, whether it's registered for VAT (GST in India: asked, never assumed, audit H4; yes
+ * needs the number and registered name), its service charge, the package and whether it starts
+ * on the trial. Made live (Dev setup can't touch it),
  * its menu empty (loaded on the Dev setup tab). Then the owner's sign-in, shown once to pass on.
  */
 export function NewClientDialog({
@@ -60,6 +86,11 @@ export function NewClientDialog({
       packages.find((p) => !p.hidden)?.code ??
       '',
     trial: true,
+    // Not picked: a required answer.
+    vat: undefined as 'yes' | 'no' | undefined,
+    taxId: '',
+    legalName: '',
+    service: serviceOf('NP'),
   });
   const [problem, setProblem] = useState<string | null>(null);
   // Create was tapped: each wrong box says so. What the server still refused is marked too.
@@ -74,6 +105,11 @@ export function NewClientDialog({
   };
   const tables = Number.parseInt(form.tables, 10);
   const phoneDigits = form.phone.replace(/[\s-]/g, '');
+  const registered = form.vat === 'yes';
+  const taxId = cleanTaxId(form.taxId);
+  // A percentage, 0 to 30 (empty or 0: none), in basis points.
+  const servicePercent = form.service.trim() === '' ? 0 : Number(form.service);
+  const serviceBp = Math.round(servicePercent * 100);
   const wrong: Record<Box, boolean> = {
     name: !form.name.trim(),
     city: !form.city.trim(),
@@ -83,10 +119,17 @@ export function NewClientDialog({
     email: !!form.email.trim() && !EMAIL.test(form.email.trim()),
     password: !!form.password && form.password.length < 8,
     tables: !(tables >= 1 && tables <= 100),
+    vat: form.vat === undefined,
+    taxId: registered && !taxIdOf(form.country).pattern.test(taxId),
+    legalName: registered && !form.legalName.trim(),
+    service: !(servicePercent >= 0 && servicePercent <= 30),
   };
+  // "VAT" in Nepal, "GST" in India.
+  const taxName = t(`adminSettings.tax.taxNames.${form.country === 'IN' ? 'gst' : 'vat'}`);
+  const taxIdKey = taxIdOf(form.country).key;
   const errorOf = (box: Box) =>
     (tried && wrong[box]) || refused.has(PATH_OF[box])
-      ? t(`platform.newClient.errors.${box}`)
+      ? t(`platform.newClient.errors.${box}`, { tax: taxName })
       : undefined;
 
   const save = async () => {
@@ -107,6 +150,10 @@ export function NewClientDialog({
         tables,
         plan: form.plan,
         trial: form.trial,
+        tax: registered
+          ? { registered, taxId, legalName: form.legalName.trim() }
+          : { registered: false },
+        serviceChargeBp: serviceBp > 0 ? serviceBp : null,
       });
       setMade(result);
     } catch (error) {
@@ -205,7 +252,12 @@ export function NewClientDialog({
         />
         <div className={styles.row} role="group" aria-label={t('platform.newClient.country')}>
           {(['NP', 'IN'] as const).map((c) => (
-            <Chip key={c} pressed={form.country === c} onClick={() => set({ country: c })}>
+            <Chip
+              key={c}
+              pressed={form.country === c}
+              // Its own usual service charge and way of writing the number.
+              onClick={() => set({ country: c, service: serviceOf(c) })}
+            >
               {t(`platform.newClient.countries.${c}`)}
             </Chip>
           ))}
@@ -289,6 +341,59 @@ export function NewClientDialog({
                 </option>
               ))}
           </Select>
+        </div>
+        <OptionGroup
+          type="radio"
+          id="new-vat"
+          title={t('platform.newClient.vat.question', { tax: taxName })}
+          value={form.vat}
+          choices={[
+            { id: 'yes', label: t('platform.newClient.vat.yes', { tax: taxName }) },
+            { id: 'no', label: t('platform.newClient.vat.no', { tax: taxName }) },
+          ]}
+          onChange={(id) => set({ vat: id === 'yes' ? 'yes' : 'no' })}
+        />
+        {errorOf('vat') && (
+          <p className={styles.fieldError} role="alert">
+            {errorOf('vat')}
+          </p>
+        )}
+        <div className={styles.fields}>
+          {registered && (
+            <>
+              <Input
+                id="new-tax-id"
+                label={t(`adminSettings.tax.taxIds.${taxIdKey}`)}
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={24}
+                value={form.taxId}
+                error={errorOf('taxId')}
+                onChange={(e) => set({ taxId: e.target.value.toUpperCase() })}
+              />
+              <Input
+                id="new-legal-name"
+                label={t('adminSettings.tax.invoice.legalName')}
+                maxLength={120}
+                value={form.legalName}
+                error={errorOf('legalName')}
+                onChange={(e) => set({ legalName: e.target.value })}
+              />
+            </>
+          )}
+          <Input
+            id="new-service"
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={30}
+            step={0.5}
+            label={t('platform.newClient.service')}
+            hint={t('platform.newClient.serviceHint')}
+            value={form.service}
+            error={errorOf('service')}
+            onChange={(e) => set({ service: e.target.value })}
+          />
         </div>
         <label className={styles.check}>
           <input

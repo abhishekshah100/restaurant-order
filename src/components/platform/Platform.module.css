@@ -340,6 +340,13 @@
 
 /* ---------- Features ---------- */
 
+/* A question's own message, as a box's (ui/Input .err). */
+.fieldError {
+  font: var(--font-small-strong);
+  color: var(--error);
+  margin: -4px 0 0;
+}
+
 .groupTitle {
   font: var(--font-label);
   color: var(--ink-3);

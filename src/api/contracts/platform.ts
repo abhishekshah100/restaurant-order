@@ -379,6 +379,13 @@ export interface NewClientRequest {
   plan: string;
   /** On the package's free trial, or paid for a year from today. */
   trial: boolean;
+  /**
+   * Registered for VAT (GST in India): asked, never assumed (ADR-096). Yes charges it and needs
+   * the number (Nepal's PAN, India's GSTIN) and the registered name; no bills without it.
+   */
+  tax: { registered: true; taxId: string; legalName: string } | { registered: false };
+  /** The service charge in basis points (1000: 10%); null: none. */
+  serviceChargeBp: number | null;
 }
 
 /** The client made, and its owner's sign-in (the password shown once). */

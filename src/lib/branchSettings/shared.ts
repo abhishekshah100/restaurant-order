@@ -67,6 +67,7 @@ export type SettingsError =
   | 'faqQuestion'
   | 'faqAnswer'
   | 'taxId'
+  | 'taxIdRequired'
   | 'legalName'
   | 'sacCode'
   | 'fssai'

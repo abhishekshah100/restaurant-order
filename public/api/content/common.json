@@ -5940,6 +5940,7 @@
       "faqAnswer": "Each question needs an answer, up to 1000 characters",
       "orderPrefix": "Use 1 to 5 capital letters, e.g. BLR",
       "taxId": "This number doesn't look right. Check it against your registration.",
+      "taxIdRequired": "Charging {tax} needs your registration number. Add it, or switch {tax} off.",
       "legalName": "Keep the name to 120 characters",
       "sacCode": "Use 4 to 8 digits, e.g. 996331",
       "fssai": "Use the 14 digits of the licence",
@@ -6167,9 +6168,9 @@
         "taxId": "Tax registration number"
       },
       "taxIdHints": {
-        "gstin": "15 characters, e.g. 29ABCDE1234F1Z5. Printed on bills; leave empty if you don't have one.",
-        "pan": "9 digits. Printed on bills; leave empty if you don't have one.",
-        "taxId": "Printed on bills; leave empty if you don't have one."
+        "gstin": "15 characters, e.g. 29ABCDE1234F1Z5. Printed on bills, and needed to charge GST.",
+        "pan": "9 digits. Printed on bills, and needed to charge VAT.",
+        "taxId": "Printed on bills, and needed to charge tax."
       },
       "rate": "Rate (%)",
       "parts": "On the bill as {parts}",
@@ -6332,7 +6333,7 @@
       "title": "Add a branch",
       "description": "It starts empty: no dishes, offers or stock, one floor of 10 tables, open 10:00–22:00, with its country's taxes and payment methods. Set it up in Settings and Menu.",
       "copyFrom": "Next to",
-      "copyFromHint": "It joins this branch's restaurant; its country, currency and time zone start the same. Nothing else is copied.",
+      "copyFromHint": "It joins this branch's restaurant; its country, currency, time zone and tax registration start the same. Nothing else is copied.",
       "copyOption": "{branch} · {city}",
       "namePlaceholder": "e.g. The Olive Table — Sector 29",
       "add": "Add branch",
@@ -8708,7 +8709,8 @@
       "body": "Dev setup will no longer be able to reset or delete it, and it leaves the Dev setup list. Its package, data and sign-ins stay as they are. This can't be undone.",
       "confirm": "Go live",
       "done": "{name} is live",
-      "failed": "Couldn't do that. Try again."
+      "failed": "Couldn't do that. Try again.",
+      "taxNumber": "Not yet: {branches} charges tax without a tax number. Add the number in that branch's Settings › Tax & service charge, or switch tax off there, then go live."
     },
     "newClient": {
       "button": "New client",
@@ -8730,6 +8732,13 @@
       "passwordLabel": "Owner's password",
       "passwordHint": "8 or more characters. Leave empty and one is made up.",
       "tables": "Tables",
+      "vat": {
+        "question": "Is this business registered for {tax}?",
+        "yes": "Yes: charge {tax} on bills",
+        "no": "No: plain bills, no {tax}"
+      },
+      "service": "Service charge (%)",
+      "serviceHint": "On every bill. 0 or empty for none.",
       "trial": "Start on the free trial (the trial days in Settings)",
       "menuNote": "The menu starts empty: load it on the Dev setup tab (Load a menu into a branch), or the owner adds dishes in Admin.",
       "create": "Create client",
@@ -8742,7 +8751,11 @@
         "phone": "Enter the mobile number: 6 to 15 digits, without the country code.",
         "email": "Enter a valid email, such as name@shop.com, or leave it empty.",
         "password": "Use 8 or more characters, or leave it empty.",
-        "tables": "Enter a number of tables from 1 to 100."
+        "tables": "Enter a number of tables from 1 to 100.",
+        "vat": "Choose whether the business is registered for {tax}.",
+        "taxId": "Enter the registration number, as it is written on the certificate.",
+        "legalName": "Enter the registered business name.",
+        "service": "Enter a service charge from 0 to 30."
       },
       "failed": "Couldn't create the client. Try again.",
       "madeTitle": "{name} is ready",

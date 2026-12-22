@@ -211,6 +211,8 @@ export const cleanTaxId = (value: string) => value.replace(/\s+/g, '').toUpperCa
 export function taxErrors(t: TaxSettings, current: TaxSettings, country = ''): SettingsError[] {
   const errors: SettingsError[] = [];
   if (t.taxId && !taxIdOf(country).pattern.test(cleanTaxId(t.taxId))) errors.push('taxId');
+  // Charging VAT or GST without the registration number (audit H4): add it, or switch it off.
+  if (t.enabled && !cleanTaxId(t.taxId)) errors.push('taxIdRequired');
   // What tax invoices print (the server's own fields: the mock has none).
   if (t.legalName && t.legalName.trim().length > 120) errors.push('legalName');
   if (t.sacCode && !/^\d{4,8}$/.test(t.sacCode.replace(/\s+/g, ''))) errors.push('sacCode');

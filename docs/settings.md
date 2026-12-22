@@ -185,7 +185,9 @@ Key rules:
   taxes exist); each rate 0–50%; a service charge, when set, 0.01–30%. Rates are basis points.
   A registration number, when given, must fit the country's form (`taxIdOf`): a GSTIN in India
   (`29ABCDE1234F1Z5`), a nine-digit PAN in Nepal, elsewhere 5–20 letters, digits and dashes.
-  It is stored in capitals without spaces (`cleanTaxId`). The registered business name is at most
+  It is stored in capitals without spaces (`cleanTaxId`). While tax is charged it is needed
+  (`taxIdRequired`, audit H4): saving refused until it's added or tax is off. The registered
+  business name is at most
   120 characters; the invoice prefix, when set, 1 to 5 capital letters.
 - **Payments:** every channel (`checkout`, `bill`, `takeaway`, `delivery`) has at least one
   method, all from the region's choices, without duplicates; a recommended method must be one of
@@ -447,8 +449,10 @@ Rules:
   switching back on and the rates card is hidden), and the bill is called "Bill of supply" in
   India or "Bill" elsewhere (Nepal) instead of "GST invoice" / "VAT invoice". Orders billed that
   way carry `taxCharged: false`.
-- **Registration number** (`taxId`, optional): GSTIN in India, "PAN / VAT number" in Nepal,
-  printed on bills. Its label and hint follow the country (`taxIdKey`).
+- **Registration number** (`taxId`): GSTIN in India, "PAN / VAT number" in Nepal, printed on
+  bills. Its label and hint follow the country (`taxIdKey`). Needed while tax is charged (the
+  message shows under the box as soon as the page opens, for branches set up before the rule);
+  optional with tax off. Moving a branch to another country clears it, so tax goes off too.
 - **Tax invoices** card (shown when the server sends these fields; the mock has none): printed on
   every invoice, and invoices already issued keep what they had.
   - **Registered business name** (`legalName`): as on the tax registration; empty uses the
@@ -677,7 +681,8 @@ Rules:
   (`selectAdminBranch`).
 - **Add** opens a new, empty branch of the chosen branch's restaurant with its own details: no
   dishes, offers or stock, one floor of 10 tables, 10:00–22:00 dine-in, its country's taxes and
-  payment methods, no photo (the menu comes from the owner, or the platform's Dev setup › Load a menu into a
+  payment methods (tax charged, number and registered name as the chosen branch's in the same
+  country, and only with its number: ADR-096), no photo (the menu comes from the owner, or the platform's Dev setup › Load a menu into a
   branch). Details
   are validated with
   `detailsErrors`, including a unique short name. The creator manages the new branch. Ids are

@@ -69,8 +69,10 @@ test('opening hours, tax, payments, delivery and pickup save and show on Setting
   await page.locator('#special-0-label').fill('Diwali');
   await saveChanges(page, 'Opening hours saved');
 
-  // Tax: a 10% service charge, shown on the example bill.
+  // Tax: a 10% service charge, shown on the example bill. The branch charges GST, so its GSTIN
+  // goes in first (ADR-096).
   await openSetting(page, 'Bills & payments', 'tax', { heading: 'Tax & service charge' });
+  await page.getByLabel('GSTIN', { exact: true }).fill('06AAPFU0939F1ZV');
   await page.getByRole('switch', { name: 'Add a service charge' }).check();
   await page.getByLabel('Rate (%)').last().fill('10');
   await expect(page.getByText('Service charge (10%)')).toBeVisible();
@@ -223,7 +225,7 @@ test("Home's setup checklist: each line opens its page and ticks itself once don
 
   await step('Add your tax number').getByRole('link').click();
   await expect(page).toHaveURL(/\/settings\/tax\/$/);
-  await page.getByLabel('GSTIN (optional)').fill('06AAPFU0939F1ZV');
+  await page.getByLabel('GSTIN', { exact: true }).fill('06AAPFU0939F1ZV');
   await saveChanges(page, 'Tax & service charge saved');
   await page.goto('/admin/dashboard/');
   await expect(setup).toContainText('4 of 5 done');

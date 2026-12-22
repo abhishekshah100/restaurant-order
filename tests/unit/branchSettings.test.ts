@@ -394,8 +394,16 @@ describe('tax and service charge', () => {
     expect(off.tax.serviceCharge).toBeUndefined();
   });
 
+  it('charges VAT only with its number (audit H4)', () => {
+    // The demo's Nepal branch charges VAT with no number, as branches from before may.
+    const unregistered = taxOf(nepal);
+    expect(taxErrors(unregistered, unregistered, 'NP')).toEqual(['taxIdRequired']);
+    expect(taxErrors({ ...unregistered, taxId: '6012 34567' }, unregistered, 'NP')).toEqual([]);
+    expect(taxErrors({ ...unregistered, enabled: false }, unregistered, 'NP')).toEqual([]);
+  });
+
   it('refuses rates out of range and a different set of taxes', () => {
-    const tax = taxOf(nepal);
+    const tax = { ...taxOf(nepal), taxId: '601234567' };
     expect(taxErrors(tax, tax)).toEqual([]);
     expect(taxErrors({ ...tax, lines: [{ ...tax.lines[0], rateBp: 6000 }] }, tax)).toEqual([
       'taxRate',

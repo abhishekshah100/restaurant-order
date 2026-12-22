@@ -16,6 +16,7 @@ import {
   taxOf,
   uniqueId,
   withDetails,
+  withTax,
 } from '@/lib/branchSettings';
 import { createClock } from '@/lib/clock';
 import { amountDue } from '@/lib/lifecycle';
@@ -394,7 +395,13 @@ export const createBranch: Handler = async (ctx, { body, headers }) => {
   ]);
   const id = uniqueId(`${details.city} ${details.shortName}`, taken, 'branch');
   const { image: _image, statusUntil: _statusUntil, ...copy } = structuredClone(source);
-  const branch = withDetails({ ...copy, id, status: 'open' }, details);
+  const copied = withDetails({ ...copy, id, status: 'open' }, details);
+  // The source's tax, charged only with its number, as the server (ADR-096).
+  const sourceTax = taxOf(source);
+  const branch =
+    sourceTax.enabled && !sourceTax.taxId
+      ? withTax(copied, { ...sourceTax, enabled: false })
+      : copied;
   // The source's menu, promotions and floor plan are read from the branch it was built on.
   const copiedFrom = setup.added.find((a) => a.id === source.id)?.copiedFrom ?? source.id;
   ctx.db.branchSetup.write({

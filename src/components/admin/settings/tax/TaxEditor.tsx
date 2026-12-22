@@ -33,6 +33,11 @@ export function TaxEditor() {
   const cart = useContent('cart');
   const service = useContent('service');
   const { region } = useAdminWorkspace();
+  // "GST" in India, "VAT" in Nepal: the region's first tax names the switch.
+  const taxNameOf = (value: TaxSettings) => {
+    const first = value.lines[0]?.labelKey;
+    return t(`adminSettings.tax.taxNames.${first === 'gst' || first === 'vat' ? first : 'tax'}`);
+  };
 
   return (
     <SettingsEditor
@@ -40,13 +45,10 @@ export function TaxEditor() {
       title={t('adminSettings.sections.tax.title')}
       subtitle={t('adminSettings.tax.subtitle')}
       check={(value, data) => taxErrors(value, data.settings.tax, data.settings.details.country)}
+      messageVars={(value) => ({ tax: taxNameOf(value) })}
     >
       {({ value, set, saved, errors }) => {
-        // "GST" in India, "VAT" in Nepal: the region's first tax names the switch.
-        const first = value.lines[0]?.labelKey;
-        const taxName = t(
-          `adminSettings.tax.taxNames.${first === 'gst' || first === 'vat' ? first : 'tax'}`,
-        );
+        const taxName = taxNameOf(value);
         const wording = taxWording(region.country, value);
         const setLine = (index: number, next: Partial<TaxLineSettings>) =>
           set({
@@ -84,12 +86,19 @@ export function TaxEditor() {
                 label={t(`adminSettings.tax.taxIds.${wording.taxIdKey}`)}
                 hint={t(`adminSettings.tax.taxIdHints.${wording.taxIdKey}`)}
                 value={value.taxId}
-                optional
+                // Charging tax needs it (audit H4); otherwise it's only printed on bills.
+                optional={!value.enabled}
                 autoComplete="off"
                 spellCheck={false}
                 maxLength={24}
                 className={styles.taxId}
-                error={errors.includes('taxId') ? t('adminSettings.errors.taxId') : undefined}
+                error={
+                  errors.includes('taxId')
+                    ? t('adminSettings.errors.taxId')
+                    : errors.includes('taxIdRequired')
+                      ? t('adminSettings.errors.taxIdRequired', { tax: taxName })
+                      : undefined
+                }
                 onChange={(event) => set({ ...value, taxId: event.target.value.toUpperCase() })}
               />
             </SettingsCard>

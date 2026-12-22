@@ -2175,8 +2175,8 @@ kept in the client's history. Types: `src/api/contracts/platform.ts`.
 | GET      | `…/payments/:paymentId/receipt`                     | The receipt photo (bytes; 404 without one)                                                                                                                                                                                                   |
 | POST     | `/platform/clients/:id/reminded`                    | `{ by, daysLeft }` → `ClientDetail` (`remindedAt` set)                                                                                                                                                                                       |
 | GET      | `/platform/payments`                                | `PaymentsOverview`: this month, last 12 months, the latest payments                                                                                                                                                                          |
-| POST     | `/platform/clients`                                 | `NewClientRequest` → `201 NewClientResult` (owner's password once)                                                                                                                                                                           |
-| POST     | `/platform/clients/:id/go-live`                     | `{ by }` → `ClientDetail`: a Dev setup demo made a live client                                                                                                                                                                               |
+| POST     | `/platform/clients`                                 | `NewClientRequest` (with `tax: { registered, taxId?, legalName? }`, asked, and `serviceChargeBp`) → `201 NewClientResult` (owner's password once); 400 `tax`, `tax.taxId`, `tax.legalName` (ADR-096)                                         |
+| POST     | `/platform/clients/:id/go-live`                     | `{ by }` → `ClientDetail`: a Dev setup demo made a live client; 409 `tax_number_missing` (`branches`) while a branch charges tax without its number                                                                                          |
 | POST     | `/platform/plans`, `…/order`, `…/:code/remove`      | A new package (copy of `copyFrom`), the order, delete while unused (`409 conflict`)                                                                                                                                                          |
 | GET/POST | `/platform/features`, `PATCH …/:key`                | `FeatureInfo[]`: the catalog (built-in and the platform's own); `…/remove`, `…/order`                                                                                                                                                        |
 | GET/POST | `/platform/addons`, `PATCH …/:code`                 | `AddonInfo[]`: priced per term, raise a limit or switch a feature on; `…/order`                                                                                                                                                              |
@@ -2272,6 +2272,9 @@ item_unavailable`). The owner chooses what stays with `PATCH /admin/branches/:id
   trial the settings give (30 days of Premium).
 - `branch.taxId` (Nepal's PAN/VAT number, India's GSTIN) and `branch.legalName` are optional and
   checked as Settings › Tax checks them; they're printed on bills and tax invoices.
+- `branch.taxEnabled` (left out: true, as demos always were) and `branch.serviceChargePercent`
+  (0 for none; left out: the country's) are optional. Tax charged with no `taxId` gives a warning,
+  and such a client can't go live until the number is added or tax is off (ADR-096).
 - The page's "Start here" downloads `claude-menu-prompt.txt` (paste it into Claude with the menu
   photos and the restaurant's details) and `client-setup-sample.json`, or pastes the sample into
   the box. Both come from the backend (`dev-setup.templates.ts`), whose tests import the sample

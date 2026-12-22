@@ -92,7 +92,8 @@ describe('GET and PATCH /admin/branches/:branchId/settings (mock)', () => {
 
   it('saves a section, keeps the others, and guests see it in GET /branches', async () => {
     const before = await settings();
-    const tax = { ...before.settings.tax, serviceChargeBp: 750 };
+    // GST is charged here, so the GSTIN comes with it (audit H4).
+    const tax = { ...before.settings.tax, taxId: '29ABCDE1234F1Z5', serviceChargeBp: 750 };
     const res = await save({ tax });
     expect(res.status).toBe(200);
     const after = res.body as BranchSettingsResponse;
@@ -299,7 +300,15 @@ describe('POST and DELETE /admin/branches (mock)', () => {
 
     const branch = await guestBranch('gurgaon-sector-29');
     expect(branch.phone).toBe('+919811122233');
-    expect(branch.tax).toEqual((await guestBranch()).tax);
+    // The source charges GST without a GSTIN: the new branch doesn't, until it's added (ADR-096).
+    const { lines: sourceLines, ...sourceTax } = (await guestBranch()).tax;
+    expect(sourceLines.length).toBeGreaterThan(0);
+    expect(branch.tax).toMatchObject({
+      ...sourceTax,
+      lines: [],
+      compactLabelKey: 'roundOff',
+      invoiceKey: 'billOfSupply',
+    });
     expect(branch.image).toBeUndefined();
 
     // Its menu, promotions and floor plan are the source's.

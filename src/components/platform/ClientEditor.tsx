@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useState } from 'react';
 import type { ClientDetail, FeatureInfo, PackagePlan } from '@/api/contracts';
-import { ApiError } from '@/api/client';
+import { ApiError, isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import {
   useContent,
@@ -137,6 +137,8 @@ function ClientForm({
   const cancelChange = useCancelPlanChange(platformKey);
   const goLive = useGoLive(platformKey);
   const [goingLive, setGoingLive] = useState(false);
+  // A branch charging tax without its number (ADR-096): said in the dialog, which stays open.
+  const [untaxed, setUntaxed] = useState<string | null>(null);
   const [draft, setDraft] = useState<ClientDraft>(() => draftOf(client));
   const [downgrade, setDowngrade] = useState<Downgrade | null>(null);
   // A lower package: now, or from the paid term's end (while one runs).
@@ -704,7 +706,11 @@ function ClientForm({
       )}
       <Dialog
         open={goingLive}
-        onClose={() => !goLive.isPending && setGoingLive(false)}
+        onClose={() => {
+          if (goLive.isPending) return;
+          setGoingLive(false);
+          setUntaxed(null);
+        }}
         presentation="modal"
         title={t('platform.demo.title', { name: client.name })}
         footer={
@@ -712,7 +718,10 @@ function ClientForm({
             <Button
               variant="secondary"
               disabled={goLive.isPending}
-              onClick={() => setGoingLive(false)}
+              onClick={() => {
+                setGoingLive(false);
+                setUntaxed(null);
+              }}
             >
               {t('platform.suspend.cancel')}
             </Button>
@@ -723,11 +732,16 @@ function ClientForm({
                 void goLive
                   .mutateAsync({ id: client.id, by })
                   .then(() => showToast(t('platform.demo.done', { name: client.name })))
-                  .catch((error: unknown) =>
+                  .catch((error: unknown) => {
+                    if (isApiError(error, 'tax_number_missing')) {
+                      const branches = (error.body?.branches ?? []).join(', ');
+                      setUntaxed(t('platform.demo.taxNumber', { branches }));
+                      return;
+                    }
                     showToast(failedMessage(t, error, t('platform.demo.failed')), {
                       tone: 'error',
-                    }),
-                  )
+                    });
+                  })
               }
             >
               {t('platform.demo.confirm')}
@@ -735,7 +749,14 @@ function ClientForm({
           </div>
         }
       >
-        <p className={styles.dialogBody}>{t('platform.demo.body')}</p>
+        <div className={styles.dialogBody}>
+          <p>{t('platform.demo.body')}</p>
+          {untaxed && (
+            <Banner tone="err" icon="alert" live="assertive">
+              {untaxed}
+            </Banner>
+          )}
+        </div>
       </Dialog>
     </>
   );
