@@ -626,7 +626,14 @@ This visit's orders at a table, every guest's, for the bill.
 - **Response:** `200` [`OrderListResponse`](../src/api/contracts.ts) `{ orders }`, newest first.
 - **Errors:** `404 not_found` (unknown branch or table).
 - **Rules:**
-  - Today in the branch's time zone; cancelled orders excluded.
+  - The service day in the branch's time zone (ADR-099); cancelled orders excluded.
+  - This visit only (ADR-100, audit M22): the guest's own orders, and the others placed or added
+    to since staff last freed the table, or moved there since. The party before a "Free table"
+    is never on a new party's bill, nor readable by its code (`GET /orders/:id`: `404`). Ask for
+    the bill (`scope: table`) counts the same orders.
+  - Guests are never sent who took a payment (`by`), why the rest was left (`waiveReason`), staff
+    notes or proof photos (`note`, `proofs`), nor who gave a discount by hand or its note; staff
+    answers keep them.
 
 ### POST /orders/:id/rounds
 

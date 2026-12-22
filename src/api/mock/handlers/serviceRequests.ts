@@ -4,7 +4,7 @@ import type { ServiceRequest } from '@/types/service';
 import type { CreateServiceRequestResponse, ServiceRequestListResponse } from '../../contracts';
 import { fail, liveSession, objectBody, ok, stringField, type Handler } from '../context';
 import { SERVICE_REQUEST_TTL_MS } from '../rules';
-import { allOrders, branchOrders, tableOrders } from './orders';
+import { allOrders, branchOrders, tableFreedAt, tableOrders } from './orders';
 
 /** Not older than the TTL: the server still keeps it (resolved or not). */
 export const isRecent = (request: ServiceRequest, now: number) => {
@@ -64,7 +64,13 @@ export const createServiceRequest: Handler = async (ctx, { body: raw }) => {
     };
   } else {
     const billScope = scope as Extract<ServiceRequest, { kind: 'bill' }>['scope'];
-    const orders = tableOrders(allOrders(placed, history), table, now, createClock(branch));
+    const orders = tableOrders(
+      allOrders(placed, history),
+      table,
+      now,
+      createClock(branch),
+      tableFreedAt(ctx, branch.id, table),
+    );
     request = {
       ...base,
       kind: 'bill',

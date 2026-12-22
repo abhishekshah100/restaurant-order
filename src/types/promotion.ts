@@ -133,7 +133,8 @@ export type OrderDiscount =
       percent?: number;
       reason: ManualDiscountReason;
       note?: string;
-      by: string;
+      /** Who gave it: staff answers only (guests aren't told, audit M22). */
+      by?: string;
       at: string;
       amount: Price;
     };

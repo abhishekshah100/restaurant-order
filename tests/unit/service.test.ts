@@ -127,6 +127,15 @@ describe('table orders and bill', () => {
     expect(list.find((o) => isOwnOrder(o, SESSION))?.id).toBe('A1');
   });
 
+  it('leaves the party before a "Free table" off the bill, keeping the guest’s own (audit M22)', () => {
+    const before = order({ id: 'A7', placedBy: 'other', placedAt: '2026-10-03T19:00:00+05:30' });
+    const freedAt = '2026-10-03T19:30:00+05:30';
+    const list = tableOrders([a, b, c, before], 12, NOW, clock, freedAt);
+    // A3 came after; A1 and A2 are the guest's own; A7 was the earlier party's.
+    expect(list.map((o) => o.id)).toEqual(['A3', 'A1', 'A2']);
+    expect(tableOrders([c, before], 12, NOW, clock).map((o) => o.id)).toEqual(['A3', 'A7']);
+  });
+
   it('sums the whole table or just the guest’s orders', () => {
     const list = tableOrders([a, b, c], 12, NOW, clock);
     expect(billFor(list, 'table', SESSION)).toMatchObject({

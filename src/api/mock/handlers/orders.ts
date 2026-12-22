@@ -79,20 +79,36 @@ export function guestOrders(placed: readonly Order[], history: readonly Order[])
   return [...placed, ...own].sort((a, b) => Date.parse(b.placedAt) - Date.parse(a.placedAt));
 }
 
-/** This visit's billable orders at the table: today (branch time), not cancelled, newest first. */
+/**
+ * This visit's billable orders at the table: today (branch time), not cancelled, newest first;
+ * with `freedAt` (when staff last freed it), only the guest's own and those placed or added to
+ * since (the party before isn't on the bill: audit M22).
+ */
 export function tableOrders(
   orders: readonly Order[],
   table: number,
   now: number,
   clock: Clock,
+  freedAt?: string,
 ): Order[] {
+  const thisVisit = (o: Order) =>
+    !freedAt ||
+    o.placedBy === 'you' ||
+    Date.parse(o.rounds?.at(-1)?.placedAt ?? o.placedAt) > Date.parse(freedAt);
   return orders
     .filter(
       (o) =>
-        o.table === table && o.status !== 'cancelled' && isToday(o.placedAt, new Date(now), clock),
+        o.table === table &&
+        o.status !== 'cancelled' &&
+        isToday(o.placedAt, new Date(now), clock) &&
+        thisVisit(o),
     )
     .sort((a, b) => b.placedAt.localeCompare(a.placedAt));
 }
+
+/** When staff last freed a branch's table (ISO), if ever. */
+export const tableFreedAt = (ctx: MockContext, branchId: string, table: number) =>
+  ctx.db.tablesFreed.read()[`${branchId}:${String(table)}`];
 
 /* ---------- Validation ---------- */
 
@@ -251,7 +267,13 @@ export const listTableOrders: Handler = async (ctx, { params }) => {
   if (!branch || !Number.isInteger(table)) fail(404, 'not_found');
   const { placed, history } = await branchOrders(ctx, branch);
   const response: OrderListResponse = {
-    orders: tableOrders(allOrders(placed, history), table, ctx.now(), createClock(branch)),
+    orders: tableOrders(
+      allOrders(placed, history),
+      table,
+      ctx.now(),
+      createClock(branch),
+      tableFreedAt(ctx, branch.id, table),
+    ),
   };
   return ok(response);
 };
