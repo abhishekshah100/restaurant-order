@@ -1127,8 +1127,10 @@ Today's orders at the branch, every mode and state, in full; or a range of days,
   `401 unauthorized`, `403 forbidden`.
 - **Rules:**
   - Branch time zone; newest first; items, rounds, payment, timeline, pickup or delivery details.
-  - Without `from`/`to`, today. A range is branch calendar days, up to 90 days back and 31 days
-    long (`lib/dayRange`); a range up to today also has yesterday's orders still to pay.
+  - Without `from`/`to`, today: from the start of the service day (after a late evening, still
+    yesterday's until 4 hours after closing or today's opening; ADR-099). A range is branch
+    calendar days, up to 90 days back and 31 days long (`lib/dayRange`); a range up to today also
+    has yesterday's orders still to pay.
   - Feeds the Orders page, Payments, a table's Order history and the kitchen board; today's is
     polled every 15 s (60 s while the branch's events are connected), past days are not polled.
   - Mock: today only; it ignores the range and `compact`.

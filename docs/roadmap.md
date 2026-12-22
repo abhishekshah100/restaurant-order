@@ -356,7 +356,10 @@ is charged only with its number; no migration) is built, not released. T12 (each
 prefix: a new branch gets a free one, a prefix another branch has, removed ones too, is refused
 by name in Settings; no migration) is built, not released. T13 ("Served" names its branch:
 `POST /admin/branches/:branchId/orders/:id/served`, the old address kept for open screens and
-refusing a code it can't tell apart; no migration) is built, not released.
+refusing a code it can't tell apart; no migration) is built, not released. T15 (the service day
+ends after closing: after a late evening the floor, a table's bill and the kitchen keep it until
+4 hours after closing or today's opening; reports stay on the calendar day; API only, no
+migration) is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:
