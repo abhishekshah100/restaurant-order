@@ -621,8 +621,10 @@ For guests who do not order on their phone.
   and minimum, a delivery's area); **Edit details** (`EditOrderDetails`, loaded on first use)
   changes the name, number, pickup time or address until it's picked up or delivered, sending
   only what changed (`detailsChanges`); a new area's fee re-prices the bill.
-- Sold-out dishes are refused (422 `item_unavailable`); a disabled dine-in mode gives 409
-  `mode_unavailable`; an out-of-service table gives 409 `table_disabled`.
+- Sold-out dishes are refused (422 `item_unavailable`), and so are dishes taken off the menu, sent
+  without a size or with too many add-ons: the pad names them on its review, to take off or choose
+  again, and a dish taken off the menu while the pad is open comes off it, named; a disabled
+  dine-in mode gives 409 `mode_unavailable`; an out-of-service table gives 409 `table_disabled`.
 
 ## Requests
 

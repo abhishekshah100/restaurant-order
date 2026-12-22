@@ -1562,6 +1562,7 @@
     "titleAdd": "Add to order {order}",
     "subtitleAdd": "{name} · Table {table} · same bill, a new round for the kitchen",
     "billPaid": "Order {order} was paid while you were adding to it, so these dishes are kept as a new order for {name}. Check them and send.",
+    "cantSend": "Can't send these as they are: {items}. They may be off the menu now, or their size or extras changed. Take them off or choose again, then send.",
     "close": "Close",
     "back": "Back",
     "steps": {

@@ -6,6 +6,7 @@ import { OrderPad } from '@/components/admin/orderPad/OrderPad';
 import { CollectDialog } from '@/components/admin/payments/CollectDialog';
 import { RefundDialog } from '@/components/admin/payments/RefundDialog';
 import { AdminWorkspaceProvider } from '@/components/admin/shell/AdminWorkspace';
+import type { MenuCatalog } from '@/lib/menu';
 import type { AdminBranch } from '@/types/admin';
 import type { Order } from '@/types/order';
 import { ApiTestProvider, testBranch, testMenu } from '../apiState';
@@ -45,9 +46,11 @@ vi.mock('@/api/mutations', async (original) => ({
   useAddStaffRound: () => mutation,
   useTakeTableOrder: () => mutation,
 }));
+// One menu until a test changes it, as the real hook's (it keeps one per menu read).
+const menus: { current?: MenuCatalog } = {};
 vi.mock('@/api/adminDashboard', async (original) => ({
   ...(await original<object>()),
-  useBranchMenu: () => ({ sellable: testMenu() }),
+  useBranchMenu: () => ({ sellable: (menus.current ??= testMenu()) }),
 }));
 const toasts: string[] = [];
 vi.mock('@/context/ToastContext', async (original) => ({
@@ -119,6 +122,7 @@ beforeEach(() => {
   sent.length = 0;
   answers.length = 0;
   toasts.length = 0;
+  menus.current = undefined;
 });
 
 describe('cash paid in or out', () => {
@@ -200,6 +204,45 @@ describe("a waiter's added round", () => {
     expect(toasts.at(-1)).toBe(
       'Your first items were already added to order A105. Check it and add anything missing.',
     );
+  });
+
+  it('names the dishes the server can’t take as sent, on the pad, to take off and send again', async () => {
+    await open();
+    answers.push(({ onError }) =>
+      onError(new ApiError(422, 'x', { error: 'item_unavailable', items: ['Garlic Naan'] })),
+    );
+    press();
+    expect(
+      screen.getByText(
+        "Can't send these as they are: Garlic Naan. They may be off the menu now, or their size or extras changed. Take them off or choose again, then send.",
+      ),
+    ).toHaveProperty('tagName', 'P');
+    expect(toasts).toEqual([]);
+    expect(screen.getByText('Add to order A105')).toBeTruthy();
+  });
+
+  it('takes off, named, a dish taken off the menu meanwhile, and sends the rest', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: /Add more dishes/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Dahi Kebab' }));
+    fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
+    // Refused, and the menu read again has no garlic naan.
+    answers.push(({ onError }) => {
+      const full = testMenu();
+      menus.current = {
+        ...full,
+        getDish: (slug) => (slug === 'garlic-naan' ? undefined : full.getDish(slug)),
+      };
+      onError(new ApiError(422, 'x', { error: 'item_unavailable', items: ['Garlic Naan'] }));
+    });
+    press();
+    expect(screen.getByText('No longer available, so it comes off: Garlic Naan')).toBeTruthy();
+    expect(screen.queryByText(/Can't send these/)).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Quantity of Garlic Naan' })).toBeNull();
+    answers.push(added);
+    press();
+    expect(sent[1]?.body.lines).toEqual([expect.objectContaining({ dishSlug: 'dahi-kebab' })]);
+    expect(toasts.at(-1)).toBe('Added to order A105');
   });
 
   it('becomes a new order for the same guest, dishes kept, when the bill was paid meanwhile', async () => {

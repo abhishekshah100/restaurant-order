@@ -7,6 +7,7 @@ import {
   type DeliveryQuote,
 } from '@/lib/fulfilment';
 import { isAvailable, type MenuCatalog } from '@/lib/menu';
+import { addOnsFor } from '@/lib/options';
 import { calculateBill, itemTotal, type Bill } from '@/lib/pricing';
 import { activeOffers, applyOffers, discountsFor } from '@/lib/promotions';
 import type { Branch } from '@/types/branch';
@@ -179,10 +180,38 @@ export function offerLines(
   { menu, promotions, pricedAt }: Pick<OrderPricing, 'menu' | 'promotions' | 'pricedAt'>,
   { orderable = true }: { orderable?: boolean } = {},
 ): PricedLine[] {
-  const lines = priceLines(orderLines(body), menu);
+  const sent = orderLines(body);
+  if (orderable) assertSendable(sent, menu);
+  const lines = priceLines(sent, menu);
   if (lines.length === 0) fail(422, 'empty_order');
   if (orderable) assertOrderable(lines, menu);
   return applyOffers(lines, menu, activeOffers(promotions.offers, pricedAt, branch.timezone));
+}
+
+/**
+ * 422 item_unavailable naming what an order can't take as sent, as the backend does (audit M10):
+ * a dish no longer on the menu (its slug: the demo keeps no removed names), or one sent without
+ * one of its sizes or with more add-ons than it allows.
+ */
+function assertSendable(lines: readonly OrderLineRequest[], menu: MenuCatalog) {
+  const items = new Set<string>();
+  for (const line of lines) {
+    const dish = menu.getDish(line.dishSlug);
+    if (!dish) {
+      items.add(line.dishSlug);
+      continue;
+    }
+    const offered = new Set(addOnsFor(dish, line.variantId).map((a) => a.id));
+    const addOns = new Set(line.addOnIds.filter((id) => offered.has(id))).size;
+    const sized = (dish.variants?.length ?? 0) > 0;
+    if (
+      (sized && !dish.variants?.some((v) => v.id === line.variantId)) ||
+      (dish.maxAddOns !== undefined && addOns > dish.maxAddOns)
+    ) {
+      items.add(dish.name);
+    }
+  }
+  if (items.size > 0) fail(422, 'item_unavailable', { items: [...items] });
 }
 
 /**

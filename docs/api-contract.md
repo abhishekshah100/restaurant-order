@@ -220,6 +220,11 @@ where listed.
 | `table_disabled`       | 409    | The table is out of service                            |
 | `not_ready`            | 409    | The order or round is not ready to serve               |
 
+`item_unavailable` also answers, by name, a dish no longer on the menu, a dish with sizes sent
+without one of its own, and a dish with more add-ons than it allows (ADR-095), for every order,
+round and change, guest's or staff's. Nothing is stored; the order is checked and sent again. A
+promo code's quote still prices only what it can.
+
 ### Payments
 
 | Code                | Status | Meaning                                                       |

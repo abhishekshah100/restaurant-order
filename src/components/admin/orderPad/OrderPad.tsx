@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import { ApiError, isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useBranchMenu } from '@/api/adminDashboard';
+import { refreshAfter } from '@/api/refreshAfter';
 import { useContent } from '@/api/hooks';
 import {
   useAddStaffRound,
@@ -128,7 +129,7 @@ function Pad({
 }) {
   // What it opened for; adding to a bill that's paid meanwhile, a new order with the same dishes.
   const [target, setTarget] = useState(opened);
-  // Said on the review (not a toast, which would cover Send) when that happened.
+  // Said on the review (not a toast, which would cover Send): that, or dishes the server refused.
   const [notice, setNotice] = useState<string | undefined>();
   const t = useContent('common');
   const cart = useContent('cart');
@@ -138,6 +139,7 @@ function Pad({
     target.kind === 'phone' ? target.mode : target.kind === 'edit' ? target.mode : undefined;
   const mode = phoneMode ?? 'dineIn';
   const { showToast } = useToast();
+  const client = useQueryClient();
   // Dishes over the package's (ADR-056) can't be sold: the pad leaves them out.
   const { sellable: menu } = useBranchMenu(region);
   // Happy hour: the server takes the dine-in offers on now off a waiter's order, so the pad
@@ -214,6 +216,21 @@ function Pad({
   const [lines, setLines] = useState<CartLine[]>(() =>
     start.lines.reduce<CartLine[]>((all, l) => addLine(all, l.dish, l.config, l.quantity), []),
   );
+  // A dish taken off the menu while the pad is open comes off the pad, named on the review: the
+  // server refuses it (audit M10), and the review can't show it to take off.
+  const [seenMenu, setSeenMenu] = useState(menu);
+  const [dropped, setDropped] = useState<string[]>([]);
+  if (menu !== seenMenu) {
+    setSeenMenu(menu);
+    const gone = menu ? lines.filter((l) => !menu.getDish(l.dishSlug)) : [];
+    if (gone.length > 0) {
+      setLines(lines.filter((l) => !gone.includes(l)));
+      const names = gone.map((l) => seenMenu?.getDish(l.dishSlug)?.name ?? l.dishSlug);
+      setDropped([...new Set([...dropped, ...names])]);
+      // Said by the note above; another dish refused is named again on the next Send.
+      setNotice(undefined);
+    }
+  }
   const [step, setStep] = useState<'menu' | 'review'>(target.kind === 'edit' ? 'review' : 'menu');
   const [choosing, setChoosing] = useState<Choosing | null>(null);
   const [guest, setGuest] = useState(target.kind === 'new' ? (target.guest ?? '') : '');
@@ -293,8 +310,19 @@ function Pad({
       });
       onClose();
     };
-    const failed = (error: unknown) =>
+    // Dishes it can't take as sent (taken off the menu, a size or extras changed): named on the
+    // review, to take off or choose again (audit M10).
+    const unavailable = (error: unknown) => {
+      if (!isApiError(error, 'item_unavailable')) return false;
+      // Read the menu again: a dish taken off it comes off the pad.
+      void refreshAfter(client, 'menuChanged', region.id);
+      setNotice(t('adminOrderPad.cantSend', { items: (error.body?.items ?? []).join(', ') }));
+      return true;
+    };
+    const failed = (error: unknown) => {
+      if (unavailable(error)) return;
       showToast(failedMessage(t, error, t('adminOrderPad.failed')), { tone: 'error' });
+    };
     const note = kitchenNote.trim() || undefined;
     if (target.kind === 'phone') {
       setTried(true);
@@ -322,6 +350,7 @@ function Pad({
             onClose();
           },
           onError: (error) => {
+            if (unavailable(error)) return;
             const code = error instanceof ApiError ? error.code : undefined;
             const known = PHONE_REFUSALS.find((c) => c === code);
             showToast(
@@ -463,7 +492,7 @@ function Pad({
         lines={priced.offered}
         bill={priced.bill}
         onQuantity={(key, quantity) => setLines(setQuantity(lines, key, quantity))}
-        removed={start.skipped}
+        removed={[...start.skipped, ...dropped]}
         notice={notice}
         onAddMore={() => setStep('menu')}
         guest={guest}

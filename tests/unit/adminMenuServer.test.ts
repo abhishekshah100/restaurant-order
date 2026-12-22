@@ -121,6 +121,52 @@ describe('dish availability (mock)', () => {
     );
   });
 
+  it('refuses, by name, a dish sent without its size, with too many add-ons, or not on the menu', async () => {
+    const session = await guest();
+    const send = (line: Record<string, unknown>) =>
+      call('POST', 'orders', {
+        sessionId: session.id,
+        customerName: 'Ananya Rao',
+        method: 'counter',
+        kitchenNote: '',
+        lines: [
+          {
+            addOnIds: [],
+            options: {},
+            removals: [],
+            instructions: [],
+            note: '',
+            quantity: 1,
+            ...line,
+          },
+        ],
+        fulfilment: { mode: 'dineIn' },
+      });
+    const refused = async (line: Record<string, unknown>) => {
+      const res = await send(line);
+      expect(res.status).toBe(422);
+      return res.body;
+    };
+    expect(await refused({ dishSlug: 'paneer-tikka' })).toEqual({
+      error: 'item_unavailable',
+      items: ['Paneer Tikka'],
+    });
+    const pasta = {
+      dishSlug: 'truffle-mushroom-pasta',
+      variantId: 'regular',
+      addOnIds: ['parmesan', 'grilled-mushrooms', 'garlic-bread', 'chilli-flakes'],
+    };
+    expect(await refused(pasta)).toEqual({
+      error: 'item_unavailable',
+      items: ['Truffle Mushroom Pasta'],
+    });
+    expect(await refused({ dishSlug: 'no-such-dish' })).toEqual({
+      error: 'item_unavailable',
+      items: ['no-such-dish'],
+    });
+    expect((await send({ ...pasta, addOnIds: pasta.addOnIds.slice(0, 3) })).status).toBe(201);
+  });
+
   it('refuses an unknown state, size or dish, and needs a staff session', async () => {
     expect((await setAvailability('dahi-kebab', { availability: { status: 'gone' } })).status).toBe(
       400,
@@ -267,7 +313,8 @@ describe('removing, reordering, categories, pictures (mock)', () => {
     expect(after.dishes.some((d) => d.slug === 'chilli-garlic-prawns')).toBe(false);
     expect(after.chefsPicks).not.toContain('chilli-garlic-prawns');
     expect(after.trendingTonight).not.toContain('chilli-garlic-prawns');
-    expect(error(await order(await guest(), prawns))).toBe('empty_order');
+    // Refused by name, as the backend does (audit M10); the demo names it by its slug.
+    expect(error(await order(await guest(), prawns))).toBe('item_unavailable');
   });
 
   it("reorders a category's dishes, exactly those dishes", async () => {

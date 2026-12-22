@@ -348,7 +348,10 @@ sent twice after a lost answer is recorded once
 payment taken in person once per press, is released too (2026-12-18, no migration). T09 ("Mark
 made" reaches the server and stays made; migration `20270102090000_order_round_made`) is released
 too (2026-12-21). T10 (a paid bill never goes up: a waiter's round on it becomes a new order, a
-paid delivery keeps its fee; no migration) is built, not released. Next: T14, T19.
+paid delivery keeps its fee; no migration) is built, not released. T14 (write-off limits) is put
+off (2026-12-22). T19 (an order takes its dishes as the menu has them: no size, too many add-ons
+or a dish taken off the menu is refused by name, never priced another way; no migration) is
+built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:
