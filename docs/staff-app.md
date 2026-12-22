@@ -216,8 +216,7 @@ Each person sees only the pages their role opens (`navFor`).
 
 - **Sidebar** (1024px and up): Home, then each group under a small heading (**Service**,
   **Money**, **Manage**, **Reports**; `navGroups`, empty groups left out), and Settings at the
-  foot above the signed-in admin and Sign out (its **Change password** lock button is commented
-  out since 2026-12-10, until the feature gets another place).
+  foot above the signed-in admin, with **Change password** (a lock button) beside Sign out.
 - **Phone** (below 1024px): the bottom bar holds the role's first four pages in that order
   (`splitTabs`: a waiter's Home, Tables, Orders, Requests; a cashier's Payments, Cash
   register…), never Settings, then More. **More** is a sheet: the admin's name and branch (status,
@@ -226,12 +225,14 @@ Each person sees only the pages their role opens (`navFor`).
   `EditTabsDialog`): tick up to four pages for the bar; the rest stay in More. Kept on this phone
   per signed-in person (`olive.phone-tabs.v1`, by staff id), so two people sharing a tablet keep
   their own; a page the person can no longer open drops out and the role's next page fills the
-  gap; the bar keeps nav order; **Back to default** undoes it. **Change password** (hidden everywhere since 2026-12-10,
-  its buttons in the sidebar, More and the kitchen's account menu commented out until it gets a
-  new place; `components/admin/ChangePasswordDialog`): the current
+  gap; the bar keeps nav order; **Back to default** undoes it. **Change password** (beside Sign
+  out in the sidebar, More and the kitchen's account menu: back 2026-12-22, audit M23, T17;
+  `components/admin/ChangePasswordDialog`): the current
   password, then the new one twice (PATCH /admin/sessions/current/password); this device stays
   signed in, every other one is signed out. A forgotten password: a manager resets a staff
-  member's (Settings › Staff), the platform console an owner's (client page › Owners).
+  member's (Settings › Staff), the platform console an owner's (client page › Owners). A new
+  client's owner (the platform's New client) chooses their own at first sign-in, like anyone
+  given a password by someone else; demo logins from Dev setup keep theirs.
 
 `activeNavId` maps a pathname to its item (sub-pages such as `orders/history/` count as Orders).
 Labels are `common › adminShell.nav.<id>` (plain words: Stock, Purchases, Activity log — also each page's title); group headings `adminShell.nav.groups.<group>`.

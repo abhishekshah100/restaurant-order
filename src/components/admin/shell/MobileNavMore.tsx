@@ -23,8 +23,7 @@ export function MobileNavMore({
   onClose: close,
   onSwitchBranch,
   onEditTabs,
-  // Change password is parked here until it gets a new place (2026-12-10).
-  // onChangePassword,
+  onChangePassword,
   onSignOut,
 }: {
   active: AdminNavId | undefined;
@@ -137,7 +136,6 @@ export function MobileNavMore({
           </span>
           <span className={styles.rowLabel}>{t('adminShell.tabs.edit')}</span>
         </button>
-        {/* Change password: hidden until it gets a new place (2026-12-10), as in the sidebar.
         <button
           type="button"
           className={styles.row}
@@ -151,7 +149,6 @@ export function MobileNavMore({
           </span>
           <span className={styles.rowLabel}>{t('adminShell.account.password')}</span>
         </button>
-        */}
         <button
           type="button"
           className={cx(styles.row, styles.signOut)}

@@ -39,8 +39,7 @@ export function Sidebar({
   time,
   adminName,
   onSwitchBranch,
-  // Change password is parked here until it gets a new place (2026-12-10).
-  // onChangePassword,
+  onChangePassword,
   onSignOut,
 }: SidebarProps) {
   const t = useContent('common');
@@ -124,7 +123,6 @@ export function Sidebar({
             </span>
             <span aria-hidden="true">{adminName}</span>
           </span>
-          {/* Change password: hidden until it moves somewhere else (2026-12-10).
           <button
             type="button"
             className={styles.signOut}
@@ -134,7 +132,6 @@ export function Sidebar({
           >
             <Icon name="lock" size="sm" />
           </button>
-          */}
           <button
             type="button"
             className={styles.signOut}

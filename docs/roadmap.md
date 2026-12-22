@@ -361,7 +361,9 @@ ends after closing: after a late evening the floor, a table's bill and the kitch
 4 hours after closing or today's opening; reports stay on the calendar day; API only, no
 migration) is built, not released. T16 (a new party sees only its own table: the party
 before a "Free table" is off a new party's bill, and staff names, notes, proofs and write-off
-reasons never reach guests; no migration) is built, not released.
+reasons never reach guests; no migration) is built, not released. T17 (owners choose their own
+password: a new client's owner chooses one at first sign-in, and Change password is back beside
+Sign out on computer, phone and kitchen; no migration) is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:
