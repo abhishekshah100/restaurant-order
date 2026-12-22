@@ -3,11 +3,17 @@
 import { useContent } from '@/api/hooks';
 import { Input, Select } from '@/components/ui';
 import { formatRate, calculateBill } from '@/lib/pricing';
-import { splitRate, taxErrors, taxWording, withTax } from '@/lib/branchSettings';
+import { prefixSharedWith, splitRate, taxErrors, taxWording, withTax } from '@/lib/branchSettings';
 import type { TaxLineSettings, TaxSettings } from '@/types/branchSettings';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { NumberField } from '../shared/NumberField';
-import { SettingsCard, SettingsEditor, SettingsNote, ToggleRow } from '../shared/SettingsEditor';
+import {
+  SettingsCard,
+  SettingsEditor,
+  SettingsNote,
+  ToggleRow,
+  usePrefixWords,
+} from '../shared/SettingsEditor';
 import styles from './TaxEditor.module.css';
 
 /** The service charge a branch starts with when staff switch it on. */
@@ -38,16 +44,31 @@ export function TaxEditor() {
     const first = value.lines[0]?.labelKey;
     return t(`adminSettings.tax.taxNames.${first === 'gst' || first === 'vat' ? first : 'tax'}`);
   };
+  const prefixWords = usePrefixWords();
 
   return (
     <SettingsEditor
       section="tax"
       title={t('adminSettings.sections.tax.title')}
       subtitle={t('adminSettings.tax.subtitle')}
-      check={(value, data) => taxErrors(value, data.settings.tax, data.settings.details.country)}
-      messageVars={(value) => ({ tax: taxNameOf(value) })}
+      check={(value, data) => [
+        ...taxErrors(value, data.settings.tax, data.settings.details.country),
+        // Its invoices mustn't start like another branch's (ADR-097).
+        ...(prefixSharedWith(
+          'tax',
+          data.settings.details.orderPrefix,
+          value.invoicePrefix,
+          data.choices.takenPrefixes,
+        )
+          ? (['invoicePrefixTaken'] as const)
+          : []),
+      ]}
+      messageVars={(value, data) => ({
+        tax: taxNameOf(value),
+        ...prefixWords('tax', data.settings.details.orderPrefix, value.invoicePrefix, data),
+      })}
     >
-      {({ value, set, saved, errors }) => {
+      {({ value, set, saved, errors, data }) => {
         const taxName = taxNameOf(value);
         const wording = taxWording(region.country, value);
         const setLine = (index: number, next: Partial<TaxLineSettings>) =>
@@ -134,7 +155,17 @@ export function TaxEditor() {
                   error={
                     errors.includes('invoicePrefix')
                       ? t('adminSettings.errors.invoicePrefix')
-                      : undefined
+                      : errors.includes('invoicePrefixTaken')
+                        ? t(
+                            'adminSettings.errors.invoicePrefixTaken',
+                            prefixWords(
+                              'tax',
+                              data.settings.details.orderPrefix,
+                              value.invoicePrefix,
+                              data,
+                            ),
+                          )
+                        : undefined
                   }
                   onChange={(event) =>
                     set({ ...value, invoicePrefix: event.target.value.toUpperCase() })

@@ -16,6 +16,7 @@ import type {
   PaymentQr,
   PaymentSettings,
   PickupSettings,
+  TakenPrefix,
   TaxSettings,
 } from '@/types/branchSettings';
 import { PAYMENT_CHANNELS } from '@/types/branchSettings';
@@ -47,6 +48,39 @@ function textErrors(
   const v = trimmed(value);
   if (required && !v) return [required];
   return v.length > max ? [long] : [];
+}
+
+/** A prefix as typed: trimmed, in capitals. */
+const prefixOf = (prefix: string | undefined): string => (prefix ?? '').trim().toUpperCase();
+
+/**
+ * Whether invoices starting `a` and `b` could share a number: the same, or one is the other's
+ * credit notes (THA's are numbered THAC/…).
+ */
+const sameNumbers = (a: string, b: string): boolean => a === b || a === `${b}C` || `${a}C` === b;
+
+/**
+ * The other branch whose prefix a branch would share (audit M14): for Branch details, its order
+ * prefix on that branch's order codes, or on its invoices when this branch's invoices start with
+ * the order prefix too (no invoice prefix of its own); for Tax, the prefix its invoices start
+ * with on that branch's invoices or credit notes (those it has issued, before a change too). The
+ * server's checks too.
+ */
+export function prefixSharedWith(
+  section: 'details' | 'tax',
+  orderPrefix: string | undefined,
+  invoicePrefix: string | undefined,
+  taken: readonly TakenPrefix[] = [],
+): TakenPrefix | undefined {
+  const order = prefixOf(orderPrefix);
+  const invoice = prefixOf(invoicePrefix);
+  const onInvoices = (p: string) => taken.find((b) => sameNumbers(p, b.invoicePrefix));
+  if (section === 'tax') {
+    const starts = invoice || order;
+    return starts ? onInvoices(starts) : undefined;
+  }
+  if (!order) return undefined;
+  return taken.find((b) => b.orderPrefix === order) ?? (invoice ? undefined : onInvoices(order));
 }
 
 /**

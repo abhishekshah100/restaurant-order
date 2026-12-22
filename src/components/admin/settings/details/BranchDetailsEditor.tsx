@@ -21,13 +21,21 @@ import {
   detailsErrors,
   dialCodeOf,
   orderCodeOf,
+  prefixSharedWith,
   type SettingsError,
 } from '@/lib/branchSettings';
 import { createClock } from '@/lib/clock';
 import { createMoney } from '@/lib/money';
+import type { BranchSettingsResponse } from '@/api/contracts';
 import type { BranchDetails } from '@/types/branchSettings';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
-import { FieldGrid, SettingsCard, SettingsEditor, SettingsNote } from '../shared/SettingsEditor';
+import {
+  FieldGrid,
+  SettingsCard,
+  SettingsEditor,
+  SettingsNote,
+  usePrefixWords,
+} from '../shared/SettingsEditor';
 import { BranchPhotoField } from './BranchPhotoField';
 
 /** The details typed into a text field. */
@@ -49,6 +57,7 @@ const FIELD_OF: Partial<Record<SettingsError, keyof BranchDetails>> = {
   wifiLong: 'wifiName',
   taglineLong: 'tagline',
   orderPrefix: 'orderPrefix',
+  orderPrefixTaken: 'orderPrefix',
   orderStart: 'orderStart',
   image: 'image',
   country: 'country',
@@ -70,20 +79,38 @@ export function BranchDetailsEditor() {
   const others = useBranches()
     .filter((b) => b.id !== branch.id)
     .map((b) => b.shortName);
+  const prefixWords = usePrefixWords();
+  /** Its order prefix and invoices as saved, against the other branches' (ADR-097). */
+  const prefixVars = (value: BranchDetails, data: BranchSettingsResponse) =>
+    prefixWords('details', value.orderPrefix, data.settings.tax.invoicePrefix, data);
 
   return (
     <SettingsEditor
       section="details"
       title={t('adminSettings.sections.details.title')}
       subtitle={t('adminSettings.details.subtitle')}
-      check={(value) => detailsErrors(value, others)}
-      messageVars={(value) => ({ dialCode: dialCodeOf(value.country) })}
+      check={(value, data) => [
+        ...detailsErrors(value, others),
+        ...(prefixSharedWith(
+          'details',
+          value.orderPrefix,
+          data.settings.tax.invoicePrefix,
+          data.choices.takenPrefixes,
+        )
+          ? (['orderPrefixTaken'] as const)
+          : []),
+      ]}
+      messageVars={(value, data) => ({
+        dialCode: dialCodeOf(value.country),
+        ...prefixVars(value, data),
+      })}
     >
-      {({ value, saved, set, errors }) => {
+      {({ value, saved, set, errors, data }) => {
         const dialCode = dialCodeOf(value.country);
+        const vars = { dialCode, ...prefixVars(value, data) };
         const errorFor = (field: keyof BranchDetails) => {
           const code = errors.find((e) => FIELD_OF[e] === field);
-          return code ? t(`adminSettings.errors.${code}`, { dialCode }) : undefined;
+          return code ? t(`adminSettings.errors.${code}`, vars) : undefined;
         };
         const field = (key: TextField) => ({
           id: `branch-${key}`,

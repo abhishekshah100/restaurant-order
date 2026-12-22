@@ -868,6 +868,10 @@ Opens a new branch (Settings › Branches).
     has its own calendar (Nepal); left out, the country's own.
   - The phone must start with the country code of `details.country`.
   - The creator manages it at once; guests can choose it; it starts open. Never reuse an id.
+  - Its order prefix is the first free one from its short name among the restaurant's branches,
+    removed ones included, on order codes and invoices (Thali House next to Thamel's THA: THAL,
+    then THALI, then THB…); one asked for in `details.orderPrefix` must be free (`400`,
+    `orderPrefixTaken`). Branches added at once never share one (ADR-097).
 
 ### DELETE /admin/branches/:branchId
 
@@ -910,7 +914,11 @@ The branch's settings as the Settings pages edit them, and what they may choose 
 - **Errors:** `401 unauthorized`, `403 forbidden`.
 - **Rules:**
   - One section per page (details, hours, tax, payments, delivery, pickup, …); `choices` lists the
-    payment methods the branch's region offers on each screen.
+    payment methods the branch's region offers on each screen, and `takenPrefixes` the prefixes
+    the restaurant's other branches use (`{ branch, removed, orderPrefix, invoicePrefix }`, the
+    invoice prefix being what their invoices start with; one already printed on their invoices or
+    credit notes before a change comes as one more, with `orderPrefix: ''`; ADR-097). Optional:
+    the demo has none.
 
 ### PATCH /admin/branches/:branchId/settings
 
@@ -931,6 +939,11 @@ Replaces the sections sent, each whole; the others stay.
   - `details.orderPrefix` (1 to 5 capital letters) and `details.orderStart` (1 to 999999) number
     new orders (`UDY-001`). A new prefix starts at `orderStart` again; a lower start never reuses
     a number. A branch left without them takes its short name's letters, from 1.
+  - Each prefix belongs to one branch of the restaurant, removed ones included (ADR-097): saving
+    `details` refuses an order prefix on another branch's order codes, or on its invoices while
+    this branch's invoices use the order prefix (`orderPrefixTaken`); saving `tax` refuses
+    invoices that would start like another branch's, now or on ones it issued, credit notes'
+    (`THAC` for `THA`) included (`invoicePrefixTaken`). Another restaurant's prefixes don't count.
   - `tax.enabled` switches the branch's taxes on or off (the rates are kept); off, new bills
     have no tax lines and are called "Bill of supply" (India) or "Bill" (elsewhere).
     `tax.taxId` (GSTIN in India, PAN in Nepal, `taxIdOf`) is printed on bills; empty for none.

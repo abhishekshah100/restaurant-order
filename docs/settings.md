@@ -173,7 +173,10 @@ Key rules:
   differ (case-insensitively) from every other branch's. The phone must be `+` and 8–15 digits and
   start with the country's dial code. Country, IANA time zone, locale and currency must be known
   values. The order prefix, when sent, is 1 to 5 capital letters; the start number a whole number
-  from 1 to 999999 (`LIMITS.orderStart`).
+  from 1 to 999999 (`LIMITS.orderStart`). The order prefix is no other branch's of the restaurant,
+  removed ones included, on order codes, nor on invoices while this branch's invoices use the
+  order prefix (`orderPrefixTaken`, audit M14, ADR-097: `prefixSharedWith` against the server's
+  `choices.takenPrefixes`; the demo has no prefixes).
 - **Help page:** Wi-Fi name ≤ 40 characters, password ≤ 63; each social link an `https` address
   on that network's own site (`isSocialUrl`; "https://" is added when left off); up to 20
   questions, each with a question (≤ 120) and an answer (≤ 1000). An empty pair is dropped.
@@ -188,7 +191,10 @@ Key rules:
   It is stored in capitals without spaces (`cleanTaxId`). While tax is charged it is needed
   (`taxIdRequired`, audit H4): saving refused until it's added or tax is off. The registered
   business name is at most
-  120 characters; the invoice prefix, when set, 1 to 5 capital letters.
+  120 characters; the invoice prefix, when set, 1 to 5 capital letters. What invoices start with
+  (the invoice prefix, else the order prefix) is on no other branch's invoices
+  (`invoicePrefixTaken`, ADR-097), counting the prefixes already printed on them before a change
+  and their credit notes' (THA's are THAC/…); another branch's order codes don't count.
 - **Payments:** every channel (`checkout`, `bill`, `takeaway`, `delivery`) has at least one
   method, all from the region's choices, without duplicates; a recommended method must be one of
   them; at-table methods likewise non-empty and known.
@@ -284,7 +290,9 @@ Fields:
   (1 to 5 capital letters, typed in any case) and the number new orders count up from, with an
   example (`orderCodeOf`: `UDY` and 1 give `UDY-001`). A new prefix starts at the start number
   again; numbers already used are never given again. Each order also gets a daily token (from 1
-  every day), which staff screens and the guest's confirmation and tracking show.
+  every day), which staff screens and the guest's confirmation and tracking show. A prefix
+  another branch has is named under the box ("THA is already used by Thamel. Choose another.";
+  "a removed branch" for one removed), and a new branch gets one of its own (THA, else THAL…).
 
 Region (editable):
 
@@ -458,7 +466,8 @@ Rules:
   - **Registered business name** (`legalName`): as on the tax registration; empty uses the
     branch name.
   - **Invoice number prefix** (`invoicePrefix`): 1 to 5 capital letters, for example `OLV` for
-    `OLV/26-27/000001`; empty uses the order prefix. New invoices only.
+    `OLV/26-27/000001`; empty uses the order prefix. New invoices only. Never the same as another
+    branch's invoices (named under the box).
   - India only: **SAC code** (`sacCode`; empty uses 996331, restaurant service) and **FSSAI
     licence number** (`fssai`, 14 digits).
 - Invoices are numbered per financial year (Nepal's year runs Shrawan–Asar). The year is worked

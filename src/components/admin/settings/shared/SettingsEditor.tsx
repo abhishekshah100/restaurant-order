@@ -8,7 +8,7 @@ import { useBranchSettings, useContent } from '@/api/hooks';
 import { useUpdateBranchSettings } from '@/api/mutations';
 import { Button, EmptyState, Icon } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
-import { sameSettings, type SettingsError } from '@/lib/branchSettings';
+import { prefixSharedWith, sameSettings, type SettingsError } from '@/lib/branchSettings';
 import { cx } from '@/lib/cx';
 import type { BranchSettings, BranchSettingsSection } from '@/types/branchSettings';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
@@ -47,7 +47,7 @@ export function SettingsEditor<K extends BranchSettingsSection>({
   /** The draft's problems (lib/branchSettings), shown in the save bar; Save waits for none. */
   check: (value: BranchSettings[K], data: BranchSettingsResponse) => SettingsError[];
   /** Values the problems' words take (e.g. the phone's `{dialCode}`). */
-  messageVars?: (value: BranchSettings[K]) => Vars;
+  messageVars?: (value: BranchSettings[K], data: BranchSettingsResponse) => Vars;
   children: (form: SectionForm<K>) => ReactNode;
 }) {
   const t = useContent('common');
@@ -106,7 +106,7 @@ function Editor<K extends BranchSettingsSection>({
   title: string;
   subtitle: string;
   check: (value: BranchSettings[K], data: BranchSettingsResponse) => SettingsError[];
-  messageVars?: (value: BranchSettings[K]) => Vars;
+  messageVars?: (value: BranchSettings[K], data: BranchSettingsResponse) => Vars;
   data: BranchSettingsResponse;
   children: (form: SectionForm<K>) => ReactNode;
 }) {
@@ -150,7 +150,7 @@ function Editor<K extends BranchSettingsSection>({
         <SaveBar
           problem={
             errors.length > 0
-              ? t(`adminSettings.errors.${errors[0]}`, messageVars?.(value))
+              ? t(`adminSettings.errors.${errors[0]}`, messageVars?.(value, data))
               : undefined
           }
           saving={save.isPending}
@@ -304,6 +304,33 @@ export function useNumberText(
     if (!Object.is(parse(text), value)) setText(value === undefined ? '' : format(value));
   }
   return [text, setText] as const;
+}
+
+/**
+ * The words for a prefix another branch of the restaurant uses (ADR-097): `{prefix}` as this
+ * branch's order codes or invoices would start, `{branch}` the other branch's short name ("a
+ * removed branch" for one removed). For Branch details (`details`) or Tax (`tax`).
+ */
+export function usePrefixWords() {
+  const t = useContent('common');
+  return (
+    section: 'details' | 'tax',
+    orderPrefix: string | undefined,
+    invoicePrefix: string | undefined,
+    data: BranchSettingsResponse,
+  ): Vars => {
+    const shared = prefixSharedWith(
+      section,
+      orderPrefix,
+      invoicePrefix,
+      data.choices.takenPrefixes,
+    );
+    const prefix = (section === 'tax' && invoicePrefix?.trim()) || orderPrefix || '';
+    return {
+      prefix: prefix.trim().toUpperCase(),
+      branch: shared?.removed ? t('adminSettings.details.removedBranch') : (shared?.branch ?? ''),
+    };
+  };
 }
 
 /** "2.5" → 2.5; "" → undefined; anything else → NaN. At most two decimals. */

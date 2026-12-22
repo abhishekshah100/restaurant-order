@@ -352,7 +352,9 @@ paid delivery keeps its fee; no migration) is built, not released. T14 (write-of
 off (2026-12-22). T19 (an order takes its dishes as the menu has them: no size, too many add-ons
 or a dish taken off the menu is refused by name, never priced another way; no migration) is
 built, not released. T11 (VAT is a choice: a new client is asked whether it's registered, and tax
-is charged only with its number; no migration) is built, not released.
+is charged only with its number; no migration) is built, not released. T12 (each branch its own invoice
+prefix: a new branch gets a free one, a prefix another branch has, removed ones too, is refused
+by name in Settings; no migration) is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

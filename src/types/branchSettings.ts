@@ -207,7 +207,22 @@ export interface PaymentChoices {
   qr: AtTableMethodKey[];
 }
 
+/**
+ * Another branch of the restaurant (removed ones too: their invoices keep their numbers) and
+ * the prefixes it uses: on its order codes, and on its invoices (its invoice prefix, else its
+ * order prefix). A prefix already on its invoices or credit notes from before a change comes as
+ * one more, with an empty `orderPrefix`. ADR-097.
+ */
+export interface TakenPrefix {
+  branch: string;
+  removed: boolean;
+  orderPrefix: string;
+  invoicePrefix: string;
+}
+
 /** What the settings pages may choose from. */
 export interface BranchSettingsChoices {
   payments: PaymentChoices;
+  /** The prefixes the restaurant's other branches use (the server's: the demo has none). */
+  takenPrefixes?: TakenPrefix[];
 }
