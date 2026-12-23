@@ -380,7 +380,10 @@ is built, not released. T23 (money an order's change gives back to a guest who p
 waits in To collect until someone hands it over, the way it went; only then does cash leave the
 open drawer; the kitchen is never held up; no migration) is built, not released. T24 (each
 refused closing count is in the audit log as typed; bookings' advances by card or a wallet are in
-those ways' expected totals at the close; no migration) is built, not released.
+those ways' expected totals at the close; no migration) is built, not released. T25 (a booking's
+advance moves once: of two changes at the same moment one goes through, the other is told the
+booking changed; restoring a cancelled booking holds its kept advance again; no migration) is
+built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

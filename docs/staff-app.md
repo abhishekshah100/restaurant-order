@@ -819,7 +819,9 @@ Behaviour:
 - Overlapping a booked or seated booking returns 409 `table_taken` with the clashing booking.
   Back-to-back bookings are fine.
 - Status changes: seat (booked, from an hour before), no-show (booked, after its time), cancel
-  (booked), restore (from cancelled or no-show). Seating makes the table `seated` on the plan.
+  (booked), restore (from cancelled or no-show; a kept advance is held again, a refunded one
+  stays refunded). Two people changing one booking at once: the second sees "This booking has
+  changed meanwhile" and the list refreshes. Seating makes the table `seated` on the plan.
   A booking left unseated past the branch's grace time becomes a no-show by itself (staff can
   undo it).
 - **Booking rules** (`BookingRulesDialog`): when a late party becomes a no-show, when a deposit is

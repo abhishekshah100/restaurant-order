@@ -1544,7 +1544,10 @@ Seats, cancels, marks a no-show, or restores a booking.
   - `seated`: from `booked`, from an hour before its time; the table shows seated until the guests
     order or staff free it.
   - `cancelled`: from `booked`. `noShow`: from `booked`, once its time has passed.
-  - `booked`: restores a cancelled or no-show booking if the table is still free.
+  - `booked`: restores a cancelled or no-show booking if the table is still free. A kept advance
+    is held again; a refunded one stays refunded.
+  - Two changes at the same moment: one goes through, the other gets `409 reservation_closed`
+    (the advance moves once).
   - Records who changed it and when.
 
 ## Kitchen
