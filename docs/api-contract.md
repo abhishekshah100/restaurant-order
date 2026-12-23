@@ -1787,6 +1787,8 @@ Payments › Invoices. Backend only. Types in [`contracts/invoices.ts`](../src/a
   charges, round-off; a credit note names its invoice and reason) and `printLog`.
 - `…/prints` answers `{ copy }`: 0 is the original, later ones are marked as copies.
 - `register.csv` is read as bytes (`backendBlob`) and saved with `lib/saveFile › downloadFile`.
+  Its `Is_Realtime` column is always `N`: nothing is sent to the tax office as it happens (API
+  ADR-112).
   It needs `reports.view` or `cash.review`: the register is for tax filing, so it stays on a
   package without the sales report (whose `reports.*` permissions the server drops).
 - A credit note lists the refunded dishes when the latest refunds add up exactly to its amount.
