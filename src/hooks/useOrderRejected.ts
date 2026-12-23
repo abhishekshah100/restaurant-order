@@ -15,7 +15,8 @@ import { promoError } from './useFulfilment';
  * dish in it just sold out (the menu is read again), because staff paused or closed ordering or
  * took the table out of service,
  * or because its promo code no longer applies, with an error toast and the step where it can be fixed (the cart shows why the code
- * doesn't apply). Returns false for any other error.
+ * doesn't apply). Before texts start, a number with unpaid takeaway or delivery orders open, or
+ * too many from one connection, is told so where it is. Returns false for any other error.
  */
 export function useOrderRejected(): (error: unknown) => boolean {
   const router = useRouter();
@@ -60,6 +61,14 @@ export function useOrderRejected(): (error: unknown) => boolean {
         // Staff took something off since the guest's menu was read: read it again.
         void client.invalidateQueries({ queryKey: branchMenuQuery(branch.id).queryKey });
         return fix(t('unavailable', { items: list.format(error.body?.items ?? []) }), '/cart/');
+      }
+      if (isApiError(error, 'too_many_unpaid_orders')) {
+        showToast(t('tooManyUnpaid'), { tone: 'error' });
+        return true;
+      }
+      if (isApiError(error, 'rate_limited')) {
+        showToast(t('tooManyOrders'), { tone: 'error' });
+        return true;
       }
       if (isApiError(error, 'below_minimum')) {
         const amount = money.format(error.body?.shortBy ?? 0);

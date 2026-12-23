@@ -363,7 +363,11 @@ migration) is built, not released. T16 (a new party sees only its own table: the
 before a "Free table" is off a new party's bill, and staff names, notes, proofs and write-off
 reasons never reach guests; no migration) is built, not released. T17 (owners choose their own
 password: a new client's owner chooses one at first sign-in, and Change password is back beside
-Sign out on computer, phone and kitchen; no migration) is built, not released.
+Sign out on computer, phone and kitchen; no migration) is built, not released. T18 (limits for
+numbers no code proved: at most 2 open unpaid takeaway or delivery orders per number or visit and
+10 an hour per connection while codes are fixed, "Number not confirmed" for staff, and only
+proven orders open by number once texts start; **migration** `order_phone_confirmed`, applied
+before the API) is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

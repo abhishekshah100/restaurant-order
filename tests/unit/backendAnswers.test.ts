@@ -111,6 +111,20 @@ describe("a backend order in the screens' shape", () => {
     expect(order.readyBy).toBe('8:07 PM');
   });
 
+  it('tells staff when no code confirmed a guest’s number, and nothing otherwise (ADR-102)', async () => {
+    const takeaway = { mode: 'takeaway' as const, customerPhone: '9876543210' };
+    const unconfirmed = await read(
+      backendOrder({ ...takeaway, phoneUnconfirmed: true }),
+      'admin/branches/blr-indiranagar/orders/A007',
+    );
+    expect(unconfirmed).toMatchObject({ customerPhone: '9876543210', phoneUnconfirmed: true });
+    const confirmed = await read(
+      backendOrder(takeaway),
+      'admin/branches/blr-indiranagar/orders/A007',
+    );
+    expect(confirmed).not.toHaveProperty('phoneUnconfirmed');
+  });
+
   it("marks only this session's orders as the guest's own, and never shows another token", async () => {
     expect((await read(backendOrder())).sessionId).toBe('tok-1');
     const earlier = await read(backendOrder({ fromThisSession: false }));

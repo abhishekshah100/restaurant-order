@@ -198,6 +198,9 @@ export const TicketCard = memo(function TicketCard({
               {t('ticket.rush')}
             </span>
           )}
+          {ticket.phoneUnconfirmed && !cancelled && (
+            <span className={styles.numbers}>{t('ticket.phoneUnconfirmed')}</span>
+          )}
           {/* The day's token: what the pass calls out. */}
           {ticket.token !== undefined && (
             <span className={styles.token}>{t('ticket.token', { token: ticket.token })}</span>

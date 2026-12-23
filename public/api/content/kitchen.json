@@ -211,6 +211,7 @@
     "dismissLabel": "Dismiss cancelled order {order}",
     "platedFailed": "Couldn't save the tick. Try again.",
     "rush": "Rush",
+    "phoneUnconfirmed": "Number not confirmed",
     "message": "Message waiters",
     "messageLabel": "Message the waiters about order {order}",
     "tableNote": "“{note}”",

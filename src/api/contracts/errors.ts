@@ -45,6 +45,11 @@ export type ApiErrorCode =
   | 'payment_required'
   /** 409: the payment isn't pending any more, was already used, or doesn't match. */
   | 'payment_conflict'
+  /**
+   * 409: before texts start, a number (or one visit) already has 2 unpaid takeaway or delivery
+   * orders open at the branch (ADR-102 in the API). Paid online first, it's never refused.
+   */
+  | 'too_many_unpaid_orders'
   /** 409: nothing paid on the order is left to refund. */
   | 'nothing_to_refund'
   | 'payment_not_fixable'

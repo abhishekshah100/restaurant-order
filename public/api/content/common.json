@@ -1544,6 +1544,8 @@
       "done": "Round {round} of #{order} cancelled"
     },
     "customerPhone": "Call guest · {phone}",
+    "phoneUnconfirmed": "Number not confirmed",
+    "phoneUnconfirmedHint": "Number not confirmed: no code was checked. Call first if you're unsure.",
     "editDetails": "Edit details",
     "details": {
       "title": "Edit details · {order}",

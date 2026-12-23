@@ -242,5 +242,7 @@
   },
   "unavailable": "{items} just sold out. Take it out of your cart to order.",
   "orderingUnavailable": "The kitchen has just paused new orders. Your cart is saved — try again in a little while.",
-  "tableDisabled": "This table isn't taking orders right now. Please ask a member of staff."
+  "tableDisabled": "This table isn't taking orders right now. Please ask a member of staff.",
+  "tooManyUnpaid": "You already have orders waiting to be paid. Pay for one, or call the restaurant, before ordering again.",
+  "tooManyOrders": "Too many orders have come from this connection just now. Please try again later, or call the restaurant."
 }

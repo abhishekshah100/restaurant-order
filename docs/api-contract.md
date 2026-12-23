@@ -206,19 +206,20 @@ where listed.
 
 ### Ordering
 
-| Code                   | Status | Meaning                                                |
-| ---------------------- | ------ | ------------------------------------------------------ |
-| `empty_order`          | 422    | Nothing orderable in the order                         |
-| `item_unavailable`     | 422    | A dish or size is sold out or off; extra `items`       |
-| `mode_unavailable`     | 409    | Mode not the session's or not offered here             |
-| `area_not_served`      | 422    | The branch does not deliver to this area               |
-| `below_minimum`        | 422    | Below the mode's or code's minimum; extra `shortBy`    |
-| `pickup_unavailable`   | 422    | The pickup slot is no longer on offer                  |
-| `window_closed`        | 409    | Too late to change or cancel the order or round        |
-| `order_closed`         | 409    | The order is cancelled (or finished, for some actions) |
-| `ordering_unavailable` | 409    | The branch is paused or closed for guest orders        |
-| `table_disabled`       | 409    | The table is out of service                            |
-| `not_ready`            | 409    | The order or round is not ready to serve               |
+| Code                     | Status | Meaning                                                      |
+| ------------------------ | ------ | ------------------------------------------------------------ |
+| `empty_order`            | 422    | Nothing orderable in the order                               |
+| `item_unavailable`       | 422    | A dish or size is sold out or off; extra `items`             |
+| `mode_unavailable`       | 409    | Mode not the session's or not offered here                   |
+| `area_not_served`        | 422    | The branch does not deliver to this area                     |
+| `below_minimum`          | 422    | Below the mode's or code's minimum; extra `shortBy`          |
+| `pickup_unavailable`     | 422    | The pickup slot is no longer on offer                        |
+| `window_closed`          | 409    | Too late to change or cancel the order or round              |
+| `order_closed`           | 409    | The order is cancelled (or finished, for some actions)       |
+| `ordering_unavailable`   | 409    | The branch is paused or closed for guest orders              |
+| `table_disabled`         | 409    | The table is out of service                                  |
+| `not_ready`              | 409    | The order or round is not ready to serve                     |
+| `too_many_unpaid_orders` | 409    | Unproven number or visit: 2 unpaid takeaways/deliveries open |
 
 `item_unavailable` also answers, by name, a dish no longer on the menu, a dish with sizes sent
 without one of its own, and a dish with more add-ons than it allows (ADR-095), for every order,
@@ -579,7 +580,10 @@ idempotencyKey? }`;
   `404 session_not_found`, `409 payment_conflict`, `409 mode_unavailable`,
   `409 ordering_unavailable`, `409 table_disabled`, `422 empty_order`, `422 item_unavailable`
   (`items`), `422 below_minimum` (`shortBy`), `422 area_not_served`, `422 pickup_unavailable`, and
-  the promo errors of [`POST /promos/validate`](#post-promosvalidate).
+  the promo errors of [`POST /promos/validate`](#post-promosvalidate). Before texts start (no
+  number proven), an unpaid takeaway or delivery also gets `409 too_many_unpaid_orders` (2 open
+  per number or visit at the branch, over the last day) and `429 rate_limited` (too many an hour
+  from one IP); dine-in and orders paid online never do (API ADR-102).
 - **Rules:**
   - Branch, mode and table come from the session, never the body; `fulfilment.mode` must be the
     session's.
@@ -1179,7 +1183,10 @@ Staff take a takeaway or delivery order for a customer who called.
   - Paid at pickup (`pickup`) or to the rider (`cod`), unpaid; a payment made now is recorded
     with `POST …/orders/:id/payment`. The round records who took it.
   - The customer's number lets them follow it in the app once they verify it there. Staff see
-    it as `customerPhone` on takeaway and delivery orders; guests never do.
+    it as `customerPhone` on takeaway and delivery orders; guests never do. A guest's takeaway or
+    delivery placed with a number no real code confirmed also has `phoneUnconfirmed: true` for
+    staff ("Number not confirmed"); a verified number opens only orders a real code (or staff)
+    confirmed it on (API ADR-102).
   - Sent again with the same `idempotencyKey`, it's taken once.
   - Its dishes change like a table order's round (`PATCH …/orders/:id/rounds/1`) while the
     kitchen hasn't started it and the bill isn't fully paid; its details with

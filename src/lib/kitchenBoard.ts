@@ -126,6 +126,8 @@ export interface KitchenTicket {
   changedAt?: string;
   /** A waiter marked the order rush: first in its lane. */
   rush?: boolean;
+  /** A guest's takeaway or delivery whose number no code confirmed ("Number not confirmed"). */
+  phoneUnconfirmed?: boolean;
   kitchen?: KitchenMarks;
   timeline: OrderEvent[];
   /** Preparation stations: each station's part of the round and how far it is. */
@@ -248,6 +250,7 @@ export function kitchenTickets(
             : 'new',
         ...(round.changedAt ? { changedAt: round.changedAt } : {}),
         ...(order.rush ? { rush: true } : {}),
+        ...(order.phoneUnconfirmed ? { phoneUnconfirmed: true } : {}),
         ...(kitchen ? { kitchen } : {}),
         timeline,
         ...(round.stations ? { parts: round.stations } : {}),

@@ -266,6 +266,25 @@ describe('"Place order" pressed again after an answer that never came', () => {
     await opened('A105');
     expect(toasts).not.toContain(FIRST_WENT);
   });
+
+  it('says so when unpaid orders are already open for the number, or too many came from here (ADR-102)', async () => {
+    const view = await start();
+    const refuse = (status: number, error: 'too_many_unpaid_orders' | 'rate_limited') =>
+      network.orders.push(() => Promise.reject(new ApiError(status, 'orders', { error })));
+    refuse(409, 'too_many_unpaid_orders');
+    await press(view);
+    refuse(429, 'rate_limited');
+    await press(view);
+    await waitFor(() =>
+      expect(toasts).toEqual([
+        'You already have orders waiting to be paid. Pay for one, or call the restaurant, before ordering again.',
+        'Too many orders have come from this connection just now. Please try again later, or call the restaurant.',
+      ]),
+    );
+    // The guest stays where they are, the cart as it was.
+    expect(replace).not.toHaveBeenCalled();
+    expect(view.result.current.cart.lines).toHaveLength(1);
+  });
 });
 
 describe('a round the server refuses', () => {

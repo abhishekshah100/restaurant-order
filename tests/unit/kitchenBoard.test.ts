@@ -328,6 +328,21 @@ describe('kitchen tickets', () => {
     expect(laneTickets(tickets).new.map((t) => t.key)).toEqual(['A4:1', 'A3:1']);
   });
 
+  it('says when no code confirmed a takeaway guest’s number (ADR-102)', () => {
+    const [unconfirmed, other] = kitchenTickets(
+      [
+        order('A5', [round(1, 3, 'received', [item('naan')])], {
+          mode: 'takeaway',
+          phoneUnconfirmed: true,
+        }),
+        order('A6', [round(1, 2, 'received', [item('naan')])], { mode: 'takeaway' }),
+      ],
+      branch,
+    );
+    expect(unconfirmed).toMatchObject({ orderId: 'A5', phoneUnconfirmed: true });
+    expect(other).not.toHaveProperty('phoneUnconfirmed');
+  });
+
   it('counts the minutes a ticket has waited', () => {
     expect(elapsedMinutes(59_000)).toBe(0);
     expect(elapsedMinutes(65_000)).toBe(1);

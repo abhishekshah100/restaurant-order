@@ -235,16 +235,22 @@ export function OrderSummary({
 function Fulfilment({ order }: { order: Order }) {
   const t = useContent('common');
   const { clock, region } = useAdminWorkspace();
-  // The customer's number (staff only), to call them or give the rider.
+  // The customer's number (staff only), to call them or give the rider; said when no code
+  // confirmed it.
   const call = order.customerPhone && (
-    <a
-      className={cx(styles.whereNote, styles.callLink)}
-      href={`tel:${region.mobile.dialCode}${order.customerPhone}`}
-    >
-      {t('adminOrder.customerPhone', {
-        phone: formatMobile(order.customerPhone, region.mobile),
-      })}
-    </a>
+    <>
+      <a
+        className={cx(styles.whereNote, styles.callLink)}
+        href={`tel:${region.mobile.dialCode}${order.customerPhone}`}
+      >
+        {t('adminOrder.customerPhone', {
+          phone: formatMobile(order.customerPhone, region.mobile),
+        })}
+      </a>
+      {order.phoneUnconfirmed && (
+        <span className={styles.whereNote}>{t('adminOrder.phoneUnconfirmedHint')}</span>
+      )}
+    </>
   );
   if (order.mode === 'takeaway' && order.pickup) {
     const time = clock.dateTime(order.pickup.at);

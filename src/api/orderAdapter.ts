@@ -96,6 +96,8 @@ export interface BackendOrder {
   customerName: string;
   /** Staff only: the customer's mobile (national digits) on a takeaway or delivery order. */
   customerPhone?: string;
+  /** Staff only: no real code confirmed the guest's number (ADR-102). */
+  phoneUnconfirmed?: true;
   placedBy: 'you' | 'other';
   fromThisSession: boolean;
   source: 'guest' | 'staff';
@@ -361,6 +363,7 @@ function toAppOrder(
     ...(order.customerPhone ? { customerPhone: order.customerPhone } : {}),
     // Staff took a takeaway or delivery: the customer phoned it in.
     ...(order.source === 'staff' && order.mode !== 'dineIn' ? { byPhone: true as const } : {}),
+    ...(order.phoneUnconfirmed ? { phoneUnconfirmed: true as const } : {}),
     placedBy: order.placedBy,
     ...(sessionId ? { sessionId } : {}),
     placedAt: order.placedAt,

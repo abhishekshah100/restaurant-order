@@ -617,6 +617,12 @@ For guests who do not order on their phone.
   the server's refusals (pickup time gone, area not served, below minimum, closed) are worded in
   a toast. The order shows a **Phone** tag in the Orders list, and its pickup or delivery section
   has **Call <number>** (`customerPhone`, staff only).
+- **Number not confirmed** (2026-12-23, T18): before texts start, a guest's takeaway or delivery
+  whose number no code confirmed says **Number not confirmed** in the Orders list, in the order
+  (under **Call <number>**: call first if unsure) and on the kitchen's ticket
+  (`phoneUnconfirmed`, staff only). The guest's checkout is refused with a message when the
+  number (or visit) already has 2 unpaid takeaway or delivery orders open, or too many came from
+  one connection in an hour.
 - **Changing a phone order** (2026-12-02), from its pop-up (Orders page): **Change** opens the pad
   on its dishes while the kitchen hasn't started and the bill isn't fully paid (the mode's offers
   and minimum, a delivery's area); **Edit details** (`EditOrderDetails`, loaded on first use)

@@ -28,7 +28,9 @@ export type DeliveryQuoteResponse = DeliveryQuote;
  * "order"); an in-person one (counter, pickup, cash on delivery) is left unpaid. 201 → the
  * order. Errors: 403 phone_not_verified, 402 payment_required, 409 payment_conflict,
  * 409 mode_unavailable, 422 empty_order, 422 below_minimum (`shortBy`), 422 area_not_served,
- * 422 pickup_unavailable, and a `promoCode`'s errors (see POST /promos/validate). The order
+ * 422 pickup_unavailable, and a `promoCode`'s errors (see POST /promos/validate). Before texts
+ * start (no number proven), an unpaid takeaway or delivery also gets 409 too_many_unpaid_orders
+ * (2 open per number or visit) and 429 rate_limited (too many an hour from one IP). The order
  * number is a new unique id (mock: numbered per device). Discounts (automatic offers, the code) are priced as at the payment's
  * `createdAt` for an online method, so the amount paid still matches.
  */
