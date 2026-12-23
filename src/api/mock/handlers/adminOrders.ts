@@ -309,6 +309,66 @@ export const collectPayment: Handler = async (ctx, { params, body, headers }) =>
 };
 
 /**
+ * GET /admin/branches/:branchId/orders/hand-backs: refunds still to hand back in person
+ * (restaurant-backend › ADR-107), oldest first.
+ */
+export const handBacks: Handler = async (ctx, { params, headers }) => {
+  const branch = await adminBranch(ctx, headers, params.branchId);
+  const orders = (await placedOrders(ctx)).filter((o) => o.branchId === branch.id);
+  const waiting = orders.flatMap((order) => {
+    const ledger = order.payment.transactions ?? [];
+    const paidWith = ledger.findLast(
+      (t) => t.kind === 'payment' && t.channel === 'inPerson' && t.method !== 'deposit',
+    )?.method;
+    return ledger
+      .filter((t) => t.kind === 'refund' && t.channel === 'inPerson' && t.status === 'started')
+      .map((t) => ({
+        order: order.id,
+        seq: Number(t.id.slice(t.id.lastIndexOf('-T') + 2)),
+        amount: t.amount,
+        ...(t.reason ? { reason: t.reason } : {}),
+        at: t.at,
+        ...(t.by ? { by: t.by } : {}),
+        mode: order.mode,
+        ...(order.table !== undefined ? { table: order.table } : {}),
+        ...(order.customerName ? { name: order.customerName } : {}),
+        ...(paidWith ? { paidWith } : {}),
+      }));
+  });
+  return ok({ handBacks: waiting.sort((a, b) => a.at.localeCompare(b.at)) });
+};
+
+/**
+ * POST …/orders/:id/refunds/:seq/received: an online refund reached the guest, or one handed
+ * back in person the way it went (ADR-107). The mock has no cash drawer.
+ */
+export const refundReceived: Handler = async (ctx, { params, body, headers }) => {
+  const account = signedInAccount(ctx, headers);
+  const branch = await adminBranch(ctx, headers, params.branchId);
+  const order = await storedOrder(ctx, branch, params.id);
+  const id = `${order.id}-T${params.seq}`;
+  const ledger = order.payment.transactions ?? [];
+  const entry = ledger.find((t) => t.id === id && t.kind === 'refund');
+  if (!entry) fail(404, 'not_found');
+  const now = new Date(ctx.now());
+  if (entry.status !== 'started') return ok(liveOrder(order, now.getTime(), branch));
+  const way = isObject(body) && typeof body.method === 'string' ? body.method : 'cash';
+  if (
+    entry.channel === 'inPerson' &&
+    way !== 'cash' &&
+    (way === 'online' || !refundWays(order, branch.payments.atTable).ways.includes(way))
+  ) {
+    fail(400, 'invalid_request');
+  }
+  const handed =
+    entry.channel === 'inPerson'
+      ? { ...entry, status: 'done' as const, method: way, by: account.name }
+      : { ...entry, status: 'done' as const };
+  const transactions = ledger.map((t) => (t.id === id ? handed : t));
+  return saveOrder(ctx, branch, { ...order, payment: { ...order.payment, transactions } }, now);
+};
+
+/**
  * PATCH /admin/branches/:branchId/orders/:id/payments/:seq: fix how a payment in person was
  * paid (restaurant-backend › ADR-073). The mock's one account is the owner, who may always; it
  * has no cash drawer, so nothing else is checked.
@@ -419,7 +479,8 @@ export const refundOrder: Handler = async (ctx, { params, body, headers }) => {
         ...(rawNote ? { note: rawNote.slice(0, MAX_REFUND_NOTE) } : {}),
         ...(items.length > 0 ? { items } : {}),
       },
-      way,
+      // Left out (older screens): as before, online after an online payment, else cash now.
+      way ?? (refundWays(live, []).ways.includes('online') ? 'online' : 'cash'),
     ),
     now,
   );

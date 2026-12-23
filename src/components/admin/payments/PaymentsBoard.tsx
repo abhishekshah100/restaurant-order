@@ -9,8 +9,10 @@ import {
   useBranchOrders,
   useBranchService,
   useContent,
+  useHandBacks,
   useTodayPayments,
 } from '@/api/hooks';
+import type { HandBack } from '@/api/contracts';
 import { useToast } from '@/context/ToastContext';
 import { Button, Chip, EmptyState, Icon, SearchField } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
@@ -34,6 +36,7 @@ import { HistoryButton } from '../HistoryButton';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import type { CollectTarget } from './CollectDialog';
 import { DueCard } from './DueCard';
+import { HandBackRow } from './HandBacks';
 import { moneyLines, useAllPayments } from './historyLines';
 import { LedgerRow } from './LedgerRow';
 import { MethodBreakdown } from './MethodBreakdown';
@@ -56,6 +59,10 @@ const PaymentOrderDialog = dynamic(
   },
 );
 const RefundDialog = dynamic(() => import('./RefundDialog').then((m) => m.RefundDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
+const HandBackDialog = dynamic(() => import('./HandBacks').then((m) => m.HandBackDialog), {
   ssr: false,
   loading: () => <LoadingSignal />,
 });
@@ -87,7 +94,7 @@ const TODAY_PAGE = 500;
 export function PaymentsBoard() {
   const t = useContent('common');
   const router = useRouter();
-  const { branch, clock } = useAdminWorkspace();
+  const { branch, clock, can } = useAdminWorkspace();
   const now = useNow(AGE_REFRESH_MS);
   const today = clock.dayKey(now ?? new Date());
   // Today only: earlier days are on Payments › History.
@@ -108,6 +115,9 @@ export function PaymentsBoard() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [collectKey, setCollectKey] = useState<CollectKey | null>(null);
   const [refundId, setRefundId] = useState<string | null>(null);
+  const [handBack, setHandBack] = useState<HandBack | null>(null);
+  // Refunds still to hand back in person, however old (ADR-107): for whoever may hand them over.
+  const handBacks = useHandBacks(can('payments.collect', 'refunds.give') ? branch.id : undefined);
   const print = usePaymentPrint();
   const exportLedger = useLedgerExport();
   const allPayments = useAllPayments();
@@ -156,8 +166,13 @@ export function PaymentsBoard() {
     const shown = dueSections(shownGroups, isEarlier);
     const filters = { method, channel, query };
     const shownEntries = filterEntries(view === 'refunds' ? refunds : lines, filters);
+    const toHand = handBacks.data?.handBacks ?? [];
+    const needle = query.trim().toLowerCase();
+    const shownToHand = needle
+      ? toHand.filter((h) => `${h.order} ${h.name ?? ''}`.toLowerCase().includes(needle))
+      : toHand;
     const counts = {
-      collect: groups.length,
+      collect: groups.length + toHand.length,
       transactions: summary.payments + summary.refundCount,
       refunds: summary.refundCount,
     };
@@ -239,10 +254,37 @@ export function PaymentsBoard() {
         </section>
       );
 
+    const handBackSection = shownToHand.length > 0 && (
+      <section key="handBack" className={styles.dueSection} aria-labelledby="due-handBack">
+        <header className={styles.dueHead} data-tone="asked">
+          <h3 id="due-handBack" className={styles.dueTitle}>
+            <Icon name="refresh" size="xs" />
+            {t('adminPayments.handBack.section')}
+            <span className={styles.dueCount}>{shownToHand.length}</span>
+          </h3>
+          <span className={styles.dueTotal}>
+            {text.amount(shownToHand.reduce((sum, h) => sum + h.amount, 0))}
+          </span>
+          <p className={styles.dueHint}>{t('adminPayments.handBack.hint')}</p>
+        </header>
+        <ul className={styles.dueList}>
+          {shownToHand.map((h) => (
+            <HandBackRow
+              key={`${h.order}-${h.seq}`}
+              handBack={h}
+              onOpenOrder={setOpenId}
+              onHandBack={() => setHandBack(h)}
+            />
+          ))}
+        </ul>
+      </section>
+    );
+
     if (view === 'collect') {
       list =
-        shownGroups.length > 0 ? (
+        shownGroups.length > 0 || handBackSection ? (
           <div className={styles.dueSections}>
+            {handBackSection}
             {dueSection('asked', shown.asked)}
             {dueSection('today', shown.today)}
             {dueSection('earlier', shown.earlier, shown.earlierTotal)}
@@ -428,6 +470,7 @@ export function PaymentsBoard() {
           />
         )}
         {refundOrder && <RefundDialog order={refundOrder} onClose={() => setRefundId(null)} />}
+        {handBack && <HandBackDialog handBack={handBack} onClose={() => setHandBack(null)} />}
         {print.sheet}
       </>
     );

@@ -139,8 +139,10 @@ export function addTransaction(
 
 /**
  * A refund recorded on the order (`paidFrom`: the order as it was paid, whose payments say how
- * the money goes back): to the online method if anything was paid online — the payment partner
- * takes a few days (`started`) — else in cash at once (`done`).
+ * the money goes back). The way staff chose (`way`, ADR-106): online through the partner
+ * (`started`), or in person at once (`done`). Left out, the order's change made it: to the online
+ * method if anything was paid online (`started`), else to hand back in person (`started` until
+ * someone hands it over, ADR-107).
  */
 export function withRefund(
   order: Order,
@@ -161,7 +163,7 @@ export function withRefund(
       kind: 'refund',
       channel: online ? 'online' : 'inPerson',
       method: online ? (source?.method ?? 'online') : (way ?? 'cash'),
-      status: online ? 'started' : 'done',
+      status: online || way === undefined ? 'started' : 'done',
     },
     paidFrom,
   );

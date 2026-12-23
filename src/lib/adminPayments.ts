@@ -15,6 +15,17 @@ import { paidAmount } from './lifecycle';
 /* ---------- The ledger ---------- */
 
 /**
+ * A refund's state, as the payment rows word it: online and on its way, to
+ * hand back in person (ADR-107), or done.
+ */
+export const refundState = (e: Pick<PaymentTransaction, 'status' | 'channel'>) =>
+  e.status !== 'started'
+    ? 'refundDone'
+    : e.channel === 'inPerson'
+      ? 'refundToHand'
+      : 'refundStarted';
+
+/**
  * The ways a refund can go back (ADR-106): `online` when the order was paid online, then cash and
  * the branch's other ways to pay in person. It starts on the way of the guest's latest payment
  * (a booking's advance aside), cash when that way isn't offered.

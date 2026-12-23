@@ -3,7 +3,7 @@
 import { useContent } from '@/api/hooks';
 import { Button, Dialog, Icon } from '@/components/ui';
 import { dueOn } from '@/lib/adminOrders';
-import { ledgerOf, refundable } from '@/lib/adminPayments';
+import { ledgerOf, refundState, refundable } from '@/lib/adminPayments';
 import { hasFeature } from '@/lib/adminPlan';
 import { tablePath } from '@/lib/adminNav';
 import type { Order } from '@/types/order';
@@ -112,12 +112,7 @@ export function PaymentOrderDialog({
                           entry.transactionRef &&
                             t('adminPayments.entry.ref', { ref: entry.transactionRef }),
                           entry.reason && t(`adminPayments.entry.reasons.${entry.reason}`),
-                          refund &&
-                            t(
-                              entry.status === 'started'
-                                ? 'adminPayments.entry.refundStarted'
-                                : 'adminPayments.entry.refundDone',
-                            ),
+                          refund && t(`adminPayments.entry.${refundState(entry)}`),
                         ]
                           .filter(Boolean)
                           .join(' · ')}

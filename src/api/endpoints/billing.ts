@@ -1,6 +1,8 @@
 import { apiDelete, apiGet, apiPatch, apiPost, backendBlob } from '../client';
 import type {
   FixPaymentRequest,
+  HandBacksResponse,
+  RefundReceivedRequest,
   PaymentProofRequest,
   PaymentProofResponse,
   PaymentHistoryResponse,
@@ -75,12 +77,22 @@ export const billingApi = {
       `admin/branches/${seg(branchId)}/invoices/register.csv${searchOf(range)}`,
       bearer(token),
     ),
-  refundReceived: (token: string, branchId: string, orderId: string, seq: number) =>
+  /** A refund reached the guest: online, or handed back in person the way it went (ADR-107). */
+  refundReceived: (
+    token: string,
+    branchId: string,
+    orderId: string,
+    seq: number,
+    body: RefundReceivedRequest = {},
+  ) =>
     apiPost<OrderResponse>(
       `admin/branches/${seg(branchId)}/orders/${seg(orderId)}/refunds/${seq}/received`,
-      {},
+      body,
       bearer(token),
     ),
+  /** GET …/orders/hand-backs: refunds still to hand back in person, however old (ADR-107). */
+  handBacks: (token: string, branchId: string) =>
+    apiGet<HandBacksResponse>(`admin/branches/${seg(branchId)}/orders/hand-backs`, bearer(token)),
   /** PATCH …/orders/:id/payments/:seq: fix how a payment in person was paid (ADR-073). */
   fixPayment: (
     token: string,

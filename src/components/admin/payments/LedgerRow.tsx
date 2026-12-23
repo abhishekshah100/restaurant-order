@@ -1,6 +1,6 @@
 import { useContent } from '@/api/hooks';
 import { Icon } from '@/components/ui';
-import type { LedgerLine } from '@/lib/adminPayments';
+import { refundState, type LedgerLine } from '@/lib/adminPayments';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { methodIcon, usePaymentText } from './usePaymentText';
@@ -90,11 +90,7 @@ export function LedgerRow({ entry, onOpen }: { entry: LedgerLine; onOpen?: () =>
           )}
           {refund && (
             <span className={styles.status} data-status={entry.status}>
-              {t(
-                entry.status === 'started'
-                  ? 'adminPayments.entry.refundStarted'
-                  : 'adminPayments.entry.refundDone',
-              )}
+              {t(`adminPayments.entry.${refundState(entry)}`)}
             </span>
           )}
         </span>

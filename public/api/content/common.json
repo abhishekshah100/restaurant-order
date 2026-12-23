@@ -5203,6 +5203,7 @@
       "online": "Online",
       "inPerson": "In person",
       "refundStarted": "On its way",
+      "refundToHand": "To hand back",
       "refundDone": "Refunded",
       "reasons": {
         "complaint": "Complaint",
@@ -5421,6 +5422,16 @@
       "done": "{amount} refunded on order #{order}",
       "nothing": "Nothing paid on this order is left to refund.",
       "recorded": "This refund was already saved, for {amount}. Close this and check the order."
+    },
+    "handBack": {
+      "title": "Hand back {amount}",
+      "section": "To hand back",
+      "hint": "Money to give back to guests who paid in person. Confirm once it's handed over.",
+      "button": "Hand back",
+      "changed": "Bill came down",
+      "cancelled": "Order cancelled",
+      "confirm": "Handed back {amount}",
+      "done": "{amount} handed back on order #{order}"
     },
     "order": {
       "title": "Order #{order}",

@@ -1312,7 +1312,8 @@ Staff give money back on an order that stands.
   - `method` is how it goes back (ADR-106): `online` through the partner (status `started`; 400
     when nothing was paid online), `cash` out of the drawer, or another of the branch's
     `payments.atTable` ways (`done`; it lowers that way's total at the close, not the drawer).
-    Left out (older screens): online after an online payment, else cash. The order stays paid; record `payment.refundAmount` and a refund transaction.
+    Left out (older screens): online after an online payment, else cash. The order stays paid;
+    record `payment.refundAmount` and a refund transaction.
   - `items` names the dishes the refund is for. Required for `complaint` and `wrongItem`
     (`400`, field `items`), optional for the others (`lib/refundItems ›
 REFUND_NEEDS_ITEMS`). The amount can't be more than they came to on the bill.
@@ -1320,6 +1321,16 @@ REFUND_NEEDS_ITEMS`). The amount can't be more than they came to on the bill.
     variant, quantity, amount); older refunds have none. Credit notes, Payments › History and the
     Sales report's `refundsByDish` read them.
   - A cash refund needs an open cash register.
+  - **Refunds to hand back** (ADR-107): money an order's change gives back to a guest who paid
+    in person (the kitchen's "can't make", a cancellation, a cheaper bill) is a refund `started`
+    in person, in no drawer, until someone hands it over. `GET …/orders/hand-backs`
+    (`HandBacksResponse`: `order`, `seq`, `amount`, `reason?`, `at`, `by?`, `mode`, `table?`,
+    `name?`, `paidWith?`; oldest first, however old) lists them for `payments.collect` or
+    `refunds.give`. `POST …/orders/:id/refunds/:seq/received` with
+    `RefundReceivedRequest { method? }` (cash, the default, or a `payments.atTable` way; 400
+    `method` otherwise) marks it `done` in the name of who handed it over, in the open drawer
+    (cash with the drawer shut: `409 register_closed`, it keeps waiting). Again: no change. An
+    online refund takes no body and still needs `refunds.give` (403).
 
 ### POST /admin/branches/:branchId/orders/:id/cancel
 
@@ -1715,7 +1726,8 @@ Backend only, unless noted. `…` stands for `/admin/branches/:branchId`.
 | DELETE | `…/orders/:id/buyer`                                     | Remove the buyer                                |
 | POST   | `…/orders/:id/discounts`                                 | Money off the bill or one item, by hand         |
 | DELETE | `…/orders/:id/discounts/:discountId`                     | Take a manual discount back off                 |
-| POST   | `…/orders/:id/refunds/:seq/received`                     | An online refund reached the guest              |
+| POST   | `…/orders/:id/refunds/:seq/received`                     | A refund reached the guest, or handed back      |
+| GET    | `…/orders/hand-backs`                                    | Refunds still to hand back in person (ADR-107)  |
 | PATCH  | `…/orders/:id/payments/:seq`                             | Fix how a payment in person was paid (ADR-073)  |
 | POST   | `…/payment-proofs`                                       | A photo of a payment (a UPI screen)             |
 | GET    | `…/payments/history`                                     | Payments › History                              |

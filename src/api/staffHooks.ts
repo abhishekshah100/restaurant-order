@@ -155,6 +155,23 @@ export function useTodayPayments(
 }
 
 /**
+ * Payments › To collect: refunds still to hand back in person, however old (ADR-107). Keyed
+ * under the service, so a change to an order, a refund handed over (and the branch's live
+ * events) read it again at once; polled like the orders meanwhile.
+ */
+export function useHandBacks(branchId: string | undefined) {
+  const token = useAdminToken();
+  return useQuery({
+    queryKey: ['admin', 'service', 'hand-backs', branchId, token] as const,
+    queryFn: token && branchId ? () => api.handBacks(token, branchId) : skipToken,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: liveRefresh(BRANCH_SERVICE_REFRESH_MS),
+    placeholderData: (previous) => previous,
+  });
+}
+
+/**
  * Orders › History: the days' sums (from the first page) and their orders, 30 at a time
  * (`fetchNextPage` for more). Keyed under the service, so a payment or refund taken on an order
  * refreshes it.

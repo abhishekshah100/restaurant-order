@@ -376,7 +376,9 @@ T10–T21 were released to live on 2026-12-23. T14 (write-offs follow the role's
 change for anyone, more only within the role's discount limit; no migration) is built, not
 released. T22 (refunds go back the way staff choose, starting on the way the guest paid; only
 cash touches the drawer, a UPI or card refund lowers its own total at the close; no migration)
-is built, not released.
+is built, not released. T23 (money an order's change gives back to a guest who paid in person
+waits in To collect until someone hands it over, the way it went; only then does cash leave the
+open drawer; the kitchen is never held up; no migration) is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

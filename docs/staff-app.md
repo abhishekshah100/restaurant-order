@@ -887,6 +887,12 @@ Staff shift in and out from Home (My shift) or the kitchen bar's shift button.
 - **To collect:** one row per order with money due (a New order at a table is a separate bill),
   dine-in ones with their table (`dueGroups`); bills whose guests asked first (a guest's
   request on their own session's orders, else on every order at the table).
+- **To hand back** (2026-12-23, T23, audit M6, ADR-107), first in To collect: money an order's
+  change gave back to a guest who paid in person (the kitchen's "can't make", a cancellation, a
+  cheaper bill), however old (`useHandBacks`). **Hand back** (`HandBacks.tsx`) asks the way it
+  went, starting on the way the guest paid (cash first, then the branch's ways in person); cash
+  needs the drawer open. Until then it's in no drawer, and payment rows say "To hand back"
+  (`refundState`). For staff who collect payments or give refunds.
 - **Transactions:** every payment and refund today, filterable by channel and method, searchable.
 - **Refunds:** today's refunds.
 - Each order opens with its payments, to collect, refund or print.

@@ -1,5 +1,5 @@
 import type { AdminOrders, AdminServiceRequest, CancelReason } from '@/types/admin';
-import type { AtTableMethodKey } from '@/types/branch';
+import type { AtTableMethodKey, OrderMode } from '@/types/branch';
 import type { Price } from '@/types/menu';
 import type { Order, RefundReason, WaiveReason } from '@/types/order';
 import type { OrderLineRequest } from './orders';
@@ -320,4 +320,41 @@ export interface OrderUnavailableRequest {
  */
 export interface SetRushRequest {
   rush: boolean;
+}
+
+/**
+ * A refund still to hand back in person (ADR-107): money an order's change gave back (a dish the
+ * kitchen couldn't make, a cancellation, a cheaper bill) that nobody has handed over yet. It's
+ * in no cash drawer until someone confirms handing it over (POST …/refunds/:seq/received).
+ */
+export interface HandBack {
+  /** The order's id ("UDY-104") and the refund's number on it. */
+  order: string;
+  seq: number;
+  amount: Price;
+  /** "changed" (the bill came down) or "cancelled". */
+  reason?: string;
+  /** ISO timestamp. */
+  at: string;
+  /** Who made the change. */
+  by?: string;
+  mode: OrderMode;
+  table?: number;
+  name?: string;
+  /** The way the guest last paid in person, to start on. */
+  paidWith?: string;
+}
+
+/** GET /admin/branches/:branchId/orders/hand-backs: oldest first, however old. */
+export interface HandBacksResponse {
+  handBacks: HandBack[];
+}
+
+/**
+ * POST …/orders/:id/refunds/:seq/received. Online: nothing. Handed back in person: the way it
+ * went (`cash`, the default, needs the drawer open: 409 register_closed; or one of the branch's
+ * `payments.atTable` ways, 400 `method` for another).
+ */
+export interface RefundReceivedRequest {
+  method?: string;
 }

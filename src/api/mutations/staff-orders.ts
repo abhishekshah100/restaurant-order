@@ -193,13 +193,25 @@ export function useFixPayment() {
   });
 }
 
-/** POST …/orders/:id/refunds/:seq/received: an online refund reached the guest. */
+/**
+ * POST …/orders/:id/refunds/:seq/received: a refund reached the guest: online, or handed back in
+ * person (`method`: the way it went, ADR-107).
+ */
 export function useRefundReceived() {
   const client = useQueryClient();
   const token = useAdminToken();
   return useMutation({
-    mutationFn: ({ branchId, orderId, seq }: { branchId: string; orderId: string; seq: number }) =>
-      api.refundReceived(requireToken(token), branchId, orderId, seq),
+    mutationFn: ({
+      branchId,
+      orderId,
+      seq,
+      method,
+    }: {
+      branchId: string;
+      orderId: string;
+      seq: number;
+      method?: string;
+    }) => api.refundReceived(requireToken(token), branchId, orderId, seq, method ? { method } : {}),
     onSettled: (_data, _error, variables) =>
       refreshAfter(client, 'refundReceived', branchOf(variables)),
   });

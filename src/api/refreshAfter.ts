@@ -124,8 +124,8 @@ export const AFTER = {
     'cashSession',
     'invoices',
   ],
-  /** An online refund reached the guest. */
-  refundReceived: ['floor', 'guestOrders', 'paymentHistory'],
+  /** A refund reached the guest: online, or handed back in person (cash leaves the drawer). */
+  refundReceived: ['floor', 'guestOrders', 'paymentHistory', 'cashRegister', 'cashSession'],
   /** A business buyer's details on an order, or an invoice printed (its copy count). */
   orderBuyerChanged: ['floor'],
   invoicePrinted: ['floor', 'invoices'],

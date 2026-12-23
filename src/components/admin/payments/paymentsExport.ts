@@ -1,7 +1,7 @@
 'use client';
 
 import { useContent } from '@/api/hooks';
-import type { LedgerLine } from '@/lib/adminPayments';
+import { refundState, type LedgerLine } from '@/lib/adminPayments';
 import { downloadXlsx, toXlsx } from '@/lib/xlsx';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { usePaymentText } from './usePaymentText';
@@ -51,13 +51,7 @@ export function useLedgerExport() {
         e.by ?? '',
         e.transactionRef ?? '',
         e.reason ? t(`adminPayments.entry.reasons.${e.reason}`) : '',
-        e.kind === 'refund'
-          ? t(
-              e.status === 'started'
-                ? 'adminPayments.entry.refundStarted'
-                : 'adminPayments.entry.refundDone',
-            )
-          : '',
+        e.kind === 'refund' ? t(`adminPayments.entry.${refundState(e)}`) : '',
       ],
     );
     downloadXlsx(
