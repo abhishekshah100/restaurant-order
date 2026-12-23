@@ -44,7 +44,9 @@ export function OrderPicker({
   const all = orders.data?.orders ?? [];
   const candidates = all
     .filter((o) =>
-      kind === 'refund' ? refundable(o) > 0 : o.status !== 'cancelled' && !isFinished(o),
+      kind === 'refund'
+        ? refundable(o) > 0
+        : (o.status !== 'cancelled' && !isFinished(o)) || o.deliveredByClock === true,
     )
     .sort((a, b) => Date.parse(b.placedAt) - Date.parse(a.placedAt));
   const q = query.trim().toLowerCase();

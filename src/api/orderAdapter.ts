@@ -88,6 +88,8 @@ export interface BackendOrder {
   taxCharged?: false;
   charges?: OrderCharges;
   rush?: true;
+  /** Staff only: delivered only by the clock, unpaid: can still be cancelled (ADR-110). */
+  deliveredByClock?: true;
   branchId: string;
   mode: OrderMode;
   table?: number;
@@ -373,6 +375,7 @@ function toAppOrder(
     ...(order.taxCharged === false ? { taxCharged: false as const } : {}),
     ...(order.charges ? { charges: order.charges } : {}),
     ...(order.rush ? { rush: true } : {}),
+    ...(order.deliveredByClock ? { deliveredByClock: true as const } : {}),
     total: order.total,
     ...(order.promoCode ? { promoCode: order.promoCode } : {}),
     ...(order.promoTerms ? { promoTerms: order.promoTerms } : {}),

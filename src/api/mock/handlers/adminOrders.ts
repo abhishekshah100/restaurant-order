@@ -633,8 +633,10 @@ export const cancelByStaff: Handler = async (ctx, { params, body, headers }) => 
   const labels = await ctx.seed.orderLabels(branch);
   const order = await storedOrder(ctx, branch, params.id);
   const now = new Date(ctx.now());
-  // Served, picked up, delivered or already cancelled: too late.
-  if (isFinished(liveOrder(order, now.getTime(), branch))) fail(409, 'order_closed');
+  // Served, picked up, delivered or already cancelled: too late. A delivery delivered only by
+  // the clock and unpaid (refused at the door) still can be.
+  const live = liveOrder(order, now.getTime(), branch);
+  if (isFinished(live) && !live.deliveredByClock) fail(409, 'order_closed');
   const time = createClock(branch).dateTime(now);
   const cancelled = { status: 'cancelled' as const, time };
   const { payment, refunded } = cancelledPayment(order);

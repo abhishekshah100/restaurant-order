@@ -372,6 +372,11 @@ export interface Order {
   charges?: OrderCharges;
   /** A waiter marked it rush (a VIP, a guest in a hurry): first in the kitchen's lanes. */
   rush?: boolean;
+  /**
+   * Staff only: a delivery that only looks delivered because its expected time passed (nobody
+   * recorded it handed over) and is unpaid, say refused at the door: it can still be cancelled.
+   */
+  deliveredByClock?: true;
   /** Final rounded amount. */
   total: Price;
   /**

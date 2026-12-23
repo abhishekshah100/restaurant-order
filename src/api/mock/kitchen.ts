@@ -189,7 +189,7 @@ export function liveOrder(order: Order, now: number, branch: Branch): Order {
   const at = new Date(now);
   if (!order.rounds || order.status === 'cancelled') {
     const current = simulateOrder(order, at, clock, branch);
-    return { ...current, live: !isFinished(current) };
+    return { ...current, live: !isFinished(current), ...byClock(current) };
   }
   const live = order.rounds.map((round) => liveRound(order, round, at, clock, branch));
   const active = live.filter(({ round }) => round.status !== 'cancelled');
@@ -202,5 +202,17 @@ export function liveOrder(order: Order, now: number, branch: Branch): Order {
     items: active.flatMap(({ round }) => round.items),
     rounds: live.map(({ round }) => round),
   };
-  return { ...current, live: !isFinished(current) };
+  return { ...current, live: !isFinished(current), ...byClock(current) };
 }
+
+/**
+ * A delivery counts as delivered once its expected time passes (nobody records it handed over):
+ * unpaid, staff can still cancel it, say refused at the door (the server's `deliveredByClock`).
+ */
+const byClock = (order: Order): Pick<Order, 'deliveredByClock'> =>
+  order.mode === 'delivery' &&
+  order.status === 'delivered' &&
+  order.payment.status === 'unpaid' &&
+  !order.payment.paid
+    ? { deliveredByClock: true }
+    : {};

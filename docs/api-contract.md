@@ -1187,6 +1187,8 @@ Staff take a takeaway or delivery order for a customer who called.
     delivery placed with a number no real code confirmed also has `phoneUnconfirmed: true` for
     staff ("Number not confirmed"); a verified number opens only orders a real code (or staff)
     confirmed it on (API ADR-102).
+  - A delivery past its expected time counts as delivered. Unpaid, with nobody recording it
+    handed over, staff also see `deliveredByClock: true`: it can still be cancelled (ADR-110).
   - Sent again with the same `idempotencyKey`, it's taken once.
   - Its dishes change like a table order's round (`PATCH …/orders/:id/rounds/1`) while the
     kitchen hasn't started it and the bill isn't fully paid; its details with
@@ -1344,7 +1346,10 @@ The restaurant cancels an order it cannot complete.
 - **Rules:**
   - Every round still on it is cancelled; `cancelledBy: 'restaurant'`; `cancelReason` in the
     guest's words, shown on their order page.
-  - Anything already paid starts a refund. Not allowed after served, picked up or delivered.
+  - Anything already paid starts a refund. Not allowed after served, picked up or delivered,
+    except a delivery delivered only by the clock: past its expected time, unpaid, nobody
+    recorded it handed over (staff see `deliveredByClock: true` on it). The guest refused it at
+    the door; what was cooked becomes wastage (API ADR-110).
 
 ### POST /admin/branches/:branchId/orders/:id/served
 

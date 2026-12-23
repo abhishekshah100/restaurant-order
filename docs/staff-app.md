@@ -671,7 +671,9 @@ Behaviour:
   `CollectFields`. The dialog's Rush, Add items, Change items, **Print tickets** (today's station
   slips of every round not cancelled, marked COPY, not claimed; backend only, `orders.take` or
   `kitchen.update`) and Cancel order are small buttons
-  sharing one row (icon above the label under 560px). Logic in
+  sharing one row (icon above the label under 560px). Cancel order stays on a delivery that
+  counts as delivered only because its time passed and is unpaid (`deliveredByClock`: refused at
+  the door), here and in Refunds › Cancel an order. Logic in
   [`src/lib/adminOrders.ts`](../src/lib/adminOrders.ts).
 - **Endpoints:** `GET /admin/branches/:branchId/orders` (today's orders in the branch's time zone,
   newest first, or `?from=&to=` for past days); `POST /admin/branches/:branchId/orders/:id/served`;

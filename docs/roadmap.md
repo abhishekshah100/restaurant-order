@@ -383,7 +383,9 @@ refused closing count is in the audit log as typed; bookings' advances by card o
 those ways' expected totals at the close; no migration) is built, not released. T25 (a booking's
 advance moves once: of two changes at the same moment one goes through, the other is told the
 booking changed; restoring a cancelled booking holds its kept advance again; no migration) is
-built, not released.
+built, not released. T26 (a delivery that counts as delivered only because its time passed, and
+is unpaid, can still be cancelled, say refused at the door; what was cooked becomes wastage; no
+migration) is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

@@ -125,6 +125,13 @@ describe("a backend order in the screens' shape", () => {
     expect(confirmed).not.toHaveProperty('phoneUnconfirmed');
   });
 
+  it('tells staff a delivery is delivered only by the clock, so it can still be cancelled (ADR-110)', async () => {
+    const path = 'admin/branches/blr-indiranagar/orders/A007';
+    const refused = await read(backendOrder({ deliveredByClock: true }), path);
+    expect(refused.deliveredByClock).toBe(true);
+    expect(await read(backendOrder(), path)).not.toHaveProperty('deliveredByClock');
+  });
+
   it("marks only this session's orders as the guest's own, and never shows another token", async () => {
     expect((await read(backendOrder())).sessionId).toBe('tok-1');
     const earlier = await read(backendOrder({ fromThisSession: false }));

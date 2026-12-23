@@ -302,7 +302,11 @@ function OrderDialog({
     // Cancelling gives back what's paid: without the package's refunds, only an unpaid order
     // (or a bill discounted to nothing: nothing was paid).
     const paidSome = paidAmount(order) > 0;
-    const canCancel = live && can('orders.cancel') && (!paidSome || hasFeature(branch, 'refunds'));
+    // A delivery that only looks delivered because its time passed, unpaid (refused at the door).
+    const canCancel =
+      (live || order.deliveredByClock === true) &&
+      can('orders.cancel') &&
+      (!paidSome || hasFeature(branch, 'refunds'));
     // A bill discounted to nothing and never paid: its discounts, each with Take off.
     if (!past && isFreeBill(order)) {
       body = (
