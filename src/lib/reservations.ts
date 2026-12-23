@@ -97,6 +97,16 @@ export function isDue(r: Reservation, now: number): boolean {
 export const canSeat = (r: Reservation, now: number) =>
   r.status === 'booked' && now >= startOf(r) - HOLD_BEFORE_MINUTES * MINUTE;
 
+/**
+ * A party marked a no-show turned up after all: seated while its booked time still runs, if the
+ * table is still free (API ADR-113).
+ */
+export const canSeatLate = (r: Reservation, now: number) => r.status === 'noShow' && now < endOf(r);
+
+/** Cancelled or a no-show, back to booked: only before its time (a past one can't be). */
+export const canRestore = (r: Reservation, now: number) =>
+  (r.status === 'cancelled' || r.status === 'noShow') && now <= startOf(r);
+
 /** The guests didn't come: booked, once its time has passed. */
 export const canMarkNoShow = (r: Reservation, now: number) =>
   r.status === 'booked' && now >= startOf(r);

@@ -12,7 +12,9 @@ import {
   bookingTables,
   RESERVATION_RANGE_DAYS,
   canMarkNoShow,
+  canRestore,
   canSeat,
+  canSeatLate,
   clashWith,
 } from '@/lib/reservations';
 import type { Reservation, ReservationStatus } from '@/types/admin';
@@ -201,7 +203,7 @@ export const updateReservation: Handler = async (ctx, { params, body, headers })
 
 /** Whether a booking can go from where it is to `next` now. */
 function canMove(current: Reservation, next: ReservationStatus, now: number) {
-  if (next === 'seated') return canSeat(current, now);
+  if (next === 'seated') return canSeat(current, now) || canSeatLate(current, now);
   if (next === 'noShow') return canMarkNoShow(current, now);
   if (next === 'cancelled') return current.status === 'booked';
   return current.status === 'cancelled' || current.status === 'noShow';
@@ -219,6 +221,9 @@ export const setReservationStatus: Handler = async (ctx, { params, body, headers
   const current = findReservation(list, params.id);
   const now = ctx.now();
   if (!canMove(current, next, now)) fail(409, 'reservation_closed');
+  // As the server: a past booking isn't restored (400, field at); a late party is seated only
+  // while its tables are still free (ADR-113).
+  if (next === 'booked' && !canRestore(current, now)) fail(400, 'invalid_request', { field: 'at' });
   const at = new Date(now).toISOString();
   const { seatedAt: _seatedAt, ...rest } = current;
   const booking: Reservation = {
@@ -228,7 +233,7 @@ export const setReservationStatus: Handler = async (ctx, { params, body, headers
     updatedAt: at,
     updatedBy: name,
   };
-  if (next === 'booked') assertFree(list, booking);
+  if (next === 'booked' || current.status === 'noShow') assertFree(list, booking);
   saveReservations(
     ctx,
     branch,

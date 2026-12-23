@@ -389,7 +389,9 @@ migration) is built, not released. T27 (a package change, now or at the term's e
 the client's add-ons give on top of the new package; the console's form shows it before saving;
 no migration) is built, not released. T30, first part only (the sales register's `Is_Realtime`
 column says `N`, as nothing is sent to the tax office as it happens; API only, no migration) is
-built, not released; T28, T29 and the rest of T30 wait for the tax adviser.
+built, not released; T28, T29 and the rest of T30 wait for the tax adviser. M20 (a party marked
+a no-show that turns up while its booked time still runs can be seated, its kept advance held
+again; Restore shows only where it can work; no migration) is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

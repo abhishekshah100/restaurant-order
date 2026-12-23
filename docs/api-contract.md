@@ -1544,13 +1544,15 @@ Seats, cancels, marks a no-show, or restores a booking.
 - **Request:** [`SetReservationStatusRequest`](../src/api/contracts.ts) `{ status }`.
 - **Response:** `200` `Reservation`.
 - **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `404 not_found`,
-  `409 reservation_closed`, `409 table_taken` (restoring).
+  `409 reservation_closed`, `409 table_taken` (restoring, or seating a late no-show).
 - **Rules:**
   - `seated`: from `booked`, from an hour before its time; the table shows seated until the guests
-    order or staff free it.
+    order or staff free it. Also from `noShow` while its booked time still runs (the party came
+    late) if the table is still free: a kept advance is held again (API ADR-113).
   - `cancelled`: from `booked`. `noShow`: from `booked`, once its time has passed.
-  - `booked`: restores a cancelled or no-show booking if the table is still free. A kept advance
-    is held again; a refunded one stays refunded.
+  - `booked`: restores a cancelled or no-show booking before its time, if the table is still
+    free (a past one: `400 invalid_request`, field `at`). A kept advance is held again; a
+    refunded one stays refunded.
   - Two changes at the same moment: one goes through, the other gets `409 reservation_closed`
     (the advance moves once).
   - Records who changed it and when.

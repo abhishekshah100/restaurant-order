@@ -4827,6 +4827,7 @@
       "restore": "Restore booking",
       "openTable": "Open table {table}",
       "notYet": "You can seat the guests from an hour before their time.",
+      "cameLate": "Came after all? You can seat them while their booked time runs, if the tables are still free.",
       "confirmCancel": {
         "title": "Cancel booking {id}?",
         "body": "{tables} will be free for others on {time}. You can restore the booking later if the tables are still free.",

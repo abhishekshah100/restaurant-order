@@ -12,7 +12,9 @@ import {
   historySummary,
   isUnmarked,
   canMarkNoShow,
+  canRestore,
   canSeat,
+  canSeatLate,
   clashWith,
   dayOffset,
   dayParts,
@@ -95,6 +97,20 @@ describe('reservation rules', () => {
     expect(canSeat(r, at + 120 * MIN)).toBe(true);
     expect(canMarkNoShow(r, at - MIN)).toBe(false);
     expect(canMarkNoShow(r, at)).toBe(true);
+  });
+
+  it('seats a no-show that came late until its time ends; restores only before it (ADR-113)', () => {
+    const r = reservation({ status: 'noShow' });
+    const at = Date.parse(r.at);
+    const end = at + r.minutes * MIN;
+    expect(canSeatLate(r, end - MIN)).toBe(true);
+    expect(canSeatLate(r, end)).toBe(false);
+    expect(canSeatLate(reservation({ status: 'cancelled' }), at)).toBe(false);
+    expect(canSeatLate(reservation(), at)).toBe(false);
+    expect(canRestore(r, at)).toBe(true);
+    expect(canRestore(r, at + MIN)).toBe(false);
+    expect(canRestore(reservation({ status: 'cancelled' }), at - MIN)).toBe(true);
+    expect(canRestore(reservation({ status: 'seated' }), at - MIN)).toBe(false);
   });
 
   it('reads as upcoming, arriving soon, late, then its status', () => {

@@ -11,7 +11,9 @@ import {
   bookingTables,
   cancelOutcome,
   canMarkNoShow,
+  canRestore,
   canSeat,
+  canSeatLate,
   reservationState,
 } from '@/lib/reservations';
 import { cx } from '@/lib/cx';
@@ -128,7 +130,19 @@ export function ReservationDialog({
         {t('adminReservations.detail.openTable', { table: r.table })}
       </Button>
     );
-  } else {
+  } else if (canSeatLate(r, now)) {
+    // A no-show that turned up after all, while its time still runs (API ADR-113).
+    footer = (
+      <Button
+        block
+        iconStart="check"
+        loading={status.busy(r, 'seated')}
+        onClick={() => status.set(r, 'seated', close)}
+      >
+        {t('adminReservations.detail.seat')}
+      </Button>
+    );
+  } else if (canRestore(r, now)) {
     footer = (
       <Button
         block
@@ -338,6 +352,12 @@ function ReservationFacts({
         <p className={styles.hint}>
           <Icon name="info" size="xs" />
           {t('adminReservations.detail.notYet')}
+        </p>
+      )}
+      {canSeatLate(r, now) && (
+        <p className={styles.hint}>
+          <Icon name="info" size="xs" />
+          {t('adminReservations.detail.cameLate')}
         </p>
       )}
     </div>

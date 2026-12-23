@@ -264,14 +264,39 @@ describe('PATCH /admin/branches/:branchId/reservations/:id/status (mock)', () =>
     );
   });
 
-  it('marks a no-show only once its time has passed; restores it while the table is free', async () => {
+  it('marks a no-show only once its time has passed; a past one is not restored, as on the server', async () => {
     await book(); // 7:00 PM
     expect((await setStatus('R1001', 'noShow')).status).toBe(409);
     now = Date.parse('2026-10-15T13:50:00Z'); // 7:20 PM
     expect((await setStatus('R1001', 'noShow')).body).toMatchObject({ status: 'noShow' });
+    const restore = await setStatus('R1001', 'booked');
+    expect(restore.status).toBe(400);
+    expect(restore.body).toMatchObject({ error: 'invalid_request', field: 'at' });
+  });
+
+  it('seats a no-show that came late while its time runs and its table is free (ADR-113)', async () => {
+    await book(); // R1001, table 6, 7:00 PM for 90 minutes
+    await book({ table: 7 }); // R1002
+    now = Date.parse('2026-10-15T13:50:00Z'); // 7:20 PM
+    await setStatus('R1001', 'noShow');
+    await setStatus('R1002', 'noShow');
+    expect((await setStatus('R1001', 'seated')).body).toMatchObject({ status: 'seated' });
+    // Table 7 went to a walk-in meanwhile: the late party can't have it.
+    await book({ table: 7, guestName: 'Walk-in Isha', at: '2026-10-15T14:00:00.000Z' });
+    expect((await setStatus('R1002', 'seated')).body).toMatchObject({ error: 'table_taken' });
+    // Past its 90 minutes (8:30 PM): too late.
+    now = Date.parse('2026-10-15T15:00:00Z');
+    expect((await setStatus('R1002', 'seated')).body).toMatchObject({
+      error: 'reservation_closed',
+    });
+  });
+
+  it('restores a cancelled booking before its time while the table is free', async () => {
+    await book({ at: '2026-10-15T14:30:00.000Z' }); // 8:00 PM
+    await setStatus('R1001', 'cancelled');
     expect((await setStatus('R1001', 'booked')).body).toMatchObject({ status: 'booked' });
     await setStatus('R1001', 'cancelled');
-    await book({ guestName: 'Walk-in Isha', at: '2026-10-15T14:00:00.000Z' });
+    await book({ guestName: 'Walk-in Isha', at: '2026-10-15T14:30:00.000Z' });
     const restore = await setStatus('R1001', 'booked');
     expect(restore.status).toBe(409);
     expect((restore.body as ApiErrorBody).error).toBe('table_taken');
