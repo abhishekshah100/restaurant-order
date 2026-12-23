@@ -374,7 +374,9 @@ back on a bill that stands is never asked for again, and a bill discounted to no
 its discount still removable while nothing was paid; no migration) is built, not released.
 T10–T21 were released to live on 2026-12-23. T14 (write-offs follow the role's limit: small
 change for anyone, more only within the role's discount limit; no migration) is built, not
-released.
+released. T22 (refunds go back the way staff choose, starting on the way the guest paid; only
+cash touches the drawer, a UPI or card refund lowers its own total at the close; no migration)
+is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

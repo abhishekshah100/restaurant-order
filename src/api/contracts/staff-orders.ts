@@ -132,12 +132,20 @@ export interface FixPaymentRequest {
 export interface RefundRequest {
   /**
    * The form's own id (`newEntryId`): sent again, the refund already given answers and nothing
-   * more is given back; with another amount or reason, 409 entry_changed (`amount`: the one given).
+   * more is given back; with another amount, reason or way, 409 entry_changed (`amount`: the
+   * one given).
    */
   entryId?: string;
   amount: Price;
   reason: RefundReason;
   note?: string;
+  /**
+   * How it goes back (ADR-106): `online` through the payment partner (400 `method` when nothing
+   * was paid online), `cash` out of the drawer (409 register_closed when it's shut), or another
+   * of the branch's ways to pay in person (`payments.atTable`). Left out: online after an online
+   * payment, else cash.
+   */
+  method?: string;
   /**
    * The dishes it's for: a line of a round (its position, from 0) and how many of it. Needed
    * for a complaint or a wrong item (400 `items` without); the amount can't be more than they

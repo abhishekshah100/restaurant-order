@@ -1299,17 +1299,20 @@ Staff took the whole table's payment in person.
 Staff give money back on an order that stands.
 
 - **Auth:** bearer token.
-- **Request:** [`RefundRequest`](../src/api/contracts.ts) `{ entryId?, amount, reason, note?, items? }`;
+- **Request:** [`RefundRequest`](../src/api/contracts.ts) `{ entryId?, amount, reason, note?, method?, items? }`;
   `items` is `RefundPick[]` (`{ round, position, quantity }`: a line of a round, 0 first).
 - **Response:** `200` `Order`.
-- **Errors:** `400 invalid_request` (amount or reason), `401 unauthorized`, `403 forbidden`,
-  `404 not_found`, `409 nothing_to_refund`, `409 entry_changed`.
+- **Errors:** `400 invalid_request` (amount, reason or `method`), `401 unauthorized`,
+  `403 forbidden`, `404 not_found`, `409 nothing_to_refund`, `409 entry_changed`,
+  `409 register_closed` (cash with the drawer shut).
 - **Rules:**
   - `entryId` is the form's own id: sent again, the order as it is now, with nothing more given
-    back; with another amount or reason, `409 entry_changed` (`amount`: the one given).
+    back; with another amount, reason or way, `409 entry_changed` (`amount`: the one given).
   - `amount` is at most what has been paid and not yet refunded.
-  - Refund the way it was paid: online through the partner (status `started`), in person in cash
-    (`done`). The order stays paid; record `payment.refundAmount` and a refund transaction.
+  - `method` is how it goes back (ADR-106): `online` through the partner (status `started`; 400
+    when nothing was paid online), `cash` out of the drawer, or another of the branch's
+    `payments.atTable` ways (`done`; it lowers that way's total at the close, not the drawer).
+    Left out (older screens): online after an online payment, else cash. The order stays paid; record `payment.refundAmount` and a refund transaction.
   - `items` names the dishes the refund is for. Required for `complaint` and `wrongItem`
     (`400`, field `items`), optional for the others (`lib/refundItems ›
 REFUND_NEEDS_ITEMS`). The amount can't be more than they came to on the bill.

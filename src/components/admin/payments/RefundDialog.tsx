@@ -8,20 +8,27 @@ import { useContent } from '@/api/hooks';
 import { useRefundOrder } from '@/api/mutations';
 import { Button, Dialog, QuantityStepper, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
-import { MAX_REFUND_NOTE, REFUND_REASONS, ledgerOf, refundable } from '@/lib/adminPayments';
+import {
+  MAX_REFUND_NOTE,
+  REFUND_REASONS,
+  ledgerOf,
+  refundWays,
+  refundable,
+} from '@/lib/adminPayments';
 import { newEntryId } from '@/lib/inventory';
 import { refundLineKey, refundNeedsItems, refundableLines, valueOfPicks } from '@/lib/refundItems';
 import type { Order, RefundReason } from '@/types/order';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { AmountInput, RadioTiles, SumRows, parseAmount } from './PaymentFields';
-import { usePaymentText } from './usePaymentText';
+import { methodIcon, usePaymentText } from './usePaymentText';
 import styles from './PaymentDialogs.module.css';
 
 /**
  * Give money back on an order that stands: why, the dishes it's for (needed for a complaint or a
  * wrong item, so reports can take it off sales by dish), how much — what those dishes came to,
- * everything that can be refunded, or part of it — a note for the day report, and where the
- * money goes: back to the online method through the payment partner, or in cash from the drawer.
+ * everything that can be refunded, or part of it — a note for the day report, and how the money
+ * goes back (ADR-106): online through the payment partner, in cash from the drawer, or another way
+ * the branch takes in person (UPI, card, a wallet). It starts on the way the guest last paid.
  */
 export function RefundDialog({ order, onClose }: { order: Order | null; onClose: () => void }) {
   if (!order) return null;
@@ -40,6 +47,8 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
   const [custom, setCustom] = useState('');
   const [reason, setReason] = useState<RefundReason>('complaint');
   const [note, setNote] = useState('');
+  const { ways, start } = refundWays(order, region.payments.atTable);
+  const [way, setWay] = useState(start);
   /** How many of each line it's for, by round and position. */
   const [counts, setCounts] = useState<Record<string, number>>({});
   // Refund was tried: an empty amount or missing dishes say so.
@@ -68,7 +77,7 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
       ? t('adminPayments.refund.customError', { amount: format(cap) })
       : undefined;
   const amount = mode === 'full' ? cap : customError ? null : customAmount;
-  // Back the way it was paid: the latest online payment, else cash.
+  // Back online: to the latest online payment's method.
   const online = ledger.findLast((e) => e.kind === 'payment' && e.channel === 'online');
   const ready =
     amount !== null && amount > 0 && amount <= cap && (!needsDishes || picks.length > 0);
@@ -84,6 +93,7 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
           entryId,
           amount,
           reason,
+          method: way,
           ...(note.trim() ? { note: note.trim() } : {}),
           ...(picks.length > 0 ? { items: picks } : {}),
         },
@@ -265,10 +275,37 @@ function RefundForm({ order, onClose }: { order: Order; onClose: () => void }) {
             />
           </section>
 
+          <section className={styles.block}>
+            <RadioTiles<string>
+              name="refund-way"
+              legend={t('adminPayments.refund.way')}
+              value={way}
+              onChange={setWay}
+              columns={3}
+              choices={ways.map((w) => ({
+                id: w,
+                label:
+                  w === 'online'
+                    ? t('adminPayments.refund.wayOnline', {
+                        method: methodName(online?.method ?? 'online'),
+                      })
+                    : methodName(w),
+                icon: methodIcon(w),
+              }))}
+            />
+          </section>
+
           <p className={styles.where} role="note">
-            {online
-              ? t('adminPayments.refund.online', { method: methodName(online.method) })
-              : t('adminPayments.refund.inPerson', { amount: format(amount ?? 0) })}
+            {way === 'online'
+              ? t('adminPayments.refund.online', {
+                  method: methodName(online?.method ?? 'online'),
+                })
+              : way === 'cash'
+                ? t('adminPayments.refund.inPerson', { amount: format(amount ?? 0) })
+                : t('adminPayments.refund.otherWay', {
+                    amount: format(amount ?? 0),
+                    method: methodName(way),
+                  })}
           </p>
         </div>
       )}

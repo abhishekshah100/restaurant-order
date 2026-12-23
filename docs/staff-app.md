@@ -964,9 +964,13 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
   rounds not cancelled, less what earlier refunds named, can be picked.
 - **How much:** what those dishes came to, everything refundable, or part of it.
 - A note for the day report (≤ 200 chars).
-- Online payments go back through the payment partner (`started`); in-person refunds are cash
-  from the drawer (`done`), which needs the register open. 409 `nothing_to_refund` when nothing
-  is refundable. Refund rows say what they were for ("For: 1× Butter Chicken (Full)").
+- **How it goes back** (2026-12-23, T22, audit M4, ADR-106): staff choose. Online (only when the
+  order was paid online) goes back through the payment partner (`started`); cash comes out of the
+  drawer (`done`), which needs the register open; another way the branch takes in person (UPI,
+  card, eSewa, Fonepay) is `done` at once and comes off that way's total at the close and in the
+  reports, never the drawer. It starts on the way the guest last paid (`refundWays`; cash when
+  that way isn't offered). 409 `nothing_to_refund` when nothing is refundable. Refund rows say
+  what they were for ("For: 1× Butter Chicken (Full)").
 - **It stays given** (2026-12-23, T21, audit M5): a later change to the bill (a dish the kitchen
   can't make, a round added to a bill paid in part, the guest's change) never asks for it again.
   What goes back then is what the change took off, so the money given back and the credit notes

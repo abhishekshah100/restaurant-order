@@ -15,6 +15,30 @@ import { paidAmount } from './lifecycle';
 /* ---------- The ledger ---------- */
 
 /**
+ * The ways a refund can go back (ADR-106): `online` when the order was paid online, then cash and
+ * the branch's other ways to pay in person. It starts on the way of the guest's latest payment
+ * (a booking's advance aside), cash when that way isn't offered.
+ */
+export function refundWays(
+  order: Order,
+  atTable: readonly string[],
+): { ways: string[]; start: string } {
+  const payments = ledgerOf(order).filter(
+    (e) => e.kind === 'payment' && e.amount > 0 && e.method !== 'deposit',
+  );
+  const inPerson = ['cash', ...atTable.filter((m) => m !== 'cash')];
+  const ways = payments.some((e) => e.channel === 'online') ? ['online', ...inPerson] : inPerson;
+  const last = payments.at(-1);
+  const start =
+    last?.channel === 'online'
+      ? 'online'
+      : last && ways.includes(last.method)
+        ? last.method
+        : 'cash';
+  return { ways, start };
+}
+
+/**
  * An order's payments and refunds, oldest first: as the server recorded them, or (on orders
  * from before they were recorded) worked out from the payment summary, at the order's time.
  */

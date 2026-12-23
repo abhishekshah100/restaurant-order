@@ -1,6 +1,12 @@
 import { createClock } from '@/lib/clock';
 import { CANCEL_REASONS } from '@/lib/adminOrders';
-import { MAX_REFUND_NOTE, REFUND_REASONS, WAIVE_REASONS, refundable } from '@/lib/adminPayments';
+import {
+  MAX_REFUND_NOTE,
+  REFUND_REASONS,
+  WAIVE_REASONS,
+  refundWays,
+  refundable,
+} from '@/lib/adminPayments';
 import { isFinished, isToday } from '@/lib/orders';
 import { refundLineKey, refundNeedsItems, refundableLines, valueOfPicks } from '@/lib/refundItems';
 import { amountDue, paidAmount } from '@/lib/lifecycle';
@@ -354,6 +360,11 @@ export const refundOrder: Handler = async (ctx, { params, body, headers }) => {
   const available = refundable(live);
   if (available <= 0) fail(409, 'nothing_to_refund');
   if (amount > available) fail(400, 'invalid_request');
+  // The way back (ADR-106), as the server checks it.
+  const way = isObject(body) && typeof body.method === 'string' ? body.method : undefined;
+  if (way !== undefined && !refundWays(live, branch.payments.atTable).ways.includes(way)) {
+    fail(400, 'invalid_request');
+  }
   // The dishes it's for, as the server checks them (orders › refund-items.ts).
   const picks = refundPicks(body);
   if (refundNeedsItems(reason) && picks.length === 0) fail(400, 'invalid_request');
@@ -397,14 +408,19 @@ export const refundOrder: Handler = async (ctx, { params, body, headers }) => {
   const answer = saveOrder(
     ctx,
     branch,
-    withRefund(refunded, order, {
-      amount,
-      reason,
-      at: now.toISOString(),
-      by: account.name,
-      ...(rawNote ? { note: rawNote.slice(0, MAX_REFUND_NOTE) } : {}),
-      ...(items.length > 0 ? { items } : {}),
-    }),
+    withRefund(
+      refunded,
+      order,
+      {
+        amount,
+        reason,
+        at: now.toISOString(),
+        by: account.name,
+        ...(rawNote ? { note: rawNote.slice(0, MAX_REFUND_NOTE) } : {}),
+        ...(items.length > 0 ? { items } : {}),
+      },
+      way,
+    ),
     now,
   );
   rememberMade(ctx, order.id, entryId, amount);

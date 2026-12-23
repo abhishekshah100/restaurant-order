@@ -146,18 +146,21 @@ export function withRefund(
   order: Order,
   paidFrom: Order,
   refund: Pick<PaymentTransaction, 'amount' | 'reason' | 'at' | 'by' | 'note' | 'items'>,
+  /** The way staff chose (ADR-106): `online`, or a way to pay in person; left out, as before. */
+  way?: string,
 ): Order {
   if (refund.amount <= 0) return order;
   const payments = ledgerOf(paidFrom).filter((t) => t.kind === 'payment');
-  const source = payments.findLast((t) => t.channel === 'online') ?? payments.at(-1);
-  const online = source?.channel !== 'inPerson';
+  const lastOnline = payments.findLast((t) => t.channel === 'online');
+  const source = way === undefined ? (lastOnline ?? payments.at(-1)) : lastOnline;
+  const online = way === undefined ? source?.channel !== 'inPerson' : way === 'online';
   return withTransaction(
     order,
     {
       ...refund,
       kind: 'refund',
       channel: online ? 'online' : 'inPerson',
-      method: online ? (source?.method ?? 'online') : 'cash',
+      method: online ? (source?.method ?? 'online') : (way ?? 'cash'),
       status: online ? 'started' : 'done',
     },
     paidFrom,
