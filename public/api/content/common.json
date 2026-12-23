@@ -344,6 +344,7 @@
       "cash_editedOut": "Changed cash taken out from {was} to {amount}",
       "cash_floatEdited": "Changed the cash at start from {was} to {float}",
       "cash_closed": "Closed the cash drawer",
+      "cash_countDiffered": "Counted the cash drawer wrong at closing (not closed)",
       "cash_checked": "Checked a closed drawer that needed review",
       "cash_signedOff": "Signed off the day {day}",
       "cash_limitChanged": "Changed the cash difference limit from {before} to {after}",

@@ -1074,7 +1074,10 @@ day and Reports merged into History):
 - **Closing** (`CloseRegisterDialog`), one screen: the cash in the drawer (an amount, or notes),
   the other ways' totals folded under it (optional, named by the branch's methods: "Card and UPI",
   "Card and Fonepay", via `useWaysLabel`), then **Check my count**. A match closes at once; a
-  difference shows short or extra and needs what happened (or Count again). Once closed, the
+  difference shows short or extra and needs what happened (or Count again); each count refused
+  this way is in the audit log as typed, even if the dialog is then closed (2026-12-23, T24,
+  ADR-108: "Counted the cash drawer wrong at closing"). Card and the other ways include bookings'
+  advances taken or given back by them while the drawer was open. Once closed, the
   dialog says how it came out with **Print close report** (Z-report: how it adds up, counted,
   difference, what happened, card and the other ways, cash added/taken out, notes counted,
   cashier and manager signatures; `CashPrint` › `useCashPrint`) and **Done**. A closed drawer's

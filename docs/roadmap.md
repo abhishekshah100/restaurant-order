@@ -378,7 +378,9 @@ released. T22 (refunds go back the way staff choose, starting on the way the gue
 cash touches the drawer, a UPI or card refund lowers its own total at the close; no migration)
 is built, not released. T23 (money an order's change gives back to a guest who paid in person
 waits in To collect until someone hands it over, the way it went; only then does cash leave the
-open drawer; the kitchen is never held up; no migration) is built, not released.
+open drawer; the kitchen is never held up; no migration) is built, not released. T24 (each
+refused closing count is in the audit log as typed; bookings' advances by card or a wallet are in
+those ways' expected totals at the close; no migration) is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

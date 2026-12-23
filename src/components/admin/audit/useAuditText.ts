@@ -280,6 +280,15 @@ export function useAuditText() {
           }),
           reason,
         };
+      case 'cash.countDiffered':
+        return {
+          title: say('cash_countDiffered'),
+          detail: t('adminAudit.details.counted', {
+            expected: cash('expected'),
+            counted: cash('counted'),
+            difference: cash('difference'),
+          }),
+        };
       case 'cash.checked':
         return { title: say('cash_checked'), reason };
       case 'cash.signedOff':

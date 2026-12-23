@@ -28,6 +28,8 @@ type AuditAction =
   | 'cash.edited'
   | 'cash.floatEdited'
   | 'cash.closed'
+  /** A closing count that didn't match, refused (`expected`, `counted`, `difference`, `methods?`). */
+  | 'cash.countDiffered'
   | 'cash.checked'
   | 'cash.signedOff'
   | 'cash.limitChanged'

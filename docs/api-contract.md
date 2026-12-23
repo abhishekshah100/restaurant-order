@@ -1885,7 +1885,12 @@ One drawer per branch. Backend only. Types in
   first. A cashier counting blind gets only the count.
 - Errors: `409 register_open`, `409 register_closed` (cash payments and refunds are refused too
   while the drawer is closed), `409 count_differs` (`expected`, `difference`, `methods`) until
-  a differing count comes with a `note`, `409 day_open`, `409 day_signed_off`.
+  a differing count comes with a `note` (each refused count is audited as `cash.countDiffered`
+  with what was typed and expected, ADR-108), `409 day_open`, `409 day_signed_off`.
+- A way other than cash expects, at the close and in the day summary, what it took less what it
+  gave back while the drawer was open: payments and refunds in person (ADR-106), and bookings'
+  advances taken or given back by card or a wallet (ADR-108; cash advances are its cash in and
+  out).
 - The report covers the last 30 days by default, at most 92.
 
 ## Expenses
