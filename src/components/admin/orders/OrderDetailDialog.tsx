@@ -15,7 +15,7 @@ import {
 } from '@/api/mutations';
 import { Button, Dialog } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
-import { dueOn, editableRound, liveRounds, roundOpenForStaff } from '@/lib/adminOrders';
+import { dueOn, editableRound, isFreeBill, liveRounds, roundOpenForStaff } from '@/lib/adminOrders';
 import { paidAmount } from '@/lib/lifecycle';
 import { newEntryId } from '@/lib/inventory';
 import { isFinished } from '@/lib/orders';
@@ -27,6 +27,7 @@ import { useTicketPrints } from '../shell/TicketPrints';
 import { useReceiptAfterCollect } from '../shell/ReceiptPrints';
 import { useCollectChoice } from '../payments/CollectFields';
 import { CollectScreen } from '../payments/CollectScreen';
+import { DiscountPanel } from '../payments/DiscountPanel';
 import screen from '../payments/CollectScreen.module.css';
 import { CancelOrderView } from './OrderActionViews';
 import { OrderSummary } from './OrderSummary';
@@ -294,9 +295,19 @@ function OrderDialog({
       take && !past && !multiRound && onChangeItems && editableRound(order) !== null;
     const live = !past && !finished;
     const canRush = live && take;
-    // Cancelling gives back what's paid: without the package's refunds, only an unpaid order.
-    const paidSome = order.payment.status === 'paid' || (order.payment.paid ?? 0) > 0;
+    // Cancelling gives back what's paid: without the package's refunds, only an unpaid order
+    // (or a bill discounted to nothing: nothing was paid).
+    const paidSome = paidAmount(order) > 0;
     const canCancel = live && can('orders.cancel') && (!paidSome || hasFeature(branch, 'refunds'));
+    // A bill discounted to nothing and never paid: its discounts, each with Take off.
+    if (!past && isFreeBill(order)) {
+      body = (
+        <>
+          {body}
+          <DiscountPanel orders={[order]} open={false} onOpenChange={() => undefined} />
+        </>
+      );
+    }
     // A phone order's caller's details: changeable until it's picked up or delivered.
     const canEditDetails =
       take && order.byPhone === true && order.status !== 'cancelled' && !finished;

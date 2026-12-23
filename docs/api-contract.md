@@ -1723,7 +1723,9 @@ Backend only, unless noted. `…` stands for `/admin/branches/:branchId`.
   `{ scope: 'bill' | 'item', round?, position?, percent? | amount?, reason, note? }`; reasons
   `regular`, `complaint`, `staffMeal`, `manager`, `other`. Answers the `Order`. `409 bill_paid`
   (money back is a refund then), `403 discount_limit` (`limit`, the giver's highest percentage).
-  Recorded in the audit log.
+  Recorded in the audit log. A bill discounted to nothing is settled (`payment.status: 'paid'`,
+  nothing due); while nothing was paid on it and it has no invoice, its discounts can still be
+  taken off (DELETE), and the bill is then due again (API ADR-104).
 - **Payments › History:** `?from&to&kind&channel&method&q&cursor&limit` (`payments.collect` or
   `reports.view`). [`PaymentHistoryResponse`](../src/api/contracts/history.ts): the days' sums
   worked out on the server and a page of `HistoryTransaction`s, newest first, with `next` for

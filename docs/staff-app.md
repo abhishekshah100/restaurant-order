@@ -963,6 +963,14 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
 - Online payments go back through the payment partner (`started`); in-person refunds are cash
   from the drawer (`done`), which needs the register open. 409 `nothing_to_refund` when nothing
   is refundable. Refund rows say what they were for ("For: 1× Butter Chicken (Full)").
+- **It stays given** (2026-12-23, T21, audit M5): a later change to the bill (a dish the kitchen
+  can't make, a round added to a bill paid in part, the guest's change) never asks for it again.
+  What goes back then is what the change took off, so the money given back and the credit notes
+  agree. The server's "paid so far" (`payment.paid`) counts it as settled.
+- **A bill discounted to nothing** (2026-12-23, T21, audit M7) is settled: nothing to collect, not
+  in Unpaid. While nothing was paid on it, the order's own dialog lists its discounts, each with
+  Take off (`isFreeBill`); taken off, the bill is due again. Cancelling it doesn't need the
+  package's refunds.
 
 ### History and invoices
 

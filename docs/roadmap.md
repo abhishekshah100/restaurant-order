@@ -369,7 +369,9 @@ numbers no code proved: at most 2 open unpaid takeaway or delivery orders per nu
 proven orders open by number once texts start; **migration** `order_phone_confirmed`, applied
 before the API) is built, not released. T20 (the payment matches the amount on screen: Collect
 sends the amount it shows and, for a table, its orders; a bill changed meanwhile is refused with
-the new amount; no migration) is built, not released.
+the new amount; no migration) is built, not released. T21 (goodwill and zero bills: money given
+back on a bill that stands is never asked for again, and a bill discounted to nothing is settled,
+its discount still removable while nothing was paid; no migration) is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

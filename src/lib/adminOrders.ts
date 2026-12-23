@@ -35,6 +35,16 @@ const isCancelled = (order: Order) => order.status === 'cancelled';
 /** Still to pay on an order that isn't cancelled. */
 export const dueOn = (order: Order): Price => (isCancelled(order) ? 0 : amountDue(order));
 
+/**
+ * A bill discounted to nothing and never paid (API ADR-104): settled, yet its discounts can
+ * still come off (the bill is then due again).
+ */
+export const isFreeBill = (order: Order) =>
+  !isCancelled(order) &&
+  order.total === 0 &&
+  order.payment.status === 'paid' &&
+  !(order.payment.transactions ?? []).some((e) => e.kind === 'payment');
+
 function inView(order: Order, view: OrderView): boolean {
   switch (view) {
     case 'active':
