@@ -109,7 +109,14 @@ function OrderDialog({
             t('adminPayments.collect.recorded', { amount: money.format(error.body?.amount ?? 0) }),
             { tone: 'error' },
           )
-        : failed();
+        : isApiError(error, 'bill_changed')
+          ? showToast(
+              t('adminPayments.collect.billChanged', {
+                amount: money.format(error.body?.due ?? 0),
+              }),
+              { tone: 'error' },
+            )
+          : failed();
   const tickets = useTicketPrints();
   const target = { branchId: branch.id, orderId: order.id };
 

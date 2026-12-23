@@ -50,6 +50,11 @@ export type ApiErrorCode =
    * orders open at the branch (ADR-102 in the API). Paid online first, it's never refused.
    */
   | 'too_many_unpaid_orders'
+  /**
+   * 409: what's due isn't what the collect form showed (a round or a discount landed while it was
+   * open); `due` is what's due now (API ADR-103).
+   */
+  | 'bill_changed'
   /** 409: nothing paid on the order is left to refund. */
   | 'nothing_to_refund'
   | 'payment_not_fixable'
@@ -270,7 +275,7 @@ export interface ApiErrorBody {
   amount?: Price;
   /** payment_exceeds: what the supplier is owed for what the payment is for. */
   owed?: Price;
-  /** bill_open: what the table still owes. */
+  /** bill_open: what the table still owes. bill_changed: what's due now (not what was shown). */
   due?: Price;
   /** count_differs: what the drawer should hold, and counted - expected (negative: short). */
   expected?: Price;

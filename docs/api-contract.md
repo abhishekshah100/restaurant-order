@@ -1251,10 +1251,10 @@ Staff took the payment in person (cash, card machine, QR wallet), at any point o
 
 - **Auth:** bearer token.
 - **Request:** [`CollectPaymentRequest`](../src/api/contracts.ts)
-  `{ entryId?, method?, parts?, deposit?, amount?, tip?, waive? }`.
+  `{ entryId?, method?, parts?, deposit?, amount?, tip?, waive?, due? }`.
 - **Response:** `200` `Order`.
 - **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `404 not_found`,
-  `409 order_closed`, `409 nothing_to_pay`, `409 entry_changed`.
+  `409 order_closed`, `409 nothing_to_pay`, `409 entry_changed`, `409 bill_changed`.
 - **Rules:**
   - `method` is one of the branch's `payments.atTable`.
   - `amount` (more than 0, at most what is due) records a split-bill part; the rest stays due.
@@ -1267,6 +1267,10 @@ Staff took the payment in person (cash, card machine, QR wallet), at any point o
   - `entryId` is the form's own id: sent again, the order as it is now, with nothing more taken
     (also once it's paid or the drawer closed); with another amount or other ways,
     `409 entry_changed` (`amount`: what was taken).
+  - `due` is what the form showed as due (before any part left, a deposit or a tip). When it
+    isn't what's due now (a round or a discount landed while the form was open),
+    `409 bill_changed` (`due`: what's due now) and nothing is taken (API ADR-103). Without it
+    (older screens), as before.
 
 ### POST /admin/branches/:branchId/tables/:table/payment
 
@@ -1274,13 +1278,16 @@ Staff took the whole table's payment in person.
 
 - **Auth:** bearer token.
 - **Request:** [`CollectTableRequest`](../src/api/contracts.ts)
-  `{ method?, parts?, deposit?, tip?, waive? }`.
+  `{ method?, parts?, deposit?, tip?, waive?, due?, orders? }`.
 - **Response:** `200` [`TablePaymentResponse`](../src/api/contracts.ts) `{ orders }` (the orders it
   paid).
-- **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `409 nothing_to_pay`.
+- **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `409 nothing_to_pay`,
+  `409 bill_changed`.
 - **Rules:**
-  - Every order at the table today with something to pay is paid in full with `method` (one of
-    `payments.atTable`).
+  - Every order at the table today and yesterday with something to pay is paid in full with
+    `method` (one of `payments.atTable`); with `orders`, the ones the form showed (still at the
+    table, of any day), and no others.
+  - `due` as for one order: what those orders owe now, or `409 bill_changed` (API ADR-103).
 
 ### POST /admin/branches/:branchId/orders/:id/refund
 

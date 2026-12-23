@@ -367,7 +367,9 @@ Sign out on computer, phone and kitchen; no migration) is built, not released. T
 numbers no code proved: at most 2 open unpaid takeaway or delivery orders per number or visit and
 10 an hour per connection while codes are fixed, "Number not confirmed" for staff, and only
 proven orders open by number once texts start; **migration** `order_phone_confirmed`, applied
-before the API) is built, not released.
+before the API) is built, not released. T20 (the payment matches the amount on screen: Collect
+sends the amount it shows and, for a table, its orders; a bill changed meanwhile is refused with
+the new amount; no migration) is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

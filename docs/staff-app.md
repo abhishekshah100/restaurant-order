@@ -903,6 +903,10 @@ tiles — Discount, Write off part of the bill, Business invoice — each openin
 time. Print bill is the receipt icon beside Collect. Every dialog shows a "More below" pill
 while there's more under the fold and it hasn't been scrolled (tap: scrolls down).
 
+- **The amount shown is the amount taken** (2026-12-23, T20, audit M3): the form sends what
+  it shows as due (and, for a table, which orders). If a round or a discount landed while it was
+  open, nothing is taken: "The bill changed while this was open. ₹X is due now: check it and
+  collect again." The form stays open and shows the new amount.
 - **How it was paid:** the branch's ways to pay staff, cash first. For cash, Cash received starts
   at the exact amount (following the bill until staff type; a guest paying exactly is one tap on
   Collect); staff type what the guest handed over (or tap a round note) and see the change; the change can be kept as a tip ("Keep ₹20

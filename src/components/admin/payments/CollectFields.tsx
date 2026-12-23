@@ -289,6 +289,8 @@ export function useCollectChoice(orders: readonly Order[]) {
     setUseDeposit,
     body: {
       ...collectWays(),
+      // What the form shows as due: the server takes nothing if the bill changed meanwhile.
+      due: Math.round(due * money.minorUnit) / money.minorUnit,
       ...(depositUsed > 0 && booking ? { deposit: booking.id } : {}),
       ...(left > 0 && leaveReason ? { waive: { amount: left, reason: leaveReason } } : {}),
       ...(tip > 0 && !shownRows ? { tip } : {}),

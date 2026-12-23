@@ -94,6 +94,12 @@ export interface CollectPaymentRequest {
    * more is taken; with another amount or other ways, 409 entry_changed (`amount`: the one taken).
    */
   entryId?: string;
+  /**
+   * What the form showed as due (before any part left, a deposit or a tip). Not what's due now
+   * (a round or a discount landed meanwhile): 409 bill_changed (`due`: what's due now), and
+   * nothing is taken (API ADR-103). Missing (older screens): as before.
+   */
+  due?: Price;
 }
 
 /**
@@ -175,6 +181,13 @@ export interface CollectTableRequest {
   tip?: Price;
   /** Part of the table's bill left, with why: it comes off its latest orders first. */
   waive?: Waiver;
+  /** What the form showed as due for those orders: as for one order (409 bill_changed). */
+  due?: Price;
+  /**
+   * The orders the form showed (still at the table): these are paid, no others. Missing: every
+   * order there with something due from today and yesterday.
+   */
+  orders?: string[];
 }
 
 /** Part of a bill staff leave when they take the rest in person, and why. */

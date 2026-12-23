@@ -71,7 +71,9 @@ function CollectForm({
           ? t('adminCash.errors.closed')
           : isApiError(error, 'entry_changed')
             ? t('adminPayments.collect.recorded', { amount: format(error.body?.amount ?? 0) })
-            : failedMessage(t, error, t('adminPayments.failed')),
+            : isApiError(error, 'bill_changed')
+              ? t('adminPayments.collect.billChanged', { amount: format(error.body?.due ?? 0) })
+              : failedMessage(t, error, t('adminPayments.failed')),
       { tone: 'error' },
     );
   // The message offers the receipt for what was just paid.
@@ -85,17 +87,21 @@ function CollectForm({
   const submit = () => {
     if (!choice.ready) return;
     if (target.kind === 'table') {
-      collectTable.mutateAsync({ branchId: branch.id, table: target.table, body }).then(
-        (paid) =>
-          done(
-            t('adminPayments.collect.doneTable', {
-              table: target.table,
-              amount: format(toCollect),
-            }),
-            paid.orders,
-          ),
-        failed,
-      );
+      // The orders shown are the ones paid.
+      const shown = target.orders.map((o) => o.id);
+      collectTable
+        .mutateAsync({ branchId: branch.id, table: target.table, body: { ...body, orders: shown } })
+        .then(
+          (paid) =>
+            done(
+              t('adminPayments.collect.doneTable', {
+                table: target.table,
+                amount: format(toCollect),
+              }),
+              paid.orders,
+            ),
+          failed,
+        );
       return;
     }
     collect

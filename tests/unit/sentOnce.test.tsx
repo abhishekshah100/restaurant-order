@@ -302,4 +302,32 @@ describe('a payment', () => {
     await press();
     expect(sent[2]?.body.entryId).not.toBe(sent[0]?.body.entryId);
   });
+  it('sends the amount it shows, and says so when the bill changed meanwhile (audit M3)', async () => {
+    sent.length = 0;
+    const changedBill = ({ onError }: Handlers) =>
+      onError(new ApiError(409, 'x', { error: 'bill_changed', due: 640 }));
+    const second = { ...unpaid, id: 'A106', total: 140 } as Order;
+    let closed = 0;
+    for (const target of [
+      { kind: 'order' as const, order: unpaid },
+      { kind: 'table' as const, table: 4, orders: [unpaid, second] },
+    ]) {
+      const view = show(
+        <CollectDialog target={target} onClose={() => (closed += 1)} onPrint={() => undefined} />,
+      );
+      answers.push(changedBill);
+      fireEvent.click(await screen.findByRole('button', { name: /^Collect ₹/ }));
+      await vi.waitFor(() =>
+        expect(toasts.at(-1)).toBe(
+          'The bill changed while this was open. ₹640 is due now: check it and collect again.',
+        ),
+      );
+      view.unmount();
+    }
+    expect(sent[0]?.body).toMatchObject({ method: 'cash', due: 500 });
+    // A table: what all its orders shown owe, and which they are.
+    expect(sent[1]?.body).toMatchObject({ due: 640, orders: ['A105', 'A106'] });
+    // The form stays open on the new amount.
+    expect(closed).toBe(0);
+  });
 });

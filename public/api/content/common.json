@@ -5305,6 +5305,7 @@
       "paidSoFar": "Paid so far",
       "toCollect": "To collect",
       "recorded": "This payment was already saved, for {amount}. Close this and check the bill.",
+      "billChanged": "The bill changed while this was open. {amount} is due now: check it and collect again.",
       "deposit": "Use booking deposit {id}: −{amount}",
       "depositAfter": "({amount} left for the party's other bills)",
       "summary": {

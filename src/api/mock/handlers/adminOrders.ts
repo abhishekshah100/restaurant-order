@@ -280,6 +280,7 @@ export const collectPayment: Handler = async (ctx, { params, body, headers }) =>
   if (liveOrder(order, now.getTime(), branch).status === 'cancelled') fail(409, 'order_closed');
   const due = amountDue(order);
   if (due <= 0) fail(409, 'nothing_to_pay');
+  billUnchanged(branch, body, due);
   // Part left settles the bill: what's taken is all the rest.
   if (waived && waived.amount > due) fail(400, 'invalid_request');
   const rest = due - (waived?.amount ?? 0);
@@ -430,6 +431,16 @@ function refundPicks(body: unknown): { round: number; position: number; quantity
   });
 }
 
+/**
+ * What the collect form showed as due (`due`) isn't what's due now: 409 bill_changed, nothing
+ * taken (as the server, ADR-103). Not sent: as before.
+ */
+function billUnchanged(branch: Branch, body: unknown, due: Price) {
+  const shown = amountField(branch, body, 'due');
+  const minor = (n: Price) => Math.round(n * branch.currency.minorUnit);
+  if (shown !== undefined && minor(shown) !== minor(due)) fail(409, 'bill_changed', { due });
+}
+
 /** POST /admin/branches/:branchId/tables/:table/payment */
 export const collectTablePayment: Handler = async (ctx, { params, body, headers }) => {
   const account = signedInAccount(ctx, headers);
@@ -441,14 +452,22 @@ export const collectTablePayment: Handler = async (ctx, { params, body, headers 
   const table = Number(params.table);
   const { orders, now } = await floorActivity(ctx, branch);
   const clock = createClock(branch);
+  // The orders the form showed (still at the table), else today's there.
+  const shown =
+    isObject(body) && Array.isArray(body.orders) ? new Set(body.orders as unknown[]) : null;
   const due = orders.filter(
     (o) =>
       o.mode === 'dineIn' &&
       o.table === table &&
-      isToday(o.placedAt, new Date(now), clock) &&
+      (shown ? shown.has(o.id) : isToday(o.placedAt, new Date(now), clock)) &&
       amountDue(o) > 0,
   );
   if (due.length === 0) fail(409, 'nothing_to_pay');
+  billUnchanged(
+    branch,
+    body,
+    due.reduce((sum, o) => sum + amountDue(o), 0),
+  );
   // What's left of the table's bill comes off its latest orders first.
   let toWaive = waived?.amount ?? 0;
   if (toWaive > due.reduce((sum, o) => sum + amountDue(o), 0)) fail(400, 'invalid_request');

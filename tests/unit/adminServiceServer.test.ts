@@ -671,6 +671,38 @@ describe('Changing an order and paying at any time (mock)', () => {
   const collectTable = (table: number, method = 'card') =>
     call('POST', `admin/branches/blr-indiranagar/tables/${table}/payment`, { method }, admin);
 
+  it('takes nothing when the bill changed after the form showed it (audit M3)', async () => {
+    const atFive = await guest('blr-indiranagar', { mode: 'dineIn', table: 5 });
+    const shown = await place(atFive);
+    const cut = (await change(shown.id, 1, { lines: linesOf('blr-indiranagar', 'dahi-kebab', 1) }))
+      .body as OrderChangeResponse;
+    const pay = (id: string, due: number) =>
+      call(
+        'POST',
+        `admin/branches/blr-indiranagar/orders/${id}/payment`,
+        { method: 'cash', due },
+        admin,
+      );
+    const refused = await pay(shown.id, shown.total);
+    expect(refused.status).toBe(409);
+    expect(refused.body).toMatchObject({ error: 'bill_changed', due: cut.order.total });
+    expect(((await pay(shown.id, cut.order.total)).body as Order).payment.status).toBe('paid');
+
+    // A table: the orders the form showed, and no others.
+    const first = await place(atFive);
+    const second = await place(atFive);
+    const res = await call(
+      'POST',
+      'admin/branches/blr-indiranagar/tables/5/payment',
+      { method: 'card', due: first.total, orders: [first.id] },
+      admin,
+    );
+    expect((res.body as { orders: Order[] }).orders.map((o) => o.id)).toEqual([first.id]);
+    // The other one was left to pay: the next payment at the table takes it alone.
+    const rest = (await collectTable(5)).body as { orders: Order[] };
+    expect(rest.orders.map((o) => o.id)).toEqual([second.id]);
+  });
+
   it("changes a round the kitchen hasn't finished, and prices the tab again", async () => {
     const atFive = await guest('blr-indiranagar', { mode: 'dineIn', table: 5 });
     const placed = await place(atFive); // 2 × Dahi Kebab

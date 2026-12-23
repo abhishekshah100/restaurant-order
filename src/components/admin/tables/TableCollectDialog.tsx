@@ -52,7 +52,12 @@ export function TableCollectDialog({
           disabled={!choice.ready}
           onClick={() =>
             collect.mutate(
-              { branchId: branch.id, table: detail.table, body: choice.body },
+              {
+                branchId: branch.id,
+                table: detail.table,
+                // The orders shown are the ones paid.
+                body: { ...choice.body, orders: owing.map((o) => o.id) },
+              },
               {
                 onSuccess: (paid) => {
                   showToast(t('adminTableCollect.done', { table: detail.table }), {
@@ -65,7 +70,11 @@ export function TableCollectDialog({
                   showToast(
                     isApiError(error, 'register_closed')
                       ? t('adminCash.errors.closed')
-                      : failedMessage(t, error, t('adminTableCollect.failed')),
+                      : isApiError(error, 'bill_changed')
+                        ? t('adminPayments.collect.billChanged', {
+                            amount: money.format(error.body?.due ?? 0),
+                          })
+                        : failedMessage(t, error, t('adminTableCollect.failed')),
                     { tone: 'error' },
                   ),
               },
