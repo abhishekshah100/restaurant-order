@@ -1376,6 +1376,7 @@
         "keep": "Cancel",
         "done": "Moved to Table {table}",
         "occupied": "Table {table} isn't free any more. Pick another.",
+        "booked": "Table {table} is booked for {name} at {time}, before these guests' booking ends. Pick another.",
         "disabled": "Table {table} is out of service. Pick another.",
         "nothing": "Nobody is at this table to move.",
         "failed": "Couldn't move the table. Try again.",

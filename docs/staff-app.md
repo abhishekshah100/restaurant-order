@@ -531,7 +531,9 @@ allows it):
 - **Move table** (`tables.move`, `MoveTableDialog`): every free table in service, by area, as
   tiles. The guests' orders, calls, note and phones go with them
   (`POST …/tables/:table/move { to }`) and the page follows them. A table taken meanwhile is
-  refused (409 `table_occupied`). Merging two parties is not supported.
+  refused (409 `table_occupied`). Seated booked guests can't move to a table booked before
+  their booking ends: "Table 3 is booked for Asha at 8:15 PM…" (409 `table_taken`, ADR-114).
+  Merging two parties is not supported.
 - **Guest note** (`TableNoteCard`): tags (VIP, allergy, birthday, regular, high chair) and a
   line, with who wrote it; cleared when the table is freed. An allergy also shows on the
   kitchen's tickets.

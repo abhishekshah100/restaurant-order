@@ -1716,8 +1716,10 @@ Backend only. Types in [`contracts/floor-service.ts`](../src/api/contracts/floor
   `403 qr_invalid` at `POST /sessions`. Audited (`table.qrRenewed`; target `all` for every table).
   `404` for no such table.
 - **Move** answers the new table (`AdminTableDetail`). `409 table_occupied` (`status`) when the other table has guests,
-  `409 nothing_to_move` when nobody is at the table. Recorded in the audit log.
-- `table_taken` here means another waiter covers the table.
+  `409 nothing_to_move` when nobody is at the table, `409 table_taken` (`table`, `reservation`)
+  when the guests' seated booking would clash with another booking on the new table before it
+  ends (API ADR-114); nothing moves. Recorded in the audit log.
+- `table_taken` from assigning a waiter means another waiter covers the table.
 
 ## Admin orders: history, extras and bills
 

@@ -21,7 +21,8 @@ import styles from './MoveTableDialog.module.css';
  * (with its seats), and why they're moving (one tap, a note if needed: the activity log says
  * it); the guests' orders, calls, note and phones go with them (POST …/tables/:table/move) and
  * the page follows them to the new table. A table taken
- * meanwhile is refused (409 table_occupied): pick another.
+ * meanwhile is refused (409 table_occupied): pick another. So is one booked before the guests'
+ * own booking ends (409 table_taken, naming that booking; API ADR-114).
  */
 export function MoveTableDialog({
   detail,
@@ -32,7 +33,7 @@ export function MoveTableDialog({
 }) {
   const t = useContent('common');
   const router = useRouter();
-  const { branch } = useAdminWorkspace();
+  const { branch, clock } = useAdminWorkspace();
   const { showToast } = useToast();
   const plan = useFloorPlan(branch.id);
   const move = useMoveTable();
@@ -74,17 +75,24 @@ export function MoveTableDialog({
           router.replace(tablePath(target));
         },
         onError: (error) => {
+          const booked = isApiError(error, 'table_taken') ? error.body?.reservation : undefined;
           showToast(
             isApiError(error, 'table_occupied')
               ? t('adminTables.detail.move.occupied', { table: target })
-              : isApiError(error, 'table_disabled')
-                ? t('adminTables.detail.move.disabled', { table: target })
-                : isApiError(error, 'nothing_to_move')
-                  ? t('adminTables.detail.move.nothing')
-                  : failedMessage(t, error, t('adminTables.detail.move.failed')),
+              : booked
+                ? t('adminTables.detail.move.booked', {
+                    table: target,
+                    name: booked.guestName,
+                    time: clock.time(booked.at),
+                  })
+                : isApiError(error, 'table_disabled')
+                  ? t('adminTables.detail.move.disabled', { table: target })
+                  : isApiError(error, 'nothing_to_move')
+                    ? t('adminTables.detail.move.nothing')
+                    : failedMessage(t, error, t('adminTables.detail.move.failed')),
             { tone: 'error' },
           );
-          if (isApiError(error, 'table_occupied')) setTo('');
+          if (isApiError(error, 'table_occupied') || booked) setTo('');
         },
       },
     );
