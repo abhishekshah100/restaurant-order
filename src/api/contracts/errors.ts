@@ -55,6 +55,11 @@ export type ApiErrorCode =
    * open); `due` is what's due now (API ADR-103).
    */
   | 'bill_changed'
+  /**
+   * 403: more left off the bill than the person may (API ADR-105): `limit`, their discount limit
+   * (a percentage of the bill, with discounts by hand); `allowance`, the small change anyone may.
+   */
+  | 'waive_limit'
   /** 409: nothing paid on the order is left to refund. */
   | 'nothing_to_refund'
   | 'payment_not_fixable'

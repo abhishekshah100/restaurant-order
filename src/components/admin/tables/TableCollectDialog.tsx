@@ -11,6 +11,7 @@ import type { AdminTableDetail } from '@/types/admin';
 import { useCollectChoice } from '../payments/CollectFields';
 import { CollectScreen } from '../payments/CollectScreen';
 import screen from '../payments/CollectScreen.module.css';
+import { usePaymentText } from '../payments/usePaymentText';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useReceiptAfterCollect } from '../shell/ReceiptPrints';
 
@@ -31,6 +32,7 @@ export function TableCollectDialog({
   const t = useContent('common');
   const { branch, money } = useAdminWorkspace();
   const { showToast } = useToast();
+  const { waiveLimit } = usePaymentText();
   const collect = useCollectTablePayment();
   const owing = detail.orders.filter((o) => dueOn(o) > 0);
   const choice = useCollectChoice(owing);
@@ -74,7 +76,9 @@ export function TableCollectDialog({
                         ? t('adminPayments.collect.billChanged', {
                             amount: money.format(error.body?.due ?? 0),
                           })
-                        : failedMessage(t, error, t('adminTableCollect.failed')),
+                        : isApiError(error, 'waive_limit')
+                          ? waiveLimit(error.body)
+                          : failedMessage(t, error, t('adminTableCollect.failed')),
                     { tone: 'error' },
                   ),
               },

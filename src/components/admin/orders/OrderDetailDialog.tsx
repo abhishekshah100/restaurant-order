@@ -29,6 +29,7 @@ import { useCollectChoice } from '../payments/CollectFields';
 import { CollectScreen } from '../payments/CollectScreen';
 import { DiscountPanel } from '../payments/DiscountPanel';
 import screen from '../payments/CollectScreen.module.css';
+import { usePaymentText } from '../payments/usePaymentText';
 import { CancelOrderView } from './OrderActionViews';
 import { OrderSummary } from './OrderSummary';
 import styles from './OrderDetailDialog.module.css';
@@ -85,6 +86,7 @@ function OrderDialog({
   const t = useContent('common');
   const { branch, money, clock, can } = useAdminWorkspace();
   const { showToast } = useToast();
+  const { waiveLimit } = usePaymentText();
   const serve = useMarkServed();
   const collect = useCollectPayment();
   const cancel = useCancelByStaff();
@@ -117,7 +119,9 @@ function OrderDialog({
               }),
               { tone: 'error' },
             )
-          : failed();
+          : isApiError(error, 'waive_limit')
+            ? showToast(waiveLimit(error.body), { tone: 'error' })
+            : failed();
   const tickets = useTicketPrints();
   const target = { branchId: branch.id, orderId: order.id };
 

@@ -51,7 +51,7 @@ function CollectForm({
 }) {
   const t = useContent('common');
   const { branch } = useAdminWorkspace();
-  const { amount: format } = usePaymentText();
+  const { amount: format, waiveLimit } = usePaymentText();
   const { showToast } = useToast();
   const collect = useCollectPayment();
   const collectTable = useCollectTablePayment();
@@ -73,7 +73,9 @@ function CollectForm({
             ? t('adminPayments.collect.recorded', { amount: format(error.body?.amount ?? 0) })
             : isApiError(error, 'bill_changed')
               ? t('adminPayments.collect.billChanged', { amount: format(error.body?.due ?? 0) })
-              : failedMessage(t, error, t('adminPayments.failed')),
+              : isApiError(error, 'waive_limit')
+                ? waiveLimit(error.body)
+                : failedMessage(t, error, t('adminPayments.failed')),
       { tone: 'error' },
     );
   // The message offers the receipt for what was just paid.

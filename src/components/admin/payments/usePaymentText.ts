@@ -51,6 +51,13 @@ export function usePaymentWords(money: Money) {
         order.mode === 'dineIn' && order.table !== undefined
           ? t('adminHome.queue.where.table', { table: order.table })
           : t(`modes.${order.mode}`),
+      /** Refused for leaving off more than the person may (403 waive_limit, API ADR-105). */
+      waiveLimit: (body: unknown) => {
+        const { limit = 0, allowance = 0 } = (body ?? {}) as { limit?: number; allowance?: number };
+        return limit > 0
+          ? t('adminPayments.collect.waiveLimit', { limit, allowance: money.format(allowance) })
+          : t('adminPayments.collect.waiveSmallChange', { allowance: money.format(allowance) });
+      },
       ago: (iso: string, now: Date) => {
         const minutes = minutesSince(iso, now);
         if (minutes < 1) return t('adminHome.queue.age.now');

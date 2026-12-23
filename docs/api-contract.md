@@ -1253,8 +1253,9 @@ Staff took the payment in person (cash, card machine, QR wallet), at any point o
 - **Request:** [`CollectPaymentRequest`](../src/api/contracts.ts)
   `{ entryId?, method?, parts?, deposit?, amount?, tip?, waive?, due? }`.
 - **Response:** `200` `Order`.
-- **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `404 not_found`,
-  `409 order_closed`, `409 nothing_to_pay`, `409 entry_changed`, `409 bill_changed`.
+- **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `403 waive_limit`,
+  `404 not_found`, `409 order_closed`, `409 nothing_to_pay`, `409 entry_changed`,
+  `409 bill_changed`.
 - **Rules:**
   - `method` is one of the branch's `payments.atTable`.
   - `amount` (more than 0, at most what is due) records a split-bill part; the rest stays due.
@@ -1262,7 +1263,9 @@ Staff took the payment in person (cash, card machine, QR wallet), at any point o
   - `tip` is recorded with the payment and is not part of the bill.
   - `parts` pays one bill several ways (backend only); `deposit` names a seated booking whose
     held deposit pays first; `waive` (`{ amount, reason }`) leaves part of the bill and settles
-    the rest.
+    the rest. Beyond small change (10 in the branch's currency) it follows the person's discount
+    limit, with the discounts given by hand: else `403 waive_limit` (`limit`, a percentage;
+    `allowance`, the small change) and nothing is taken (API ADR-105).
   - Cash needs an open cash register (`409 register_closed`).
   - `entryId` is the form's own id: sent again, the order as it is now, with nothing more taken
     (also once it's paid or the drawer closed); with another amount or other ways,
@@ -1281,13 +1284,15 @@ Staff took the whole table's payment in person.
   `{ method?, parts?, deposit?, tip?, waive?, due?, orders? }`.
 - **Response:** `200` [`TablePaymentResponse`](../src/api/contracts.ts) `{ orders }` (the orders it
   paid).
-- **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `409 nothing_to_pay`,
-  `409 bill_changed`.
+- **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `403 waive_limit`,
+  `409 nothing_to_pay`, `409 bill_changed`.
 - **Rules:**
   - Every order at the table today and yesterday with something to pay is paid in full with
     `method` (one of `payments.atTable`); with `orders`, the ones the form showed (still at the
     table, of any day), and no others.
   - `due` as for one order: what those orders owe now, or `409 bill_changed` (API ADR-103).
+  - `waive` as for one order, the table counted as one bill (the small change once):
+    `403 waive_limit`.
 
 ### POST /admin/branches/:branchId/orders/:id/refund
 

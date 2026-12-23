@@ -918,7 +918,11 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
 - **Split payment** (`PaymentPartsFields`): part cash, part UPI or card; the last row takes the
   remaining balance so they always add up.
 - **Write off part of the bill** (waive; named "Leave unpaid" before 3c, which read like "collect later"; `LeaveCard`): an amount, or a round amount to take, with why (`noChange`,
-  `regular`, `complaint`, `other`; `WAIVE_REASONS`). It shows as "Left off bills".
+  `regular`, `complaint`, `other`; `WAIVE_REASONS`). It shows as "Left off bills". Anyone may
+  leave off small change (up to 10); more follows the role's discount limit, counted with the
+  discounts given by hand on that bill (a table paid together is one bill). Beyond it the server
+  refuses, nothing is taken, and staff see what they may leave off and to ask a manager
+  (`usePaymentText › waiveLimit`; 2026-12-23, T14, audit H5).
 - **Give a discount** (`discounts.give`, `DiscountPanel`): off the whole bill or one item, a
   percentage or an amount, with a reason (regular guest, sorry for the trouble, staff meal,
   manager's choice, other). It comes off before service charge and taxes; bills show it as
