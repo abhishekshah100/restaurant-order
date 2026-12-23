@@ -178,6 +178,39 @@ describe("a client's changes", () => {
     expect(body?.features).toEqual(['ordering', 'takeaway', 'reports']);
   });
 
+  it("bring the client's add-ons on top of a picked package, as the server does (ADR-111)", () => {
+    const addon = (over: object) => ({
+      id: 'x',
+      code: 'x',
+      name: 'x',
+      quantity: 1,
+      prices: { yearly: 1, halfYearly: 1 },
+      limit: null,
+      feature: null,
+      by: 'A',
+      at: '2026-12-01T00:00:00Z',
+      ...over,
+    });
+    const addons = [
+      addon({ limit: { key: 'tables', amount: 10 }, quantity: 2 }),
+      addon({ limit: { key: 'branches', amount: 1 } }),
+      addon({ feature: 'inventory' }),
+    ];
+    const draft = withPackage(draftOf(client), basic, addons);
+    expect(draft.limits.tables).toBe((basic.limits.tables ?? 0) + 20);
+    expect(draft.limits.branches).toBe((basic.limits.branches ?? 0) + 1);
+    expect(draft.features).toEqual(['ordering', 'takeaway', 'reports', 'inventory']);
+    // Unlimited stays unlimited.
+    const open = withPackage(
+      draftOf(client),
+      { ...basic, limits: { ...basic.limits, tables: null } },
+      addons,
+    );
+    expect(open.limits.tables).toBeNull();
+    // What a downgrade would switch off leaves out what an add-on keeps on.
+    expect(downgradeOf(client, draft)?.featuresOff).toEqual(['reservations']);
+  });
+
   it('list what a downgrade goes over and switches off', () => {
     expect(downgradeOf(client, draftOf(client))).toBeNull();
     expect(downgradeOf(client, withPackage(draftOf(client), basic))).toEqual({

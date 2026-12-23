@@ -2263,7 +2263,9 @@ kept in the client's history. Types: `src/api/contracts/platform.ts`.
 - Limits are whole numbers or `null` (unlimited); floors, tables, dishes and `stations`
   (preparation stations, at least 1, at most 30: the main kitchen counts) count per branch,
   `usage` gives the fullest branch's. Prices are whole rupees; `null` is "on request".
-- A new `plan` brings its limits and features unless they're sent too. A lower limit removes
+- A new `plan` brings its limits and features, with what the client's add-ons give on top (a
+  limit raised, unless unlimited; a feature kept on), now or at the term's end (API ADR-111),
+  unless they're sent too (the console's form fills them in the same way). A lower limit removes
   nothing: the client just can't add more (`403 plan_limit` where staff, floors, tables, dishes,
   stations or branches are added, and for histories further back than `reportDays`, below).
 - Features off take their permissions away (`ordering`: orders, kitchen, payments, cash;

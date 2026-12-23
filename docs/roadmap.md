@@ -385,7 +385,9 @@ advance moves once: of two changes at the same moment one goes through, the othe
 booking changed; restoring a cancelled booking holds its kept advance again; no migration) is
 built, not released. T26 (a delivery that counts as delivered only because its time passed, and
 is unpaid, can still be cancelled, say refused at the door; what was cooked becomes wastage; no
-migration) is built, not released.
+migration) is built, not released. T27 (a package change, now or at the term's end, keeps what
+the client's add-ons give on top of the new package; the console's form shows it before saving;
+no migration) is built, not released.
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:

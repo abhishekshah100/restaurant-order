@@ -224,13 +224,23 @@ export const draftOf = (c: ClientDetail): ClientDraft => ({
   notes: c.notes,
 });
 
-/** A package picked: its limits and features replace the client's. */
-export const withPackage = (draft: ClientDraft, pkg: PackagePlan): ClientDraft => ({
-  ...draft,
-  plan: pkg.code,
-  limits: { ...pkg.limits },
-  features: inOrder(pkg.features),
-});
+/**
+ * A package picked: its limits and features replace the client's, with what the client's add-ons
+ * give on top (an unlimited limit stays so), as the server works it out (API ADR-111).
+ */
+export function withPackage(
+  draft: ClientDraft,
+  pkg: PackagePlan,
+  addons: ClientDetail['addons'] = [],
+): ClientDraft {
+  const limits = { ...pkg.limits };
+  for (const { limit, quantity } of addons) {
+    const current = limit ? limits[limit.key] : null;
+    if (limit && current !== null) limits[limit.key] = current + limit.amount * quantity;
+  }
+  const extra = addons.flatMap((a) => (a.feature ? [a.feature] : []));
+  return { ...draft, plan: pkg.code, limits, features: inOrder([...pkg.features, ...extra]) };
+}
 
 /** The typed price: a whole number of rupees, null for the package's, NaN when it isn't one. */
 export function priceOf(text: string): number | null {

@@ -335,7 +335,7 @@ function ClientForm({
           value={draft.plan}
           current={client.plan.code}
           cycle={draft.billingCycle}
-          onPick={(p) => setDraft((d) => withPackage(d, p))}
+          onPick={(p) => setDraft((d) => withPackage(d, p, client.addons))}
         />
       </SettingsCard>
 
