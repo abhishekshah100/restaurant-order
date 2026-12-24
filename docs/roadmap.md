@@ -342,7 +342,7 @@ long the kitchen took on any days, late tickets, busiest hours, stations and slo
 ([staff-app.md](staff-app.md#kitchen-times)). Still open for it: Excel and print, by order type, and
 branches side by side.
 
-**Profit and loss** is the fifth, in four steps. Steps 1 and 2 are built, not released:
+**Profit and loss** is the fifth, in four steps. Steps 1 and 2 are live since 2026-12-24:
 
 1. **The page** (2026-12-24: no migration, one new permission, `profit.view`, so `npm run db:catalog`
    before the API): what a branch earned in a month, what food and running costs took and what was
