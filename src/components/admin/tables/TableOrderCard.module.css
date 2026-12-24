@@ -125,6 +125,13 @@
   color: var(--gold-ink);
 }
 
+/* Mark served: the next thing to do when the kitchen has it ready. */
+.serve {
+  border-color: var(--success);
+  background: var(--success-tint);
+  color: var(--success);
+}
+
 .action:focus-visible {
   box-shadow: var(--focus);
 }

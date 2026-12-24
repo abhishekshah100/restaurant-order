@@ -7,6 +7,7 @@ import { useToast } from '@/context/ToastContext';
 import { minutesSince } from '@/lib/adminService';
 import { cx } from '@/lib/cx';
 import type { AdminServiceRequest } from '@/types/admin';
+import { BillActions } from '../requests/BillActions';
 import { useRequestText } from '../requests/useRequestText';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import styles from './TableRequests.module.css';
@@ -44,6 +45,14 @@ export function TableRequests({
           const when = age(request.requestedAt);
           // Hidden while this request's Done is on its way.
           if (resolve.isPending && resolve.variables?.request.id === request.id) return null;
+          const done = () =>
+            resolve.mutate(
+              { branchId: branch.id, request },
+              {
+                onError: () =>
+                  showToast(t('adminTables.detail.requests.failed'), { tone: 'error' }),
+              },
+            );
           return (
             <li key={request.id} className={cx(styles.item, styles[request.kind])}>
               <span className={styles.icon} aria-hidden="true">
@@ -56,21 +65,21 @@ export function TableRequests({
                     {[detail, when].filter(Boolean).join(' · ')}
                   </span>
                 )}
+                {request.kind === 'bill' && (
+                  <BillActions
+                    table={request.table}
+                    scope={request.scope}
+                    onPaid={done}
+                    className={styles.bill}
+                  />
+                )}
               </span>
               {can('service.respond') && (
                 <button
                   type="button"
                   className={styles.done}
                   aria-label={t('adminTables.detail.requests.doneLabel', { what: title })}
-                  onClick={() =>
-                    resolve.mutate(
-                      { branchId: branch.id, request },
-                      {
-                        onError: () =>
-                          showToast(t('adminTables.detail.requests.failed'), { tone: 'error' }),
-                      },
-                    )
-                  }
+                  onClick={done}
                 >
                   <Icon name="check" size="xs" />
                   {t('adminTables.detail.requests.done')}

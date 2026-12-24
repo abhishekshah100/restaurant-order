@@ -469,3 +469,11 @@
   color: var(--ink-2);
   font: var(--font-small);
 }
+
+/* A long label beside Back on a small phone: two lines, never cut off. */
+.actions > .wraps {
+  height: auto;
+  min-height: 52px;
+  padding-block: 6px;
+  white-space: normal;
+}

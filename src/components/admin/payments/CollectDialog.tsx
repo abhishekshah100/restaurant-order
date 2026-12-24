@@ -87,7 +87,7 @@ function CollectForm({
   // The promise form: once nothing is due the page refreshes and closes this dialog, perhaps
   // before the answer is handled, and a mutate() callback would then never run.
   const submit = () => {
-    if (!choice.ready) return;
+    if (!choice.ready || busy) return;
     if (target.kind === 'table') {
       // The orders shown are the ones paid.
       const shown = target.orders.map((o) => o.id);
@@ -152,7 +152,7 @@ function CollectForm({
         </div>
       }
     >
-      <CollectScreen orders={orders} choice={choice} />
+      <CollectScreen orders={orders} choice={choice} onCollect={submit} />
     </Dialog>
   );
 }

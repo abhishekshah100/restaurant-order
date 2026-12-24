@@ -241,3 +241,8 @@
     height: 38px;
   }
 }
+
+/* A bill request's Print bill and Collect, under its words. */
+.bill {
+  margin-top: 6px;
+}

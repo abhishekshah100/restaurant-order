@@ -7,6 +7,8 @@ import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import { ApiError } from '@/api/client';
 import { useContent, useTableDetail } from '@/api/hooks';
+import { useMarkServed } from '@/api/mutations';
+import { useToast } from '@/context/ToastContext';
 import { Banner, Button, EmptyState, Icon } from '@/components/ui';
 import { useHydrated } from '@/hooks/useHydrated';
 import { useNow } from '@/hooks/useNow';
@@ -14,7 +16,7 @@ import { useQueryParam } from '@/hooks/useQueryParam';
 import { ADMIN_LINKS, floorPath, settingsPath, tableHistoryPath } from '@/lib/adminNav';
 import { legendOf } from '@/lib/adminTables';
 import { cx } from '@/lib/cx';
-import { dueOn, editableRound, roundChangeable } from '@/lib/adminOrders';
+import { dueOn, editableRound, readyRounds, roundChangeable } from '@/lib/adminOrders';
 import type { AdminTableDetail } from '@/types/admin';
 import type { Order } from '@/types/order';
 import type { PadTarget } from '../orderPad/OrderPad';
@@ -30,6 +32,8 @@ import { TableNoteCard } from './TableNoteCard';
 import { TableWaiterLine } from './TableWaiterLine';
 import { useSeatedLabel } from './useSeatedLabel';
 import { CleanTableButton } from './CleanTableButton';
+import { useFreeWithUndo } from './FreeTableButton';
+import { usePaymentPrint } from '../payments/PaymentPrint';
 import styles from './TableDetail.module.css';
 import tones from './tableTones.module.css';
 import { ShellBack } from '@/components/admin/shell/ShellBack';
@@ -147,8 +151,14 @@ function TableDetailFor({ table }: { table: number | null | undefined }) {
 
 function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | null }) {
   const t = useContent('common');
-  const { branch, money, clock, can, isOff } = useAdminWorkspace();
+  const { branch, region, money, clock, can, isOff } = useAdminWorkspace();
   const seatedLabel = useSeatedLabel();
+  const freeTable = useFreeWithUndo();
+  const serve = useMarkServed();
+  const { showToast } = useToast();
+  const print = usePaymentPrint();
+  // "Collect and free": the table is freed once its bill is collected.
+  const [freeAfterCollect, setFreeAfterCollect] = useState(false);
   const [open, setOpen] = useState<{ id: string; view: OrderDialogView } | null>(null);
   const [pad, setPad] = useState<PadTarget | null>(null);
   const [collectingTable, setCollectingTable] = useState(false);
@@ -181,6 +191,30 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
   // The one bill still open here, if just one: the top button adds a round to it.
   const owing = detail.orders.filter((o) => dueOn(o) > 0);
   const roundFor = owing.length === 1 ? owing[0] : undefined;
+  // Its open bills to print (each order's receipt once all are paid).
+  const toPrint = owing.length > 0 ? owing : detail.orders;
+  // Paid and still seated: freeing is the next step, so it's the main button (with Undo).
+  const paidHere = detail.status === 'paidSeated' && can('service.respond');
+  const cleaning = region.ordering.cleanTables !== false;
+  // Free from the top row: with an order still open the dialog asks (collect and free while it
+  // owes, or the food isn't served yet), else one tap with Undo.
+  const startFree = () =>
+    detail.due > 0 || detail.orders.length > 0 ? setFreeing(true) : freeTable(detail.table);
+  // Everything the kitchen has ready here: two or more are served in one tap.
+  const toServe = detail.orders.flatMap((o) => readyRounds(o).map((round) => ({ o, round })));
+  const [servingAll, setServingAll] = useState(false);
+  const serveAll = async () => {
+    setServingAll(true);
+    try {
+      // One after another, each answer waited for (mutate only reports the last of several).
+      for (const { o, round } of toServe) {
+        await serve.mutateAsync({ branchId: branch.id, orderId: o.id, round });
+      }
+    } catch {
+      showToast(t('adminHome.queue.failed'), { tone: 'error' });
+    }
+    setServingAll(false);
+  };
 
   return (
     <>
@@ -242,11 +276,12 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
                 </button>
               )}
             {can('service.respond') &&
+              !paidHere &&
               detail.status !== 'available' &&
               detail.status !== 'cleaning' &&
               detail.status !== 'reserved' &&
               detail.status !== 'outOfService' && (
-                <button type="button" className={styles.free} onClick={() => setFreeing(true)}>
+                <button type="button" className={styles.free} onClick={startFree}>
                   <Icon name="check" size="xs" />
                   {t('adminTables.detail.free.action')}
                 </button>
@@ -256,7 +291,29 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
             )}
           </span>
         </div>
-        {!detail.disabled &&
+        {paidHere ? (
+          <div className={cx(styles.takeOrder, styles.takeOrderPair)}>
+            <Button size="sm" iconStart="check" onClick={() => freeTable(detail.table)}>
+              {t('adminTables.detail.free.confirm')}
+            </Button>
+            {cleaning && (
+              <Button size="sm" variant="secondary" onClick={() => freeTable(detail.table, true)}>
+                {t('adminTables.detail.free.andClean')}
+              </Button>
+            )}
+            {!detail.disabled && can('orders.take') && (
+              <Button
+                size="sm"
+                variant="secondary"
+                iconStart="plus"
+                onClick={() => setPad({ kind: 'new', table: detail.table })}
+              >
+                {t('adminTables.detail.newOrder')}
+              </Button>
+            )}
+          </div>
+        ) : (
+          !detail.disabled &&
           can('orders.take') &&
           (roundFor ? (
             // One unpaid bill: more food goes on it (audit 3d); a separate bill is the second choice.
@@ -289,20 +346,32 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
                 ? t('adminTables.detail.newOrder')
                 : t('adminTables.detail.takeOrder')}
             </Button>
-          ))}
-        {detail.due > 0 && can('payments.collect') && (
-          <Button
-            size="sm"
-            variant="secondary"
-            iconStart="cash"
-            className={styles.collectTable}
-            onClick={() => setCollectingTable(true)}
-          >
-            {/* Each order is its own bill (its card's Collect); several: one guest pays them all. */}
-            {detail.orders.filter((o) => dueOn(o) > 0).length > 1
-              ? t('adminTables.detail.payTogether', { amount: money.format(detail.due) })
-              : t('adminTables.detail.collectTable', { amount: money.format(detail.due) })}
-          </Button>
+          ))
+        )}
+        {toPrint.length > 0 && (
+          <div className={cx(styles.collectTable, styles.takeOrderPair)}>
+            {detail.due > 0 && can('payments.collect') && (
+              <Button
+                size="sm"
+                variant="secondary"
+                iconStart="cash"
+                onClick={() => setCollectingTable(true)}
+              >
+                {/* Each order is its own bill (its card's Collect); several: one guest pays them all. */}
+                {owing.length > 1
+                  ? t('adminTables.detail.payTogether', { amount: money.format(detail.due) })
+                  : t('adminTables.detail.collectTable', { amount: money.format(detail.due) })}
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="secondary"
+              iconStart="receipt"
+              onClick={() => print.bill(toPrint)}
+            >
+              {t('adminPayments.due.printBill')}
+            </Button>
+          </div>
         )}
         <dl className={styles.stats} aria-label={t('adminTables.detail.stats.label')}>
           <div className={styles.stat}>
@@ -358,6 +427,18 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
             {t('adminTables.detail.orders.title')}
           </h2>
           <p className={styles.panelSubtitle}>{t('adminTables.detail.orders.subtitle')}</p>
+          {(toServe.length > 1 || servingAll) && can('service.respond') && (
+            <Button
+              size="sm"
+              iconStart="check"
+              className={styles.serveAll}
+              loading={servingAll}
+              aria-label={t('adminTables.detail.serveAllLabel', { table: detail.table })}
+              onClick={() => void serveAll()}
+            >
+              {t('adminTables.detail.serveAll', { count: toServe.length })}
+            </Button>
+          )}
         </header>
         {detail.orders.length > 0 ? (
           <ul className={styles.orders}>
@@ -410,13 +491,21 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
       )}
       {pad && <OrderPad target={pad} onClose={() => setPad(null)} />}
       {collectingTable && (
-        <TableCollectDialog detail={detail} onClose={() => setCollectingTable(false)} />
+        <TableCollectDialog
+          detail={detail}
+          thenFree={freeAfterCollect}
+          onClose={() => {
+            setCollectingTable(false);
+            setFreeAfterCollect(false);
+          }}
+        />
       )}
       {freeing && (
         <FreeTableDialog
           detail={detail}
           onCollect={() => {
             setFreeing(false);
+            setFreeAfterCollect(true);
             setCollectingTable(true);
           }}
           onClose={() => setFreeing(false)}
@@ -425,6 +514,7 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
       {moving && <MoveTableDialog detail={detail} onClose={() => setMoving(false)} />}
       {showingQr && <TableQrDialog table={detail.table} onClose={() => setShowingQr(false)} />}
       {booking && <ReservationEditor target={booking} onClose={() => setBooking(null)} />}
+      {print.sheet}
     </>
   );
 }

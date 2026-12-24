@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { useContent } from '@/api/hooks';
+import { useMarkServed } from '@/api/mutations';
 import { Icon, StatusPill } from '@/components/ui';
-import { dueOn } from '@/lib/adminOrders';
+import { useToast } from '@/context/ToastContext';
+import { dueOn, readyRounds } from '@/lib/adminOrders';
 import { cx } from '@/lib/cx';
 import type { Order } from '@/types/order';
 import { PaymentBadge } from '../orders/PaymentBadge';
@@ -14,8 +17,9 @@ const PREVIEW_ITEMS = 2;
  * One open order at the table: its number and kitchen status, who ordered and when, the first
  * dishes, and its total with the payment state. The card opens the order's details. Its actions:
  * Add round (a new round on the same bill, while something is due) or New order (paid in full: a
- * new bill for the same guest), Change (the round the kitchen hasn't finished, if any) and
- * Collect (while something is due — before, during or after the meal).
+ * new bill for the same guest), Change (the round the kitchen hasn't finished, if any), Mark
+ * served (what the kitchen has ready; gone at once, back if the server refuses) and Collect
+ * (while something is due — before, during or after the meal).
  */
 export function TableOrderCard({
   order,
@@ -34,7 +38,27 @@ export function TableOrderCard({
   onCollect: () => void;
 }) {
   const t = useContent('common');
-  const { money, clock, can } = useAdminWorkspace();
+  const { branch, money, clock, can } = useAdminWorkspace();
+  const { showToast } = useToast();
+  const serve = useMarkServed();
+  const ready = readyRounds(order);
+  // The ready rounds served from here: hidden at once (the table reads again after), shown again
+  // if the server refuses or another round is ready.
+  const readyKey = ready.join(',');
+  const [servedKey, setServedKey] = useState<string | null>(null);
+  const serving = servedKey === readyKey;
+  const markServed = async () => {
+    setServedKey(readyKey);
+    try {
+      // One after another, each answer waited for (mutate only reports the last of several).
+      for (const round of ready) {
+        await serve.mutateAsync({ branchId: branch.id, orderId: order.id, round });
+      }
+    } catch {
+      setServedKey(null);
+      showToast(t('adminHome.queue.failed'), { tone: 'error' });
+    }
+  };
   const take = can('orders.take');
   const shown = order.items.slice(0, PREVIEW_ITEMS);
   const hidden = order.items.length - shown.length;
@@ -81,6 +105,17 @@ export function TableOrderCard({
         <strong className={styles.total}>{money.format(order.total)}</strong>
       </span>
       <span className={styles.actions}>
+        {ready.length > 0 && !serving && can('service.respond') && (
+          <button
+            type="button"
+            className={cx(styles.action, styles.serve)}
+            onClick={() => void markServed()}
+            aria-label={t('adminTables.detail.order.serveLabel', { order: order.id })}
+          >
+            <Icon name="check" size="xs" />
+            {t('adminTables.detail.order.serve')}
+          </button>
+        )}
         {!take ? null : due > 0 ? (
           <button
             type="button"

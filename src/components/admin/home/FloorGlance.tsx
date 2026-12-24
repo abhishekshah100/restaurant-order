@@ -1,8 +1,6 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useContent, useFloorPlan } from '@/api/hooks';
 import { Chip, Icon, Skeleton } from '@/components/ui';
@@ -23,18 +21,12 @@ import { cx } from '@/lib/cx';
 import type { AdminFloorTable } from '@/types/admin';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { CleanTableButton } from '../tables/CleanTableButton';
+import { FreeTableButton } from '../tables/FreeTableButton';
 import { NoteTags } from '../tables/NoteTags';
 import { useSeatedLabel } from '../tables/useSeatedLabel';
 import styles from './FloorGlance.module.css';
-import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import tones from '../tables/tableTones.module.css';
 import panels from './HomePanels.module.css';
-
-// Downloaded the first time a table is freed from here.
-const FreeTableDialog = dynamic(
-  () => import('../tables/FreeTableDialog').then((m) => m.FreeTableDialog),
-  { ssr: false, loading: () => <LoadingSignal /> },
-);
 
 /**
  * The floor at a glance: how busy it is (tables and seats taken, free, reserved), then every
@@ -44,11 +36,8 @@ const FreeTableDialog = dynamic(
  */
 export function FloorGlance({ now }: { now: Date | null }) {
   const t = useContent('common');
-  const { branch, can } = useAdminWorkspace();
-  const router = useRouter();
+  const { branch } = useAdminWorkspace();
   const plan = useFloorPlan(branch.id);
-  // "Paid 40 min ago · free it?": freed from here (audit 3d), not via the table page.
-  const [freeing, setFreeing] = useState<AdminFloorTable | null>(null);
   // None picked: My tables when I cover any, else All.
   const [picked, setPicked] = useState<FloorFilter | null>(null);
   const me = { id: useAdminStaffId(), name: useAdminName() };
@@ -161,16 +150,9 @@ export function FloorGlance({ now }: { now: Date | null }) {
                     {table.status === 'cleaning' && (
                       <CleanTableButton table={table.table} className={styles.clean} />
                     )}
-                    {tableFlag(table, now) === 'paidLong' && can('service.respond') && (
-                      <button
-                        type="button"
-                        className={styles.clean}
-                        aria-label={t('adminHome.floor.freeLabel', { table: table.table })}
-                        onClick={() => setFreeing(table)}
-                      >
-                        <Icon name="check" size="xs" />
-                        {t('adminTables.detail.free.action')}
-                      </button>
+                    {/* Paid, still seated: freed in one tap, with Undo (not only after a while). */}
+                    {table.status === 'paidSeated' && (
+                      <FreeTableButton table={table.table} className={styles.clean} />
                     )}
                   </li>
                 ))}
@@ -189,13 +171,6 @@ export function FloorGlance({ now }: { now: Date | null }) {
           </p>
         )}
       </div>
-      {freeing && (
-        <FreeTableDialog
-          detail={freeing}
-          onCollect={() => router.push(tablePath(freeing.table))}
-          onClose={() => setFreeing(null)}
-        />
-      )}
     </section>
   );
 }

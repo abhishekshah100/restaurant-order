@@ -192,6 +192,11 @@
   font: var(--font-meta);
 }
 
+/* Two or more ready at the table: served in one tap. */
+.serveAll {
+  margin-top: 8px;
+}
+
 .orders {
   display: grid;
   gap: 10px;

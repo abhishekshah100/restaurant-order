@@ -1,12 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useContent } from '@/api/hooks';
-import { Chip, DishVegMark, Icon, QuantityStepper, SearchField } from '@/components/ui';
+import { Chip, DishVegMark, Icon, QuantityStepper, SearchField, VegMark } from '@/components/ui';
 import { useMinute } from '@/hooks/useOffers';
 import { isAvailable, type MenuCatalog } from '@/lib/menu';
-import { dishCount, hasChoices, plainKey, type PadLines } from '@/lib/orderPad';
+import {
+  dishCount,
+  hasChoices,
+  hasExtras,
+  plainKey,
+  sizeButtons,
+  sizeName,
+  type PadLines,
+} from '@/lib/orderPad';
 import { bestOffer } from '@/lib/promotions';
+import { isMixedVeg, lineVeg } from '@/lib/vegMarks';
 import type { CategoryId, Dish, Price } from '@/types/menu';
 import type { AutoOffer } from '@/types/promotion';
 import bannerStyles from '../../menu/OfferBanner.module.css';
@@ -16,14 +25,22 @@ import styles from './OrderPad.module.css';
 
 /**
  * The pad's menu: search, a chip per category, and the dishes by category. A dish without
- * choices adds with one tap and then shows a stepper; a dish with choices opens them. A dish
- * with an offer on (happy hour) shows the offer price and the menu price struck through, and
- * a banner above the search says what's on, so the waiter can tell the guest.
+ * choices (one size or none) adds with one tap and then shows a stepper; a dish with several
+ * sizes and nothing else to choose shows a button per size; a dish with choices opens them.
+ * Tapping a dish's name opens its add-ons, leave-outs and a note. The search and category are
+ * the pad's (kept while it's open). A dish with an offer on (happy hour) shows the offer price
+ * and the menu price struck through, and a banner above the search says what's on, so the
+ * waiter can tell the guest.
  */
 export function PadMenu({
   menu,
   offers,
   lines,
+  query,
+  onQuery,
+  category,
+  onCategory,
+  top,
   onAdd,
   onChoose,
   onQuantity,
@@ -32,13 +49,20 @@ export function PadMenu({
   /** The dine-in offers on now. */
   offers: readonly AutoOffer[];
   lines: PadLines;
-  onAdd: (dish: Dish) => void;
+  query: string;
+  onQuery: (query: string) => void;
+  category: CategoryId | 'all';
+  onCategory: (category: CategoryId | 'all') => void;
+  /** Above the dishes, below the search: "Same again". */
+  top?: ReactNode;
+  /** Adds one of the dish, in this size (else its usual configuration). */
+  onAdd: (dish: Dish, variantId?: string) => void;
   onChoose: (dish: Dish) => void;
   onQuantity: (key: string, quantity: number) => void;
 }) {
   const t = useContent('common');
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<CategoryId | 'all'>('all');
+  const setQuery = onQuery;
+  const setCategory = onCategory;
   const searching = query.trim().length > 0;
 
   const sections = searching
@@ -79,6 +103,8 @@ export function PadMenu({
         )}
       </div>
 
+      {top}
+
       {sections.map((section) => (
         <section key={section.id} className={styles.section} aria-label={section.name || undefined}>
           {section.name && <h3 className={styles.sectionTitle}>{section.name}</h3>}
@@ -116,23 +142,33 @@ function PadDishRow({
   dish: Dish;
   offers: readonly AutoOffer[];
   lines: PadLines;
-  onAdd: (dish: Dish) => void;
+  onAdd: (dish: Dish, variantId?: string) => void;
   onChoose: (dish: Dish) => void;
   onQuantity: (key: string, quantity: number) => void;
 }) {
   const t = useContent('common');
   const offer = bestOffer(offers, dish, dish.price);
   const choices = hasChoices(dish);
+  const sizes = sizeButtons(dish);
   const count = dishCount(lines, dish.slug);
+  const taken = (variantId?: string) =>
+    lines.find((l) => l.key === plainKey(dish, variantId))?.quantity ?? 0;
+  // What one tap added: the stepper (or each size's button) shows it. A line with extras or a
+  // note is one of its own, changed on the review.
+  const plain = sizes.length > 0 ? sizes.reduce((n, s) => n + taken(s.id), 0) : taken();
   const available = isAvailable(dish);
+  // Tapping the name: add-ons, leave-outs or a note (a dish with choices opens them with Add).
+  const opensExtras = available && !choices;
 
   let action;
   if (!available) {
     action = <span className={styles.unavailable}>{t('adminOrderPad.unavailable')}</span>;
-  } else if (!choices && count > 0) {
+  } else if (sizes.length > 0) {
+    action = null;
+  } else if (!choices && plain > 0) {
     action = (
       <QuantityStepper
-        value={count}
+        value={plain}
         min={0}
         size="sm"
         itemName={dish.name}
@@ -154,19 +190,69 @@ function PadDishRow({
     );
   }
 
+  // "2 added": with choices, all of them; else those with extras or a note, which no stepper or
+  // size button shows.
+  const added = choices ? count : count - plain;
+  const text = (
+    <>
+      <span className={styles.dishName}>{dish.name}</span>
+      <span className={styles.dishMeta}>
+        <PadPrice price={offer ? dish.price - offer.unitDiscount : dish.price} was={dish.price} />
+        {opensExtras && hasExtras(dish) && (
+          <span className={styles.extras}>{t('adminOrderPad.extras')}</span>
+        )}
+        {added > 0 && (
+          <span className={styles.added}>{t.plural('adminOrderPad.added', added)}</span>
+        )}
+      </span>
+    </>
+  );
+
   return (
     <li className={styles.dish} data-off={!available || undefined}>
       <DishVegMark dish={dish} className={styles.veg} />
-      <span className={styles.dishText}>
-        <span className={styles.dishName}>{dish.name}</span>
-        <span className={styles.dishMeta}>
-          <PadPrice price={offer ? dish.price - offer.unitDiscount : dish.price} was={dish.price} />
-          {choices && count > 0 && (
-            <span className={styles.added}>{t.plural('adminOrderPad.added', count)}</span>
-          )}
-        </span>
-      </span>
+      {opensExtras ? (
+        <button
+          type="button"
+          className={`${styles.dishText} ${styles.dishOpen}`}
+          onClick={() => onChoose(dish)}
+          aria-label={t('adminOrderPad.extrasLabel', { dish: dish.name })}
+        >
+          {text}
+        </button>
+      ) : (
+        <span className={styles.dishText}>{text}</span>
+      )}
       {action}
+      {available && sizes.length > 0 && (
+        <div className={styles.sizes}>
+          {sizes.map((size) => {
+            const name = sizeName(sizes, size);
+            const count = taken(size.id);
+            return (
+              <button
+                key={size.id}
+                type="button"
+                className={styles.size}
+                disabled={size.available === false}
+                data-taken={count > 0 || undefined}
+                onClick={() => onAdd(dish, size.id)}
+                aria-label={t('adminOrderPad.addSize', { size: name, dish: dish.name })}
+              >
+                {isMixedVeg(dish) && <VegMark veg={lineVeg(dish, size.id)} />}
+                <span>{name}</span>
+                <span className={styles.sizePrice}>
+                  <PadPrice
+                    price={size.price - (bestOffer(offers, dish, size.price)?.unitDiscount ?? 0)}
+                    was={size.price}
+                  />
+                </span>
+                {count > 0 && <span className={styles.sizeCount}>×{count}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </li>
   );
 }

@@ -57,6 +57,36 @@
   list-style: none;
 }
 
+/* A table and, when paid and still seated, Free under it. */
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cell > a {
+  flex: 1;
+}
+
+.free {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--success);
+  border-radius: var(--r-sm);
+  background: var(--success-tint);
+  color: var(--ink);
+  font: var(--font-meta-strong);
+  cursor: pointer;
+}
+
+.free:focus-visible {
+  box-shadow: var(--focus);
+}
+
 .skeleton {
   height: 132px;
   border-radius: var(--r-card);

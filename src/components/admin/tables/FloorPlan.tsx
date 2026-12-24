@@ -16,6 +16,7 @@ import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { FloorLegendBar } from './FloorLegendBar';
 import { FloorTabs } from './FloorTabs';
+import { FreeTableButton } from './FreeTableButton';
 import { TableCard } from './TableCard';
 import styles from './FloorPlan.module.css';
 
@@ -107,8 +108,12 @@ export function FloorPlan() {
           {floor.tables.length > 0 ? (
             <ul className={styles.grid}>
               {floor.tables.map((table) => (
-                <li key={table.table}>
+                <li key={table.table} className={styles.cell}>
                   <TableCard table={table} now={now} />
+                  {/* Paid, still seated: freed in one tap, with Undo. */}
+                  {table.status === 'paidSeated' && (
+                    <FreeTableButton table={table.table} className={styles.free} />
+                  )}
                 </li>
               ))}
             </ul>

@@ -14,6 +14,7 @@ import styles from './DueCard.module.css';
  * bill (icon) and Collect. Tapping the row opens the order; a table with several orders opens
  * its list instead (each order opens). A table that asked for the bill says so in gold; a bill
  * from an earlier day shows its date, not "170 h ago". (The badge says where: table, pickup.)
+ * A table with more than one bill open offers to collect them all in one go (`together`).
  */
 export function DueCard({
   group,
@@ -22,6 +23,7 @@ export function DueCard({
   onCollect,
   onPrint,
   onOpenOrder,
+  together,
 }: {
   group: DueGroup;
   now: Date | null;
@@ -30,6 +32,8 @@ export function DueCard({
   onCollect: () => void;
   onPrint: () => void;
   onOpenOrder: (orderId: string) => void;
+  /** The table's bills together, when it has more than one open: how many, what's due, and Collect. */
+  together?: { count: number; due: number; onCollect: () => void } | undefined;
 }) {
   const t = useContent('common');
   const { clock, can } = useAdminWorkspace();
@@ -119,6 +123,17 @@ export function DueCard({
           </Button>
         )}
       </span>
+
+      {together && group.kind === 'table' && can('payments.collect') && (
+        <button type="button" className={styles.together} onClick={together.onCollect}>
+          <Icon name="cash" size="xs" />
+          {t('adminPayments.due.together', {
+            count: together.count,
+            table: group.table,
+            amount: amount(together.due),
+          })}
+        </button>
+      )}
 
       {several && expanded && (
         <ul id={listId} className={styles.orders}>

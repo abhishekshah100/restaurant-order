@@ -204,6 +204,20 @@
 
 /* ---------- Split payment: the way in ---------- */
 
+/* "Split evenly ÷2 ÷3 ÷4": a share each for friends paying apart (still one payment). */
+.evenly {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.evenlyLabel {
+  margin-inline-end: 4px;
+  color: var(--ink-2);
+  font: var(--font-small-strong);
+}
+
 .splitOpen {
   width: 100%;
   min-height: 56px;

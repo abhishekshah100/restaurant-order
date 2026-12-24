@@ -13,7 +13,7 @@ import styles from './FreeTableDialog.module.css';
 /**
  * "Free Table 5?": the guests have left, so the table is available again and their visit ends
  * (POST …/tables/:table/free). Not while the table still owes money (the server answers 409
- * bill_open): then it says so and offers to collect the bill instead.
+ * bill_open): then it says so and offers to collect the bill and free it after.
  */
 export function FreeTableDialog({
   detail,
@@ -21,7 +21,7 @@ export function FreeTableDialog({
   onClose,
 }: {
   detail: Pick<AdminTableDetail, 'table' | 'due'>;
-  /** Opens the table's collect dialog (this one closes). */
+  /** Opens the table's collect dialog (this one closes); the table is freed once it's paid. */
   onCollect: () => void;
   onClose: () => void;
 }) {
@@ -92,13 +92,13 @@ export function FreeTableDialog({
       }
       footer={
         <div className={styles.actions}>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" className={owing ? styles.wide : undefined} onClick={onClose}>
             {owing ? t('adminTables.detail.free.close') : t('adminTables.detail.free.keep')}
           </Button>
           {owing ? (
             can('payments.collect') && (
-              <Button iconStart="cash" onClick={onCollect}>
-                {t('adminTables.detail.free.collect', { amount })}
+              <Button iconStart="cash" className={styles.wide} onClick={onCollect}>
+                {t('adminTables.detail.free.collectAndFree', { amount })}
               </Button>
             )
           ) : (

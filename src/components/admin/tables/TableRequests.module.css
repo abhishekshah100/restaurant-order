@@ -108,3 +108,9 @@
     padding: 20px 24px;
   }
 }
+
+/* A bill request's Print bill and Collect, under its words. */
+.bill {
+  justify-self: start;
+  margin-top: 6px;
+}

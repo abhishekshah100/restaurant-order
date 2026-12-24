@@ -672,6 +672,7 @@
       "refunds": "Refunds & cancellations",
       "expenses": "Expenses",
       "more": "More",
+      "moreWaiting": "Something waiting on a page in More",
       "settings": "Settings",
       "inventory": "Stock",
       "purchasing": "Purchases",
@@ -765,7 +766,8 @@
       "waiter": "Table {table} needs a waiter",
       "bill": "Table {table} wants the bill",
       "kitchen": "Message from the kitchen about order {order}",
-      "many": "{first} · and {count} more"
+      "many": "{first} · and {count} more",
+      "open": "Open"
     },
     "plan": {
       "askRenew": "Hello Restova, {restaurant} would like to renew our Restova plan.",
@@ -1281,8 +1283,12 @@
         "change": "Change",
         "changeLabel": "Change items on order {order}",
         "collect": "Collect",
-        "collectLabel": "Collect payment for order {order}"
+        "collectLabel": "Collect payment for order {order}",
+        "serve": "Mark served",
+        "serveLabel": "Mark order {order} served"
       },
+      "serveAll": "Serve all ready · {count}",
+      "serveAllLabel": "Serve all ready at Table {table}",
       "empty": {
         "title": "No open orders",
         "body": "This table is free. Use Take order when guests sit down, or they can scan the QR code.",
@@ -1343,7 +1349,6 @@
         "body": "End this visit and make the table available. The next order or QR scan starts a new visit.",
         "blockedTitle": "Table {table} has an open bill",
         "blocked": "{amount} is still unpaid. Collect the bill first, then free the table.",
-        "collect": "Collect {amount}",
         "close": "Close",
         "billOpen": "Table {table} still owes {amount}. Collect it before freeing the table.",
         "confirm": "Free table",
@@ -1351,7 +1356,12 @@
         "done": "Table {table} is free",
         "doneClean": "Table {table} is freed. Mark it clean once it's ready for the next guests.",
         "andClean": "Free and mark clean",
-        "failed": "Couldn't free the table. Try again."
+        "failed": "Couldn't free the table. Try again.",
+        "freeing": "Freeing Table {table}",
+        "freeingClean": "Freeing and cleaning Table {table}",
+        "undo": "Undo",
+        "undone": "Table {table} stays as it was",
+        "collectAndFree": "Collect {amount} and free"
       },
       "clean": {
         "action": "Mark clean",
@@ -1503,13 +1513,18 @@
     "rider": "Rider: {name} · {phone}",
     "addItems": "Add round",
     "collectPayment": "Collect payment",
+    "collectHandOver": "Collect and hand over",
     "cancelOrder": "Cancel order",
     "back": "Back",
     "collect": {
       "title": "Collect payment",
       "subtitle": "Order {order} · {amount} to collect",
       "confirm": "Collect {amount}",
-      "done": "Order {order} paid"
+      "done": "Order {order} paid",
+      "andHandOver": "Collect {amount} and hand over",
+      "only": "Collect only",
+      "doneHandedOver": "Order {order} paid and handed over",
+      "notHandedOver": "Order {order} is paid, but it couldn't be marked handed over. Open it and try again."
     },
     "cancel": {
       "title": "Cancel order {order}",
@@ -1581,6 +1596,14 @@
     "add": "Add",
     "addLabel": "Add {dish}",
     "chooseLabel": "Choose options for {dish}",
+    "extrasLabel": "Add-ons, leave-outs or a note for {dish}",
+    "extras": "+ Extras",
+    "addSize": "Add {size} {dish}",
+    "again": {
+      "one": "Same again · {count} item",
+      "other": "Same again · {count} items"
+    },
+    "againSkipped": "Not on the menu now, so left out: {items}",
     "added": {
       "one": "{count} added",
       "other": "{count} added"
@@ -1593,6 +1616,11 @@
     },
     "review": "Review order",
     "empty": "Tap Add on a dish to start the order.",
+    "leave": {
+      "question": "Close without sending? The dishes you picked will be lost.",
+      "keep": "Keep ordering",
+      "close": "Close and lose them"
+    },
     "choose": {
       "size": "Size",
       "quantity": "Quantity",
@@ -1678,6 +1706,12 @@
   },
   "adminRequests": {
     "title": "Requests",
+    "bill": {
+      "collect": "Collect {amount}",
+      "collectLabel": "Collect {amount} at Table {table}",
+      "print": "Print bill",
+      "printLabel": "Print the bill for Table {table}"
+    },
     "historyButton": "History",
     "history": {
       "title": "Request history",
@@ -4311,6 +4345,8 @@
     },
     "confirm": "Collect {amount}",
     "done": "Table {table} paid",
+    "doneFreed": "Table {table} paid and freed",
+    "notFreed": "Table {table} is paid, but it couldn't be freed. Tap Free table.",
     "failed": "Couldn't take the payment. Try again."
   },
   "adminMenu": {
@@ -5226,6 +5262,7 @@
       "partPaid": "{amount} paid so far",
       "collect": "Collect",
       "printBill": "Print bill",
+      "together": "Pay all {count} at Table {table} together · {amount}",
       "pickup": "Takeaway at {time}",
       "delivery": "Delivery to {area}"
     },
@@ -5402,6 +5439,9 @@
     "parts": {
       "start": "Split payment",
       "startHint": "Part cash, part another way",
+      "evenly": "Split evenly",
+      "evenlyWays": "÷ {count}",
+      "evenlyLabel": "Split the bill evenly {count} ways",
       "payRest": "Pay {amount} another way",
       "title": "Split payment",
       "way": "Payment {n}",
@@ -5434,6 +5474,8 @@
       "amount": "Amount to pay",
       "fonepay": "Scan with eSewa, Khalti or any bank app.",
       "close": "Done",
+      "paid": "Paid · Collect {amount}",
+      "back": "Back to payment",
       "alt": "{method} QR code"
     },
     "refund": {

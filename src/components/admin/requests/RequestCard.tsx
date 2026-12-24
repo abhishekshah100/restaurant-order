@@ -5,6 +5,7 @@ import { minutesSince } from '@/lib/adminService';
 import { tablePath } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
 import type { AdminServiceRequest } from '@/types/admin';
+import { BillActions } from './BillActions';
 import { useRequestText } from './useRequestText';
 import styles from './RequestCard.module.css';
 
@@ -79,6 +80,14 @@ export function RequestCard({
           {title}
         </p>
         {detail && <p className={styles.detail}>{detail}</p>}
+        {request.kind === 'bill' && (
+          <BillActions
+            table={request.table}
+            scope={request.scope}
+            onPaid={onResolve}
+            className={styles.bill}
+          />
+        )}
         <p className={styles.meta}>
           {age && (
             <span

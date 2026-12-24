@@ -134,6 +134,16 @@ export function readyRoundOf(order: Order): number | undefined {
   return rounds.find((r) => r.status === 'ready')?.number;
 }
 
+/**
+ * Every round of the order the kitchen has ready to serve, by number (an order without rounds
+ * that's ready: one, unnumbered). Mark served serves each.
+ */
+export function readyRounds(order: Order): (number | undefined)[] {
+  const rounds = liveRounds(order);
+  if (rounds.length === 0) return order.status === 'ready' ? [undefined] : [];
+  return rounds.filter((r) => r.status === 'ready').map((r) => r.number);
+}
+
 export function nextAction(order: Order): OrderAction | null {
   if (order.status === 'ready') return order.mode === 'takeaway' ? 'handOver' : 'serve';
   // An earlier round ready while a later one cooks: serve that round.

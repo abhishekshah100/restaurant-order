@@ -5,10 +5,10 @@ import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Fragment, useState } from 'react';
 import { useCashRegister, useContent, useReservations } from '@/api/hooks';
 import { isBackendEnabled } from '@/api/backend';
-import type { CollectTableRequest } from '@/api/contracts';
+import { MAX_PARTS, type CollectTableRequest } from '@/api/contracts';
 import { Banner, Button, Icon } from '@/components/ui';
 import { dueOn } from '@/lib/adminOrders';
-import { WAIVE_REASONS, changeDue } from '@/lib/adminPayments';
+import { WAIVE_REASONS, changeDue, splitShares } from '@/lib/adminPayments';
 import { cx } from '@/lib/cx';
 import { paidAmount } from '@/lib/lifecycle';
 import { orderBill } from '@/lib/orders';
@@ -40,6 +40,9 @@ const OpenDrawerFields = dynamic(
   () => import('../cash/OpenDrawerFields').then((m) => m.OpenDrawerFields),
   { ssr: false, loading: () => <LoadingSignal /> },
 );
+
+/** "Split evenly": the ways offered (up to the most parts a payment takes). */
+const EVEN_SPLITS = [2, 3, 4].filter((ways) => ways <= MAX_PARTS);
 
 /** The one way paid's photos, while it's the only one (a row of its own once there are more). */
 const SINGLE = 'single';
@@ -164,6 +167,18 @@ export function useCollectChoice(orders: readonly Order[]) {
       const first = newRow(method, shortCash ? String(receivedAmount) : '');
       proofs.move(SINGLE, first.id);
       setRows([first, newRow(nextMethod(methods, [first]))]);
+    },
+    /**
+     * The bill split evenly `ways` ways (friends paying their share each): a row per share in the
+     * way chosen (each can change), the last taking what doesn't divide. Still one payment.
+     */
+    splitEvenly: (ways: number) => {
+      const shares = splitShares(toCollect, ways, money.minorUnit);
+      const next = shares.map((share, i) =>
+        newRow(method, i === shares.length - 1 ? '' : String(share)),
+      );
+      if (next[0]) proofs.move(SINGLE, next[0].id);
+      setRows(next);
     },
     /** Another way: the one that was the rest keeps what it was; the new one is the rest. */
     add: () =>
@@ -318,9 +333,12 @@ export type CollectChoice = ReturnType<typeof useCollectChoice>;
 export function CollectFields({
   orders,
   choice,
+  onCollect,
 }: {
   orders: readonly Order[];
   choice: CollectChoice;
+  /** The dialog's Collect, offered on the QR too. */
+  onCollect: () => void;
 }) {
   const t = useContent('common');
   const { region, can } = useAdminWorkspace();
@@ -414,7 +432,11 @@ export function CollectFields({
             singleLine
             choices={methods.map((m) => ({ id: m, label: methodName(m), icon: methodIcon(m) }))}
           />
-          <ShowQrButton method={method} amount={toCollect} />
+          <ShowQrButton
+            method={method}
+            amount={toCollect}
+            collect={{ ready: choice.ready, submit: onCollect }}
+          />
 
           {method === 'cash' && toCollect > 0 && (
             <section className={styles.block}>
@@ -525,6 +547,26 @@ export function CollectFields({
               </span>
               <Icon name="chev" size="xs" className={styles.splitChev} />
             </button>
+          )}
+          {choice.withParts && toCollect > 0 && (
+            <div
+              className={styles.evenly}
+              role="group"
+              aria-label={t('adminPayments.parts.evenly')}
+            >
+              <span className={styles.evenlyLabel}>{t('adminPayments.parts.evenly')}</span>
+              {EVEN_SPLITS.map((ways) => (
+                <button
+                  key={ways}
+                  type="button"
+                  className={styles.quickButton}
+                  aria-label={t('adminPayments.parts.evenlyLabel', { count: ways })}
+                  onClick={() => choice.parts.splitEvenly(ways)}
+                >
+                  {t('adminPayments.parts.evenlyWays', { count: ways })}
+                </button>
+              ))}
+            </div>
           )}
         </>
       )}

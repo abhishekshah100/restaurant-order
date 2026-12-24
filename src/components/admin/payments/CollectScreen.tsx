@@ -22,7 +22,16 @@ type Tool = 'discount' | 'business';
  * bill's options. One option open at a time. The same screen on the Payments page, a table and
  * an order.
  */
-export function CollectScreen({ orders, choice }: { orders: Order[]; choice: CollectChoice }) {
+export function CollectScreen({
+  orders,
+  choice,
+  onCollect,
+}: {
+  orders: Order[];
+  choice: CollectChoice;
+  /** The dialog's Collect, offered on the payment QR too ("Paid · Collect ₹X"). */
+  onCollect: () => void;
+}) {
   const t = useContent('common');
   const { can, branch } = useAdminWorkspace();
   const [tool, setTool] = useState<Tool | null>(null);
@@ -45,7 +54,7 @@ export function CollectScreen({ orders, choice }: { orders: Order[]; choice: Col
   return (
     <div className={styles.screen}>
       <div className={styles.pay}>
-        <CollectFields orders={orders} choice={choice} />
+        <CollectFields orders={orders} choice={choice} onCollect={onCollect} />
       </div>
 
       <section className={styles.billPane} aria-labelledby="collect-bill-title">

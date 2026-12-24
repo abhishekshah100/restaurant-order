@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
 import { useServiceAlerts } from '@/components/admin/shell/useServiceAlerts';
 import { ToastProvider } from '@/context/ToastContext';
 import type { AdminBranchService, AdminOrderSummary } from '@/types/admin';
@@ -12,6 +12,12 @@ const playChime = vi.fn(() => true);
 vi.mock('@/components/kitchen/shell/kitchenSound', () => ({
   playChime: (...args: unknown[]) => playChime(...(args as [])),
   audioContext: () => null,
+}));
+
+const push = vi.fn();
+vi.mock('next/navigation', async (original) => ({
+  ...(await original<object>()),
+  useRouter: () => ({ push }),
 }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -67,6 +73,9 @@ describe('useServiceAlerts', () => {
     rerender({ service: board([order('UDY-001', [1, 2])]), on: true });
     await waitFor(() => expect(playChime).toHaveBeenCalledWith('service'));
     expect(vibrate).toHaveBeenCalledTimes(1);
+    // Open goes to the table it's for.
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    expect(push).toHaveBeenCalledWith('/admin/dashboard/tables/view/?table=6');
 
     // Switched off on this device: nothing, even for something new.
     playChime.mockClear();

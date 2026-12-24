@@ -6,7 +6,7 @@ import { cleanAddress, validateAddress, type AddressError } from './addresses';
 import { mobileError, type PhoneError } from './phone';
 import type { Dish, Price } from '@/types/menu';
 import { defaultConfig, lineKey, orderLine, unitPrice } from './cartLine';
-import { groupsFor } from './options';
+import { groupsFor, normaliseConfig } from './options';
 
 /*
  * The waiter's order pad, pure: the lines a waiter builds at the table (each a dish with its
@@ -16,9 +16,39 @@ import { groupsFor } from './options';
 
 export type PadLines = readonly CartLine[];
 
-/** A dish the waiter has to make choices for (a size, a spice level…) before adding it. */
+/**
+ * A dish the waiter has to make choices for (a spice level, a meal's parts…) before adding it.
+ * Sizes alone aren't: a dish with one size adds in one tap, one with several shows a button per
+ * size on its row (`sizeButtons`).
+ */
 export const hasChoices = (dish: Dish) =>
-  Boolean(dish.variants?.length) || groupsFor(dish, dish.variants?.[0]?.id).length > 0;
+  (dish.variants ?? []).some((v) => groupsFor(dish, v.id).length > 0) ||
+  groupsFor(dish, undefined).length > 0;
+
+/** The sizes a dish shows as buttons on the pad's row: several sizes and nothing else to choose. */
+export const sizeButtons = (dish: Dish) =>
+  !hasChoices(dish) && (dish.variants?.length ?? 0) > 1 ? (dish.variants ?? []) : [];
+
+/**
+ * A size's name on its button: its first part ("Half" of "Half · 2 pcs"), or the whole name when
+ * another size starts the same ("Veg · 6 pcs", "Veg · 10 pcs").
+ */
+export function sizeName(sizes: readonly { name: string }[], size: { name: string }): string {
+  const short = (name: string) => name.split(' · ')[0] ?? name;
+  const same = sizes.filter((s) => short(s.name) === short(size.name)).length;
+  return same > 1 ? size.name : short(size.name);
+}
+
+/** Extras the waiter can add before adding a dish: add-ons, leave-outs, quick notes. */
+export const hasExtras = (dish: Dish) =>
+  Boolean(dish.addOns?.length || dish.removables?.length || dish.quickInstructions?.length);
+
+/** The items "Same again" repeats: the order's last round that wasn't taken back. */
+export function lastRoundItems(order: Pick<Order, 'rounds' | 'items'>): Order['items'] {
+  const rounds = (order.rounds ?? []).filter((r) => r.status !== 'cancelled');
+  if (order.rounds?.length) return rounds.at(-1)?.items ?? [];
+  return order.items;
+}
 
 /** The lines with `quantity` more of this configuration (a new line if it's not there yet). */
 export function addLine(lines: PadLines, dish: Dish, config: LineConfig, quantity = 1): CartLine[] {
@@ -36,8 +66,14 @@ export function setQuantity(lines: PadLines, key: string, quantity: number): Car
     : lines.filter((l) => l.key !== key);
 }
 
-/** The line of a dish without choices, as the pad adds it (one per dish). */
-export const plainKey = (dish: Dish) => lineKey(defaultConfig(dish));
+/** A dish as the pad adds it in one tap: its usual configuration, in this size if given. */
+export const plainConfig = (dish: Dish, variantId?: string): LineConfig =>
+  variantId === undefined
+    ? defaultConfig(dish)
+    : normaliseConfig(dish, { ...defaultConfig(dish), variantId });
+
+/** The line of a dish added in one tap (one per dish, or per size). */
+export const plainKey = (dish: Dish, variantId?: string) => lineKey(plainConfig(dish, variantId));
 
 /** How many of a dish are on the pad, whatever was chosen. */
 export const dishCount = (lines: PadLines, slug: string) =>

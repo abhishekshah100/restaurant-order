@@ -389,6 +389,9 @@ iPhones don't allow it) and shows a toast naming it ("Table 6 · round 2 ready t
 already there when a page opens doesn't alert. The bell in the bar switches it per device
 (`olive.staff-alerts.v1`, on by default); browsers only play sound after a tap on the page, so
 until then the bell pulses.
+The toast stays 8 seconds (`SERVICE_ALERT_MS`) and has **Open** (2026-12-25): the table's page, the
+ready orders for a takeaway, else Requests. On phones, More carries a dot while something waits
+behind it.
 
 - Service, floor plan, table, today's orders and reservations: every 15 s
   (`BRANCH_SERVICE_REFRESH_MS`) and on window focus; while the events are connected only every
@@ -441,12 +444,18 @@ Behaviour:
   serve"). Actions are optimistic:
   the item leaves at once and returns with an error toast if the server refuses. A row's age
   turns amber and then red as it waits.
+- **A bill request carries its next step** (2026-12-25, `requests/BillActions`), on Home, Requests
+  and the table's page: **Print bill** and **Collect ₹X** (the table's collect form). Collected
+  there by staff who may answer requests (`service.respond`), the request is marked done by itself;
+  collected anywhere else, press Done as before. When
+  a guest asks for only their own orders and more than one bill is open, neither shows (staff
+  can't tell which bill is theirs): collect on the order's card.
 - **Floor at a glance:** tables and seats taken, free and reserved, then every table as a tile
   in its state's colour with time seated and amount owed, tagged when it needs a look (seated
   with no order yet, a long wait for food, or "Paid N min ago · free it?" for a `paidSeated`
   table paid 20 minutes or more ago and never freed: `paidAt`, the last payment on its bills).
-  Such a tile has its own **Free** button (2026-12-11, staff with `service.respond`), opening
-  the same Free dialog as the table page.
+  Every paid table's tile has its own **Free** button (since 2026-12-25 at once, not after 20
+  minutes; staff with `service.respond`): one tap, with Undo (see [Free table](#free-table)).
   All · Needs a look · Free narrow it.
 - **Arriving soon:** bookings in the next two hours (and up to an hour late), with Seat.
 - **Offers today:** the offers on now and those starting later today (branch time), so waiters
@@ -531,6 +540,10 @@ allows it):
   something due, at any point of the meal (`POST .../tables/:table/payment`), on the shared
   collect form (see [Payments](#payments)). With more than one unpaid order the button reads
   **Pay all together · ₹…** (one guest paying every bill; the bills stay separate).
+- **Print bill** (2026-12-25) beside Collect: every bill still to pay at the table, or its paid
+  orders while one is still open. The order window has it too.
+- **Mark served** (2026-12-25) on an order card with a round ready, shown at once; **Serve all**
+  when more than one order is ready.
 - **Move table** (`tables.move`, `MoveTableDialog`): every free table in service, by area, as
   tiles. The guests' orders, calls, note and phones go with them
   (`POST …/tables/:table/move { to }`) and the page follows them. A table taken meanwhile is
@@ -553,8 +566,15 @@ Order cards show the order number and the day's token.
 ### Free table
 
 - Shown when the table is neither available, reserved nor out of service (so also on a
-  `paidSeated` table, which keeps it taken until staff free it). Also from the home's floor
-  tile once a paid table has waited 20 minutes.
+  `paidSeated` table, which keeps it taken until staff free it). On a paid table **Free table** and
+  **Free and mark clean** are the page's main buttons; **Free** is also on every paid table's home
+  tile and floor plan card.
+- **One tap, with Undo** (2026-12-25, `useFreeWithUndo` in `FreeTableButton.tsx`): a paid table with
+  no open order is freed 5 seconds after the tap (`FREE_UNDO_MS`); **Undo** in that time sends
+  nothing, also from another page. Closing or reloading the browser within the 5 seconds leaves the
+  table as it was. Anything owing or still cooking opens the dialog instead.
+- **Collect and free** (2026-12-25): with a bill open, the dialog offers "Collect ₹X and free": the
+  collect form, then the table is freed. If only the payment went through, the message says so.
 - [`FreeTableDialog`](../src/components/admin/tables/FreeTableDialog.tsx) states what is still
   unpaid (it stays on the Orders page) and calls `POST .../tables/:table/free`.
 - The table becomes available; earlier orders and requests are left out of its state. Freeing
@@ -606,8 +626,14 @@ For guests who do not order on their phone.
   (claimed; a slip another device already printed comes out marked COPY). Printed by the shell's
   `TicketPrintProvider` (`admin/shell/TicketPrints.tsx`, `lib/ticketPrinting.ts › jobSlips`), so
   it prints after the pad closes.
-- The pad's menu has search, category chips and one-tap add for dishes without choices; dishes
-  with sizes or choice groups open `PadChoose` with defaults pre-selected.
+- The pad's menu has search and category chips (both kept while a dish is chosen), and one tap
+  adds a dish (2026-12-25): each size has its own button, and only dishes with choice groups open
+  `PadChoose` first. Tapping the dish's name opens it for add-ons, things to leave out and quick
+  notes, as guests have.
+- **Send** is on the dish list, **Review** beside it (2026-12-25). A phone order still goes through
+  the review, as does an order with a dish the server refused. **Same again** adds the order's last
+  round, naming any dish it had to leave out.
+- A tap beside the pad no longer loses dishes; closing it with dishes on asks first.
 - The review collects the guest name (new orders), quantities and a kitchen note.
 - New orders are dine-in, paid at the counter, without a guest session; the timeline records
   "Taken by <name>". Prices use the offers active now and the branch's taxes.
@@ -717,6 +743,8 @@ Behaviour:
   finished. With several rounds, a ready round is outlined in green with its own **Serve round N**
   in its heading (no Mark served for the whole order).
 - **Collect payment in person:** the shared collect form (see [Payments](#payments)).
+- **Collect and hand over** (2026-12-25): on a ready takeaway still to pay, "Collect ₹X and hand
+  over" does both; **Collect only** takes just the money.
 - **Cancel with a reason** (`orders.cancel`): one of `outOfStock`, `guestLeft`, `kitchenIssue`,
   `duplicate`, `other` (`CANCELLATION_REASONS` in `src/config/masters/orders.ts`). Every open
   round is cancelled with `cancelledBy: 'restaurant'`; anything already paid starts a refund; the
@@ -896,7 +924,8 @@ Staff shift in and out from Home (My shift) or the kitchen bar's shift button.
 - By payment method, with the cash taken.
 - **To collect:** one row per order with money due (a New order at a table is a separate bill),
   dine-in ones with their table (`dueGroups`); bills whose guests asked first (a guest's
-  request on their own session's orders, else on every order at the table).
+  request on their own session's orders, else on every order at the table). A table with several
+  bills has **Pay all N at Table T together** (2026-12-25), its table's collect form.
 - **To hand back** (2026-12-23, T23, audit M6, ADR-107), first in To collect: money an order's
   change gave back to a guest who paid in person (the kitchen's "can't make", a cancellation, a
   cheaper bill), however old (`useHandBacks`). **Hand back** (`HandBacks.tsx`) asks the way it
@@ -930,9 +959,12 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
 - **Show QR** (`ShowQrButton`): a way paid by scanning (eSewa, Khalti, Fonepay, UPI) with a QR in
   Settings › Payment QR codes shows "Show eSewa QR"; it opens the QR full screen on white with the
   amount, for the guest to scan. eSewa and Khalti without their own show the Fonepay QR. Also on
-  each split row (its amount) and a booking's deposit.
+  each split row (its amount) and a booking's deposit. When the whole amount is paid that way the
+  QR screen has **Paid · Collect ₹X** (2026-12-25), so there's no going back to press Collect.
+  On a takeaway it takes the money only; handing over stays its own step.
 - **Split payment** (`PaymentPartsFields`): part cash, part UPI or card; the last row takes the
-  remaining balance so they always add up.
+  remaining balance so they always add up. **Split evenly** ÷2 ÷3 ÷4 (2026-12-25) makes that many
+  equal parts, each with its own way of paying.
 - **Write off part of the bill** (waive; named "Leave unpaid" before 3c, which read like "collect later"; `LeaveCard`): an amount, or a round amount to take, with why (`noChange`,
   `regular`, `complaint`, `other`; `WAIVE_REASONS`). It shows as "Left off bills". Anyone may
   leave off small change (up to 10); more follows the role's discount limit, counted with the

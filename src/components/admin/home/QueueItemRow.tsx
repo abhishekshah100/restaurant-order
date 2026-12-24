@@ -5,6 +5,7 @@ import { Icon, type IconName } from '@/components/ui';
 import { minutesSince, type QueueItem } from '@/lib/adminService';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { BillActions } from '../requests/BillActions';
 import { kitchenText } from '../requests/useRequestText';
 import { WhereBadge } from './WhereBadge';
 import styles from './QueueItemRow.module.css';
@@ -159,6 +160,15 @@ export function QueueItemRow({
             <Icon name="flame" size="xs" />
             {also}
           </p>
+        )}
+        {/* A bill request: print it or collect it here; collected, it's done. */}
+        {item.kind === 'bill' && (
+          <BillActions
+            table={item.request.table}
+            scope={item.request.scope}
+            onPaid={onAct}
+            className={styles.bill}
+          />
         )}
       </div>
       {age && (

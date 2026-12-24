@@ -15,7 +15,7 @@ import {
   useTakeTableOrder,
 } from '@/api/mutations';
 import { branchPromotionsQuery } from '@/api/queries';
-import { Button, Dialog, IconButton } from '@/components/ui';
+import { Button, Dialog, Icon, IconButton } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { cartLineLabels } from '@/hooks/useCartLineLabels';
 import { useMinute } from '@/hooks/useOffers';
@@ -32,11 +32,13 @@ import {
   addLine,
   emptyPhoneDraft,
   hasErrors,
+  lastRoundItems,
   padRequest,
   padTotals,
   phoneDraftErrors,
   phoneRequest,
   pickupToSend,
+  plainConfig,
   setQuantity,
   type PhoneDraft,
   type PhoneMode,
@@ -46,7 +48,7 @@ import { activeOffers, applyOffers, offerDiscounts } from '@/lib/promotions';
 import { ALREADY_PLACED_MS } from '@/lib/orderKey';
 import { lastRound, type TicketJob } from '@/lib/ticketPrinting';
 import type { CartLine, LineConfig } from '@/types/cart';
-import type { Dish } from '@/types/menu';
+import type { CategoryId, Dish } from '@/types/menu';
 import type { Order, OrderRound } from '@/types/order';
 import type { AppliedOffer } from '@/types/promotion';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -65,7 +67,12 @@ import styles from './OrderPad.module.css';
 export type PadTarget =
   /** A new bill at the table; `guest` fills in the name (a new order for the same guest). */
   | { kind: 'new'; table: number; guest?: string }
-  | { kind: 'add'; table: number; order: Pick<Order, 'id' | 'customerName'> }
+  | {
+      kind: 'add';
+      table: number;
+      /** Its rounds (or items) give "Same again". */
+      order: Pick<Order, 'id' | 'customerName'> & Partial<Pick<Order, 'rounds' | 'items'>>;
+    }
   | {
       kind: 'edit';
       /** A table order's table; none on a phone order. */
@@ -233,6 +240,25 @@ function Pad({
   }
   const [step, setStep] = useState<'menu' | 'review'>(target.kind === 'edit' ? 'review' : 'menu');
   const [choosing, setChoosing] = useState<Choosing | null>(null);
+  // The menu's search and category, kept while the pad is open (between dishes and steps).
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<CategoryId | 'all'>('all');
+  // What it opened with: closing after a change asks first (the dishes would be lost).
+  const [opening] = useState(lines);
+  const [leaving, setLeaving] = useState(false);
+  const changed = JSON.stringify(lines) !== JSON.stringify(opening);
+  const requestClose = () => (changed && !sending ? setLeaving(true) : onClose());
+  // "Same again": the last round of the order being added to, on today's menu; once per pad.
+  const [repeated, setRepeated] = useState<string[] | null>(null);
+  const again =
+    target.kind === 'add' && menu && !repeated
+      ? reorderLines(
+          lastRoundItems({ rounds: target.order.rounds, items: target.order.items ?? [] }),
+          menu,
+        )
+      : undefined;
+  // Dishes left out: not on the menu when repeated, or taken off it while the pad is open.
+  const leftOut = [...new Set([...(repeated ?? []), ...dropped])];
   const [guest, setGuest] = useState(target.kind === 'new' ? (target.guest ?? '') : '');
   const [kitchenNote, setKitchenNote] = useState(
     target.kind === 'edit' ? (target.round.kitchenNote ?? '') : '',
@@ -317,6 +343,7 @@ function Pad({
       // Read the menu again: a dish taken off it comes off the pad.
       void refreshAfter(client, 'menuChanged', region.id);
       setNotice(t('adminOrderPad.cantSend', { items: (error.body?.items ?? []).join(', ') }));
+      setStep('review');
       return true;
     };
     const failed = (error: unknown) => {
@@ -366,7 +393,11 @@ function Pad({
       );
     } else if (target.kind === 'edit') {
       // A phone order still has its mode's minimum (a delivery its area's).
-      if (short && short.shortBy > 0) return;
+      if (short && short.shortBy > 0) {
+        // Said on the review.
+        setStep('review');
+        return;
+      }
       editRound.mutate(
         {
           branchId: branch.id,
@@ -539,32 +570,108 @@ function Pad({
         menu={menu}
         offers={offers}
         lines={lines}
-        onAdd={(dish) => setLines(addLine(lines, dish, defaultConfig(dish)))}
+        query={query}
+        onQuery={setQuery}
+        category={category}
+        onCategory={setCategory}
+        top={
+          <>
+            {/* Said here too: the order can be sent without opening the review. */}
+            {leftOut.length > 0 && (
+              <p className={styles.removed} role="status">
+                {t('adminOrderPad.againSkipped', { items: leftOut.join(', ') })}
+              </p>
+            )}
+            {again && again.lines.length > 0 && (
+              <button
+                type="button"
+                className={styles.again}
+                onClick={() => {
+                  setLines(
+                    again.lines.reduce<CartLine[]>(
+                      (all, l) => addLine(all, l.dish, l.config, l.quantity),
+                      lines,
+                    ),
+                  );
+                  setRepeated(again.skipped);
+                }}
+              >
+                <Icon name="refresh" size="sm" />
+                {t.plural(
+                  'adminOrderPad.again',
+                  again.lines.reduce((n, l) => n + l.quantity, 0),
+                )}
+              </button>
+            )}
+          </>
+        }
+        onAdd={(dish, variantId) => setLines(addLine(lines, dish, plainConfig(dish, variantId)))}
         onChoose={(dish) => setChoosing({ dish, config: defaultConfig(dish), quantity: 1 })}
         onQuantity={(key, quantity) => setLines(setQuantity(lines, key, quantity))}
       />
     );
+    // A phone order needs the customer's details first; the rest send from here.
+    footer =
+      target.kind === 'phone' ? (
+        <Button
+          block
+          iconEnd="arrow"
+          disabled={totals.items === 0}
+          meta={
+            totals.items > 0
+              ? [t.plural('adminOrderPad.items', totals.items), money.format(billTotal)].join(' · ')
+              : undefined
+          }
+          onClick={() => setStep('review')}
+        >
+          {t('adminOrderPad.review')}
+        </Button>
+      ) : (
+        <div className={styles.footerRow}>
+          <Button
+            block
+            variant="secondary"
+            disabled={totals.items === 0}
+            meta={totals.items > 0 ? t.plural('adminOrderPad.items', totals.items) : undefined}
+            onClick={() => setStep('review')}
+          >
+            {t('adminOrderPad.review')}
+          </Button>
+          <Button
+            block
+            iconStart="check"
+            loading={sending}
+            disabled={totals.items === 0}
+            meta={totals.items > 0 ? money.format(billTotal) : undefined}
+            onClick={send}
+          >
+            {target.kind === 'edit' ? t('adminOrderPad.save') : t('adminOrderPad.send')}
+          </Button>
+        </div>
+      );
+  }
+  if (leaving) {
     footer = (
-      <Button
-        block
-        iconEnd="arrow"
-        disabled={totals.items === 0}
-        meta={
-          totals.items > 0
-            ? [t.plural('adminOrderPad.items', totals.items), money.format(billTotal)].join(' · ')
-            : undefined
-        }
-        onClick={() => setStep('review')}
-      >
-        {t('adminOrderPad.review')}
-      </Button>
+      <div className={styles.leave} role="alert">
+        <p>{t('adminOrderPad.leave.question')}</p>
+        <div className={styles.footerRow}>
+          <Button variant="secondary" block onClick={() => setLeaving(false)}>
+            {t('adminOrderPad.leave.keep')}
+          </Button>
+          <Button variant="ghost" block onClick={onClose}>
+            {t('adminOrderPad.leave.close')}
+          </Button>
+        </div>
+      </div>
     );
   }
 
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={requestClose}
+      // Once dishes are picked, a tap beside the pad leaves it open (they'd be lost).
+      closeOnOutside={changed ? false : undefined}
       presentation="panel"
       className={styles.pad}
       page={choosing ? 'choose' : step}
@@ -581,7 +688,12 @@ function Pad({
             </h2>
             <p className={styles.subtitle}>{subtitle}</p>
           </div>
-          <IconButton icon="x" label={t('adminOrderPad.close')} variant="soft" onClick={onClose} />
+          <IconButton
+            icon="x"
+            label={t('adminOrderPad.close')}
+            variant="soft"
+            onClick={requestClose}
+          />
         </div>
       }
       footer={footer}

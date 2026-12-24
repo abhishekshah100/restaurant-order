@@ -188,9 +188,8 @@ export function PaymentsBoard() {
       const order = byId(collectKey.id);
       if (order && dueOn(order) > 0) collectTarget = { kind: 'order', order };
     } else if (collectKey?.kind === 'table') {
-      const atTable = all.filter(
-        (o) => o.mode === 'dineIn' && o.table === collectKey.table && dueOn(o) > 0,
-      );
+      // The table's bill as To collect shows it (older orders there are collected on their own).
+      const atTable = billsAt(collectKey.table).filter((o) => dueOn(o) > 0);
       if (atTable.length > 0) {
         collectTarget = { kind: 'table', table: collectKey.table, orders: atTable };
       }
@@ -207,6 +206,10 @@ export function PaymentsBoard() {
       }
     };
 
+    // A table's bills now (one row each): two or more can be paid together.
+    function billsAt(table: number): Order[] {
+      return groups.flatMap((g) => (g.kind === 'table' && g.table === table ? g.orders : []));
+    }
     const ordersOf = (target: CollectTarget): Order[] =>
       target.kind === 'order' ? [target.order] : target.orders;
 
@@ -218,6 +221,15 @@ export function PaymentsBoard() {
         now={now}
         earlier={earlier}
         onOpenOrder={setOpenId}
+        together={
+          group.kind === 'table' && billsAt(group.table).length > 1
+            ? {
+                count: billsAt(group.table).length,
+                due: billsAt(group.table).reduce((sum, o) => sum + dueOn(o), 0),
+                onCollect: () => setCollectKey({ kind: 'table', table: group.table }),
+              }
+            : undefined
+        }
         onPrint={() => print.bill(group.kind === 'table' ? group.orders : [group.order])}
         onCollect={() =>
           setCollectKey(

@@ -166,6 +166,73 @@
   }
 }
 
+/* The name of a dish without choices: a tap opens its add-ons, leave-outs and note. */
+.dishOpen {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dishOpen:focus-visible {
+  border-radius: var(--r-sm);
+  box-shadow: var(--focus);
+}
+
+.extras {
+  color: var(--brand-700);
+  font: var(--font-meta-strong);
+}
+
+/* Several sizes and nothing else to choose: a button per size under the name. */
+.sizes {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.size {
+  min-height: 40px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--brand-600);
+  border-radius: var(--r-pill);
+  background: var(--brand-tint-2);
+  color: var(--brand-700);
+  font: var(--font-small-strong);
+  cursor: pointer;
+}
+
+.size[data-taken] {
+  background: var(--brand-600);
+  color: var(--white);
+}
+
+.size:disabled {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+.size:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.sizePrice {
+  font: var(--font-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.sizeCount {
+  font: var(--font-meta-strong);
+}
+
 .unavailable {
   color: var(--ink-3);
   font: var(--font-meta-strong);
@@ -200,6 +267,32 @@
 .quantityLabel {
   color: var(--ink);
   font: var(--font-h3);
+}
+
+/* Leave-outs and quick notes: a title with "Optional", then chips that wrap. */
+.chipGroup {
+  display: grid;
+  gap: 10px;
+}
+
+.chipHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chipHint {
+  color: var(--ink-3);
+  font: var(--font-caption);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.chipList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* ---------- Review ---------- */
@@ -330,4 +423,59 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* "Same again": the last round's dishes on the pad in one tap. */
+.again {
+  justify-self: start;
+  min-height: 40px;
+  padding: 0 14px 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px dashed var(--brand-600);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--brand-700);
+  font: var(--font-small-strong);
+  cursor: pointer;
+}
+
+.again:focus-visible {
+  box-shadow: var(--focus);
+}
+
+@media (hover: hover) {
+  .again:hover {
+    background: var(--brand-tint-2);
+  }
+}
+
+/*
+ * The menu's footer: Review and Send; closing with dishes picked: Keep or Close. Side by side
+ * where both fit whole, else under each other, Send nearest the thumb.
+ */
+.footerRow {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.footerRow > button {
+  width: auto;
+  flex: 1 1 auto;
+}
+
+.leave {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.leave p {
+  color: var(--ink);
+  font: var(--font-small-strong);
 }

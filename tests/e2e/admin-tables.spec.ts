@@ -121,8 +121,13 @@ test('a waiter takes an order at a free table, then adds to it', async ({ page }
   const more = page.getByRole('dialog', { name: /^Add to order [A-Z]+-?\d+$/ });
   await expect(more).toBeVisible();
   await expect(more).toContainText('Mr Rao · Table 6');
-  await more.getByRole('button', { name: 'Add Dahi Kebab' }).click();
-  await more.getByRole('button', { name: /^Review order/ }).click();
+  // A tap beside the pad, or ×, keeps the dishes: closing asks first.
+  await more.getByRole('button', { name: 'Same again · 2 items' }).click();
+  await more.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(more).toContainText('Close without sending?');
+  await more.getByRole('button', { name: 'Keep ordering' }).click();
+  // A dish with sizes only: a button per size. Then sent from the menu, no review needed.
+  await more.getByRole('button', { name: 'Add Half Chicken Dum Biryani' }).click();
   await more.getByRole('button', { name: /^Send to kitchen/ }).click();
   await expect(
     page.getByRole('status').filter({ hasText: /^Added to order [A-Z]+-?\d+$/ }),
@@ -203,18 +208,16 @@ test('freeing a table after the guests leave: the bill first', async ({ page }) 
   const blocked = page.getByRole('dialog', { name: 'Table 5 has an open bill' });
   await expect(blocked).toContainText('still unpaid');
   await expect(blocked.getByRole('button', { name: 'Free table' })).toHaveCount(0);
-  await blocked.getByRole('button', { name: /^Collect ₹/ }).click();
+  await blocked.getByRole('button', { name: /^Collect ₹.* and free$/ }).click();
   const collect = page.getByRole('dialog', { name: 'Collect for Table 5' });
   await collect.getByRole('radio', { name: 'Cash' }).click();
   await collect.getByRole('button', { name: 'Exact' }).click();
-  await collect.getByRole('button', { name: /^Collect ₹/ }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Table 5 paid' })).toBeVisible();
-
-  await page.getByRole('button', { name: 'Free table' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Free Table 5?' });
-  await dialog.getByRole('button', { name: 'Free table' }).click();
+  // Paid, then freed, in one go.
+  await collect.getByRole('button', { name: /^Collect ₹.* and free$/ }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Table 5 paid and freed' }),
+  ).toBeVisible();
   // It waits to be cleaned (the branch's Clean tables, on by default), then it's free.
-  await expect(page.getByRole('status').filter({ hasText: 'Table 5 is freed' })).toBeVisible();
   await expect(page.getByText('Needs cleaning').first()).toBeVisible();
   await page.getByRole('button', { name: 'Mark Table 5 clean' }).click();
   await expect(
@@ -227,7 +230,9 @@ test('freeing a table after the guests leave: the bill first', async ({ page }) 
   await expect(page.getByRole('link', { name: /^Table 5, 6 seats: Available$/ })).toBeVisible();
 });
 
-test('a table paid a while ago, freed and marked clean from the home', async ({ page }) => {
+test('a paid table: freed in one tap with Undo, and freed and cleaned together', async ({
+  page,
+}) => {
   test.slow();
   await installClock(page);
   await scan(page, 'table=6');
@@ -236,25 +241,33 @@ test('a table paid a while ago, freed and marked clean from the home', async ({ 
 
   await adminSignIn(page);
   await page.goto('/admin/dashboard/tables/view/?table=6');
-  await page.getByRole('button', { name: 'Free table' }).click();
-  const blocked = page.getByRole('dialog', { name: 'Table 6 has an open bill' });
-  await blocked.getByRole('button', { name: /^Collect ₹/ }).click();
+  await page
+    .getByRole('button', { name: /^Collect ₹/ })
+    .first()
+    .click();
   const collect = page.getByRole('dialog', { name: 'Collect for Table 6' });
   await collect.getByRole('radio', { name: 'Cash' }).click();
   await collect.getByRole('button', { name: 'Exact' }).click();
   await collect.getByRole('button', { name: /^Collect ₹/ }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Table 6 paid' })).toBeVisible();
 
-  // Paid over 20 minutes ago and still seated: the home's floor offers Free on the table.
+  // Paid, eaten and still seated: the home's floor offers Free on the table, with Undo.
   await fastForward(page, '25:00');
   await page.goto('/admin/dashboard/');
   await page.getByRole('button', { name: 'Free Table 6' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Free Table 6?' });
-  await dialog.getByRole('button', { name: 'Free and mark clean' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Freeing Table 6' })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Table 6 stays as it was' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Free Table 6' })).toBeVisible();
+
+  // On its page freeing is the main button; one tap frees it and marks it clean.
+  await page.goto('/admin/dashboard/tables/view/?table=6');
+  await page.getByRole('button', { name: 'Free and mark clean' }).click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Table 6 is clean and free' }),
-  ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Free Table 6' })).toHaveCount(0);
+  ).toBeVisible({ timeout: 15_000 });
 
   await page.goto('/admin/dashboard/tables/');
   await expect(page.getByRole('link', { name: /^Table 6, \d+ seats: Available$/ })).toBeVisible();

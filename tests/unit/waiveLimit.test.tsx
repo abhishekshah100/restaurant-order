@@ -22,8 +22,7 @@ const refused = new ApiError(403, 'x', { error: 'waive_limit', limit: 0, allowan
 vi.mock('@/api/mutations', async (original) => ({
   ...(await original<object>()),
   useCollectPayment: () => ({
-    mutate: (_vars: unknown, options?: { onError?: (error: unknown) => void }) =>
-      options?.onError?.(refused),
+    mutateAsync: () => Promise.reject(refused),
     isPending: false,
   }),
 }));

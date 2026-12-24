@@ -56,6 +56,8 @@ export function MobileNav({
   const [editing, setEditing] = useState(false);
   const { tabs, more } = splitTabs(navFor(can, isOff), chosen);
   const inMore = more.some((item) => item.id === active);
+  // A page in More with something waiting (its badge): a dot on More, so it isn't missed.
+  const waitingInMore = more.some((item) => (item.badge?.(counts) ?? 0) > 0);
   const close = () => onMoreOpenChange(false);
 
   return (
@@ -89,6 +91,11 @@ export function MobileNav({
             >
               <span className={styles.iconWrap}>
                 <Icon name="dots" size="sm" />
+                {waitingInMore && (
+                  <span className={styles.moreDot}>
+                    <span className="visually-hidden">{t('adminShell.nav.moreWaiting')}</span>
+                  </span>
+                )}
               </span>
               <span className={styles.label}>{t('adminShell.nav.more')}</span>
             </button>

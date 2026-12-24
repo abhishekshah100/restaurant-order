@@ -1,0 +1,48 @@
+/* A bill request's Print bill and Collect ₹X: small pills that wrap under the request. */
+.actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.print,
+.collect {
+  min-height: 36px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--r-pill);
+  font: var(--font-small-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.print {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.collect {
+  border: 1px solid var(--brand-600);
+  background: var(--brand-600);
+  color: var(--white);
+}
+
+.print:focus-visible,
+.collect:focus-visible {
+  box-shadow: var(--focus);
+}
+
+@media (hover: hover) {
+  .print:hover {
+    background: var(--bg);
+  }
+
+  .collect:hover {
+    background: var(--brand-700);
+  }
+}

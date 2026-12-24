@@ -354,6 +354,14 @@ branches side by side.
 
 Next, each on its own approval: the last 12 months side by side; branches side by side.
 
+**Fewer steps for staff** (from the 2026-12-24 review), in batches, the website only:
+
+- **Batch 1a** (2026-12-25, built, not released): sending an order from the dish list, sizes and
+  Same again in one tap, Collect and Print bill on a bill request, freeing a paid table in one tap
+  with Undo, Open on alerts, Mark served on the table's card, splitting evenly, a table's bills paid
+  together, Collect and hand over ([staff-app.md](staff-app.md#waiter-ordering-at-the-table)).
+- Batches 1b, 2 and 3 wait for approval.
+
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08
 since 2026-12-18 (migration `20270101090000_repeat_keys`): an added round, a refund or a cash entry
 sent twice after a lost answer is recorded once

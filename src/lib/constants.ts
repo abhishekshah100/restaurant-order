@@ -8,6 +8,10 @@ export const SEARCH_DEBOUNCE_MS = 250;
 export const TOAST_MS = 2500;
 export const ACTION_TOAST_MS = 3000;
 export const ERROR_TOAST_MS = 4000;
+/** How long a table being freed waits for Undo before it's sent (and its toast stays up). */
+export const FREE_UNDO_MS = 5000;
+/** How long a floor alert (food ready, a call, the bill) stays up, with its Open. */
+export const SERVICE_ALERT_MS = 8000;
 /** A dismissed toast fades out over this long before it's gone. */
 export const TOAST_EXIT_MS = 180;
 

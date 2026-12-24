@@ -5,13 +5,18 @@ import {
   dishCount,
   emptyPhoneDraft,
   hasChoices,
+  hasExtras,
+  lastRoundItems,
   padRequest,
   padTotals,
   phoneDraftErrors,
   phoneRequest,
   pickupToSend,
+  plainConfig,
   plainKey,
   setQuantity,
+  sizeButtons,
+  sizeName,
   detailsChanges,
   phoneDraftOf,
 } from '@/lib/orderPad';
@@ -25,11 +30,61 @@ import { testMenu } from '../apiState';
 const menu = testMenu('blr-indiranagar');
 const kebab = menu.getDish('dahi-kebab') as Dish;
 const tikka = menu.getDish('paneer-tikka') as Dish;
+const biryani = menu.getDish('chicken-dum-biryani') as Dish;
 
 describe('order pad', () => {
-  it('asks for choices only for dishes with sizes or choice groups', () => {
+  it('asks for choices only for dishes with choice groups', () => {
     expect(hasChoices(kebab)).toBe(false);
     expect(hasChoices(tikka)).toBe(true);
+    // Sizes alone: a button each on the row, or one tap when there's only one.
+    expect(hasChoices(biryani)).toBe(false);
+    expect(sizeButtons(biryani).map((s) => s.id)).toEqual(['quarter', 'half', 'full']);
+    expect(sizeButtons(tikka)).toEqual([]);
+    const oneSize = { ...biryani, variants: biryani.variants?.slice(0, 1) };
+    expect(hasChoices(oneSize)).toBe(false);
+    expect(sizeButtons(oneSize)).toEqual([]);
+    expect(hasExtras(biryani)).toBe(true);
+    expect(hasExtras(kebab)).toBe(false);
+  });
+
+  it('names a size by its first part, or in full when two start the same', () => {
+    const sizes = biryani.variants ?? [];
+    expect(sizes.map((s) => sizeName(sizes, s))).toEqual(['Quarter', 'Half', 'Full']);
+    const packs = [{ name: 'Veg · 6 pcs' }, { name: 'Veg · 10 pcs' }, { name: 'Chicken · 6 pcs' }];
+    expect(packs.map((s) => sizeName(packs, s))).toEqual([
+      'Veg · 6 pcs',
+      'Veg · 10 pcs',
+      'Chicken',
+    ]);
+  });
+
+  it('adds a size at its own price, on a line of its own', () => {
+    const lines = addLine(
+      addLine([], biryani, plainConfig(biryani, 'half')),
+      biryani,
+      plainConfig(biryani, 'full'),
+    );
+    expect(lines.map((l) => [l.variantId, l.unitPrice])).toEqual([
+      ['half', 429],
+      ['full', 749],
+    ]);
+    expect(lines[0]?.key).toBe(plainKey(biryani, 'half'));
+  });
+
+  it('repeats the last round that was not cancelled, or the items without rounds', () => {
+    const items = (slug: string) => [{ dishSlug: slug }] as unknown as Order['items'];
+    const round = (number: number, status: string, slug: string) =>
+      ({ number, status, items: items(slug) }) as unknown as NonNullable<Order['rounds']>[number];
+    const rounds = [
+      round(1, 'served', 'a'),
+      round(2, 'preparing', 'b'),
+      round(3, 'cancelled', 'c'),
+    ];
+    expect(lastRoundItems({ rounds, items: items('all') })).toEqual(items('b'));
+    expect(lastRoundItems({ items: items('all') })).toEqual(items('all'));
+    expect(lastRoundItems({ rounds: [round(1, 'cancelled', 'a')], items: items('all') })).toEqual(
+      [],
+    );
   });
 
   it('adds the same dish and choices to one line, other choices to another', () => {

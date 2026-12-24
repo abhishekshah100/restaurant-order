@@ -178,6 +178,29 @@
 
 /* ---------- A table's orders (opened from the row) ---------- */
 
+/* "Pay all 2 at Table 5 together": one guest paying the table's bills. */
+.together {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 36px;
+  margin-left: 56px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px dashed var(--brand-600);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--brand-700);
+  font: var(--font-small-strong);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.together:focus-visible {
+  box-shadow: var(--focus);
+}
+
 .orders {
   grid-column: 1 / -1;
   margin-left: 56px;

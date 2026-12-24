@@ -25,6 +25,7 @@ import { hasFeature } from '@/lib/adminPlan';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useTicketPrints } from '../shell/TicketPrints';
 import { useReceiptAfterCollect } from '../shell/ReceiptPrints';
+import { usePaymentPrint } from '../payments/PaymentPrint';
 import { useCollectChoice } from '../payments/CollectFields';
 import { CollectScreen } from '../payments/CollectScreen';
 import { DiscountPanel } from '../payments/DiscountPanel';
@@ -123,6 +124,8 @@ function OrderDialog({
             ? showToast(waiveLimit(error.body), { tone: 'error' })
             : failed();
   const tickets = useTicketPrints();
+  // The bill (a receipt once it's paid), from here as on Payments.
+  const print = usePaymentPrint();
   const target = { branchId: branch.id, orderId: order.id };
 
   let title = t('adminOrder.title', { order: order.id });
@@ -184,34 +187,79 @@ function OrderDialog({
   let body = <OrderSummary order={order} roundActions={roundActions} />;
   let footer;
 
+  // A takeaway that's ready and still to pay: the customer is at the counter, so collecting can
+  // hand it over too (only once the payment is taken).
+  const handsOver =
+    order.mode === 'takeaway' && order.status === 'ready' && due > 0 && can('service.respond');
+  const collecting = collect.isPending || serve.isPending;
+  /** Awaited, not mutate's callbacks: the lists may drop the order before the answer is handled. */
+  const takePayment = async (handOver: boolean) => {
+    if (!choice.ready || collecting) return;
+    let paid: Order;
+    try {
+      paid = await collect.mutateAsync({ ...target, body: { ...choice.body, entryId } });
+    } catch (error) {
+      collectFailed(error);
+      return;
+    }
+    let handed = false;
+    if (handOver) {
+      try {
+        await serve.mutateAsync(target);
+        handed = true;
+      } catch {
+        // Paid all the same: only the hand-over is left to do.
+        showToast(t('adminOrder.collect.notHandedOver', { order: order.id }), { tone: 'error' });
+        onClose();
+        return;
+      }
+    }
+    showToast(
+      t(handed ? 'adminOrder.collect.doneHandedOver' : 'adminOrder.collect.done', {
+        order: order.id,
+      }),
+      { tone: 'success', ...receipt([paid]) },
+    );
+    onClose();
+  };
+
   if (view === 'collect') {
     title = t('adminOrder.collect.title');
     description = t('adminOrder.collect.subtitle', { order: order.id, amount: money.format(due) });
-    body = <CollectScreen orders={[order]} choice={choice} />;
+    body = (
+      <CollectScreen
+        orders={[order]}
+        choice={choice}
+        // The QR's button says Collect and no more: handing over stays a tap of its own.
+        onCollect={() => void takePayment(false)}
+      />
+    );
+    const amount = money.format(choice.toCollect);
     footer = (
-      <Button
-        block
-        iconStart="check"
-        loading={collect.isPending}
-        disabled={!choice.ready}
-        onClick={() =>
-          collect.mutate(
-            { ...target, body: { ...choice.body, entryId } },
-            {
-              onSuccess: (paid) => {
-                showToast(t('adminOrder.collect.done', { order: order.id }), {
-                  tone: 'success',
-                  ...receipt([paid]),
-                });
-                onClose();
-              },
-              onError: collectFailed,
-            },
-          )
-        }
-      >
-        {t('adminOrder.collect.confirm', { amount: money.format(choice.toCollect) })}
-      </Button>
+      <div className={styles.actions}>
+        <Button
+          block
+          className={styles.wraps}
+          iconStart="check"
+          loading={collecting}
+          disabled={!choice.ready}
+          onClick={() => void takePayment(handsOver)}
+        >
+          {t(handsOver ? 'adminOrder.collect.andHandOver' : 'adminOrder.collect.confirm', {
+            amount,
+          })}
+        </Button>
+        {handsOver && (
+          <Button
+            block
+            variant="secondary"
+            disabled={!choice.ready || collecting}
+            onClick={() => void takePayment(false)}
+          >
+            {t('adminOrder.collect.only')}
+          </Button>
+        )}
+      </div>
     );
   } else if (view === 'editDetails') {
     title = t('adminOrder.details.title', { order: order.id });
@@ -326,11 +374,13 @@ function OrderDialog({
       order.status !== 'cancelled' &&
       (order.rounds?.length ?? 0) > 0 &&
       can('orders.take', 'kitchen.update');
+    const canPrintBill = order.status !== 'cancelled';
     footer = (
       <div className={styles.actions}>
         {ready && !severalRounds && can('service.respond') && (
           <Button
             block
+            variant={handsOver && can('payments.collect') ? 'secondary' : 'primary'}
             iconStart="check"
             loading={serve.isPending}
             onClick={() => serve.mutate(target, { onSuccess: onClose, onError: failed })}
@@ -341,15 +391,22 @@ function OrderDialog({
         {due > 0 && can('payments.collect') && (
           <Button
             block
-            variant={ready && !severalRounds ? 'secondary' : 'primary'}
+            variant={ready && !severalRounds && !handsOver ? 'secondary' : 'primary'}
             iconStart="cash"
             meta={money.format(due)}
             onClick={() => setView('collect')}
           >
-            {t('adminOrder.collectPayment')}
+            {t(handsOver ? 'adminOrder.collectHandOver' : 'adminOrder.collectPayment')}
           </Button>
         )}
-        {(canAdd || canNew || canChange || canEditDetails || canRush || canPrint || canCancel) && (
+        {(canAdd ||
+          canNew ||
+          canChange ||
+          canEditDetails ||
+          canRush ||
+          canPrint ||
+          canPrintBill ||
+          canCancel) && (
           <div className={styles.secondary}>
             {canRush && (
               <Button
@@ -426,6 +483,16 @@ function OrderDialog({
                 {t('adminOrder.printTickets')}
               </Button>
             )}
+            {canPrintBill && (
+              <Button
+                size="sm"
+                variant="secondary"
+                iconStart="receipt"
+                onClick={() => print.bill([order])}
+              >
+                {t('adminPayments.due.printBill')}
+              </Button>
+            )}
             {canCancel && (
               <Button
                 size="sm"
@@ -465,6 +532,7 @@ function OrderDialog({
       }
     >
       {body}
+      {print.sheet}
     </Dialog>
   );
 }
