@@ -13,6 +13,15 @@ const FOOTER = 8;
 /** Between sections, in the sheet's CSS pixels. */
 const GAP = 16;
 
+/** Where a section marked `data-pdf-rows` is cut, if it must be: after one of its table's rows. */
+const rowEnds = (block: HTMLElement): number[] =>
+  block.dataset.pdfRows === undefined
+    ? []
+    : Array.from(
+        block.querySelectorAll('tr'),
+        (row) => row.getBoundingClientRect().bottom - block.getBoundingClientRect().top,
+      );
+
 /**
  * The sales report as a PDF in one tap: the report drawn off-screen at A4 width (`sheet`, which
  * the page renders while `drawing`), each section turned into an image and laid on A4 pages
@@ -69,6 +78,7 @@ export function useSalesPdf() {
         blocks.map((b) => b.offsetHeight),
         roomPx,
         GAP,
+        blocks.map(rowEnds),
       );
       const pages = Math.max(...placements.map((p) => p.page)) + 1;
 

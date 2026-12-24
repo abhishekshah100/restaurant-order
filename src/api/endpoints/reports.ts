@@ -1,8 +1,14 @@
 import { apiGet } from '../client';
-import type { BranchSalesReport, KitchenReport, SalesReport } from '../contracts';
+import type {
+  BranchSalesReport,
+  KitchenReport,
+  ProfitLossQuery,
+  ProfitLossReport,
+  SalesReport,
+} from '../contracts';
 import { bearer, searchOf, seg } from './shared';
 
-/** Reports for managers (`reports.view`). */
+/** Reports for managers (`reports.view`), and profit & loss for the owner (`profit.view`). */
 export const reportsApi = {
   salesReport: (token: string, branchId: string, range: { from: string; to: string }) =>
     apiGet<SalesReport>(
@@ -21,6 +27,11 @@ export const reportsApi = {
   ) =>
     apiGet<KitchenReport>(
       `admin/branches/${seg(branchId)}/reports/kitchen${searchOf(query)}`,
+      bearer(token),
+    ),
+  profitLoss: (token: string, branchId: string, query: ProfitLossQuery) =>
+    apiGet<ProfitLossReport>(
+      `admin/branches/${seg(branchId)}/reports/profit-loss${searchOf(query)}`,
       bearer(token),
     ),
 };

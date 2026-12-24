@@ -41,6 +41,7 @@ export const PERMISSION_GROUPS: readonly {
       'audit.view',
       'cash.review',
       'expenses.manage',
+      'profit.view',
       'rota.plan',
       'attendance.fix',
     ],
@@ -82,6 +83,7 @@ const PERMISSION_FEATURES: Partial<Record<StaffPermission, string>> = {
   'cash.manage': 'cashRegister',
   'cash.review': 'cashRegister',
   'expenses.manage': 'expenses',
+  'profit.view': 'expenses',
   'tables.assign': 'assignWaiter',
   'reservations.manage': 'reservations',
   'reports.view': 'reports',
@@ -136,6 +138,7 @@ export type PermissionWord =
   | 'cash_manage'
   | 'cash_review'
   | 'expenses_manage'
+  | 'profit_view'
   | 'service_respond'
   | 'kitchen_update'
   | 'reservations_manage'

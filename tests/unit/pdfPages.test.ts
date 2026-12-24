@@ -37,6 +37,22 @@ describe('PDF pages', () => {
     ]);
   });
 
+  it('cuts a table between its rows, never through one', () => {
+    // Rows of 300 under a heading of 100: 1,000 down would cut the fourth.
+    const rows = [400, 700, 1000, 1300, 1600].map((at) => at + 50);
+    expect(
+      layoutPages([1700], 1000, 10, [rows]).map((p) => [p.page, p.y, p.from, p.height]),
+    ).toEqual([
+      [0, 0, 0, 750],
+      [1, 0, 750, 950],
+    ]);
+    // A row taller than a page is cut where the page ends.
+    expect(layoutPages([1500], 1000, 10, [[1400]]).map((p) => [p.from, p.height])).toEqual([
+      [0, 1000],
+      [1000, 500],
+    ]);
+  });
+
   it('puts what follows a cut section after its last slice', () => {
     expect(pages([1200, 300])).toEqual([
       [0, 0, 0, 0, 1000],

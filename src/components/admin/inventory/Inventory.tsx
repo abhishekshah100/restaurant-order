@@ -15,6 +15,7 @@ import {
 import { useStartCount } from '@/api/mutations';
 import { useToast } from '@/context/ToastContext';
 import { useNow } from '@/hooks/useNow';
+import { useQueryParam } from '@/hooks/useQueryParam';
 import { Button, Chip, Dialog, Icon } from '@/components/ui';
 import { cx } from '@/lib/cx';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
@@ -100,7 +101,8 @@ type StockView = 'levels' | 'ingredients' | 'counts' | 'transfers';
  * - Recipes: what each dish uses;
  * - Reports: wastage, every stock change; with Inventory Advanced, where stock went and charts.
  * Each by permission, as before; the Advanced parts by the package (`inventoryAdvanced`; other
- * branches stay while stock is on its way from one). Backend only.
+ * branches stay while stock is on its way from one). A link can open a tab (?tab=recipes) or a
+ * report on some days (?tab=reports&report=ledger&from=&to=). Backend only.
  */
 export function Inventory() {
   const t = useContent('common');
@@ -151,10 +153,12 @@ export function Inventory() {
     .filter(([, shown]) => shown)
     .map(([id]) => id as TabId);
 
-  const [chosen, setTab] = useState<TabId>('today');
-  const tab = tabs.includes(chosen) ? chosen : 'today';
-  const [report, setReport] = useState<ReportId>('wastage');
-  const shownReport = reports.includes(report) ? report : reports[0];
+  const askedTab = useQueryParam('tab');
+  const [chosen, setTab] = useState<TabId>();
+  const tab = tabs.find((id) => id === (chosen ?? askedTab)) ?? 'today';
+  const askedReport = useQueryParam('report');
+  const [report, setReport] = useState<ReportId>();
+  const shownReport = reports.find((id) => id === (report ?? askedReport)) ?? reports[0];
   const shownStock = stockViews.includes(stockView) ? stockView : stockViews[0];
   const [setupOpen, setSetupOpen] = useState<{ step?: SetupStep } | null>(null);
   const [stockStatus, setStockStatus] = useState<StockFilter>('all');

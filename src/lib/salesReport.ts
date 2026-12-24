@@ -31,7 +31,7 @@ type Calendar = 'ad' | 'bs';
 const nepali = (day: string, calendar: Calendar) => calendar === 'bs' && inNepaliTable(day);
 
 /** The first day of a day's month: "2026-11-19" → "2026-11-01"; with `bs`, of its Nepali month. */
-function monthStart(day: string, calendar: Calendar): string {
+export function monthStart(day: string, calendar: Calendar): string {
   if (!nepali(day, calendar)) return `${day.slice(0, 7)}-01`;
   return fromNepaliDate({ ...toNepaliDate(day), day: 1 });
 }

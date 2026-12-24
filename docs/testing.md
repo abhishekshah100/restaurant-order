@@ -78,7 +78,8 @@ Configuration is in [`vitest.config.mts`](../vitest.config.mts):
 Test files fall into three groups, by naming convention:
 
 - **`<module>.test.ts`** tests a pure `src/lib` module (`pricing.test.ts`, `money.test.ts`,
-  `kitchenBoard.test.ts`, `salesReport.test.ts`, `salesExport.test.ts`, `refundItems.test.ts`,
+  `kitchenBoard.test.ts`, `salesReport.test.ts`, `salesExport.test.ts`, `profitLoss.test.ts`,
+  `refundItems.test.ts`,
   `pdfPages.test.ts`, `xlsx.test.ts` (one sheet and the multi-sheet `toXlsxBook`),
   `idleSignOut.test.ts`). Pass data in; read fixtures with the `test*` helpers. Every new `lib`
   module gets one.
@@ -312,7 +313,8 @@ Which specs run where:
 - **Both builds:** most specs. Checks that need the mock's drawn history or its device storage
   are skipped against the server (parts of `orders`, `lifecycle`, `service` and
   `admin-settings`).
-- **Server only:** `admin-sales.spec.ts` (the Sales report), `admin-purchasing.spec.ts` and
+- **Server only:** `admin-sales.spec.ts` (the Sales report), `admin-profit-loss.spec.ts` (the demo
+  build only checks that the page says it needs the server), `admin-purchasing.spec.ts` and
   `admin-offers.spec.ts` (saving offers).
 - **Desktop only against the server:** `admin-menu.spec.ts`, because it changes the one shared
   menu.

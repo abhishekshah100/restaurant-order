@@ -34,12 +34,13 @@ and Upstash (Redis).
 | Supplier payments         | Done        | [staff-app.md](staff-app.md#purchasing)                                       |
 | Promo code screen         | Done        | [settings.md](settings.md#promo-codes) (released 2026-12-17)                  |
 | Kitchen times             | Done        | [staff-app.md](staff-app.md#kitchen-times)                                    |
+| Profit and loss           | In progress | [staff-app.md](staff-app.md#profit--loss) (step 1 of 4 built)                 |
 | Refunds and cancellations | Done        | [staff-app.md](staff-app.md#refunds--cancellations)                           |
 | Shifts and attendance     | Done        | [staff-app.md](staff-app.md#shifts--attendance)                               |
 | Inventory                 | Done        | [staff-app.md](staff-app.md#inventory)                                        |
 | Purchasing                | Done        | [staff-app.md](staff-app.md#purchasing)                                       |
 | Tax invoices (GST / VAT)  | Done        | [staff-app.md](staff-app.md#payments)                                         |
-| Audit log                 | Done        | [staff-app.md](staff-app.md#audit-log)                                        |
+| Audit log                 | Done        | [staff-app.md](staff-app.md#activity-log)                                     |
 | Sales report              | Done        | [staff-app.md](staff-app.md#sales-report)                                     |
 | Other reports             | Not started | [Next up](#next-up)                                                           |
 | Manager home              | Deferred    | [Planned later](#planned-later)                                               |
@@ -323,7 +324,7 @@ database, and released only once approved. **Expenses** is the first (released 2
 migration `20261229090000_expenses`): rent, electricity, salaries and other
 costs with a photo of the bill, month totals by category and way paid, cash from the drawer kept in
 step with the cash register, Excel and print ([staff-app.md](staff-app.md#expenses)). Still open for
-it: expenses that repeat each month, and profit and loss, which can now be built on it.
+it: expenses that repeat each month (step 2 of profit and loss, below).
 
 **Supplier bills and payments** is the second (released 2026-12-17, migration
 `20261230090000_supplier_payments`): what each supplier is owed, what's late, and
@@ -341,59 +342,77 @@ long the kitchen took on any days, late tickets, busiest hours, stations and slo
 ([staff-app.md](staff-app.md#kitchen-times)). Still open for it: Excel and print, by order type, and
 branches side by side.
 
-**Fixes from the audit** go in between, one at a time. T05 to T07 are released (2026-12-17). T08 is
-released (2026-12-18, migration `20270101090000_repeat_keys`): an added round, a refund or a cash entry
+**Profit and loss** is the fifth, in four steps. Step 1 is built, not released (2026-12-24: no
+migration, one new permission, `profit.view`, so `npm run db:catalog` before the API): what a branch
+earned in a month, what food and running costs took and what was left, what to check before trusting
+it, print, PDF and Excel ([staff-app.md](staff-app.md#profit--loss)). Next, each on its own approval:
+last month's rent, salaries and bills recorded again in one tap; the last 12 months side by side;
+branches side by side.
+
+**Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08
+since 2026-12-18 (migration `20270101090000_repeat_keys`): an added round, a refund or a cash entry
 sent twice after a lost answer is recorded once
-([data-and-api.md](data-and-api.md#connecting-restaurant-backend-area-by-area)). Its follow-up, a
-payment taken in person once per press, is released too (2026-12-18, no migration). T09 ("Mark
-made" reaches the server and stays made; migration `20270102090000_order_round_made`) is released
-too (2026-12-21). T10 (a paid bill never goes up: a waiter's round on it becomes a new order, a
-paid delivery keeps its fee; no migration) is built, not released. T14 (write-off limits) is put
-off (2026-12-22). T19 (an order takes its dishes as the menu has them: no size, too many add-ons
-or a dish taken off the menu is refused by name, never priced another way; no migration) is
-built, not released. T11 (VAT is a choice: a new client is asked whether it's registered, and tax
-is charged only with its number; no migration) is built, not released. T12 (each branch its own invoice
-prefix: a new branch gets a free one, a prefix another branch has, removed ones too, is refused
-by name in Settings; no migration) is built, not released. T13 ("Served" names its branch:
-`POST /admin/branches/:branchId/orders/:id/served`, the old address kept for open screens and
-refusing a code it can't tell apart; no migration) is built, not released. T15 (the service day
-ends after closing: after a late evening the floor, a table's bill and the kitchen keep it until
-4 hours after closing or today's opening; reports stay on the calendar day; API only, no
-migration) is built, not released. T16 (a new party sees only its own table: the party
-before a "Free table" is off a new party's bill, and staff names, notes, proofs and write-off
-reasons never reach guests; no migration) is built, not released. T17 (owners choose their own
-password: a new client's owner chooses one at first sign-in, and Change password is back beside
-Sign out on computer, phone and kitchen; no migration) is built, not released. T18 (limits for
-numbers no code proved: at most 2 open unpaid takeaway or delivery orders per number or visit and
-10 an hour per connection while codes are fixed, "Number not confirmed" for staff, and only
-proven orders open by number once texts start; **migration** `order_phone_confirmed`, applied
-before the API) is built, not released. T20 (the payment matches the amount on screen: Collect
-sends the amount it shows and, for a table, its orders; a bill changed meanwhile is refused with
-the new amount; no migration) is built, not released. T21 (goodwill and zero bills: money given
-back on a bill that stands is never asked for again, and a bill discounted to nothing is settled,
-its discount still removable while nothing was paid; no migration) is built, not released.
-T10–T21 were released to live on 2026-12-23. T14 (write-offs follow the role's limit: small
-change for anyone, more only within the role's discount limit; no migration) is built, not
-released. T22 (refunds go back the way staff choose, starting on the way the guest paid; only
-cash touches the drawer, a UPI or card refund lowers its own total at the close; no migration)
-is built, not released. T23 (money an order's change gives back to a guest who paid in person
-waits in To collect until someone hands it over, the way it went; only then does cash leave the
-open drawer; the kitchen is never held up; no migration) is built, not released. T24 (each
-refused closing count is in the audit log as typed; bookings' advances by card or a wallet are in
-those ways' expected totals at the close; no migration) is built, not released. T25 (a booking's
-advance moves once: of two changes at the same moment one goes through, the other is told the
-booking changed; restoring a cancelled booking holds its kept advance again; no migration) is
-built, not released. T26 (a delivery that counts as delivered only because its time passed, and
-is unpaid, can still be cancelled, say refused at the door; what was cooked becomes wastage; no
-migration) is built, not released. T27 (a package change, now or at the term's end, keeps what
-the client's add-ons give on top of the new package; the console's form shows it before saving;
-no migration) is built, not released. T30, first part only (the sales register's `Is_Realtime`
-column says `N`, as nothing is sent to the tax office as it happens; API only, no migration) is
-built, not released; T28, T29 and the rest of T30 wait for the tax adviser. M20 (a party marked
-a no-show that turns up while its booked time still runs can be seated, its kept advance held
-again; Restore shows only where it can work; no migration) is built, not released. M21 (moving
-seated booked guests to a table booked before their booking ends says which booking is in the
-way, instead of a general failure; no migration) is built, not released.
+([data-and-api.md](data-and-api.md#connecting-restaurant-backend-area-by-area)), and so is a payment
+taken in person. T28, T29 and the rest of T30 wait for the tax adviser.
+
+Live since 2026-12-21:
+
+- **T09** ("Mark made" reaches the server and stays made; migration
+  `20270102090000_order_round_made`).
+
+Live since 2026-12-23:
+
+- **T10** (a paid bill never goes up: a waiter's round on it becomes a new order, a paid delivery
+  keeps its fee; no migration).
+- **T11** (VAT is a choice: a new client is asked whether it's registered, and tax is charged only
+  with its number; no migration).
+- **T12** (each branch its own invoice prefix: a new branch gets a free one, a prefix another branch
+  has, removed ones too, is refused by name in Settings; no migration).
+- **T13** ("Served" names its branch: `POST /admin/branches/:branchId/orders/:id/served`, the old
+  address kept for open screens and refusing a code it can't tell apart; no migration).
+- **T15** (the service day ends after closing: after a late evening the floor, a table's bill and
+  the kitchen keep it until 4 hours after closing or today's opening; reports stay on the calendar
+  day; API only, no migration).
+- **T16** (a new party sees only its own table: the party before a "Free table" is off a new party's
+  bill, and staff names, notes, proofs and write-off reasons never reach guests; no migration).
+- **T17** (owners choose their own password: a new client's owner chooses one at first sign-in, and
+  Change password is back beside Sign out on computer, phone and kitchen; no migration).
+- **T18** (limits for numbers no code proved: at most 2 open unpaid takeaway or delivery orders per
+  number or visit and 10 an hour per connection while codes are fixed, "Number not confirmed" for
+  staff, and only proven orders open by number once texts start; **migration**
+  `order_phone_confirmed`, applied before the API).
+- **T19** (an order takes its dishes as the menu has them: no size, too many add-ons or a dish taken
+  off the menu is refused by name, never priced another way; no migration).
+- **T20** (the payment matches the amount on screen: Collect sends the amount it shows and, for a
+  table, its orders; a bill changed meanwhile is refused with the new amount; no migration).
+- **T21** (goodwill and zero bills: money given back on a bill that stands is never asked for again,
+  and a bill discounted to nothing is settled, its discount still removable while nothing was paid;
+  no migration).
+
+Live since 2026-12-24:
+
+- **T14** (write-offs follow the role's limit: small change for anyone, more only within the role's
+  discount limit; no migration).
+- **T22** (refunds go back the way staff choose, starting on the way the guest paid; only cash
+  touches the drawer, a UPI or card refund lowers its own total at the close; no migration).
+- **T23** (money an order's change gives back to a guest who paid in person waits in To collect
+  until someone hands it over, the way it went; only then does cash leave the open drawer; the
+  kitchen is never held up; no migration).
+- **T24** (each refused closing count is in the audit log as typed; bookings' advances by card or a
+  wallet are in those ways' expected totals at the close; no migration).
+- **T25** (a booking's advance moves once: of two changes at the same moment one goes through, the
+  other is told the booking changed; restoring a cancelled booking holds its kept advance again; no
+  migration).
+- **T26** (a delivery that counts as delivered only because its time passed, and is unpaid, can
+  still be cancelled, say refused at the door; what was cooked becomes wastage; no migration).
+- **T27** (a package change, now or at the term's end, keeps what the client's add-ons give on top
+  of the new package; the console's form shows it before saving; no migration).
+- **T30, first part** (the sales register's `Is_Realtime` column says `N`, as nothing is sent to the
+  tax office as it happens; API only, no migration).
+- **M20** (a party marked a no-show that turns up while its booked time still runs can be seated,
+  its kept advance held again; Restore shows only where it can work; no migration).
+- **M21** (moving seated booked guests to a table booked before their booking ends says which
+  booking is in the way, instead of a general failure; no migration).
 
 The Sales report is done. Until the end of 2026 the target is completing Nepal (2026-12-14). In
 order, still to come:
@@ -404,8 +423,7 @@ order, still to come:
   phones and the final check.
 
 - **Payment gateway and SMS OTP.** See [Before production](#before-production).
-- **More reports:** waiter performance; kitchen performance for any period (the kitchen's
-  Activity page covers today only); profit and loss, from the expenses now recorded.
+- **More reports:** waiter performance; the rest of profit and loss (above).
 
 Each report needs a read endpoint in the backend (aggregation belongs on the server).
 

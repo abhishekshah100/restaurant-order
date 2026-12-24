@@ -2,7 +2,7 @@ import type { IconName } from '@/components/ui/Icon/iconNames';
 import type { AdminServiceCounts, StaffPermission } from '@/types/admin';
 import type { StockAlertsResponse } from '@/types/inventory';
 import type { OrderView } from './adminOrders';
-import type { OrderHistoryStatus } from '@/api/contracts';
+import type { FoodBasis, OrderHistoryStatus } from '@/api/contracts';
 import type { PaymentsView } from './adminPayments';
 import type { DayRange } from './dayRange';
 import { ADMIN_PATHS } from './adminBranches';
@@ -30,6 +30,7 @@ export type AdminNavId =
   | 'refunds'
   | 'expenses'
   | 'sales'
+  | 'profitLoss'
   | 'kitchenTimes'
   | 'inventory'
   | 'purchasing'
@@ -198,8 +199,15 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     needs: ['rota.plan', 'reports.view', 'attendance.fix'],
   },
 
-  /* Reports: the manager's sales report; how long the kitchen took; who did what (owners, and whom they let). */
+  /* Reports: the manager's sales report; profit & loss and who did what (owners, and whom they let); how long the kitchen took. */
   { id: 'sales', href: section('sales'), icon: 'chart', group: 'reports', needs: ['reports.view'] },
+  {
+    id: 'profitLoss',
+    href: section('profit-loss'),
+    icon: 'scales',
+    group: 'reports',
+    needs: ['profit.view'],
+  },
   {
     id: 'kitchenTimes',
     href: section('kitchen-times'),
@@ -389,6 +397,33 @@ export function kitchenTimesPath(days?: DayRange, station?: string): string {
   const query = search.toString();
   return query ? `${section('kitchen-times')}?${query}` : section('kitchen-times');
 }
+
+/** Profit & loss on the days picked (none: last month), food counted as suggested or as chosen. */
+export function profitLossPath(days?: DayRange, food?: FoodBasis): string {
+  const search = new URLSearchParams(days ? { from: days.from, to: days.to } : {});
+  if (food) search.set('food', food);
+  const query = search.toString();
+  return query ? `${section('profit-loss')}?${query}` : section('profit-loss');
+}
+
+/** Stock open on one of its tabs. */
+export const stockTabPath = (tab: 'today' | 'stock' | 'recipes'): string =>
+  tab === 'today' ? section('inventory') : `${section('inventory')}?tab=${tab}`;
+
+/** Stock › Reports open on one of its reports, for the days picked. */
+export const stockReportPath = (
+  report: 'usage' | 'ledger' | 'wastage',
+  days?: DayRange,
+): string => {
+  const path = `${section('inventory')}?tab=reports&report=${report}`;
+  return days ? `${path}&from=${days.from}&to=${days.to}` : path;
+};
+
+/** Purchases › Deliveries on the days picked. */
+export const deliveriesPath = (days?: DayRange): string => {
+  const path = `${section('purchasing')}?tab=receipts`;
+  return days ? `${path}&from=${days.from}&to=${days.to}` : path;
+};
 
 /** Expenses on the days picked (none: this month). */
 export const expensesPath = (days?: DayRange): string =>

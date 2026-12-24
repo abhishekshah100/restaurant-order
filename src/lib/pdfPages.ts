@@ -20,12 +20,14 @@ export interface PagePlacement {
 /**
  * Where each section goes, given their heights, the room on a page and the gap between them.
  * A section starting low on a page that wouldn't fit whole starts on the next one; one taller
- * than a page starts on a page of its own unless most of the current page is free.
+ * than a page starts on a page of its own unless most of the current page is free. `cuts`: how far
+ * down each section it's best cut (after a table's rows), so no line is cut in two.
  */
 export function layoutPages(
   heights: readonly number[],
   pageHeight: number,
   gap: number,
+  cuts: readonly (readonly number[])[] = [],
 ): PagePlacement[] {
   const placed: PagePlacement[] = [];
   let page = 0;
@@ -47,15 +49,20 @@ export function layoutPages(
     }
     let from = 0;
     while (from < height) {
-      const take = Math.min(height - from, pageHeight - y);
-      placed.push({ page, block, y, from, height: take });
-      from += take;
-      if (from < height) {
+      let to = Math.min(height, from + pageHeight - y);
+      if (to < height) {
+        const end = to;
+        const cut = Math.max(0, ...(cuts[block] ?? []).filter((at) => at <= end));
+        if (cut > from) to = cut;
+      }
+      placed.push({ page, block, y, from, height: to - from });
+      if (to < height) {
         page += 1;
         y = 0;
       } else {
-        y += take + gap;
+        y += to - from + gap;
       }
+      from = to;
     }
   });
   return placed;

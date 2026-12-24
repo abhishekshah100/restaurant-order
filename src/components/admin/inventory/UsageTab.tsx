@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { useContent, useIngredients, useInventoryUsage } from '@/api/hooks';
 import { Button } from '@/components/ui';
+import { useAddressDays } from '@/hooks/useAddressDays';
 import { cx } from '@/lib/cx';
-import { shiftDay, type DayRange } from '@/lib/dayRange';
+import { RECORD_LIMITS, shiftDay, type DayRange } from '@/lib/dayRange';
 import type { UsageRow } from '@/types/inventory';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -38,7 +39,9 @@ export function UsageTab({ today }: { today: string }) {
   const t = useContent('common');
   const { branch, can, clock } = useAdminWorkspace();
   const text = useInventoryText();
-  const [range, setRange] = useState<DayRange>({ from: shiftDay(today, -29), to: today });
+  const asked = useAddressDays(today, RECORD_LIMITS);
+  const [picked, setRange] = useState<DayRange>();
+  const range = picked ?? asked ?? { from: shiftDay(today, -29), to: today };
   const query = useInventoryUsage(branch.id, range);
   const categories = useIngredients(branch.id).data?.categories ?? [];
   const { download, busy } = useInventoryExport();
@@ -48,7 +51,13 @@ export function UsageTab({ today }: { today: string }) {
   return (
     <section className={styles.block} aria-label={t('adminInventory.tabs.usage')}>
       <div className={styles.filters}>
-        <DateRangeFilter id="usage" range={range} today={today} onChange={setRange} />
+        <DateRangeFilter
+          id="usage"
+          range={range}
+          today={today}
+          limits={RECORD_LIMITS}
+          onChange={setRange}
+        />
         {can('inventory.manage', 'reports.view') && (
           <Button
             variant="secondary"

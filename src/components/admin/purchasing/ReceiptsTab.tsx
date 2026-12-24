@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { useContent, usePriceChanges, usePurchaseReturns, useReceipts } from '@/api/hooks';
 import { Icon } from '@/components/ui';
+import { useAddressDays } from '@/hooks/useAddressDays';
 import { cx } from '@/lib/cx';
-import { shiftDay, type DayRange } from '@/lib/dayRange';
+import { RECORD_LIMITS, shiftDay, type DayRange } from '@/lib/dayRange';
 import type { Receipt } from '@/types/purchasing';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { InfoTip } from '../inventory/InfoTip';
@@ -25,7 +26,9 @@ export function ReceiptsTab({ today, onOpen }: { today: string; onOpen: (id: str
   const t = useContent('common');
   const { branch, can, clock } = useAdminWorkspace();
   const text = usePurchasingText();
-  const [range, setRange] = useState<DayRange>({ from: shiftDay(today, -6), to: today });
+  const asked = useAddressDays(today, RECORD_LIMITS);
+  const [picked, setRange] = useState<DayRange>();
+  const range = picked ?? asked ?? { from: shiftDay(today, -6), to: today };
   const receipts = useReceipts(branch.id, range).data?.receipts;
   const returns = usePurchaseReturns(branch.id, range).data?.returns ?? [];
   const changes = usePriceChanges(branch.id, can('purchase.manage')).data?.changes ?? [];
@@ -124,6 +127,7 @@ export function ReceiptsTab({ today, onOpen }: { today: string; onOpen: (id: str
         id="receipts"
         range={range}
         today={today}
+        limits={RECORD_LIMITS}
         onChange={setRange}
         presets={PRESETS.map((days) => ({
           days,

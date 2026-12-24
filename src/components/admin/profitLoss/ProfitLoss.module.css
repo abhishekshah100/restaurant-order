@@ -1,0 +1,378 @@
+/* Profit & loss: Sales' cards and tiles (Sales.module.css), with its own statement and checks. */
+
+/* The month shown, with the ones before and after it one tap away. */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 -8px;
+}
+
+/* The days, and under them how many or against what. */
+.days {
+  display: grid;
+}
+
+/* ---------- Headline ---------- */
+
+.loss {
+  color: var(--error) !important;
+}
+
+/* "No figure yet", "Not recorded": words where a figure will be, quieter than one. */
+.none {
+  font: var(--font-h2) !important;
+  color: var(--ink-3) !important;
+}
+
+.share {
+  margin: 0;
+  font: var(--font-small-strong);
+  color: var(--ink-2);
+}
+
+/* On paper: one row, so the statement starts on the first page. */
+.paperTiles {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.paperTiles > * {
+  grid-column: auto !important;
+}
+
+.gone {
+  display: none;
+}
+
+/* Then blocks one under the other (a grid cut by a page's end draws its next part over the last
+   rows), the statement's lines closer so a month fits on the first page. */
+.paper > * + * {
+  margin-top: 5mm;
+}
+
+.paper .statement th,
+.paper .statement td {
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.paper .result th,
+.paper .result td {
+  padding-top: 8px !important;
+  padding-bottom: 10px !important;
+}
+
+.breaks {
+  display: block !important;
+  break-inside: auto !important;
+}
+
+.breaks > * + * {
+  margin-top: 12px;
+}
+
+/* ---------- Statement beside the checks ---------- */
+
+/* By the room there is, not the screen's width: the menu beside the page takes some. */
+.report {
+  container: report / inline-size;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+@container report (min-width: 940px) {
+  .columns {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  }
+
+  /* The statement leads; the checks come first in reading order. */
+  .side {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- The statement ---------- */
+
+.frame {
+  container: statement / inline-size;
+}
+
+.statement {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.statement th,
+.statement td {
+  padding: 9px 0 9px 16px;
+  border-bottom: 1px solid var(--line);
+  font: var(--font-small);
+  color: var(--ink);
+  text-align: right;
+  vertical-align: baseline;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.statement th:first-child {
+  width: 100%;
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.statement thead th {
+  padding-top: 0;
+  border-bottom-color: var(--line-strong);
+  font: var(--font-meta);
+  color: var(--ink-3);
+}
+
+.statement tbody .now {
+  font-weight: 600;
+}
+
+.statement .of,
+.statement .before {
+  color: var(--ink-2);
+}
+
+.statement .unknown {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.sum th,
+.sum td {
+  border-bottom-color: var(--line-strong);
+  background: var(--ink-a04);
+  font: var(--font-small-strong) !important;
+}
+
+/* A total's band reaches a little past the column, so its words and figures stay in line. */
+.sum th:first-child {
+  box-shadow: -10px 0 0 var(--ink-a04);
+}
+
+.sum td:last-child {
+  box-shadow: 10px 0 0 var(--ink-a04);
+}
+
+.result th,
+.result td {
+  padding-top: 12px !important;
+  padding-bottom: 14px !important;
+  border-bottom: 0 !important;
+  font: var(--font-label) !important;
+}
+
+/* What's left, the last line: the one the page is for. */
+.statement tbody tr:last-child th,
+.statement tbody tr:last-child td {
+  border-top: 2px solid var(--ink);
+}
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--r-2xs);
+}
+
+.source svg,
+.source span {
+  color: var(--ink-3);
+}
+
+.source:hover {
+  color: var(--brand-600);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.source:focus-visible,
+.fix:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+/* A narrow card: the share and the months before under the line, smaller, so nothing scrolls
+   sideways. The heading is laid out the same way, so it says what each place is. */
+@container statement (max-width: 519px) {
+  .statement tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .statement,
+  .statement thead,
+  .statement tbody {
+    display: block;
+  }
+
+  .statement th,
+  .statement td,
+  .statement th:first-child {
+    width: auto;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none;
+    box-shadow: none !important;
+  }
+
+  .statement .of {
+    grid-area: 2 / 1;
+    text-align: left;
+  }
+
+  .statement .before {
+    grid-area: 2 / 2;
+  }
+
+  .statement td.of,
+  .statement td.before {
+    font: var(--font-meta) !important;
+    font-weight: 500 !important;
+    color: var(--ink-3);
+  }
+
+  .statement thead tr {
+    padding-top: 0;
+    border-bottom-color: var(--line-strong);
+  }
+
+  .statement tr.sum {
+    padding: 8px 10px;
+    margin: 0 -10px;
+    border-bottom-color: var(--line-strong);
+    border-radius: var(--r-xs);
+    background: var(--ink-a04);
+  }
+
+  .statement tr.result {
+    padding: 12px 0 14px;
+    border-bottom: 0;
+  }
+
+  .statement tbody tr:last-child {
+    border-top: 2px solid var(--ink);
+  }
+}
+
+/* ---------- Check these first ---------- */
+
+.checks {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  color: var(--ink-3);
+}
+
+.check + .check {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+/* Something may be left out of the figures. */
+.gap {
+  color: var(--warn);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: var(--r-pill);
+  background: currentColor;
+}
+
+.check h3 {
+  margin: 0;
+  font: var(--font-label);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.check p {
+  margin: 2px 0 0;
+  font: var(--font-small);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.fix {
+  composes: hitArea from '@/styles/patterns.module.css';
+  --hit-inset: -10px -4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  border-radius: var(--r-2xs);
+  font: var(--font-small-strong);
+  color: var(--brand-600);
+  text-decoration: none;
+}
+
+.fix:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- How food is counted ---------- */
+
+.bases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chosen {
+  margin: 0;
+  font: var(--font-label);
+  color: var(--ink);
+}
+
+.about {
+  margin: 0;
+  font: var(--font-small);
+  color: var(--ink-2);
+}
+
+/* Paper: a long statement goes on over the page, but no line is cut in two. */
+@media print {
+  .statement tr,
+  .check {
+    break-inside: avoid;
+  }
+}

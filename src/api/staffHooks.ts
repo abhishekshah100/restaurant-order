@@ -21,6 +21,7 @@ import type {
   OrderHistoryQuery,
   AuditQuery,
   ExpensesFilter,
+  ProfitLossQuery,
 } from './contracts';
 import { liveRefresh } from './liveState';
 import {
@@ -51,6 +52,7 @@ import {
   cashDayQuery,
   cashReportQuery,
   kitchenReportQuery,
+  profitLossQuery,
   salesReportQuery,
   salesByBranchQuery,
   inventoryAlertsQuery,
@@ -461,6 +463,16 @@ export const useKitchenReport = (
   useQuery({
     ...kitchenReportQuery(useAdminToken(), branchId, query),
     placeholderData: keepPreviousData,
+  });
+
+/**
+ * GET …/reports/profit-loss: profit & loss (nothing asked without a query). The last days' stay
+ * while new ones load, but never another branch's. Backend only.
+ */
+export const useProfitLoss = (branchId: string | undefined, query: ProfitLossQuery | undefined) =>
+  useQuery({
+    ...profitLossQuery(useAdminToken(), branchId, query),
+    placeholderData: (last, asked) => (asked?.queryKey[3] === branchId ? last : undefined),
   });
 
 /** GET …/cash-register/sessions/:id: one session in full. */

@@ -42,6 +42,8 @@ const NAV_FEATURES: Partial<Record<AdminNavId, PlanFeature>> = {
   purchasing: 'inventory',
   team: 'shifts',
   sales: 'reports',
+  // What's left needs what was spent: it comes with Expenses.
+  profitLoss: 'expenses',
   kitchenTimes: 'kitchenActivity',
   audit: 'activityLog',
 };

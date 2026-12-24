@@ -10,7 +10,7 @@ import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { ADMIN_LINKS, reservationHistoryPath } from '@/lib/adminNav';
 import { downloadXlsx, toXlsx } from '@/lib/xlsx';
-import { parseDayRange, shiftDay, type DayRange } from '@/lib/dayRange';
+import { RECORD_LIMITS, parseDayRange, shiftDay, type DayRange } from '@/lib/dayRange';
 import {
   bookingTables,
   HISTORY_DAYS,
@@ -65,7 +65,7 @@ export function ReservationHistory() {
   const to = useQueryParam('to');
   const days: DayRange =
     from || to
-      ? parseDayRange(from, to, today)
+      ? parseDayRange(from, to, today, RECORD_LIMITS)
       : { from: shiftDay(today, -(HISTORY_DAYS - 1)), to: today };
   const history = useReservationHistory(branch.id, days);
   const [filter, setFilter] = useState<HistoryFilter>('all');
@@ -297,6 +297,7 @@ export function ReservationHistory() {
         planHistory
         range={days}
         today={today}
+        limits={RECORD_LIMITS}
         onChange={(range) => router.replace(reservationHistoryPath(range), { scroll: false })}
       />
       {content}

@@ -1,7 +1,12 @@
 import { queryOptions, skipToken } from '@tanstack/react-query';
 import type { MovementsQuery } from '@/types/inventory';
 import { isRemovedProof } from './client';
-import type { AdminBranchesResponse, AdminOrdersFilter, ReservationsFilter } from './contracts';
+import type {
+  AdminBranchesResponse,
+  AdminOrdersFilter,
+  ProfitLossQuery,
+  ReservationsFilter,
+} from './contracts';
 import { api } from './endpoints';
 import { liveRefresh } from './liveState';
 
@@ -385,6 +390,21 @@ export const kitchenReportQuery = (
         ? () => api.kitchenReport(token, branchId, { from, to, station })
         : skipToken,
     staleTime: 60_000,
+  });
+
+/**
+ * GET …/reports/profit-loss: what the branch earned, spent and had left on some days. Read afresh
+ * each time it's opened: the costs it says are missing are often added just before.
+ */
+export const profitLossQuery = (
+  token: string | null,
+  branchId: string | undefined,
+  query: ProfitLossQuery | undefined,
+) =>
+  queryOptions({
+    queryKey: ['admin', 'reports', 'profit-loss', branchId, query, token] as const,
+    queryFn: token && branchId && query ? () => api.profitLoss(token, branchId, query) : skipToken,
+    staleTime: 0,
   });
 
 /** GET …/cash-register/sessions/:id: one session in full (a closed one doesn't change). */

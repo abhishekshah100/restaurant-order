@@ -30,6 +30,7 @@ Settings (`/admin/dashboard/settings/*`) are covered separately in [settings.md]
 - [Sales report](#sales-report)
 - [Inventory](#inventory)
 - [Purchasing](#purchasing)
+- [Profit & loss](#profit--loss)
 - [Kitchen times](#kitchen-times)
 - [Activity log](#activity-log)
 - [QR codes](#qr-codes)
@@ -69,6 +70,7 @@ read from the query string, so new tables or days never need a new build.
 | `/admin/dashboard/cash/`                    | Cash register                                       | `admin/cash/CashRegister`             |
 | `/admin/dashboard/expenses/`                | Expenses (`?from=&to=`)                             | `admin/expenses/Expenses`             |
 | `/admin/dashboard/sales/`                   | Sales report (`?from=&to=&view=`)                   | `admin/sales/SalesReportPage`         |
+| `/admin/dashboard/profit-loss/`             | Profit & loss (`?from=&to=&food=`, backend only)    | `admin/profitLoss/ProfitLossPage`     |
 | `/admin/dashboard/kitchen-times/`           | Kitchen times (`?from=&to=&station=`, backend only) | `admin/kitchenTimes/KitchenTimesPage` |
 | `/admin/dashboard/inventory/`               | Inventory                                           | `admin/inventory/Inventory`           |
 | `/admin/dashboard/purchasing/`              | Purchasing                                          | `admin/purchasing/Purchasing`         |
@@ -254,6 +256,7 @@ Labels are `common › adminShell.nav.<id>` (plain words: Stock, Purchases, Acti
 | Manage  | Purchases               | `purchase.view`, `.manage`, `.approve`, `.receive`, `.pay`                   |                                              |
 | Manage  | Shifts & attendance     | `rota.plan`, `reports.view`, `attendance.fix`                                | time off and swaps waiting                   |
 | Reports | Sales                   | `reports.view`                                                               |                                              |
+| Reports | Profit & loss           | `profit.view` (plan feature `expenses`)                                      |                                              |
 | Reports | Kitchen times           | `reports.view` (plan feature `kitchenActivity`)                              |                                              |
 | Reports | Activity log            | `audit.view`                                                                 |                                              |
 |         | Settings                | `branch.settings.manage`, `tables.manage`, `branches.manage`, `staff.manage` |                                              |
@@ -269,10 +272,10 @@ shapes the shell, from [`src/lib/adminPlan.ts`](../src/lib/adminPlan.ts):
 
 - **Hidden pages:** a page whose feature the package leaves out (`NAV_FEATURES`: Orders and
   Payments → ordering; Reservations; Stock and Purchases → inventory; Shifts & attendance →
-  shifts; Sales → reports; Activity log) is hidden from the nav and the phone bar for everyone
-  (`offFeature`, `navFor(can, isOff)`); opened by its link, it goes back to where they start.
-  Settings pages with a `feature` (Offers, Pickup, Delivery) are hidden from Settings the same
-  way, and My plan lists only the features included.
+  shifts; Sales → reports; Expenses and Profit & loss → expenses; Activity log) is hidden from the
+  nav and the phone bar for everyone (`offFeature`, `navFor(can, isOff)`); opened by its link, it
+  goes back to where they start. Settings pages with a `feature` (Offers, Pickup, Delivery) are
+  hidden from Settings the same way, and My plan lists only the features included.
 - **Order types:** takeaway and delivery the package leaves out are hidden from Settings ›
   Services and Payment methods, and from the order-type chips on Orders, Order history and the
   kitchen board (`planModes`, `planModeFilters`), and from the branch picker's cards. Guests' checkout and phone orders already
@@ -1133,6 +1136,7 @@ feature (`expenses`). Backend only.
 - **Categories** (`CategoriesDialog`): twelve to start with, shared by the restaurant's branches; add,
   rename, hide.
 - **Photos** are deleted after the restaurant's time for keeping proof photos (90 days unless changed).
+- **[Profit & loss](#profit--loss)** counts each one on its day, under its category.
 
 ## Sales report
 
@@ -1232,6 +1236,8 @@ Tabs:
 - **Recipes:** what each dish uses (per size, add-on and choice), food cost against a goal,
   templates for common dishes (Nepali ones for branches in Nepal), "Price went up" tags, and
   **When stock runs out**: hide the dish, keep it and warn on Today, or nothing.
+- **Links:** `?tab=` opens a tab (`stockTabPath`); `?tab=reports&report=&from=&to=` a report on those days
+  (`stockReportPath`), up to 92 at a time.
 - **Reports:** Wastage, Every stock change (the ledger, CSV), Where stock went (usage: actual
   against recipes, wastage, missing; food cost), Charts (the dashboard: stock value, wastage by
   reason, most used, price moves; every branch side by side for admins of several). Each figure
@@ -1255,7 +1261,8 @@ batches are written off with one tap, never automatically.
 ## Purchasing
 
 - **Route:** `/admin/dashboard/purchasing/` (`purchase.view`, `.manage`, `.approve`, `.receive` or
-  `.pay`); `?tab=payments` opens on Payments. Backend only, and only while inventory is on.
+  `.pay`); `?tab=payments` opens on Payments, `?tab=receipts&from=&to=` on those days' deliveries
+  (`deliveriesPath`, up to 92 days). Backend only, and only while inventory is on.
 - **Components:** [`src/components/admin/purchasing/`](../src/components/admin/purchasing/):
   `Purchasing`, `TodayTab`, `OrdersTab`, `OrderEditor`, `OrderDialog`, `ReceiptsTab`,
   `ReceiveDialog`, `ReceiptDialog`, `SuppliersTab`, `SupplierDialog`, `SettingsDialog`, `OrderPrint`,
@@ -1306,6 +1313,39 @@ Tabs:
 - **Settings** (from the page head, `purchase.approve`): whether orders need approval (off by
   default; every order, or those above an amount) and how far above the expected price a
   delivered one is flagged.
+
+## Profit & loss
+
+What the branch earned, what food and running costs took, and what was left (2026-12-24,
+restaurant-backend › ADR-115). Sidebar **Reports › Profit & loss** (`profit.view`: the owner's Admin
+role only, until it's ticked for another role), where the package has **Expenses**. Backend only.
+
+- **Route:** `/admin/dashboard/profit-loss/` with `?from=&to=` (last month without) and
+  `&food=used|bought` (`profitLossPath`).
+- **Components:** [`src/components/admin/profitLoss/`](../src/components/admin/profitLoss/):
+  `ProfitLossPage` (days, compare, Excel, PDF, print), `ProfitLossReport` (the tiles, the statement,
+  the checks and how it's counted; the same on paper), `useProfitLossText` (words and links),
+  `useProfitLossExport` (the workbook). Rules in [`src/lib/profitLoss.ts`](../src/lib/profitLoss.ts):
+  months, the statement's lines, the checks. Wording in `common › adminProfitLoss`.
+- **Endpoint:** `GET /admin/branches/:branchId/reports/profit-loss?from=&to=&food=`, asked twice: the
+  days, then the months before counted the same way.
+- **Days:** Last month, This month, This FY, Last FY or Pick dates, with arrows to the month before and
+  after; Nepali months where the branch uses them. Whole months are compared with as many before; days
+  that run up to today aren't, as rent and salaries may not be in, and the page says so.
+- **The statement:** income to its total, food cost to gross profit, running costs by category, then
+  net profit or **Net loss**, each with its share of income and the months before. A line that was
+  nothing both times is left out. A line opens the page it comes from on the same days, where staff may
+  open that page and it can show those days (stock, deliveries and bookings: 92 at a time, a year back).
+- **Food** is counted as used or as bought; the page picks by how much of the sales recipes cover, says
+  which it is, and one tap shows the other.
+- **No profit without costs:** until food and running costs both have something recorded, it says "No
+  figure yet" and what to record.
+- **Check these first** (`profitChecks`): only what applies, each with a link to the page that fixes it:
+  nothing recorded for a cost, a month still running, a cost the month before had, food cost under half
+  the branch's target, deliveries without a price, dishes without a recipe and ingredients without a
+  cost (food used), cash paid out by hand, unpaid bills, the drawer's difference.
+- **On paper:** print and PDF as in Sales, the statement on one page when it fits and cut only between
+  rows (`data-pdf-rows`, `layoutPages`' `cuts`). Excel has the amounts as numbers.
 
 ## Kitchen times
 
@@ -1634,6 +1674,7 @@ calls are in [`src/api/endpoints/`](../src/api/endpoints/); backend-only routes 
 | `GET /admin/branches/:id/payments/history`                       | Payment history           | backend only        |
 | `GET /admin/branches/:id/invoices[/:id]`, `…/register.csv`       | Invoices, Sales           | backend only        |
 | `GET /admin/branches/:id/reports/sales[/branches]`               | Sales report              | backend only        |
+| `GET /admin/branches/:id/reports/profit-loss`                    | Profit & loss             | backend only        |
 | `GET /admin/branches/:id/reports/kitchen`                        | Kitchen times             | backend only        |
 | `/admin/branches/:id/cash-register/...`                          | Cash register             | backend only        |
 | `GET /admin/branches/:id/audit`, `…/audit/export.csv`            | Audit log                 | backend only        |

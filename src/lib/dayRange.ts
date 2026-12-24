@@ -23,6 +23,12 @@ export const PAYMENT_HISTORY_LIMITS: DayLimits = { historyDays: 730, rangeDays: 
 /** Orders › History: the same as Payments › History (the server sums it). */
 export const ORDER_HISTORY_LIMITS: DayLimits = PAYMENT_HISTORY_LIMITS;
 
+/**
+ * Stock › Reports, Purchases › Deliveries and Reservations › History: as many days at a time as
+ * the server lists. A Nepali month can have 32, more than RANGE_DAYS.
+ */
+export const RECORD_LIMITS: DayLimits = { historyDays: HISTORY_DAYS, rangeDays: 92 };
+
 export interface DayRange {
   from: string;
   to: string;

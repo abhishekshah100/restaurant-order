@@ -137,7 +137,7 @@ src/
   hooks/        Reusable client hooks (useCart, useTable, useMediaQuery, useCountdown...).
   lib/          Pure logic with no React and no data imports: pricing, money, clock, phone,
                 cart reducer, menu catalog, orders, storage, admin page helpers, reports and
-                exports (salesReport, salesExport, xlsx, pdfPages, refundItems).
+                exports (salesReport, salesExport, profitLoss, xlsx, pdfPages, refundItems).
                 branchSettings/ is split by step behind the branchSettings.ts barrel.
   types/        Domain and API types (Branch, Restaurant, Dish, CartLine, Order...).
   styles/       tokens.css, globals.css, patterns.module.css.
@@ -426,7 +426,8 @@ A few details that matter when you change these stores:
   with its own print queue, does it in `PaymentPrint.tsx`; its sheets are in `PaymentDocs.tsx`).
 - **PDFs.** Downloads such as the Sales report (`components/admin/sales/useSalesPdf.ts`) and
   payment prints load `html2canvas` and `jsPDF` with `import()` only when asked, draw each
-  section to an image and lay them on A4 pages with `lib/pdfPages › layoutPages`. Phones get the
+  section to an image and lay them on A4 pages with `lib/pdfPages › layoutPages`; one marked
+  `data-pdf-rows` (Profit & loss) is cut only between its table's rows. Phones get the
   share sheet, computers a download (`lib/saveFile`).
 - **Spreadsheets.** Excel exports use `lib/xlsx` (`toXlsx` for one sheet, `toXlsxBook` for
   several, `downloadXlsx`); CSV from the server goes through `lib/saveFile › downloadFile`.

@@ -33,5 +33,6 @@ export * from './contracts/dev-setup';
 export * from './contracts/platform';
 export * from './contracts/reports';
 export * from './contracts/kitchen-report';
+export * from './contracts/profit-loss';
 export * from './contracts/stations';
 export * from './contracts/legal';

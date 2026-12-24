@@ -642,6 +642,7 @@
       "attendance": "Attendance · Shifts & attendance · Admin",
       "teamRequests": "Requests · Shifts & attendance · Admin",
       "sales": "Sales · Admin",
+      "profitLoss": "Profit & loss · Admin",
       "kitchenTimes": "Kitchen times · Admin",
       "photos": "Proof photos",
       "plan": "My plan · Settings · Admin",
@@ -676,6 +677,7 @@
       "purchasing": "Purchases",
       "audit": "Activity log",
       "sales": "Sales",
+      "profitLoss": "Profit & loss",
       "kitchenTimes": "Kitchen times",
       "groups": {
         "service": "Service",
@@ -6699,6 +6701,10 @@
           "label": "Record expenses",
           "hint": "Add, correct and cancel expenses, see their totals, and change the categories."
         },
+        "profit_view": {
+          "label": "See profit & loss",
+          "hint": "What the branch earned, what it spent and what was left."
+        },
         "kitchen_update": {
           "label": "Run the kitchen",
           "hint": "Start, ready and out of stock on kitchen tickets."
@@ -7958,6 +7964,184 @@
       "noRecipe": "Sold without a recipe",
       "noRecipeHint": "Add their recipes in Inventory to see what they cost.",
       "empty": "No dish was costed on these days. Add recipes in Inventory; costs show once dishes are cooked."
+    }
+  },
+  "adminProfitLoss": {
+    "title": "Profit & loss",
+    "presetsLabel": "Show profit & loss for",
+    "needsServer": {
+      "title": "Profit & loss needs the server",
+      "body": "Connect the app to the restaurant server to see it."
+    },
+    "steps": {
+      "before": "Show the month before",
+      "after": "Show the month after"
+    },
+    "periods": {
+      "running": "still running",
+      "before": {
+        "one": "the month before",
+        "other": "the {count} months before"
+      },
+      "notYet": "Days that run up to today aren't compared: rent and salaries may not be in yet.",
+      "notMonths": "Pick a whole month to compare it with the month before.",
+      "tooOld": {
+        "one": "The month before is further back than this report goes.",
+        "other": "The {count} months before are further back than this report goes."
+      },
+      "failed": "We couldn't load {period} to compare with. Reload the page to try again."
+    },
+    "kpi": {
+      "share": "{percent} of income",
+      "noFigure": "No figure yet",
+      "noFigureHint": {
+        "food": "It shows once food costs are recorded for these days.",
+        "running": "It shows once running costs are recorded for these days.",
+        "both": "It shows once food and running costs are recorded for these days."
+      },
+      "netHint": "Before income tax, loans and money the owner takes out.",
+      "incomeHint": "What you earned, without {tax}.",
+      "foodHint": {
+        "used": "The food you used.",
+        "bought": "The food you bought."
+      },
+      "runningHint": "What Expenses has for these days.",
+      "notRecorded": "Not recorded"
+    },
+    "statement": {
+      "title": "Statement",
+      "hint": "What came in, what went out and what was left.",
+      "tap": "Tap a line to see where it comes from.",
+      "line": "Line",
+      "share": "% of income",
+      "percent": "{percent}%",
+      "unknown": "–",
+      "countedAs": {
+        "used": "food used",
+        "bought": "food bought"
+      },
+      "open": "Open {page} for these days",
+      "footer": "Before income tax, loans and money the owner takes out.",
+      "taxClaimed": "{tax} on costs is left out, because you claim it back.",
+      "noStock": "Your package doesn't have Stock, so food counts only if you record it in Expenses.",
+      "notCompared": "Food and profit in {period} aren't shown: recipes covered too little of what was sold then."
+    },
+    "lines": {
+      "netSales": "Dishes sold, after discounts",
+      "serviceCharge": "Service charge",
+      "deliveryFees": "Delivery fees",
+      "roundOff": "Round off",
+      "other": "Other adjustments",
+      "refunds": "Refunds to guests",
+      "waived": "Left off bills",
+      "advancesKept": "Booking advances kept",
+      "incomeTotal": "Total income",
+      "cooked": "Food used in cooking",
+      "wasted": "Food thrown away",
+      "missing": "Missing at stock counts",
+      "delivered": "Deliveries from suppliers",
+      "returned": "Sent back to suppliers",
+      "moved": "Stock from other branches",
+      "tax": "{tax} on deliveries",
+      "extras": "Extras on suppliers' bills",
+      "foodTotal": "Food cost",
+      "grossProfit": "Gross profit",
+      "runningTotal": "Running costs",
+      "netProfit": "Net profit"
+    },
+    "reversed": {
+      "missing": "Extra found at stock counts",
+      "moved": "Stock sent to other branches",
+      "extras": "Money off suppliers' bills",
+      "grossProfit": "Gross loss",
+      "netProfit": "Net loss"
+    },
+    "basis": {
+      "title": "How food is counted",
+      "used": "Food used",
+      "bought": "Food bought",
+      "about": {
+        "used": "What recipes say was cooked, what was thrown away and what was missing at stock counts.",
+        "bought": "What suppliers delivered, less what went back. Paying a supplier isn't counted again."
+      },
+      "cover": "Recipes cover {percent}% of what you sold. At 95% or more, this page switches to food used, which is more exact.",
+      "usedShort": "Recipes cover only {percent}% of what you sold, so part of the food is left out. Food bought is closer.",
+      "usedBetter": "Recipes cover nearly all you sold, so food used is more exact."
+    },
+    "checks": {
+      "title": "Check these first",
+      "hint": "They can make the figures wrong.",
+      "open": "Open {page}",
+      "none": "Nothing stands out",
+      "noneHint": "But this page can't know a cost nobody recorded.",
+      "noFood": {
+        "title": "No food cost recorded",
+        "used": "Stock has nothing cooked, thrown away or counted on these days.",
+        "bought": "Record what suppliers deliver in Purchases."
+      },
+      "noRunning": {
+        "title": "No running costs recorded",
+        "body": "Add rent, salaries, electricity and your other bills for these days."
+      },
+      "unfinished": {
+        "title": "Not finished yet",
+        "body": "These days run up to today. Rent, salaries and other bills may still be missing."
+      },
+      "absent": {
+        "title": "Costs that may be missing",
+        "body": "{list} in {period}, nothing now.",
+        "item": "{name} {amount}"
+      },
+      "lowFood": {
+        "title": "Food cost looks low",
+        "used": "It is {percent}% of dish sales and your target is {target}%. Some of what was used may not be recorded.",
+        "bought": "It is {percent}% of dish sales and your target is {target}%. Some deliveries may not be recorded."
+      },
+      "unpriced": {
+        "title": {
+          "one": "{count} delivery still needs a price",
+          "other": "{count} deliveries still need a price"
+        },
+        "body": "Until then, part of the food cost is missing."
+      },
+      "noRecipe": {
+        "title": {
+          "one": "{count} dish you sold has no recipe",
+          "other": "{count} dishes you sold have no recipe"
+        },
+        "body": "The food in them isn't counted."
+      },
+      "noCost": {
+        "title": {
+          "one": "{count} ingredient was used without a cost",
+          "other": "{count} ingredients were used without a cost"
+        },
+        "body": "Add the cost in Stock. It counts from then on, not for food already used."
+      },
+      "paidOut": {
+        "title": "{amount} was taken out of the drawer by hand",
+        "body": "It isn't counted here. If it paid for something that isn't recorded yet, add it in Expenses as Other cash, so the drawer isn't reduced twice."
+      },
+      "unpaid": {
+        "title": {
+          "one": "{count} bill isn't paid yet",
+          "other": "{count} bills aren't paid yet"
+        },
+        "body": "{amount} is still to collect. The income has it already."
+      },
+      "drawer": {
+        "short": "The cash drawer was {amount} short",
+        "over": "The cash drawer had {amount} too much",
+        "body": "It isn't counted here: the reason is often a cost someone adds later."
+      }
+    },
+    "export": {
+      "file": "{branch} - Profit and loss {from} to {to}",
+      "statement": "Profit and loss",
+      "food": "Food is counted as",
+      "note": "Note",
+      "check": "What to check",
+      "why": "Why"
     }
   },
   "adminKitchenTimes": {

@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useContent, useIngredients, useInventoryMovements } from '@/api/hooks';
 import { Button, Select } from '@/components/ui';
-import { shiftDay, type DayRange } from '@/lib/dayRange';
+import { useAddressDays } from '@/hooks/useAddressDays';
+import { RECORD_LIMITS, shiftDay, type DayRange } from '@/lib/dayRange';
 import type { MovementsQuery, StockMovementKind } from '@/types/inventory';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { hasFeature } from '@/lib/adminPlan';
@@ -78,7 +79,9 @@ export function LedgerTab({ today, wastage = false }: { today: string; wastage?:
   const { branch, can } = useAdminWorkspace();
   const text = useInventoryText();
   const ingredients = useIngredients(branch.id).data?.ingredients ?? [];
-  const [range, setRange] = useState<DayRange>({ from: shiftDay(today, -6), to: today });
+  const asked = useAddressDays(today, RECORD_LIMITS);
+  const [picked, setRange] = useState<DayRange>();
+  const range = picked ?? asked ?? { from: shiftDay(today, -6), to: today };
   const [kind, setKind] = useState<StockMovementKind | ''>(wastage ? 'wastage' : '');
   const [ingredient, setIngredient] = useState('');
   // The pages shown: the first, then each "Show older" (by the movement it continues after).
@@ -102,6 +105,7 @@ export function LedgerTab({ today, wastage = false }: { today: string; wastage?:
           id={wastage ? 'wastage' : 'ledger'}
           range={range}
           today={today}
+          limits={RECORD_LIMITS}
           onChange={(next) => {
             setRange(next);
             reset();

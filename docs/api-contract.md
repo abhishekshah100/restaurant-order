@@ -135,6 +135,7 @@ sections further down. The full list the backend serves is `BACKEND_ROUTES` in
 | GET    | [`/admin/branches/:branchId/reports/sales`](#get-adminbranchesbranchidreportssales)                                                               | Reports                          |
 | GET    | [`/admin/branches/:branchId/reports/sales/branches`](#get-adminbranchesbranchidreportssalesbranches)                                              | Reports                          |
 | GET    | [`/admin/branches/:branchId/reports/kitchen`](#get-adminbranchesbranchidreportskitchen)                                                           | Reports                          |
+| GET    | [`/admin/branches/:branchId/reports/profit-loss`](#get-adminbranchesbranchidreportsprofit-loss)                                                   | Reports                          |
 
 ## Conventions
 
@@ -2018,6 +2019,35 @@ stations, dishes, generatedAt }`. Every row has `tickets`, `timed`, `averageRead
   - `previous` is empty (`to` before `from`) when the package's history has no days before.
   - `stations` is `[]` with one kitchen; `dishes` are at most 10, slowest first, on 3 timed tickets
     or more.
+
+### GET /admin/branches/:branchId/reports/profit-loss
+
+What the branch earned on some days, what food and running costs took, and what was left
+(restaurant-backend › ADR-115). Backend only; it only reads. Types:
+[`contracts/profit-loss.ts`](../src/api/contracts/profit-loss.ts).
+
+- **Auth:** bearer token (`profit.view`, plan feature `expenses`).
+- **Request:** query `?from=YYYY-MM-DD&to=YYYY-MM-DD&food=used|bought`: the last 30 days without days,
+  the Sales report's limits; without `food`, the way the days' records support.
+- **Response:** `200` `ProfitLossReport` `{ from, to, unfinished, income, food, running, missing,
+grossProfit, netProfit, taxClaimed, checks, generatedAt }`.
+  - `income`: `netSales`, `serviceCharge`, `deliveryFees`, `roundOff`, `other`, `refunds` and `waived`
+    (both taken off), `advancesKept`, `total`. Never the guests' tax.
+  - `food` (null without Inventory): `basis`, `suggested`, `recipeCoverBp`, `targetBp`, `lines`
+    (`key`, `amount`; what lowers the cost is negative), `total`, `recorded`.
+  - `running`: `categories` (`id`, `name`, `amount`, largest first), `total`, `recorded`.
+  - `missing`: `food` or `running` when nothing was recorded for it; `netProfit` is `null` until it's
+    empty. `grossProfit` needs food only.
+  - `checks`: `unpaid` and `paidOut` (`count`, `amount`), `drawerDifference`, `unpricedDeliveries`,
+    `dishesWithoutRecipe`, `ingredientsWithoutCost`.
+- **Errors:** as the Sales report; `403 feature_disabled` without `expenses`, `403 plan_limit` before
+  the package's History days.
+- **Rules:**
+  - Sales count on the day they were ordered, paid or not, as in the Sales report; refunds, money left
+    off bills and advances kept, on the day it happened; expenses, on the day each is for.
+  - `food.suggested` is `used` once recipes cover 95% of dish sales. Paying a supplier is no cost.
+  - `taxClaimed`: tax on costs is left out (a branch in Nepal charging VAT with its number saved).
+  - One span a request: the page asks again for the months before, on the same `food`.
 
 ## Inventory
 
