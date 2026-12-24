@@ -2,8 +2,6 @@
 
 import { useState } from 'react';
 import type { Expense, ExpenseMethod } from '@/api/contracts';
-import { isApiError } from '@/api/client';
-import { failedMessage } from '@/api/formErrors';
 import { useContent, useExpenseCategories } from '@/api/hooks';
 import { useAddExpense, useEditExpense } from '@/api/mutations';
 import { Button, Dialog, Icon, Input, Select, Textarea } from '@/components/ui';
@@ -80,19 +78,7 @@ export function ExpenseFormDialog({
   if (editing && !methods.includes(editing.method)) methods.unshift(editing.method);
   const offered = categories.filter((c) => !c.hidden || c.id === editing?.category.id);
 
-  const failed = (error: unknown) =>
-    showToast(
-      isApiError(error, 'register_closed')
-        ? t('adminExpenses.errors.drawer')
-        : isApiError(error, 'drawer_closed')
-          ? t('adminExpenses.errors.drawerClosed')
-          : isApiError(error, 'expense_cancelled')
-            ? t('adminExpenses.errors.cancelled')
-            : isApiError(error, 'entry_changed')
-              ? t('adminExpenses.errors.recorded')
-              : failedMessage(t, error, t('adminExpenses.errors.failed')),
-      { tone: 'error' },
-    );
+  const failed = (error: unknown) => showToast(text.failed(error), { tone: 'error' });
 
   const submit = () => {
     setTried(true);

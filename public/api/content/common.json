@@ -2287,6 +2287,46 @@
       "noneFiltered": "Nothing matches",
       "noneFilteredBody": "Try other filters or other days."
     },
+    "repeat": {
+      "title": "Paid in {before}, not yet in {month}",
+      "names": "{names}: {amount}",
+      "more": { "one": "{count} more", "other": "{count} more" },
+      "open": "Add them",
+      "hide": "Hide",
+      "hideLabel": "Hide this for {month}",
+      "hidden": "Hidden for {month} on this device",
+      "undo": "Undo",
+      "heading": "Paid again in {month}?",
+      "body": "Tick what was paid. The amounts are from {before}, so change any that were different.",
+      "all": "Tick all",
+      "none": "Untick all",
+      "amount": "Amount for {name}",
+      "was": "{amount} in {before}",
+      "maybe": "{month} already has {amount} for {name}. Check that it isn't this one.",
+      "tax": "{amount} tax in it",
+      "taxHint": "The same share as in {before}. Check it on the bill.",
+      "day": "Choose a day from {first} to {last}.",
+      "change": "Change",
+      "changeLabel": "Change the day and how {name} was paid",
+      "note": "Use the note again: {note}",
+      "often": {
+        "one": "Show {count} more, bought often in {before}",
+        "other": "Show {count} more, bought often in {before}"
+      },
+      "oftenTitle": "Bought often in {before}",
+      "drawer": "{amount} of this comes out of the cash drawer now.",
+      "save": { "one": "Add {count} expense", "other": "Add {count} expenses" },
+      "saveEmpty": "Add expenses",
+      "pick": "Tick what was paid first.",
+      "added": {
+        "one": "{count} expense added: {amount}",
+        "other": "{count} expenses added: {amount}"
+      },
+      "some": {
+        "one": "{count} added. {left} still to add: see why in the list.",
+        "other": "{count} added. {left} still to add: see why in the list."
+      }
+    },
     "methods": {
       "drawer": "Cash from the drawer",
       "cash": "Cash",

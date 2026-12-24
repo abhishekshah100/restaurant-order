@@ -75,3 +75,7 @@ export function createMoney(region: MoneyRegion): Money {
   cache.set(region, money);
   return money;
 }
+
+/** Amounts in major units added up, without floating-point crumbs. */
+export const sumMoney = (amounts: readonly Price[]): Price =>
+  Math.round(amounts.reduce((total, amount) => total + amount, 0) * 100) / 100;

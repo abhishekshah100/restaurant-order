@@ -1126,6 +1126,25 @@ feature (`expenses`). Backend only.
   up to a year back), paid to, one photo of the bill; its number, the tax on it and a note under
   "more". Where the package has stock, the form says food goes in Purchases. Sent with an entry id,
   so a retry records it once.
+- **Last month's costs again** (2026-12-24, `RepeatCard`, `RepeatDialog`; rules in
+  [`src/lib/repeatExpenses.ts`](../src/lib/repeatExpenses.ts)): while the page shows one month (this
+  one so far, or a past one whole), a card names what the month before had and this one doesn't:
+  "Paid in Mangsir, not yet in Poush: Salaries, Rent and Electricity". **Add them** lists each with
+  that month's amount, way and day of the month (never after today). Staff tick what was paid and
+  change what differs; nothing is recorded without a tick.
+  - **Already there** goes by category and who was paid, however the name is typed; without a name, by
+    the closest amount. A category paid once is there once it has anything. One that may be the same
+    under another name is pointed out on its row.
+  - **Bought often** (gas, milk: on more than two days that month) doesn't bring up the card, and
+    waits behind a button in the list.
+  - **Cash from the drawer** is for today, out of the drawer open now, and the list says how much; in
+    a past month it starts as other cash.
+  - **Not copied:** the bill's number and photo, and the note ("Mangsir rent"), which one tap brings
+    back. The tax keeps its share of a changed amount.
+  - **Saving** adds each as its own expense, one after another. One refused stays with why, and saving
+    again sends only what's left, as the same entries.
+  - **Hide** puts the card away for that month on this device. It isn't there either when the month
+    before isn't all within the package's History days, or the month shown began over a year ago.
 - **Cash from the drawer** (offered with the Cash register feature): takes the cash out of the open
   drawer in the same step, in whole amounts; with the drawer closed it's refused. The cash register
   lists it as "Expense" with **See expenses** and no Edit or Reverse: it changes with the expense.

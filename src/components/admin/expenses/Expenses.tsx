@@ -19,8 +19,10 @@ import {
   type DayRange,
 } from '@/lib/dayRange';
 import { expenseMethods, expenseMonths } from '@/lib/expenses';
+import { monthToRepeat } from '@/lib/repeatExpenses';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { RepeatCard } from './RepeatCard';
 import { useExpenseOutput } from './useExpenseOutput';
 import { expenseIcon, useExpenseText } from './useExpenseText';
 import history from '../payments/PaymentHistory.module.css';
@@ -156,8 +158,9 @@ function ExpenseRow({ expense: e, onOpen }: { expense: Expense; onOpen: () => vo
 /**
  * /admin/dashboard/expenses/: what the restaurant paid for (rent, electricity, salaries…), on this
  * month or the days picked: the total, by category and by how it was paid (a tap narrows
- * everything to it), then the expenses under their day, the latest first. Add an expense, or open
- * one to correct or cancel it; the categories; Excel and Print. Backend only.
+ * everything to it), then the expenses under their day, the latest first. Add an expense, or those
+ * of the month before again (RepeatCard); open one to correct or cancel it; the categories; Excel
+ * and Print. Backend only.
  */
 export function Expenses() {
   const t = useContent('common');
@@ -173,6 +176,11 @@ export function Expenses() {
   const toParam = useQueryParam('to');
   const days: DayRange =
     fromParam || toParam ? parseDayRange(fromParam, toParam, today, limits) : months.thisMonth;
+  const repeat = monthToRepeat(days, {
+    today,
+    calendar: clock.calendar,
+    planDays: text.planDays,
+  });
   const [category, setCategory] = useState('');
   const [method, setMethod] = useState<ExpenseMethod | ''>('');
   const [adding, setAdding] = useState(false);
@@ -441,6 +449,7 @@ export function Expenses() {
           onChange={goTo}
         />
       </section>
+      {repeat && <RepeatCard key={days.from} days={days} before={repeat} today={today} />}
       {content}
       {adding && <ExpenseFormDialog today={today} onClose={() => setAdding(false)} />}
       {editing && (

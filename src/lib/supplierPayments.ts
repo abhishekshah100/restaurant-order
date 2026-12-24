@@ -8,6 +8,7 @@ import type {
 } from '@/types/purchasing';
 import { isDayKey, shiftDay } from './dayRange';
 import { parseCost, quantityText } from './inventory';
+import { sumMoney } from './money';
 
 /*
  * Supplier bills and payments (Purchases › Payments): the order suppliers are listed in, and the
@@ -16,10 +17,6 @@ import { parseCost, quantityText } from './inventory';
 
 /** The server's: a payment can be recorded, and the first day set, up to a year back. */
 const DAYS_BACK = 365;
-
-/** Money added up without floating-point crumbs. */
-const sum = (amounts: readonly number[]): number =>
-  Math.round(amounts.reduce((total, n) => total + n, 0) * 100) / 100;
 
 export const firstPaymentsDay = (today: string): string => shiftDay(today, -DAYS_BACK);
 
@@ -74,7 +71,7 @@ export function paymentTarget(
   { bills, opening }: Pick<PaymentDraft, 'bills' | 'opening'>,
 ): number {
   if (bills.length === 0 && !opening) return account.owed;
-  return sum([
+  return sumMoney([
     opening ? account.opening.due : 0,
     ...account.bills.filter((b) => bills.includes(b.id)).map((b) => b.due),
   ]);
@@ -82,7 +79,7 @@ export function paymentTarget(
 
 /** How much more than that is typed (0: none). */
 export const paymentExtra = (account: Owing, draft: PaymentDraft): number =>
-  Math.max(0, sum([parseCost(draft.amount) ?? 0, -paymentTarget(account, draft)]));
+  Math.max(0, sumMoney([parseCost(draft.amount) ?? 0, -paymentTarget(account, draft)]));
 
 /** A bill (or what was owed before) ticked or not; the amount follows what's ticked. */
 export function ticked(account: Owing, draft: PaymentDraft, what: string | 'opening') {

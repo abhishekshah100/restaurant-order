@@ -313,9 +313,9 @@ Which specs run where:
 - **Both builds:** most specs. Checks that need the mock's drawn history or its device storage
   are skipped against the server (parts of `orders`, `lifecycle`, `service` and
   `admin-settings`).
-- **Server only:** `admin-sales.spec.ts` (the Sales report), `admin-profit-loss.spec.ts` (the demo
-  build only checks that the page says it needs the server), `admin-purchasing.spec.ts` and
-  `admin-offers.spec.ts` (saving offers).
+- **Server only:** `admin-sales.spec.ts` (the Sales report), `admin-profit-loss.spec.ts` and
+  `admin-expenses.spec.ts` (the demo build only checks that the page says it needs the server),
+  `admin-purchasing.spec.ts` and `admin-offers.spec.ts` (saving offers).
 - **Desktop only against the server:** `admin-menu.spec.ts`, because it changes the one shared
   menu.
 

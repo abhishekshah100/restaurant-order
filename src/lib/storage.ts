@@ -98,6 +98,8 @@ export const STORAGE_KEYS = {
   padPrint: 'olive.pad-print.v1',
   /** Home's setup checklist on this device, per branch: hidden, and table QR codes printed. */
   setupChecklist: 'olive.setup-checklist.v1',
+  /** Expenses' offer of last month's costs on this device, per branch: the months it's hidden for. */
+  expenseRepeats: 'olive.expense-repeats.v1',
   /** The phone tab bar each staff member chose on this device (by staff id). */
   phoneTabs: 'olive.phone-tabs.v1',
 } as const;

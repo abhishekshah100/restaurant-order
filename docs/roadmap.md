@@ -323,8 +323,8 @@ Delivery history, by phase:
 database, and released only once approved. **Expenses** is the first (released 2026-12-17,
 migration `20261229090000_expenses`): rent, electricity, salaries and other
 costs with a photo of the bill, month totals by category and way paid, cash from the drawer kept in
-step with the cash register, Excel and print ([staff-app.md](staff-app.md#expenses)). Still open for
-it: expenses that repeat each month (step 2 of profit and loss, below).
+step with the cash register, Excel and print ([staff-app.md](staff-app.md#expenses)). Costs that
+repeat each month are step 2 of profit and loss, below.
 
 **Supplier bills and payments** is the second (released 2026-12-17, migration
 `20261230090000_supplier_payments`): what each supplier is owed, what's late, and
@@ -342,12 +342,17 @@ long the kitchen took on any days, late tickets, busiest hours, stations and slo
 ([staff-app.md](staff-app.md#kitchen-times)). Still open for it: Excel and print, by order type, and
 branches side by side.
 
-**Profit and loss** is the fifth, in four steps. Step 1 is built, not released (2026-12-24: no
-migration, one new permission, `profit.view`, so `npm run db:catalog` before the API): what a branch
-earned in a month, what food and running costs took and what was left, what to check before trusting
-it, print, PDF and Excel ([staff-app.md](staff-app.md#profit--loss)). Next, each on its own approval:
-last month's rent, salaries and bills recorded again in one tap; the last 12 months side by side;
-branches side by side.
+**Profit and loss** is the fifth, in four steps. Steps 1 and 2 are built, not released:
+
+1. **The page** (2026-12-24: no migration, one new permission, `profit.view`, so `npm run db:catalog`
+   before the API): what a branch earned in a month, what food and running costs took and what was
+   left, what to check before trusting it, print, PDF and Excel
+   ([staff-app.md](staff-app.md#profit--loss)).
+2. **Monthly costs made quick** (2026-12-24: the website only): Expenses offers the month before's
+   rent, salaries and bills again, the amounts filled in, to tick and save
+   ([staff-app.md](staff-app.md#expenses)).
+
+Next, each on its own approval: the last 12 months side by side; branches side by side.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08
 since 2026-12-18 (migration `20270101090000_repeat_keys`): an added round, a refund or a cash entry

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminToken } from '@/hooks/useAdminSession';
+import { ApiError, isApiError } from '../client';
 import type { AddExpenseRequest, EditExpenseRequest, PaymentProofRequest } from '../contracts';
 import { api } from '../endpoints';
 import { branchOf, refreshAfter } from '../refreshAfter';
@@ -26,6 +27,36 @@ function useExpenseMutation<V extends { branchId: string }, R>(
 export const useAddExpense = () =>
   useExpenseMutation((token, { branchId, body }: { branchId: string; body: AddExpenseRequest }) =>
     api.addExpense(token, branchId, body),
+  );
+
+/** One of several expenses sent: saved, or what stopped it. */
+export interface SentExpense {
+  entryId: string;
+  error?: unknown;
+}
+
+/**
+ * POST …/expenses for several, one after another, and what came of each. A refusal (400, 409) is
+ * that one's own and the rest go on; anything else, such as no connection, would meet them too, so
+ * they aren't sent. The lists are read again once, at the end.
+ */
+export const useAddExpenses = () =>
+  useExpenseMutation(
+    async (token, { branchId, bodies }: { branchId: string; bodies: AddExpenseRequest[] }) => {
+      const sent: SentExpense[] = [];
+      for (const body of bodies) {
+        try {
+          await api.addExpense(token, branchId, body);
+          sent.push({ entryId: body.entryId });
+        } catch (error) {
+          // The session is over: that sends the staff member to sign in (queryClient).
+          if (isApiError(error, 'unauthorized')) throw error;
+          sent.push({ entryId: body.entryId, error });
+          if (!(error instanceof ApiError && (error.status === 400 || error.status === 409))) break;
+        }
+      }
+      return sent;
+    },
   );
 
 /** PATCH …/expenses/:id */

@@ -1,0 +1,210 @@
+/* Expenses: the card that offers the month before's costs again, and the rows of its dialog. */
+
+.card {
+  min-width: 0;
+  padding: 14px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+}
+
+.icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-round);
+  background: var(--brand-tint-2);
+  color: var(--brand-600);
+}
+
+.cardText {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.cardTitle {
+  font: var(--font-label);
+}
+
+.cardActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ---------- The dialog ---------- */
+
+.rows {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  border: 0;
+}
+
+/* Not cut at its corners: a Nepali month opens under a row's day. */
+.list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  list-style: none;
+}
+
+.row {
+  padding: 10px 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.row:first-child {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+
+.row:last-child {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+.rowOn {
+  background: color-mix(in srgb, var(--brand-tint-2) 70%, var(--surface));
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pick {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.pick input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--brand-600);
+}
+
+.what {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  min-width: 0;
+  color: var(--ink-3);
+  font: var(--font-meta);
+  overflow-wrap: anywhere;
+}
+
+.amount {
+  flex: none;
+  font: var(--font-price);
+  font-variant-numeric: tabular-nums;
+}
+
+.amountBox {
+  flex: none;
+  width: 116px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 16px/20px var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  scroll-margin-block: 24px;
+}
+
+.amountBox:focus-visible {
+  border-color: var(--ink);
+  box-shadow: var(--halo);
+  outline: none;
+}
+
+.amountBox[aria-invalid] {
+  border-color: var(--error);
+}
+
+/* Under the name, past the tick. */
+.now,
+.maybe {
+  margin-inline-start: 32px;
+}
+
+.now {
+  display: grid;
+  gap: 10px;
+}
+
+.nowLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nowLine button {
+  flex: none;
+}
+
+.up {
+  transform: rotate(180deg);
+}
+
+/* A long note is cut at the row's end. */
+.noteAgain {
+  max-width: 100%;
+  padding: 0;
+}
+
+.noteAgain > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.maybe {
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--warn-tint);
+  color: var(--ink);
+  font: var(--font-small);
+}
+
+.foot {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
