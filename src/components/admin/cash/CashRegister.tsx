@@ -7,6 +7,7 @@ import { isBackendEnabled } from '@/api/backend';
 import type { CashMovement, CashOrderEntry, CashSession } from '@/api/contracts';
 import { useCashRegister, useContent } from '@/api/hooks';
 import { useNow } from '@/hooks/useNow';
+import { useQueryParam } from '@/hooks/useQueryParam';
 import { Button, Icon, Tabs } from '@/components/ui';
 import { ADMIN_LINKS } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
@@ -335,7 +336,10 @@ export function CashRegister() {
   const runs = can('cash.manage');
   // Undoing or correcting an entry, or the opening balance: a manager's too (cash.review).
   const corrects = runs && can('cash.review');
-  const [tab, setTab] = useState<'today' | 'history'>('today');
+  // A link can open History (?tab=history, from All reports).
+  const askedTab = useQueryParam('tab');
+  const [chosenTab, setTab] = useState<'today' | 'history'>();
+  const tab = chosenTab ?? (askedTab === 'history' ? 'history' : 'today');
   const [moving, setMoving] = useState<'in' | 'out' | null>(null);
   // A cash in or out, or the opening balance, being corrected (its dialog open).
   const [editing, setEditing] = useState<CashMovement | null>(null);

@@ -27,11 +27,12 @@ Settings (`/admin/dashboard/settings/*`) are covered separately in [settings.md]
 - [Refunds & cancellations](#refunds--cancellations)
 - [Cash register](#cash-register)
 - [Expenses](#expenses)
+- [All reports](#all-reports)
 - [Sales report](#sales-report)
 - [Inventory](#inventory)
 - [Purchasing](#purchasing)
 - [Profit & loss](#profit--loss)
-- [Kitchen times](#kitchen-times)
+- [Kitchen report](#kitchen-report)
 - [Activity log](#activity-log)
 - [QR codes](#qr-codes)
 - [Kitchen workspace](#kitchen-workspace)
@@ -67,11 +68,12 @@ read from the query string, so new tables or days never need a new build.
 | `/admin/dashboard/payments/history/`        | Payment history                                     | `admin/payments/PaymentHistory`       |
 | `/admin/dashboard/payments/invoices/`       | Invoices & credit notes                             | `admin/payments/InvoiceList`          |
 | `/admin/dashboard/refunds/`                 | Refunds & cancellations                             | `admin/refunds/RefundsPage`           |
-| `/admin/dashboard/cash/`                    | Cash register                                       | `admin/cash/CashRegister`             |
+| `/admin/dashboard/cash/`                    | Cash register (`?tab=history`)                      | `admin/cash/CashRegister`             |
 | `/admin/dashboard/expenses/`                | Expenses (`?from=&to=`)                             | `admin/expenses/Expenses`             |
+| `/admin/dashboard/reports/`                 | All reports                                         | `admin/reports/ReportsHub`            |
 | `/admin/dashboard/sales/`                   | Sales report (`?from=&to=&view=`)                   | `admin/sales/SalesReportPage`         |
 | `/admin/dashboard/profit-loss/`             | Profit & loss (`?from=&to=&food=`, backend only)    | `admin/profitLoss/ProfitLossPage`     |
-| `/admin/dashboard/kitchen-times/`           | Kitchen times (`?from=&to=&station=`, backend only) | `admin/kitchenTimes/KitchenTimesPage` |
+| `/admin/dashboard/kitchen-times/`           | Kitchen report (`?from=&to=&station=`, or `?view=`) | `admin/kitchenTimes/KitchenTimesPage` |
 | `/admin/dashboard/inventory/`               | Inventory                                           | `admin/inventory/Inventory`           |
 | `/admin/dashboard/purchasing/`              | Purchasing                                          | `admin/purchasing/Purchasing`         |
 | `/admin/dashboard/audit/`                   | Audit log                                           | `admin/audit/AuditLog`                |
@@ -223,7 +225,8 @@ Each person sees only the pages their role opens (`navFor`).
   (`splitTabs`: a waiter's Home, Tables, Orders, Requests; a cashier's Payments, Cash
   register…), never Settings, then More. **More** is a sheet: the admin's name and branch (status,
   Switch branch) at the top, the other pages as icon tiles under the same group headings with
-  their badges, Settings, then **Edit tabs** and Sign out. **Edit tabs** (2026-12-11,
+  their badges (since 2026-12-25 the reports are one tile, [All reports](#all-reports):
+  `moreTiles`), Settings, then **Edit tabs** and Sign out. **Edit tabs** (2026-12-11,
   `EditTabsDialog`): tick up to four pages for the bar; the rest stay in More. Kept on this phone
   per signed-in person (`olive.phone-tabs.v1`, by staff id), so two people sharing a tablet keep
   their own; a page the person can no longer open drops out and the role's next page fills the
@@ -255,9 +258,10 @@ Labels are `common › adminShell.nav.<id>` (plain words: Stock, Purchases, Acti
 | Manage  | Stock                   | `inventory.view`, `.manage`, `.adjust`, `.wastage`, `.count`                 | low + out + expiring + expired               |
 | Manage  | Purchases               | `purchase.view`, `.manage`, `.approve`, `.receive`, `.pay`                   |                                              |
 | Manage  | Shifts & attendance     | `rota.plan`, `reports.view`, `attendance.fix`                                | time off and swaps waiting                   |
+| Reports | All reports             | `reports.view`, `profit.view`, `audit.view`, `cash.review`, `inventory.view` |                                              |
 | Reports | Sales                   | `reports.view`                                                               |                                              |
 | Reports | Profit & loss           | `profit.view` (plan feature `expenses`)                                      |                                              |
-| Reports | Kitchen times           | `reports.view` (plan feature `kitchenActivity`)                              |                                              |
+| Reports | Kitchen report          | `reports.view` (plan feature `kitchenActivity`)                              |                                              |
 | Reports | Activity log            | `audit.view`                                                                 |                                              |
 |         | Settings                | `branch.settings.manage`, `tables.manage`, `branches.manage`, `staff.manage` |                                              |
 
@@ -1189,6 +1193,26 @@ feature (`expenses`). Backend only.
 - **Photos** are deleted after the restaurant's time for keeping proof photos (90 days unless changed).
 - **[Profit & loss](#profit--loss)** counts each one on its day, under its category.
 
+## All reports
+
+Every report in one place (2026-12-25), so nobody has to know which page keeps which: first under
+**Reports** in the sidebar, the one Reports tile in the phone's More.
+
+- **Route:** `/admin/dashboard/reports/`. **Component:**
+  [`ReportsHub`](../src/components/admin/reports/ReportsHub.tsx). Wording in
+  `common › adminReports`. It reads nothing from the server.
+- **Groups:** Sales and money (Sales, Profit & loss, Payment history, Invoices & credit notes, Cash
+  register, Expenses, Refunds & cancellations, Order history), Kitchen (Kitchen report, Wastage),
+  Stock (Every stock change, Where stock went, Stock charts, Deliveries), Staff (Attendance, Request
+  history, Activity log) and Bookings (Reservation history).
+- **Only links:** each report keeps its own page, address and rules, and is still where it was
+  (Payments › History, Stock › Reports…).
+- **Who sees what:** each report shows to staff its own page opens for, where the package has it
+  (`reportsFor` in [`src/lib/reports.ts`](../src/lib/reports.ts)); a group with none is left out.
+  Waiters and the kitchen don't have the page: their pages keep their own History.
+- **A new report:** one entry in `REPORTS`, and its name and line in `adminReports.items`.
+- Nobody starts on this page: `landingFor` and `adminHomeFor` go to a page of their own.
+
 ## Sales report
 
 The manager's report: sidebar **Sales** (`reports.view`). Backend only.
@@ -1398,16 +1422,24 @@ role only, until it's ticked for another role), where the package has **Expenses
 - **On paper:** print and PDF as in Sales, the statement on one page when it fits and cut only between
   rows (`data-pdf-rows`, `layoutPages`' `cuts`). Excel has the amounts as numbers.
 
-## Kitchen times
+## Kitchen report
 
-How long the kitchen took on any days (2026-12-17, ADR-091), for managers (`reports.view`, plan
-feature `kitchenActivity`). Backend only.
+How the kitchen did, for managers (`reports.view`, plan feature `kitchenActivity`), on one page
+since 2026-12-25 (Kitchen times until then, at the same address):
+
+- **Times by day** (the page as it opens; 2026-12-17, ADR-091): how long the kitchen took on any
+  days. Backend only.
+- **Today so far** (`?view=today`): the kitchen's own [Activity](#kitchen-workspace) page, live
+  (`KitchenDay`), so a manager doesn't need the kitchen's screens for it.
+- **Wastage**, for staff who see it: Stock › Reports › Wastage in one tap.
+
+Times by day:
 
 - **Route:** `/admin/dashboard/kitchen-times/` with `?from=&to=` (the last 7 days without) and
   `&station=<id>`.
 - **Components:** [`src/components/admin/kitchenTimes/`](../src/components/admin/kitchenTimes/):
-  `KitchenTimesPage` (days, station) and `KitchenTimesReport` (the sections), with the Sales report's
-  presets, charts and styles. Logic in [`src/lib/kitchenReport.ts`](../src/lib/kitchenReport.ts).
+  `KitchenTimesPage` (the views, days, station) and `KitchenTimesReport` (the sections), with the
+  Sales report's presets, charts and styles. Logic in [`src/lib/kitchenReport.ts`](../src/lib/kitchenReport.ts).
   Wording in `common › adminKitchenTimes`.
 - **Endpoint:** `GET /admin/branches/:branchId/reports/kitchen?from=&to=&station=`.
 - **Headline**, each against the days just before: order to ready (and within how long 9 in 10
@@ -1667,7 +1699,7 @@ it, using [`src/lib/kitchenItems.ts`](../src/lib/kitchenItems.ts) (`kitchenItem`
   cancelled), tickets by hour in the branch's time zone, the most-ordered dishes, and a feed of
   every ticket event (received, started, ready, served, cancelled) with who marked it. The feed
   filters by event kind and searches by order, table, guest, dish or staff. Past days: Reports ›
-  [Kitchen times](#kitchen-times).
+  [Kitchen report](#kitchen-report).
 
 ### Stock
 
@@ -1726,7 +1758,7 @@ calls are in [`src/api/endpoints/`](../src/api/endpoints/); backend-only routes 
 | `GET /admin/branches/:id/invoices[/:id]`, `…/register.csv`       | Invoices, Sales           | backend only        |
 | `GET /admin/branches/:id/reports/sales[/branches]`               | Sales report              | backend only        |
 | `GET /admin/branches/:id/reports/profit-loss`                    | Profit & loss             | backend only        |
-| `GET /admin/branches/:id/reports/kitchen`                        | Kitchen times             | backend only        |
+| `GET /admin/branches/:id/reports/kitchen`                        | Kitchen report            | backend only        |
 | `/admin/branches/:id/cash-register/...`                          | Cash register             | backend only        |
 | `GET /admin/branches/:id/audit`, `…/audit/export.csv`            | Audit log                 | backend only        |
 | `PATCH /admin/branches/:id/orders/:id/rounds/:r/status`          | Kitchen board             | `kitchen`           |

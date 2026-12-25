@@ -641,9 +641,10 @@
       "rota": "Rota · Shifts & attendance · Admin",
       "attendance": "Attendance · Shifts & attendance · Admin",
       "teamRequests": "Requests · Shifts & attendance · Admin",
+      "reports": "All reports · Admin",
       "sales": "Sales · Admin",
       "profitLoss": "Profit & loss · Admin",
-      "kitchenTimes": "Kitchen times · Admin",
+      "kitchenTimes": "Kitchen report · Admin",
       "photos": "Proof photos",
       "plan": "My plan · Settings · Admin",
       "legal": "Privacy & terms · Settings · Admin"
@@ -677,9 +678,10 @@
       "inventory": "Stock",
       "purchasing": "Purchases",
       "audit": "Activity log",
+      "reports": "All reports",
       "sales": "Sales",
       "profitLoss": "Profit & loss",
-      "kitchenTimes": "Kitchen times",
+      "kitchenTimes": "Kitchen report",
       "groups": {
         "service": "Service",
         "money": "Money",
@@ -8226,8 +8228,61 @@
       "why": "Why"
     }
   },
+  "adminReports": {
+    "title": "All reports",
+    "lead": "Every report you can open, in one place.",
+    "empty": "No reports to show yet",
+    "groups": {
+      "money": "Sales and money",
+      "kitchen": "Kitchen",
+      "stock": "Stock",
+      "staff": "Staff",
+      "bookings": "Bookings"
+    },
+    "items": {
+      "sales": { "name": "Sales", "line": "What was sold, when, and what sells best" },
+      "profitLoss": { "name": "Profit & loss", "line": "What was earned, spent and left" },
+      "payments": { "name": "Payment history", "line": "Every payment and refund on past days" },
+      "invoices": { "name": "Invoices & credit notes", "line": "Every one issued, by date" },
+      "cash": {
+        "name": "Cash register",
+        "line": "Each day's drawer: expected, counted, difference"
+      },
+      "expenses": { "name": "Expenses", "line": "What the place cost to run" },
+      "refunds": {
+        "name": "Refunds & cancellations",
+        "line": "Money given back and orders cancelled"
+      },
+      "orders": { "name": "Order history", "line": "Every order on past days, to look up" },
+      "kitchen": {
+        "name": "Kitchen report",
+        "line": "Today so far, and how long food took on any days"
+      },
+      "wastage": { "name": "Wastage", "line": "What was thrown away, why, and what it cost" },
+      "stockChanges": {
+        "name": "Every stock change",
+        "line": "Each item in and out, and who recorded it"
+      },
+      "stockUsage": { "name": "Where stock went", "line": "What was used against your recipes" },
+      "stockCharts": { "name": "Stock charts", "line": "Stock value and use at a glance" },
+      "deliveries": { "name": "Deliveries", "line": "What suppliers brought, day by day" },
+      "attendance": { "name": "Attendance", "line": "Who came, when, and for how long" },
+      "requests": { "name": "Request history", "line": "Who answered guests' calls, and how fast" },
+      "activity": { "name": "Activity log", "line": "Who did what, and when" },
+      "bookings": {
+        "name": "Reservation history",
+        "line": "Who came, who didn't, and who cancelled"
+      }
+    }
+  },
   "adminKitchenTimes": {
-    "title": "Kitchen times",
+    "title": "Kitchen report",
+    "views": {
+      "label": "Kitchen report for",
+      "days": "Times by day",
+      "today": "Today so far"
+    },
+    "wastage": "Wastage",
     "presetsLabel": "Show kitchen times for",
     "needsServer": {
       "title": "Kitchen times need the server",

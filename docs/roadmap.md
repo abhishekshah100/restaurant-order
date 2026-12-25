@@ -33,7 +33,7 @@ and Upstash (Redis).
 | Expenses                  | Done        | [staff-app.md](staff-app.md#expenses)                                         |
 | Supplier payments         | Done        | [staff-app.md](staff-app.md#purchasing)                                       |
 | Promo code screen         | Done        | [settings.md](settings.md#promo-codes) (released 2026-12-17)                  |
-| Kitchen times             | Done        | [staff-app.md](staff-app.md#kitchen-times)                                    |
+| Kitchen report            | Done        | [staff-app.md](staff-app.md#kitchen-report)                                   |
 | Profit and loss           | In progress | [staff-app.md](staff-app.md#profit--loss) (step 1 of 4 built)                 |
 | Refunds and cancellations | Done        | [staff-app.md](staff-app.md#refunds--cancellations)                           |
 | Shifts and attendance     | Done        | [staff-app.md](staff-app.md#shifts--attendance)                               |
@@ -339,7 +339,7 @@ every branch at once, codes on orders staff take, and a report by code.
 
 **Kitchen times** is the fourth (released 2026-12-17: no migration, no new permission): how
 long the kitchen took on any days, late tickets, busiest hours, stations and slowest dishes
-([staff-app.md](staff-app.md#kitchen-times)). Still open for it: Excel and print, by order type, and
+([staff-app.md](staff-app.md#kitchen-report)). Still open for it: Excel and print, by order type, and
 branches side by side.
 
 **Profit and loss** is the fifth, in four steps. Steps 1 and 2 are live since 2026-12-24:
@@ -360,6 +360,9 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   Same again in one tap, Collect and Print bill on a bill request, freeing a paid table in one tap
   with Undo, Open on alerts, Mark served on the table's card, splitting evenly, a table's bills paid
   together, Collect and hand over ([staff-app.md](staff-app.md#waiter-ordering-at-the-table)).
+- **Reports in one place** (2026-12-25, built, not released): All reports lists every report by what
+  it's about, one tile for them on phones; the Kitchen report has today and past days on one page
+  ([staff-app.md](staff-app.md#all-reports)).
 - Batches 1b, 2 and 3 wait for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

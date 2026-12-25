@@ -83,4 +83,18 @@
   .seven {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
+
+  /* No room for seven in a row (beside the admin's menu). */
+  @container (max-width: 920px) {
+    .seven {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
+
+/* The smallest phones: the label gets the icon's room. */
+@container (max-width: 345px) {
+  .tile .icon {
+    display: none;
+  }
 }

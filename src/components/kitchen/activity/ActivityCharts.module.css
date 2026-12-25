@@ -122,6 +122,18 @@
   transition: opacity var(--dur-fast);
 }
 
+/* At the ends it opens inwards, never past a phone's edge. */
+.column:first-child .tooltip {
+  left: 0;
+  translate: none;
+}
+
+.column:last-child .tooltip {
+  right: 0;
+  left: auto;
+  translate: none;
+}
+
 .column:focus-visible {
   box-shadow: var(--focus);
 }

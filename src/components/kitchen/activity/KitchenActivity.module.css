@@ -7,6 +7,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  /* The tiles go by this width: the admin's Kitchen report has the menu beside it. */
+  container-type: inline-size;
 }
 
 .charts {

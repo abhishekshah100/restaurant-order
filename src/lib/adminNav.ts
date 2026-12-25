@@ -10,7 +10,8 @@ import { ADMIN_PATHS } from './adminBranches';
 /*
  * The admin navigation, one list for every layout: the desktop sidebar shows every item under
  * its group's heading (Service, Money, Manage, Reports; Home first, Settings at the foot); the
- * mobile tab bar shows a role's first four pages and puts the rest, grouped, in its More sheet. Labels are content
+ * mobile tab bar shows a role's first four pages and puts the rest, grouped, in its More sheet
+ * (the reports as one tile, All reports). Labels are content
  * keys (common › adminShell.nav.<id>). Each page shows for its own permissions (`needs`) and the
  * server lets those read what the page shows (access-catalog › READERS), so a role opens exactly
  * the pages its permissions name.
@@ -29,6 +30,7 @@ export type AdminNavId =
   | 'cash'
   | 'refunds'
   | 'expenses'
+  | 'reports'
   | 'sales'
   | 'profitLoss'
   | 'kitchenTimes'
@@ -58,7 +60,7 @@ export const INVENTORY_READERS: readonly StaffPermission[] = [
 ];
 
 /** The permissions that open purchasing (the server's READERS.purchasing). */
-const PURCHASING_READERS: readonly StaffPermission[] = [
+export const PURCHASING_READERS: readonly StaffPermission[] = [
   'purchase.view',
   'purchase.manage',
   'purchase.approve',
@@ -199,7 +201,15 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     needs: ['rota.plan', 'reports.view', 'attendance.fix'],
   },
 
-  /* Reports: the manager's sales report; profit & loss and who did what (owners, and whom they let); how long the kitchen took. */
+  /* Reports: every report on one page (lib/reports), then the manager's sales report; profit & loss and who did what (owners, and whom they let); the kitchen's report. */
+  {
+    id: 'reports',
+    href: section('reports'),
+    icon: 'grid',
+    group: 'reports',
+    // Whoever has a report to read; the floor and the kitchen keep their own pages' History.
+    needs: ['reports.view', 'profit.view', 'audit.view', 'cash.review', 'inventory.view'],
+  },
   { id: 'sales', href: section('sales'), icon: 'chart', group: 'reports', needs: ['reports.view'] },
   {
     id: 'profitLoss',
@@ -247,6 +257,15 @@ export function splitTabs(items: readonly AdminNavItem[], chosen: readonly Admin
   return { tabs, more: items.filter((i) => !tabs.includes(i)) };
 }
 
+/**
+ * The More sheet's pages: its reports as one tile, All reports (each opens from there), so the
+ * sheet stays short. Without it in the list, they show one by one.
+ */
+export const moreTiles = (more: readonly AdminNavItem[]) =>
+  more.some((i) => i.id === 'reports')
+    ? more.filter((i) => i.group !== 'reports' || i.id === 'reports')
+    : more;
+
 /** The pages that can go on the phone's bar (Settings can't). */
 export const barChoices = (items: readonly AdminNavItem[]) =>
   items.filter((i) => i.group !== 'settings');
@@ -270,13 +289,14 @@ export function landingFor(can: (...permissions: StaffPermission[]) => boolean) 
   return (
     open.find((item) => item.id === 'home') ??
     open.find((item) => item.id === 'kitchen') ??
-    open[0]
+    // Their own page rather than the list of reports (which never comes alone).
+    open.find((item) => item.id !== 'reports')
   )?.href;
 }
 
 /** The first page of the admin shell (not the kitchen's) they can open: the kitchen's way back. */
 export const adminHomeFor = (can: (...permissions: StaffPermission[]) => boolean) =>
-  navFor(can).find((item) => item.id !== 'kitchen')?.href;
+  navFor(can).find((item) => item.id !== 'kitchen' && item.id !== 'reports')?.href;
 
 /** The pages a permission opens (its nav items): what the role form says it gives. */
 export const pagesOf = (permission: StaffPermission): AdminNavId[] =>
@@ -320,6 +340,11 @@ export const ADMIN_LINKS = {
   supplierPayments: `${section('purchasing')}?tab=payments`,
   rota: section('team'),
   attendance: `${section('team')}attendance/`,
+  audit: section('audit'),
+  refunds: section('refunds'),
+  invoices: `${section('payments')}invoices/`,
+  requestHistory: `${section('requests')}history/`,
+  cashHistory: `${section('cash')}?tab=history`,
   teamRequests: `${section('team')}requests/`,
 } as const;
 
@@ -390,7 +415,10 @@ export function salesPath(days?: DayRange, view: 'branch' | 'branches' = 'branch
   return query ? `${section('sales')}?${query}` : section('sales');
 }
 
-/** Kitchen times on the days picked (none: the last 7 days), whole tickets or one station's part. */
+/** The Kitchen report on today so far. */
+export const kitchenTodayPath = () => `${section('kitchen-times')}?view=today`;
+
+/** The Kitchen report on the days picked (none: the last 7 days), whole tickets or one station's part. */
 export function kitchenTimesPath(days?: DayRange, station?: string): string {
   const search = new URLSearchParams(days ? { from: days.from, to: days.to } : {});
   if (station) search.set('station', station);
@@ -412,7 +440,7 @@ export const stockTabPath = (tab: 'today' | 'stock' | 'recipes'): string =>
 
 /** Stock › Reports open on one of its reports, for the days picked. */
 export const stockReportPath = (
-  report: 'usage' | 'ledger' | 'wastage',
+  report: 'usage' | 'ledger' | 'wastage' | 'dashboard',
   days?: DayRange,
 ): string => {
   const path = `${section('inventory')}?tab=reports&report=${report}`;

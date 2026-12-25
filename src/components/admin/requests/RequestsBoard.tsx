@@ -28,9 +28,6 @@ import { RequestCard } from './RequestCard';
 import { useRequestText } from './useRequestText';
 import styles from './RequestsBoard.module.css';
 
-/** Requests › History: past requests by day (a page of its own). */
-const REQUEST_HISTORY_PATH = `${ADMIN_LINKS.requests}history/`;
-
 /** Waits ("3 min ago") move on this often. */
 const AGE_REFRESH_MS = 20_000;
 
@@ -56,7 +53,7 @@ export function RequestsBoard() {
   const failed = () => showToast(t('adminRequests.failed'), { tone: 'error' });
 
   const history = (
-    <HistoryButton href={REQUEST_HISTORY_PATH} label={t('adminRequests.historyButton')} />
+    <HistoryButton href={ADMIN_LINKS.requestHistory} label={t('adminRequests.historyButton')} />
   );
 
   const card = (request: AdminServiceRequest) => (

@@ -19,12 +19,13 @@ import { TopDishes } from './TopDishes';
 import styles from './KitchenActivity.module.css';
 
 /**
- * /admin/kitchen-dashboard/activity/: the kitchen's day. Today's numbers (tickets, finished, items
- * cooked, the average and longest ticket, how many were ready on time, cancelled), tickets by
- * hour, the dishes ordered most, and a feed of everything that happened to each ticket. From
- * the same orders as the board (GET /admin/branches/:branchId/orders, polled every 15 s).
+ * The kitchen's day, on its own Activity page and in Reports › Kitchen report (Today so far):
+ * today's numbers (tickets, finished, items cooked, the average and longest ticket, how many were
+ * ready on time, cancelled), tickets by hour, the dishes ordered most, and a feed of everything
+ * that happened to each ticket. From the same orders as the board
+ * (GET /admin/branches/:branchId/orders, polled every 15 s).
  */
-export function KitchenActivity() {
+export function KitchenDay() {
   const t = useContent('kitchen');
   const { region } = useAdminWorkspace();
   const kitchen = useKitchenTickets();
@@ -130,10 +131,16 @@ export function KitchenActivity() {
     content = <div className={styles.skeleton} role="status" aria-label={t('loading')} />;
   }
 
+  return <div className={styles.page}>{content}</div>;
+}
+
+/** /admin/kitchen-dashboard/activity/: the kitchen's day as its own page. */
+export function KitchenActivity() {
+  const t = useContent('kitchen');
   return (
-    <div className={styles.page}>
+    <>
       <h1 className="visually-hidden">{t('activity.title')}</h1>
-      {content}
-    </div>
+      <KitchenDay />
+    </>
   );
 }

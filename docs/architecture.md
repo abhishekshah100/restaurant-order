@@ -556,7 +556,11 @@ the access check (signed in and a branch selected) and draws the navigation from
 | `/admin/dashboard/payments/invoices`            | `admin/payments/InvoiceList`                                 |
 | `/admin/dashboard/refunds`                      | `admin/refunds/RefundsPage`                                  |
 | `/admin/dashboard/cash`                         | `admin/cash/CashRegister`                                    |
+| `/admin/dashboard/expenses`                     | `admin/expenses/Expenses`                                    |
+| `/admin/dashboard/reports`                      | `admin/reports/ReportsHub` (every report, by group)          |
 | `/admin/dashboard/sales` (`?view=branches`)     | `admin/sales/SalesReportPage`                                |
+| `/admin/dashboard/profit-loss`                  | `admin/profitLoss/ProfitLossPage`                            |
+| `/admin/dashboard/kitchen-times`                | `admin/kitchenTimes/KitchenTimesPage`                        |
 | `/admin/dashboard/inventory`                    | `admin/inventory/Inventory`                                  |
 | `/admin/dashboard/purchasing`                   | `admin/purchasing/Purchasing`                                |
 | `/admin/dashboard/audit`                        | `admin/audit/AuditLog`                                       |

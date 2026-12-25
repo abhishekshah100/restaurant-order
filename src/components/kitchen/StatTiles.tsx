@@ -21,7 +21,7 @@ export function StatTiles({ tiles, label }: { tiles: readonly StatTile[]; label:
       {tiles.map((tile) => (
         <div key={tile.id} className={cx(styles.tile, tile.tone && styles[tile.tone])}>
           <dt>
-            <Icon name={tile.icon} size="xs" />
+            <Icon name={tile.icon} size="xs" className={styles.icon} />
             {tile.label}
           </dt>
           <dd>{tile.value}</dd>

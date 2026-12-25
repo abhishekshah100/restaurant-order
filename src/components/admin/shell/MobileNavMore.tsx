@@ -3,7 +3,14 @@
 import Link from 'next/link';
 import { useContent } from '@/api/hooks';
 import { Dialog, Icon } from '@/components/ui';
-import { navFor, navGroups, splitTabs, type AdminNavId, type NavCounts } from '@/lib/adminNav';
+import {
+  moreTiles,
+  navFor,
+  navGroups,
+  splitTabs,
+  type AdminNavId,
+  type NavCounts,
+} from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from './AdminWorkspace';
 import { BranchStatusControl } from './BranchStatusControl';
@@ -38,7 +45,13 @@ export function MobileNavMore({
   const t = useContent('common');
   const { branch, canSwitch, can, isOff } = useAdminWorkspace();
   const [chosen] = usePhoneTabs();
-  const { more } = splitTabs(navFor(can, isOff), chosen);
+  const pages = splitTabs(navFor(can, isOff), chosen).more;
+  const more = moreTiles(pages);
+  // A report without a tile of its own is under All reports.
+  const shown =
+    more.some((i) => i.id === active) || pages.find((i) => i.id === active)?.group !== 'reports'
+      ? active
+      : 'reports';
   const groups = [
     ...navGroups(more),
     ...(more.some((item) => item.group === 'settings')
@@ -101,8 +114,10 @@ export function MobileNavMore({
                 <li key={item.id}>
                   <Link
                     href={item.href}
-                    className={cx(styles.tile, active === item.id && styles.tileActive)}
-                    aria-current={active === item.id ? 'page' : undefined}
+                    className={cx(styles.tile, shown === item.id && styles.tileActive)}
+                    aria-current={
+                      shown === item.id ? (shown === active ? 'page' : 'true') : undefined
+                    }
                     onClick={close}
                   >
                     <span className={styles.tileIcon}>

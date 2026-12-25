@@ -76,6 +76,7 @@ export const ICON_NAMES = [
   'google',
   'chart',
   'scales',
+  'grid',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];

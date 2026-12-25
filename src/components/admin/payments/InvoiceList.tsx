@@ -10,7 +10,7 @@ import { useToast } from '@/context/ToastContext';
 import { useAdminToken } from '@/hooks/useAdminSession';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
-import { paymentHistoryPath } from '@/lib/adminNav';
+import { ADMIN_LINKS, paymentHistoryPath } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
 import {
   fiscalYearRanges,
@@ -37,7 +37,7 @@ const INVOICE_LIMITS: DayLimits = { historyDays: 7 * 366, rangeDays: 31 };
 /** The sales register downloads up to a year at a time (a whole financial year). */
 const REGISTER_LIMITS: DayLimits = { historyDays: 7 * 366, rangeDays: 366 };
 
-export const INVOICES_PATH = '/admin/dashboard/payments/invoices/';
+export const INVOICES_PATH = ADMIN_LINKS.invoices;
 
 /**
  * Payments › Invoices (`payments.collect` or `reports.view`): the tax invoices and credit notes

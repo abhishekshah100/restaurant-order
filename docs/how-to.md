@@ -146,6 +146,9 @@ page.
    - `icon` is an `IconName`; a new icon needs its mask SVG.
    - Add the label to `common › adminShell.nav.<id>`. If other pages link to it, add the path to
      `ADMIN_LINKS` or a path helper there.
+   - A report, or a page's History, also goes on All reports: one entry in `REPORTS` in
+     [`src/lib/reports.ts`](../src/lib/reports.ts), its name and line in
+     `common › adminReports.items`.
    - Pages that exist only on the backend check `isBackendEnabled()` from
      [`src/api/backend.ts`](../src/api/backend.ts) and stay idle (or explain) in a mock build.
 
