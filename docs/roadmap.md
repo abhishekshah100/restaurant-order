@@ -363,7 +363,7 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 - **Reports in one place** (live since 2026-12-25): All reports lists every report by what
   it's about, one tile for them on phones; the Kitchen report has today and past days on one page
   ([staff-app.md](staff-app.md#all-reports)).
-- **Batch 1b** (2026-12-25, built, not released): a booking in a few taps with the table chosen by
+- **Batch 1b** (live since 2026-12-26): a booking in a few taps with the table chosen by
   itself, a late party kept in Arriving soon ([staff-app.md](staff-app.md#reservations)); New and
   Cooking as one list on tablets ([staff-app.md](staff-app.md#board)); back to the same page after
   an idle sign-out ([staff-app.md](staff-app.md#idle-sign-out)); sold out in one tap, or several
