@@ -7,6 +7,8 @@ export const SEARCH_DEBOUNCE_MS = 250;
 /** How long toasts stay up: a note, one with an action to take (Undo), an error to read. */
 export const TOAST_MS = 2500;
 export const ACTION_TOAST_MS = 3000;
+/** One with two things to choose from (Undo or Until…): time to read both. */
+export const CHOICE_TOAST_MS = 6000;
 export const ERROR_TOAST_MS = 4000;
 /** How long a table being freed waits for Undo before it's sent (and its toast stays up). */
 export const FREE_UNDO_MS = 5000;

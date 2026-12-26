@@ -3,9 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useContent } from '@/api/hooks';
 import { Button, Dialog } from '@/components/ui';
+import { adminSession, selectedAdminBranchId, staffKey } from '@/lib/adminAuth';
 import {
   ACTIVITY_THROTTLE_MS,
+  clearPlace,
   idleState,
+  keepPlace,
   localStore,
   noteIdleSignOut,
   readLastActive,
@@ -21,8 +24,9 @@ const TICK_MS = 1_000;
 
 /**
  * Signs the staff screen out when nobody has used it for a while (lib/idleSignOut): "Still
- * there?" a minute before, then the sign-in page, which says why. Any use on any staff tab of
- * this device keeps it signed in; so does coming back to the warning.
+ * there?" a minute before, then the sign-in page, which says why and takes the same person back
+ * to the page they were on. Any use on any staff tab of this device keeps it signed in; so does
+ * coming back to the warning.
  */
 export function IdleSignOut() {
   const t = useContent('common');
@@ -37,6 +41,7 @@ export function IdleSignOut() {
 
   useEffect(() => {
     const storage = localStore();
+    clearPlace(storage);
     // Sessions from before this was added (nothing written yet) count from now.
     let mine = readLastActive(storage) ?? Date.now();
     if (readLastActive(storage) === null) writeLastActive(storage, mine);
@@ -50,6 +55,18 @@ export function IdleSignOut() {
       if (next.kind === 'expired') {
         done = true;
         noteIdleSignOut(storage);
+        const session = adminSession();
+        const branch = selectedAdminBranchId();
+        // Signed out from another tab already: that one kept its page.
+        if (session && branch) {
+          const { pathname, search } = window.location;
+          keepPlace(storage, {
+            staff: staffKey(session.admin),
+            branch,
+            path: `${pathname}${search}`,
+            at: Date.now(),
+          });
+        }
         signOutRef.current();
         return;
       }

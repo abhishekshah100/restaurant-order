@@ -3,6 +3,7 @@ import type { Dish } from '@/types/menu';
 import type { Order } from '@/types/order';
 import { ledgerOf } from './adminPayments';
 import { minutesSince } from './adminService';
+import { canSeatLate } from './reservations';
 
 /*
  * The waiter home's extra panels, pure: the counters' second lines, the floor at a glance (with
@@ -135,12 +136,15 @@ export function inFloorFilter(
 const ARRIVING_WINDOW_MINUTES = 120;
 const ARRIVING_LATE_MINUTES = 60;
 
-/** Bookings still to come in the next two hours (and those up to an hour late), soonest first. */
+/**
+ * Bookings still to come in the next two hours and those up to an hour late, soonest first. A
+ * party marked a no-show meanwhile stays: it may yet turn up, and can still be seated.
+ */
 export function arrivingSoon(reservations: readonly Reservation[], now: Date): Reservation[] {
   const t = now.getTime();
   return reservations
     .filter((r) => {
-      if (r.status !== 'booked') return false;
+      if (r.status !== 'booked' && !canSeatLate(r, t)) return false;
       const at = Date.parse(r.at);
       return at <= t + ARRIVING_WINDOW_MINUTES * 60_000 && at >= t - ARRIVING_LATE_MINUTES * 60_000;
     })

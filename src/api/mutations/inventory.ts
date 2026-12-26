@@ -14,39 +14,73 @@ import type {
   WriteOffRequest,
   StockEntryRequest,
   UpdateIngredientRequest,
+  StockCount,
   UpdateStockRequest,
   WastageLine,
 } from '@/types/inventory';
 import type { PaymentProofRequest } from '../contracts';
 import { api } from '../endpoints';
-import { branchOf, refreshAfter } from '../refreshAfter';
+import { branchOf, refreshAfter, type Change } from '../refreshAfter';
+import { stockCountQuery } from '../queries';
 import { requireToken } from './shared';
 
 /* ---------- Inventory ---------- */
 
-/** A mutation on the branch's inventory that reads it all again afterwards. */
+/**
+ * A mutation on the branch's inventory that reads it all again afterwards. It's done once what's
+ * on screen is up to date (a row that stays there with its button), or with `closes` as soon as
+ * the server has it: its window closes, and doesn't stay up while every stock list loads again.
+ */
 function useInventoryMutation<V extends { branchId: string }, R>(
   call: (token: string, variables: V) => Promise<R>,
+  { closes = false }: { closes?: boolean } = {},
 ) {
   const client = useQueryClient();
   const token = useAdminToken();
   return useMutation({
     mutationFn: (variables: V) => call(requireToken(token), variables),
-    onSettled: (_data, _error, variables) =>
-      refreshAfter(client, 'stockChanged', branchOf(variables)),
+    onSettled: (_data, _error, variables) => {
+      const read = refreshAfter(client, 'stockChanged', branchOf(variables));
+      return closes ? undefined : read;
+    },
+  });
+}
+
+/**
+ * A stock count changed: the server answers with the whole count, so it's shown at once (Next
+ * goes to the next item, Apply can't be pressed twice), and the rest is read in the background.
+ */
+function useCountMutation<V extends { branchId: string }>(
+  changed: Change,
+  call: (token: string, variables: V) => Promise<StockCount>,
+) {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: (variables: V) => call(requireToken(token), variables),
+    onSuccess: (count, { branchId }) => {
+      client.setQueryData(stockCountQuery(token, branchId, count.id).queryKey, count);
+    },
+    onSettled: (_data, _error, { branchId }) => {
+      void refreshAfter(client, changed, branchId);
+    },
   });
 }
 
 /** POST …/inventory/opening: the first stock of items, at their cost (409 opening_done). */
 export const useOpeningStock = () =>
-  useInventoryMutation((token, v: { branchId: string; body: StockEntryRequest<OpeningLine> }) =>
-    api.openingStock(token, v.branchId, v.body),
+  useInventoryMutation(
+    (token, v: { branchId: string; body: StockEntryRequest<OpeningLine> }) =>
+      api.openingStock(token, v.branchId, v.body),
+    { closes: true },
   );
 
 /** POST …/inventory/adjustments: up or down by an amount, or to a count, with a reason. */
 export const useAdjustStock = () =>
-  useInventoryMutation((token, v: { branchId: string; body: StockEntryRequest<AdjustmentLine> }) =>
-    api.adjustStock(token, v.branchId, v.body),
+  useInventoryMutation(
+    (token, v: { branchId: string; body: StockEntryRequest<AdjustmentLine> }) =>
+      api.adjustStock(token, v.branchId, v.body),
+    { closes: true },
   );
 
 /** POST …/inventory/wastage: stock thrown away, and why. */
@@ -56,6 +90,7 @@ export const useWasteStock = () =>
       token,
       v: { branchId: string; body: StockEntryRequest<WastageLine> & { proofs?: string[] } },
     ) => api.wasteStock(token, v.branchId, v.body),
+    { closes: true },
   );
 
 /** PATCH …/inventory/batches/:id: a batch dated, coded or split. */
@@ -72,21 +107,24 @@ export const useWriteOffBatches = () =>
 
 /** POST …/inventory/counts: a count started (all, a category, or chosen items). */
 export const useStartCount = () =>
-  useInventoryMutation(
+  useCountMutation(
+    'stockChanged',
     (token, v: { branchId: string; body: Parameters<typeof api.startCount>[2] }) =>
       api.startCount(token, v.branchId, v.body),
   );
 
 /** PATCH …/inventory/counts/:id/lines: counted quantities, saved as staff go. */
 export const useSaveCountLines = () =>
-  useInventoryMutation(
+  useCountMutation(
+    'countSaved',
     (token, v: { branchId: string; id: string; lines: Parameters<typeof api.saveCountLines>[3] }) =>
       api.saveCountLines(token, v.branchId, v.id, v.lines),
   );
 
 /** POST …/inventory/counts/:id/submit | apply | cancel */
 export const useCountStep = () =>
-  useInventoryMutation(
+  useCountMutation(
+    'stockChanged',
     (
       token,
       v: {
@@ -100,8 +138,10 @@ export const useCountStep = () =>
 
 /** POST …/inventory/transfers: stock sent to another branch. */
 export const useSendTransfer = () =>
-  useInventoryMutation((token, v: { branchId: string; body: SendTransferRequest }) =>
-    api.sendTransfer(token, v.branchId, v.body),
+  useInventoryMutation(
+    (token, v: { branchId: string; body: SendTransferRequest }) =>
+      api.sendTransfer(token, v.branchId, v.body),
+    { closes: true },
   );
 
 /** POST …/inventory/transfers/:id/receive | cancel */
@@ -116,12 +156,15 @@ export const useTransferStep = () =>
         lines?: { ingredientId: string; received: number }[];
       },
     ) => api.transferStep(token, v.branchId, v.id, v.step, v.lines ? { lines: v.lines } : {}),
+    { closes: true },
   );
 
 /** POST …/inventory/production: a batch of a prepared item made. */
 export const useProduceStock = () =>
-  useInventoryMutation((token, v: { branchId: string; body: ProductionRequest }) =>
-    api.produceStock(token, v.branchId, v.body),
+  useInventoryMutation(
+    (token, v: { branchId: string; body: ProductionRequest }) =>
+      api.produceStock(token, v.branchId, v.body),
+    { closes: true },
   );
 
 /**
@@ -148,8 +191,9 @@ export const useSetFoodCostTarget = () =>
 /** PATCH …/inventory/settings { soldOut }: what stock does with a dish it can't make. */
 /** POST …/inventory/made: rounds the kitchen never moved, made after all. */
 export const useMarkMade = () =>
-  useInventoryMutation((token, v: { branchId: string; rounds: string[] }) =>
-    api.markMade(token, v.branchId, v.rounds),
+  useInventoryMutation(
+    (token, v: { branchId: string; rounds: string[] }) => api.markMade(token, v.branchId, v.rounds),
+    { closes: true },
   );
 
 export const useSetSoldOutMode = () =>

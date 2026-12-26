@@ -529,6 +529,22 @@ export const usePurchaseOrders = (
 export const usePurchaseOrder = (branchId: string | undefined, id: string) =>
   useQuery({ ...purchaseOrderQuery(useAdminToken(), branchId, id), enabled: Boolean(id) });
 
+/**
+ * A delivery being received: the orders, and the one it's for (none without an id), read now and
+ * not taken from an earlier read: one may have been sent, or part received, on another screen.
+ */
+export function useOrdersToReceive(branchId: string | undefined, id: string) {
+  const token = useAdminToken();
+  return {
+    orders: useQuery({ ...purchaseOrdersQuery(token, branchId, {}), staleTime: 0 }),
+    order: useQuery({
+      ...purchaseOrderQuery(token, branchId, id),
+      enabled: Boolean(id),
+      staleTime: 0,
+    }),
+  };
+}
+
 export const useReceipts = (
   branchId: string | undefined,
   range: { from?: string; to?: string },

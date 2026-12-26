@@ -1,8 +1,16 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider, useToast } from '@/context/ToastContext';
-import { ACTION_TOAST_MS, ERROR_TOAST_MS, TOAST_EXIT_MS, TOAST_MS } from '@/lib/constants';
+import {
+  ACTION_TOAST_MS,
+  CHOICE_TOAST_MS,
+  ERROR_TOAST_MS,
+  TOAST_EXIT_MS,
+  TOAST_MS,
+} from '@/lib/constants';
 import { ApiTestProvider } from '../apiState';
+
+const onUntil = vi.fn();
 
 function Trigger() {
   const { showToast } = useToast();
@@ -19,6 +27,17 @@ function Trigger() {
       </button>
       <button type="button" onClick={() => showToast("Couldn't save", { tone: 'error' })}>
         Error
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          showToast('Dahi Kebab is sold out', {
+            actionLabel: 'Undo',
+            more: { label: 'Until…', onAction: onUntil },
+          })
+        }
+      >
+        Choice
       </button>
     </>
   );
@@ -58,6 +77,16 @@ describe('ToastProvider', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Error' }));
     wait(ERROR_TOAST_MS - 100);
     expect(screen.getByText("Couldn't save")).toBeInTheDocument();
+  });
+
+  it('gives a message with two things to do the time to choose, and does the one tapped', () => {
+    setup('Choice');
+    wait(CHOICE_TOAST_MS - 100);
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Until…' }));
+    expect(onUntil).toHaveBeenCalledTimes(1);
+    wait(TOAST_EXIT_MS);
+    expect(screen.queryByText('Dahi Kebab is sold out')).not.toBeInTheDocument();
   });
 
   it('closes with ✕ or a swipe', () => {

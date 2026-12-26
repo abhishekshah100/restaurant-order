@@ -1,0 +1,82 @@
+/* Several dishes at once: the buttons over the narrowed list, and the ticked list they open. */
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 45%, var(--surface));
+}
+
+@media (min-width: 768px) {
+  .bar {
+    padding: 10px 20px;
+  }
+}
+
+.body {
+  display: grid;
+  gap: 8px;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.chips {
+  display: flex;
+  gap: 6px;
+}
+
+.all {
+  min-height: 36px;
+  margin-left: auto;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--brand-600);
+  font: var(--font-small-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.all:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.dish {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font: var(--font-label);
+  cursor: pointer;
+}
+
+.dish input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--brand-600);
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

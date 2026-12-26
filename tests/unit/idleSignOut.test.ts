@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   ACTIVE_KEY,
   clearIdleSignOut,
+  clearPlace,
   IDLE_LIMIT_MS,
   idleState,
+  keepPlace,
   noteIdleSignOut,
+  PLACE_KEPT_MS,
+  placeOf,
   readLastActive,
   signedOutIdle,
   writeLastActive,
@@ -56,5 +60,29 @@ describe('idle sign-out', () => {
     // Blocked storage never throws.
     expect(readLastActive(null)).toBeNull();
     expect(signedOutIdle(null)).toBe(false);
+  });
+
+  it('remembers the page for the same person and the same shift only', () => {
+    const storage = memoryStorage();
+    const place = {
+      staff: 'staff-1',
+      branch: 'ktm-thamel',
+      path: '/admin/dashboard/tables/view/?table=5',
+      at: last,
+    };
+    expect(placeOf(storage, 'staff-1', last)).toBeNull();
+    keepPlace(storage, place);
+    expect(placeOf(storage, 'staff-1', last + 60_000)).toEqual(place);
+    expect(placeOf(storage, 'staff-2', last + 60_000)).toBeNull();
+    expect(placeOf(storage, undefined, last + 60_000)).toBeNull();
+    expect(placeOf(storage, 'staff-1', last + PLACE_KEPT_MS)).toBeNull();
+    // The device's clock was put back since: not trusted.
+    expect(placeOf(storage, 'staff-1', last - 1)).toBeNull();
+    clearPlace(storage);
+    expect(placeOf(storage, 'staff-1', last)).toBeNull();
+    // Only ever a page of the staff app, whatever is stored.
+    keepPlace(storage, { ...place, path: 'https://example.com/' });
+    expect(placeOf(storage, 'staff-1', last)).toBeNull();
+    expect(placeOf(null, 'staff-1', last)).toBeNull();
   });
 });

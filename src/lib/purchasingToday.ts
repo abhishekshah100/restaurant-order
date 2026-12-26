@@ -36,15 +36,19 @@ export function setupProgress(input: {
 
 /** Orders still to come in (approved or sent, or part come). */
 const COMING = new Set(['approved', 'sent', 'partly_received']);
+/** The supplier has them: they can arrive any day when none was set. */
+const WITH_SUPPLIER = new Set(['sent', 'partly_received']);
+/** Sorts orders without a day after the dated ones. */
+const NO_DAY = '9999';
 
 export interface TodayWork {
   /** Waiting for someone to approve them. */
   toApprove: PurchaseOrder[];
   /** Approved but not sent to the supplier yet. */
   toSend: PurchaseOrder[];
-  /** Expected today, or earlier and not fully in: to receive. */
+  /** Expected today, or earlier and not fully in; then those sent without a day. To receive. */
   arriving: PurchaseOrder[];
-  /** Of those, expected before today. */
+  /** Of those, expected before today (never one without a day). */
   late: number;
   /** Delivered prices to confirm, or far above what was expected. */
   pricesToCheck: PriceChange[];
@@ -58,8 +62,12 @@ export function todayWork(
 ): TodayWork {
   const oldest = (a: PurchaseOrder, b: PurchaseOrder) => a.number - b.number;
   const arriving = orders
-    .filter((o) => COMING.has(o.status) && o.expectedOn !== undefined && o.expectedOn <= today)
-    .sort((a, b) => (a.expectedOn ?? '').localeCompare(b.expectedOn ?? '') || oldest(a, b));
+    .filter((o) =>
+      o.expectedOn === undefined
+        ? WITH_SUPPLIER.has(o.status)
+        : COMING.has(o.status) && o.expectedOn <= today,
+    )
+    .sort((a, b) => (a.expectedOn ?? NO_DAY).localeCompare(b.expectedOn ?? NO_DAY) || oldest(a, b));
   return {
     toApprove: orders.filter((o) => o.status === 'draft' && o.needsApproval).sort(oldest),
     toSend: orders.filter((o) => o.status === 'approved').sort(oldest),

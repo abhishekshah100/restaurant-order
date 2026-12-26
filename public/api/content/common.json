@@ -213,7 +213,7 @@
       "save": "Save and continue",
       "failed": "Couldn't save your password. Try again."
     },
-    "idleSignedOut": "You were signed out because nobody used the screen for {minutes} minutes. This keeps the account safe on shared devices. Sign in again to carry on."
+    "idleSignedOut": "You were signed out because nobody used the screen for {minutes} minutes. This keeps the account safe on shared devices. Sign in again to go back to the page you were on."
   },
   "adminIdle": {
     "title": "Still there?",
@@ -1029,6 +1029,7 @@
       },
       "table": "Table {tables}",
       "late": "Late by {count} min",
+      "noShow": "No-show · {count} min late",
       "inMinutes": "In {count} min",
       "now": "Due now",
       "seat": "Seat",
@@ -1151,10 +1152,11 @@
     },
     "soldOutSheet": {
       "title": "Mark sold out",
-      "body": "Find the dish, then choose until when.",
+      "body": "Tap a dish when it runs out. Guests see it within a minute.",
       "search": "Search dishes",
       "none": "No dish matches.",
-      "pick": "{dish}: change"
+      "pick": "{dish}: change",
+      "mark": "Mark {dish} sold out"
     },
     "taken": {
       "open": "Payments",
@@ -3867,6 +3869,10 @@
       "titleDirect": "Receive without an order",
       "whichIntro": "What has arrived? Pick the order it's for.",
       "noneOnTheWay": "No orders are on the way. You can still record something you bought without an order.",
+      "ordersLoading": "Looking for orders on the way…",
+      "ordersFailed": "Couldn't load the orders on the way. Try again before you choose “Bought without an order”.",
+      "orderLoading": "Loading this order…",
+      "orderFailed": "Couldn't load this order.",
       "direct": "Bought without an order",
       "directHint": "From the market, the milk van, or anyone not ordered in the app.",
       "changeSource": "Back to what arrived",
@@ -4054,6 +4060,7 @@
       "suppliers": "Suppliers",
       "dueToday": "due today",
       "lateSince": "late, was due {date}",
+      "noDay": "no day set",
       "setup": {
         "title": "Set up purchasing",
         "intro": "Four short steps. After that, the app tells you what to buy and from whom.",
@@ -4087,7 +4094,7 @@
       },
       "arriving": {
         "title": "Arriving",
-        "hint": "Due today. Receive them when they come.",
+        "hint": "Receive them when they come.",
         "late": {
           "one": "1 is late.",
           "other": "{count} are late."
@@ -4414,7 +4421,41 @@
         "offToday": "{dish} is off for today"
       },
       "undo": "Undo",
+      "until": "Until…",
       "undone": "{dish} is back as it was"
+    },
+    "several": {
+      "soldOut": "Mark {count} sold out",
+      "back": "Put {count} back",
+      "title": {
+        "soldOut": "Mark sold out",
+        "back": "Put back on the menu"
+      },
+      "hint": "Untick any you want to leave as they are.",
+      "howLong": "For how long",
+      "now": "For now",
+      "today": "Rest of today",
+      "tickAll": "Tick all",
+      "untickAll": "Untick all",
+      "done": {
+        "available": {
+          "one": "{count} dish is back on the menu",
+          "other": "{count} dishes are back on the menu"
+        },
+        "soldOut": {
+          "one": "{count} dish is sold out",
+          "other": "{count} dishes are sold out"
+        },
+        "offToday": {
+          "one": "{count} dish is off for today",
+          "other": "{count} dishes are off for today"
+        }
+      },
+      "some": "{done}. Couldn't change: {dishes}. Try again.",
+      "undone": {
+        "one": "{count} dish is back as it was",
+        "other": "{count} dishes are back as they were"
+      }
     },
     "editor": {
       "station": "Made at",
@@ -4944,15 +4985,20 @@
         "one": "{count} guest",
         "other": "{count} guests"
       },
-      "guestItem": "guest",
+      "partyMore": "{count}+",
+      "partyMoreLabel": "{count} guests or more",
       "when": "When",
       "day": "Day",
       "time": "Time",
-      "timePlaceholder": "Pick a time",
+      "timeExact": "Exact time",
       "noTimes": "No times left on this day. Pick another day.",
       "length": "Hold the table for",
       "table": "Tables",
       "tableHint": "Tap tables to seat the party, in one area. The best fit is marked.",
+      "tableChosen": "The best fit is chosen for you. Tap a table to pick your own.",
+      "loadingTables": "Checking which tables are free…",
+      "noFit": "No free table fits this party then. Tap tables yourself, or try another time.",
+      "chosenTaken": "Someone else just booked that table. Check the table now, then book again.",
       "pickTimeFirst": "Pick a time first to see which tables are free.",
       "bestFit": "Best fit",
       "inUse": "Guests at it now",

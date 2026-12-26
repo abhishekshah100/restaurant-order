@@ -1,9 +1,10 @@
 /*
  * The kitchen board: one row of tools, then the lanes (New in violet, Cooking amber, Ready blue:
  * red is kept for late). Each lane is a quiet panel with a coloured top edge and a pinned
- * header (icon, name, hint, count), so the tickets stand out on it. Below 1024px one lane at a
- * time (tabs pick it; two tickets to a row from 768px). From 1024px the three lanes side by
- * side in three equal, fixed columns, each scrolling on its own. All day opens as a side panel.
+ * header (icon, name, hint, count), so the tickets stand out on it. Below 1024px two tabs: New
+ * and Cooking as one list, and Ready (two tickets to a row from 768px). From 1024px the three
+ * lanes side by side in three equal, fixed columns, each scrolling on its own. All day opens as a
+ * side panel.
  */
 
 .page {
@@ -221,8 +222,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--line);
@@ -231,8 +231,10 @@
 }
 
 .laneTab {
-  --lane: var(--reserved);
+  --lane: var(--gold);
+  flex: 1 1 auto;
   min-height: 42px;
+  padding: 0 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -243,10 +245,6 @@
   color: var(--ink-2);
   font: 600 14px/20px var(--f-ui);
   cursor: pointer;
-}
-
-.laneTab[data-lane='cooking'] {
-  --lane: var(--gold);
 }
 
 .laneTab[data-lane='ready'] {
@@ -268,6 +266,16 @@
   font-variant-numeric: tabular-nums;
 }
 
+.laneTabNew {
+  padding: 1px 8px;
+  border-radius: var(--r-pill);
+  background: var(--reserved);
+  color: var(--kitchen-on-solid, var(--white));
+  font: 700 12px/18px var(--f-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .laneTab:focus-visible {
   box-shadow: var(--focus);
 }
@@ -279,22 +287,18 @@
 
 .lane {
   --lane: var(--reserved);
-  display: none;
+  display: grid;
   min-width: 0;
   align-content: start;
   gap: 12px;
 }
 
-.lane[data-lane='cooking'] {
+.lane:is([data-lane='cooking'], [data-lane='toCook']) {
   --lane: var(--gold);
 }
 
 .lane[data-lane='ready'] {
   --lane: var(--info);
-}
-
-.current {
-  display: grid;
 }
 
 /* Below 1024px the tabs name the lane: its header stays for screen readers only. */
@@ -426,10 +430,6 @@
 }
 
 @media (min-width: 1024px) {
-  .laneSwitch {
-    display: none;
-  }
-
   /* Three equal, fixed columns filling the screen under the tools; each scrolls on its own. */
   .lanes {
     grid-template-columns: repeat(3, minmax(0, 1fr));

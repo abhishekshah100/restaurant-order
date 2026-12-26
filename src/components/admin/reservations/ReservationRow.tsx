@@ -1,6 +1,6 @@
 import { useContent } from '@/api/hooks';
 import { Icon } from '@/components/ui';
-import { bookingTables, canSeat, isUnmarked, reservationState } from '@/lib/reservations';
+import { bookingTables, canSeatNow, reservationState } from '@/lib/reservations';
 import type { Reservation } from '@/types/admin';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useReservationText } from './useReservationText';
@@ -9,7 +9,8 @@ import styles from './ReservationRow.module.css';
 /**
  * One booking in a list: its day and time (and how long the table is held), the guest, party, table and
  * mobile, its note, its state toned (booked, arriving soon, late, seated, cancelled, no-show),
- * and Seat once the guests can be seated. The row opens the booking.
+ * and Seat once the guests can be seated (a no-show too, while its booked time runs). The row
+ * opens the booking.
  */
 export function ReservationRow({
   reservation: r,
@@ -32,6 +33,7 @@ export function ReservationRow({
   const text = useReservationText();
   const state = reservationState(r, now);
   const stateText = text.state(r, now);
+  const seatable = canSeatNow(r, now);
   const time = clock.dateTime(r.at);
   const meta = [
     text.guests(r.partySize),
@@ -40,7 +42,7 @@ export function ReservationRow({
   ];
 
   return (
-    <li className={styles.row} data-state={state}>
+    <li className={styles.row} data-state={state} data-seatable={seatable || undefined}>
       <span className={styles.time} aria-hidden="true">
         <span className={styles.day}>{clock.date(r.at)}</span>
         <span className={styles.clock}>{clock.time(r.at)}</span>
@@ -78,8 +80,7 @@ export function ReservationRow({
       </span>
 
       <div className={styles.end}>
-        {/* Not once the hold is over (the history): the booking's popup can still mark it. */}
-        {can('reservations.manage') && canSeat(r, now) && !isUnmarked(r, now) ? (
+        {can('reservations.manage') && seatable ? (
           <button
             type="button"
             className={styles.seat}

@@ -9,6 +9,8 @@ import { useBranchTimes } from '@/hooks/useBranchTimes';
 import { dayPeriod } from '@/lib/adminService';
 import { cx } from '@/lib/cx';
 import { firstName } from '@/lib/service';
+import type { Dish } from '@/types/menu';
+import { useSoldOut } from '../menu/useSoldOut';
 import type { PadTarget } from '../orderPad/OrderPad';
 import { PhoneOrderButton } from '../orderPad/PhoneOrderButton';
 import type { EditorTarget } from '../reservations/ReservationEditor';
@@ -21,6 +23,10 @@ const SoldOutSheet = dynamic(() => import('./SoldOutSheet').then((m) => m.SoldOu
   ssr: false,
   loading: () => <LoadingSignal />,
 });
+const AvailabilityDialog = dynamic(
+  () => import('../menu/AvailabilityDialog').then((m) => m.AvailabilityDialog),
+  { ssr: false, loading: () => <LoadingSignal /> },
+);
 const TablePickDialog = dynamic(() => import('./TablePickDialog').then((m) => m.TablePickDialog), {
   ssr: false,
   loading: () => <LoadingSignal />,
@@ -38,7 +44,7 @@ const ReservationEditor = dynamic(
  * The top of the waiter home: today's date, "Good evening, Abhishek", when it opens again while
  * closed, and the quick actions this person may use: New order (pick a table, then the
  * order pad), Phone order (takeaway or delivery for a customer who called), New reservation, and
- * Mark sold out (the menu's switches).
+ * Mark sold out (a tap on the dish that ran out).
  */
 export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: string }) {
   const t = useContent('common');
@@ -48,6 +54,9 @@ export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: s
   const [pad, setPad] = useState<PadTarget | null>(null);
   const [booking, setBooking] = useState<EditorTarget | null>(null);
   const [soldOut, setSoldOut] = useState(false);
+  /** A dish whose availability is being changed: how long it's sold out, or back on. */
+  const [changing, setChanging] = useState<{ dish: Dish; until?: boolean } | null>(null);
+  const setAvailability = useSoldOut((dish) => setChanging({ dish, until: true }));
   const greeting = now ? t(`adminHome.greeting.${dayPeriod(now, branch.timezone)}`) : null;
   const name = adminName ? firstName(adminName) : '';
 
@@ -117,7 +126,23 @@ export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: s
       )}
       {pad && <OrderPad target={pad} onClose={() => setPad(null)} />}
       {booking && <ReservationEditor target={booking} onClose={() => setBooking(null)} />}
-      {soldOut && <SoldOutSheet onClose={() => setSoldOut(false)} />}
+      {soldOut && (
+        <SoldOutSheet
+          onClose={() => setSoldOut(false)}
+          onChange={setAvailability}
+          onOpen={(dish) => {
+            setSoldOut(false);
+            setChanging({ dish });
+          }}
+        />
+      )}
+      {changing && (
+        <AvailabilityDialog
+          dish={changing.dish}
+          initial={changing.until ? 'soldOutUntil' : undefined}
+          onClose={() => setChanging(null)}
+        />
+      )}
     </header>
   );
 }

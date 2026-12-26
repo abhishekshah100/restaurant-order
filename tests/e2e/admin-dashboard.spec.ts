@@ -161,14 +161,12 @@ test('mark a dish sold out from the home, Undo, and the money taken today', asyn
   await expect(taken).toContainText('Online');
   await expect(taken).toContainText('In person');
 
-  // Search, tap the dish, Save (it starts at Sold out); Undo puts it back.
+  // Search and tap the dish: sold out. Undo puts it back.
   await page.getByRole('button', { name: 'Mark sold out' }).click();
   const sheet = page.getByRole('dialog', { name: 'Mark sold out' });
   await sheet.getByRole('searchbox', { name: 'Search dishes' }).fill('dahi');
-  await sheet.getByRole('button', { name: 'Dahi Kebab: change' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Dahi Kebab' });
-  await expect(dialog.getByRole('radio', { name: /^Sold out\b/ }).first()).toBeChecked();
-  await dialog.getByRole('button', { name: 'Save' }).click();
+  await sheet.getByRole('button', { name: 'Mark Dahi Kebab sold out' }).click();
+  await expect(sheet).toBeHidden();
   const saved = page.getByRole('status').filter({ hasText: 'Dahi Kebab is sold out' });
   await expect(saved).toBeVisible();
   const tonight = page.getByRole('region', { name: /^Not available tonight/ });

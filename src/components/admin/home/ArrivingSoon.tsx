@@ -6,7 +6,7 @@ import { Button, Icon } from '@/components/ui';
 import { arrivingSoon } from '@/lib/adminHome';
 import { ADMIN_LINKS } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
-import { bookingTables, canSeat, lateBy } from '@/lib/reservations';
+import { bookingTables, canSeatNow } from '@/lib/reservations';
 import { minutesSince } from '@/lib/adminService';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useReservationStatus } from '../reservations/useReservationStatus';
@@ -15,7 +15,8 @@ import styles from './HomePanels.module.css';
 /**
  * Arriving soon: today's bookings in the next two hours (and those up to an hour late), soonest
  * first: time, who, how many, which table, the note (birthday, allergy), how soon or how late,
- * and Seat once they can sit. Hidden when there are none; only for those who handle bookings.
+ * and Seat once they can sit. A party marked a no-show meanwhile stays, saying so: it may still
+ * come. Hidden when there are none; only for those who handle bookings.
  */
 export function ArrivingSoon({ now }: { now: Date | null }) {
   const t = useContent('common');
@@ -42,7 +43,7 @@ export function ArrivingSoon({ now }: { now: Date | null }) {
       </header>
       <ul className={styles.list}>
         {soon.map((r) => {
-          const late = lateBy(r, now.getTime());
+          const late = minutesSince(r.at, now);
           // Minutes until it's due (0 once it is).
           const inMinutes = minutesSince(now.toISOString(), new Date(r.at));
           const tables = bookingTables(r).join(' + ');
@@ -61,14 +62,16 @@ export function ArrivingSoon({ now }: { now: Date | null }) {
                   <span className={styles.note}>{t('adminHome.queue.note', { note: r.note })}</span>
                 )}
                 <span className={cx(styles.when, late > 0 && styles.late)}>
-                  {late > 0
-                    ? t('adminHome.arriving.late', { count: late })
-                    : inMinutes > 0
-                      ? t('adminHome.arriving.inMinutes', { count: inMinutes })
-                      : t('adminHome.arriving.now')}
+                  {r.status === 'noShow'
+                    ? t('adminHome.arriving.noShow', { count: late })
+                    : late > 0
+                      ? t('adminHome.arriving.late', { count: late })
+                      : inMinutes > 0
+                        ? t('adminHome.arriving.inMinutes', { count: inMinutes })
+                        : t('adminHome.arriving.now')}
                 </span>
               </span>
-              {canSeat(r, now.getTime()) && (
+              {canSeatNow(r, now.getTime()) && (
                 <Button
                   size="sm"
                   variant="secondary"

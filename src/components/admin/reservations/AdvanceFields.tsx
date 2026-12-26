@@ -107,16 +107,12 @@ export function AdvanceFields({
           }
         />
         {held ? (
-          <p className={styles.lengthField}>
+          <p className={styles.field}>
             <span className={styles.label}>{t('adminReservations.editor.advance.method')}</span>
             <span>{methodName(held.method)}</span>
           </p>
         ) : (
-          <div
-            role="radiogroup"
-            aria-labelledby="res-advance-method"
-            className={styles.lengthField}
-          >
+          <div role="radiogroup" aria-labelledby="res-advance-method" className={styles.field}>
             <span id="res-advance-method" className={styles.label}>
               {t('adminReservations.editor.advance.method')}
             </span>

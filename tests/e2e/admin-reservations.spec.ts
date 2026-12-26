@@ -1,10 +1,17 @@
-import { expect, test, adminSignIn, installClock, pickOption } from './helpers';
+import type { Locator } from '@playwright/test';
+import { expect, test, adminSignIn, installClock } from './helpers';
 
 /**
  * Reservations: a table booked for tonight from the Reservations page (the form's checks, the
- * best fit, a table booked then can't be picked twice), the table reserved on the floor plan,
- * the guests seated from the table's page, and a booking for tomorrow cancelled.
+ * best fit chosen by itself, a table booked then can't be picked twice), the table reserved on
+ * the floor plan, the guests seated from the table's page, and a booking for tomorrow cancelled.
  */
+
+/** Picks a time in the booking form: the hour, then the minutes unless it's on the hour. */
+async function pickTime(form: Locator, hour: string, exact?: string) {
+  await form.getByRole('button', { name: hour, exact: true }).click();
+  if (exact) await form.getByRole('button', { name: exact, exact: true }).click();
+}
 
 test('book a table, see it reserved, seat the guests and cancel another booking', async ({
   page,
@@ -25,13 +32,13 @@ test('book a table, see it reserved, seat the guests and cancel another booking'
 
   await form.getByLabel('Name').fill('Rahul Mehta');
   await form.getByLabel('Mobile').fill('9876501234');
-  await form.getByRole('button', { name: 'Add one guest' }).click();
-  await form.getByRole('button', { name: 'Add one guest' }).click();
-  await expect(form.getByText('4 guests', { exact: true })).toBeVisible();
-  await pickOption(form.getByLabel('Time'), '7:00 PM');
-  // The smallest free table for four is suggested.
-  await expect(form.getByRole('button', { name: /^Table 2, 4 seats, Best fit$/ })).toBeVisible();
+  await form.getByRole('button', { name: '4 guests', exact: true }).click();
+  await pickTime(form, '7 PM');
+  // The smallest free table for four is chosen; another is one tap away.
+  const bestFit = form.getByRole('button', { name: /^Table 2, 4 seats, Best fit$/ });
+  await expect(bestFit).toHaveAttribute('aria-pressed', 'true');
   await form.getByRole('button', { name: /^Table 6, 4 seats/ }).click();
+  await expect(bestFit).toHaveAttribute('aria-pressed', 'false');
   await form.getByLabel('Note').fill('Anniversary');
   await form.getByRole('button', { name: 'Book table' }).click();
   await expect(
@@ -47,7 +54,7 @@ test('book a table, see it reserved, seat the guests and cancel another booking'
   // Table 6 can't be booked again then.
   await page.getByRole('button', { name: 'New reservation' }).click();
   form = page.getByRole('dialog', { name: 'New reservation' });
-  await pickOption(form.getByLabel('Time'), '7:30 PM');
+  await pickTime(form, '7 PM', '7:30 PM');
   await expect(
     form.getByRole('button', { name: /^Table 6, 4 seats, Booked 15 Oct 2026, 7:00 PM/ }),
   ).toBeDisabled();
@@ -69,7 +76,7 @@ test('book a table, see it reserved, seat the guests and cancel another booking'
   await form.getByLabel('Name').fill('Isha Verma');
   await form.getByLabel('Mobile').fill('9876505678');
   await form.getByRole('button', { name: /^Tomorrow/ }).click();
-  await pickOption(form.getByLabel('Time'), '8:00 PM');
+  await pickTime(form, '8 PM');
   await expect(form.getByRole('button', { name: /^Table 6, 4 seats/ })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -143,11 +150,18 @@ test('today and tomorrow as tiles, any later day from the calendar', async ({ pa
   // In the booking form, Esc closes the calendar, not the form; a day picked there is booked.
   await page.getByRole('button', { name: 'New reservation' }).click();
   const form = page.getByRole('dialog', { name: 'New reservation' });
+  // It opens on the day being looked at.
+  await expect(form.getByRole('button', { name: /^Fri 20 Nov/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await form.getByRole('button', { name: 'Pick a date' }).click();
   await page.keyboard.press('Escape');
   await expect(form.getByRole('grid')).toBeHidden();
   await expect(form).toBeVisible();
   await form.getByRole('button', { name: 'Pick a date' }).click();
+  // Its calendar opens on that day's month.
+  await form.getByRole('button', { name: 'Previous month' }).click();
   await form.getByRole('button', { name: /^Sat 24 Oct/ }).click();
   await expect(form.getByRole('button', { name: /^Sat 24 Oct/ })).toHaveAttribute(
     'aria-pressed',
@@ -155,7 +169,7 @@ test('today and tomorrow as tiles, any later day from the calendar', async ({ pa
   );
   await form.getByLabel('Name').fill('Asha Rao');
   await form.getByLabel('Mobile').fill('9876509012');
-  await pickOption(form.getByLabel('Time'), '8:00 PM');
+  await pickTime(form, '8 PM');
   await form.getByRole('button', { name: /^Table 2, 4 seats/ }).click();
   await form.getByRole('button', { name: 'Book table' }).click();
   await expect(

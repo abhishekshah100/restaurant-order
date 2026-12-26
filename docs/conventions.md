@@ -146,9 +146,10 @@ Accessibility is part of the definition of done, not a later pass.
 - **Live regions:** toasts, quantity changes, filter result counts and order status changes use
   `aria-live`. Countdowns are not announced every second: announce when they start and when the
   state changes.
-- **Toasts:** a compact pill (icon, message, its action, ✕), one at a time; it can be swiped
-  away down or sideways. Hovering or focusing a toast pauses it, so its action (Undo) is
-  reachable by keyboard (WCAG 2.2.1). Durations by kind are in `src/lib/constants.ts`.
+- **Toasts:** a compact pill (icon, message, its action, ✕), one at a time; with a second action
+  (`more`: Undo and Until…), a card with both under the message. It can be swiped away down or
+  sideways. Hovering or focusing a toast pauses it, so its action (Undo) is reachable by keyboard
+  (WCAG 2.2.1). Durations by kind are in `src/lib/constants.ts`.
 - **Dialogs:** use `Dialog` from `components/ui`; it provides the focus trap, Escape, scroll lock
   and focus return. Do not build ad-hoc overlays.
 - **Motion:** `prefers-reduced-motion` turns animations off globally.
@@ -213,7 +214,10 @@ const symbol = branch.id === 'ktm-thamel' ? 'रू' : '₹';
 - **Refresh through `refreshAfter`.** A mutation or live event names its change
   (`refreshAfter(client, 'paymentTaken', branchId)`); a new screen adds its query key to `READS`
   and the changes that touch it in [`src/api/refreshAfter.ts`](../src/api/refreshAfter.ts).
-  Never call `invalidateQueries` or `refetch` from a page or component.
+  Never call `invalidateQueries` or `refetch` from a page or component (a Try again button on a
+  failed read may `refetch`). `onSettled` returns that reading when the row stays on screen with its
+  button, so it can't be pressed on old data; for a window that closes it doesn't
+  (`void refreshAfter(…)`), so a slow connection doesn't keep it open.
 - **Dish cards share branch values.** Per-dish UI on guest pages reads money, offers and
   `canAdd` from `useDishCardShared()` (`DishCardProvider`), not `useBranch()` per card.
 - **Heavy libraries load on demand.** `html2canvas` and `jsPDF` are imported with `import()` when

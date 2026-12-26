@@ -11,13 +11,21 @@ import {
   type ReactNode,
 } from 'react';
 import { ToastRegion, type ToastData } from '@/components/ui';
-import { ACTION_TOAST_MS, ERROR_TOAST_MS, TOAST_EXIT_MS, TOAST_MS } from '@/lib/constants';
+import {
+  ACTION_TOAST_MS,
+  CHOICE_TOAST_MS,
+  ERROR_TOAST_MS,
+  TOAST_EXIT_MS,
+  TOAST_MS,
+} from '@/lib/constants';
 
 interface ShowToastOptions {
   tone?: ToastData['tone'];
   icon?: ToastData['icon'];
   actionLabel?: string;
   onAction?: () => void;
+  /** A second thing to do, after the first ("Until…" beside Undo). */
+  more?: ToastData['more'];
   duration?: number;
 }
 
@@ -69,6 +77,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         icon: options.icon,
         actionLabel: options.actionLabel,
         onAction: options.onAction,
+        more: options.more,
       };
       // Newest wins: it replaces any toast on screen and keeps the bottom clear.
       setToasts([toast]);
@@ -77,9 +86,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         options.duration ??
         (options.tone === 'error'
           ? ERROR_TOAST_MS
-          : options.actionLabel
-            ? ACTION_TOAST_MS
-            : TOAST_MS);
+          : options.more
+            ? CHOICE_TOAST_MS
+            : options.actionLabel
+              ? ACTION_TOAST_MS
+              : TOAST_MS);
       if (remaining.current !== null) remaining.current = duration;
       else schedule(id, duration);
     },

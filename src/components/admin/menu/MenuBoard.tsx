@@ -7,7 +7,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useBranchMenu } from '@/api/adminDashboard';
 import { useContent } from '@/api/hooks';
-import { useReorderDishes, useSetDishAvailability } from '@/api/mutations';
+import { useReorderDishes } from '@/api/mutations';
 import { Button, Chip, Dialog, EmptyState, Icon, SearchField } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { menuCounts, menuSections, moveItem, type MenuStatusFilter } from '@/lib/adminMenu';
@@ -17,6 +17,8 @@ import { OptionsList } from '../OptionsList';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { PlanLimitNote, usePlanRoom } from '../shell/PlanLimit';
 import { MenuDishRow } from './MenuDishRow';
+import { SeveralDishes } from './SeveralDishes';
+import { useSoldOut } from './useSoldOut';
 import styles from './MenuBoard.module.css';
 
 // Popups: each downloaded the first time it opens.
@@ -51,7 +53,7 @@ const DishEditor = dynamic(() => import('./DishEditor').then((m) => m.DishEditor
 });
 
 type Open =
-  | { kind: 'availability'; dish: Dish; offFirst: boolean }
+  | { kind: 'availability'; dish: Dish; until?: boolean }
   | { kind: 'edit'; dish?: Dish }
   | { kind: 'recipe'; slug: string }
   | { kind: 'categories' }
@@ -66,9 +68,10 @@ const STATES = ['available', 'soldOut', 'offToday'] as const;
  * /admin/dashboard/menu/: the branch's menu for every member of staff. A summary line ("56
  * dishes · 54 available · 1 sold out"; each state taps to show only those), Categories, More
  * (search suggestions, reorder a category's dishes) and Add dish; then search and the category
- * chips, and a row per dish: one switch with its state in words, tap the dish to edit. A simple
- * menu (one category) shows no categories at all: one list. Changes reach guests' menus within
- * a minute. Read from GET /branches/:id/menu.
+ * chips, and a row per dish: one switch (sold out, or back, in a tap) with its state in words,
+ * tap the dish to edit. Narrowed to a few, they can be marked together. A simple menu (one
+ * category) shows no categories at all: one list. Changes reach guests' menus within a minute.
+ * Read from GET /branches/:id/menu.
  */
 export function MenuBoard() {
   const t = useContent('common');
@@ -88,7 +91,9 @@ export function MenuBoard() {
   /** While reordering a category: its dishes' slugs in the new order. */
   const [order, setOrder] = useState<string[] | null>(null);
   const { showToast } = useToast();
-  const setAvailability = useSetDishAvailability();
+  const setAvailability = useSoldOut((dish) =>
+    setOpen({ kind: 'availability', dish, until: true }),
+  );
   const reorderDishes = useReorderDishes();
 
   const saveOrder = () => {
@@ -100,23 +105,6 @@ export function MenuBoard() {
           setOrder(null);
           showToast(t('adminMenu.reordered'), { tone: 'success' });
         },
-        onError: () => showToast(t('adminMenu.failed'), { tone: 'error' }),
-      },
-    );
-  };
-
-  const onSwitch = (dish: Dish, on: boolean) => {
-    if (!on) {
-      setOpen({ kind: 'availability', dish, offFirst: true });
-      return;
-    }
-    setAvailability.mutate(
-      { branchId: branch.id, slug: dish.slug, body: { availability: { status: 'available' } } },
-      {
-        onSuccess: () =>
-          showToast(t('adminMenu.availability.toast.available', { dish: dish.name }), {
-            tone: 'success',
-          }),
         onError: () => showToast(t('adminMenu.failed'), { tone: 'error' }),
       },
     );
@@ -135,6 +123,7 @@ export function MenuBoard() {
         ]
       : menuSections(menu, { status, category, query });
     const simple = menu.categories.length === 1;
+    const narrowed = !order && (status !== 'all' || category !== 'all' || query.trim() !== '');
     const startReorder = (id: CategoryId) => {
       setStatus('all');
       setQuery('');
@@ -260,6 +249,13 @@ export function MenuBoard() {
             )}
           </div>
 
+          {narrowed && (
+            <SeveralDishes
+              dishes={sections.flatMap((section) => section.dishes)}
+              onChange={setAvailability}
+            />
+          )}
+
           {sections.length > 0 ? (
             sections.map((section, sectionIndex) => (
               <section
@@ -280,10 +276,10 @@ export function MenuBoard() {
                       dish={dish}
                       // The first section's first rows are near the top of the page.
                       eager={sectionIndex === 0 && i < 6}
-                      onSwitch={(on) => onSwitch(dish, on)}
-                      onAvailability={() =>
-                        setOpen({ kind: 'availability', dish, offFirst: false })
+                      onSwitch={(on) =>
+                        setAvailability([dish], { status: on ? 'available' : 'sold-out' })
                       }
+                      onAvailability={() => setOpen({ kind: 'availability', dish })}
                       onEdit={manage ? () => setOpen({ kind: 'edit', dish }) : undefined}
                       onRecipe={
                         recipes ? () => setOpen({ kind: 'recipe', slug: dish.slug }) : undefined
@@ -323,7 +319,7 @@ export function MenuBoard() {
         {open?.kind === 'availability' && (
           <AvailabilityDialog
             dish={open.dish}
-            initial={open.offFirst ? 'soldOut' : undefined}
+            initial={open.until ? 'soldOutUntil' : undefined}
             onClose={() => setOpen(null)}
           />
         )}

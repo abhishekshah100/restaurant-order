@@ -230,7 +230,8 @@ export function Inventory() {
     if (which === 'waste') record('wastage');
     else if (which === 'correct') record('adjustment');
     else if (which === 'count') setStartingCount(true);
-    else setArriving((suppliers.data?.suppliers.length ?? 0) > 0 ? 'receive' : 'noSupplier');
+    // Not read yet isn't none: the delivery screen reads them itself.
+    else setArriving(suppliers.data?.suppliers.length === 0 ? 'noSupplier' : 'receive');
   };
 
   // The guide is the first screen until ingredients and what's on hand are in.

@@ -328,6 +328,23 @@ describe('kitchen tickets', () => {
     expect(laneTickets(tickets).new.map((t) => t.key)).toEqual(['A4:1', 'A3:1']);
   });
 
+  it('on a narrow screen keeps New and Cooking in one list, each in its place', () => {
+    const tickets = kitchenTickets(
+      [
+        order('A1', [round(1, 12, 'preparing', [item('curry')])]),
+        order('A2', [round(1, 9, 'received', [item('naan')])]),
+        order('A3', [round(1, 6, 'preparing', [item('naan')])]),
+        order('A4', [round(1, 2, 'received', [item('naan')])], { rush: true }),
+        order('A5', [round(1, 20, 'ready', [item('naan')])]),
+      ],
+      branch,
+    );
+    // Rush first, then the oldest, whether it's started or not.
+    const lanes = laneTickets(tickets);
+    expect(lanes.toCook.map((t) => t.key)).toEqual(['A4:1', 'A1:1', 'A2:1', 'A3:1']);
+    expect(lanes.ready.map((t) => t.key)).toEqual(['A5:1']);
+  });
+
   it('says when no code confirmed a takeaway guest’s number (ADR-102)', () => {
     const [unconfirmed, other] = kitchenTickets(
       [

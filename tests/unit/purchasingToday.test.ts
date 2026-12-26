@@ -84,4 +84,24 @@ describe('what needs someone today', () => {
     expect(work.late).toBe(1);
     expect(work.pricesToCheck).toHaveLength(2);
   });
+
+  it('lists orders sent without a day after the dated ones, never as late', () => {
+    const work = todayWork(
+      [
+        order(1, { status: 'sent' }),
+        order(2, { status: 'partly_received' }),
+        // Not with the supplier yet: that one is to send.
+        order(3, { status: 'approved' }),
+        order(4, { status: 'sent', expectedOn: '2026-11-15' }),
+        order(5, { status: 'sent', expectedOn: '2026-11-20' }),
+        order(6, { status: 'received' }),
+        order(7, { status: 'cancelled' }),
+      ],
+      [],
+      '2026-11-17',
+    );
+    expect(work.arriving.map((o) => o.number)).toEqual([4, 1, 2]);
+    expect(work.late).toBe(1);
+    expect(work.toSend.map((o) => o.number)).toEqual([3]);
+  });
 });

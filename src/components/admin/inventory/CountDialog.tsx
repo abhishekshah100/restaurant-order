@@ -93,14 +93,25 @@ export function CountDialog({ id, onClose }: { id: string; onClose: () => void }
     return true;
   });
 
+  /** Big differences need a reason, typed in the list: it opens on those items, and names them. */
+  const askWhy = (names: readonly string[]) => {
+    setTried(true);
+    setOneByOne(false);
+    setShow('differences');
+    showToast(t('adminInventory.counts.errors.notes', { names: names.join(', ') }), {
+      tone: 'error',
+    });
+  };
+
   const failed = (error: unknown) => {
-    const names = error instanceof ApiError ? error.body?.ingredients : undefined;
+    if (isApiError(error, 'count_needs_notes')) {
+      askWhy((error instanceof ApiError && error.body?.ingredients) || []);
+      return;
+    }
     showToast(
-      isApiError(error, 'count_needs_notes')
-        ? t('adminInventory.counts.errors.notes', { names: names?.join(', ') ?? '' })
-        : isApiError(error, 'count_closed')
-          ? t('adminInventory.counts.errors.closed')
-          : failedMessage(t, error, t('adminInventory.errors.failed')),
+      isApiError(error, 'count_closed')
+        ? t('adminInventory.counts.errors.closed')
+        : failedMessage(t, error, t('adminInventory.errors.failed')),
       { tone: 'error' },
     );
   };
@@ -178,10 +189,6 @@ export function CountDialog({ id, onClose }: { id: string; onClose: () => void }
           onError: failed,
         },
       );
-    if (name === 'apply') {
-      setTried(true);
-      if (missingNotes.length > 0) return;
-    }
     if (name === 'cancel') run();
     else flush(undefined, run);
   };
@@ -203,7 +210,11 @@ export function CountDialog({ id, onClose }: { id: string; onClose: () => void }
           block
           iconStart="check"
           loading={step.isPending || save.isPending}
-          onClick={() => twoTaps.tap(() => go('apply'), 'apply')}
+          onClick={() =>
+            missingNotes.length > 0
+              ? askWhy(missingNotes.map((l) => l.name))
+              : twoTaps.tap(() => go('apply'), 'apply')
+          }
         >
           {twoTaps.isArmed('apply')
             ? t('adminInventory.counts.applyConfirm')

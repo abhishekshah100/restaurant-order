@@ -49,6 +49,9 @@ export const READS = {
   shifts: under('admin', 'shift'),
   rota: under('admin', 'rota'),
   stock: ofBranch(['admin', 'inventory']),
+  /** The stock counts, and each one opened. */
+  stockCounts: ofBranch(['admin', 'inventory'], ['counts']),
+  stockCount: ofBranch(['admin', 'inventory'], ['count']),
   purchasing: ofBranch(['admin', 'purchasing']),
   features: ofBranch(['admin', 'features']),
   stations: ofBranch(['admin', 'stations']),
@@ -170,6 +173,8 @@ export const AFTER = {
   /* Stock */
   /** Stock moved (counts, wastage, transfers…): dishes can sell out or come back. */
   stockChanged: ['stock', 'menu'],
+  /** Items counted, not applied yet: the stock itself hasn't moved. */
+  countSaved: ['stockCounts', 'stockCount'],
   recipeChanged: ['stock', 'menu'],
   purchasingChanged: ['purchasing', 'stock', 'menu'],
   /** A supplier paid, or that cancelled (from the drawer: its cash too). */

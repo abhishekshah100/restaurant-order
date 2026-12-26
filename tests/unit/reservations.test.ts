@@ -15,6 +15,7 @@ import {
   canRestore,
   canSeat,
   canSeatLate,
+  canSeatNow,
   clashWith,
   dayOffset,
   dayParts,
@@ -28,8 +29,10 @@ import {
   reservationForm,
   reservationInput,
   reservationState,
+  sameTimeIn,
   suggestTables,
   tableChoices,
+  timesByHour,
   timeSlots,
 } from '@/lib/reservations';
 import type { AdminFloor, Reservation } from '@/types/admin';
@@ -113,6 +116,19 @@ describe('reservation rules', () => {
     expect(canRestore(reservation({ status: 'seated' }), at - MIN)).toBe(false);
   });
 
+  it('offers Seat in the lists while the party can sit, a late no-show too', () => {
+    const at = Date.parse(reservation().at);
+    const end = at + 90 * MIN;
+    expect(canSeatNow(reservation(), at - 61 * MIN)).toBe(false);
+    expect(canSeatNow(reservation(), at - 60 * MIN)).toBe(true);
+    // Its time over and nobody marked it: only the booking's popup can.
+    expect(canSeatNow(reservation(), end)).toBe(false);
+    expect(canSeatNow(reservation({ status: 'noShow' }), end - MIN)).toBe(true);
+    expect(canSeatNow(reservation({ status: 'noShow' }), end)).toBe(false);
+    expect(canSeatNow(reservation({ status: 'cancelled' }), at)).toBe(false);
+    expect(canSeatNow(reservation({ status: 'seated' }), at)).toBe(false);
+  });
+
   it('reads as upcoming, arriving soon, late, then its status', () => {
     const r = reservation();
     const at = Date.parse(r.at);
@@ -146,25 +162,30 @@ describe('the Reservations page', () => {
     }),
   ];
 
+  const OVER = Date.parse(reservation().at) + 90 * MIN;
+  const ids = (filter: Parameters<typeof filterReservations>[1], query: string, now = OVER) =>
+    filterReservations(day, filter, query, now).map((r) => r.id);
+
   it('counts each filter and the guests expected (booked and seated)', () => {
-    expect(reservationCounts(day)).toEqual({ upcoming: 1, seated: 1, closed: 2, all: 4 });
+    expect(reservationCounts(day, OVER)).toEqual({ upcoming: 1, seated: 1, closed: 2, all: 4 });
     expect(guestCount(day)).toBe(6);
   });
 
   it('filters and searches by name, mobile, booking or table, by time', () => {
-    expect(filterReservations(day, 'all', '').map((r) => r.id)).toEqual([
-      'R1002',
-      'R1001',
-      'R1003',
-      'R1004',
-    ]);
-    expect(filterReservations(day, 'closed', '').map((r) => r.id)).toEqual(['R1003', 'R1004']);
-    expect(filterReservations(day, 'all', 'isha').map((r) => r.id)).toEqual(['R1002']);
-    expect(filterReservations(day, 'all', '98765 01').map((r) => r.guestName)).toContain(
-      'Rahul Mehta',
-    );
-    expect(filterReservations(day, 'all', 'r1003').map((r) => r.id)).toEqual(['R1003']);
-    expect(filterReservations(day, 'all', '12').map((r) => r.id)).toEqual(['R1003']);
+    expect(ids('all', '')).toEqual(['R1002', 'R1001', 'R1003', 'R1004']);
+    expect(ids('closed', '')).toEqual(['R1003', 'R1004']);
+    expect(ids('all', 'isha')).toEqual(['R1002']);
+    expect(ids('all', '98765 01')).toContain('R1001');
+    expect(ids('all', 'r1003')).toEqual(['R1003']);
+    expect(ids('all', '12')).toEqual(['R1003']);
+  });
+
+  it('keeps a no-show among the upcoming while its booked time runs: they may yet come', () => {
+    const late = OVER - 45 * MIN;
+    expect(ids('upcoming', '', late)).toEqual(['R1001', 'R1004']);
+    expect(ids('closed', '', late)).toEqual(['R1003', 'R1004']);
+    expect(reservationCounts(day, late).upcoming).toBe(2);
+    expect(ids('upcoming', '')).toEqual(['R1001']);
   });
 
   it('offers today and tomorrow in the branch calendar, a calendar to 60 days ahead, and the day in the address', () => {
@@ -215,6 +236,27 @@ describe('the Reservations page', () => {
     );
     expect(Date.parse(today.at(-1) ?? '')).toBe(closes - 60 * MIN);
   });
+
+  it('puts the times under their hours, past midnight last, and finds the same time on another day', () => {
+    const slots = [
+      '2026-10-15T23:45:00+05:30',
+      '2026-10-16T00:00:00+05:30',
+      '2026-10-15T19:00:00+05:30',
+      '2026-10-15T19:15:00+05:30',
+      // A booking's own time, no longer on offer, as the server writes it: 7:10 PM.
+      '2026-10-15T13:40:00.000Z',
+    ];
+    expect(timesByHour(slots, clock).map((h) => [h.label, h.slots.map(clock.time)])).toEqual([
+      ['7 PM', ['7:00 PM', '7:10 PM', '7:15 PM']],
+      ['11 PM', ['11:45 PM']],
+      ['12 AM', ['12:00 AM']],
+    ]);
+    const tomorrow = timeSlots(branch, 1, new Date(NOW));
+    const same = sameTimeIn(tomorrow, '2026-10-15T14:30:00.000Z', clock);
+    expect(clock.dateTime(same)).toBe('16 Oct 2026, 8:00 PM');
+    expect(sameTimeIn(tomorrow, '2026-10-15T22:00:00.000Z', clock)).toBe(''); // 3:30 AM
+    expect(sameTimeIn(tomorrow, '', clock)).toBe('');
+  });
 });
 
 describe('the booking form and table picker', () => {
@@ -232,6 +274,14 @@ describe('the booking form and table picker', () => {
       tables: [6],
       note: 'Cake',
     });
+  });
+
+  it('opens on the day being looked at when it can be booked, else today', () => {
+    const on = (day: string) =>
+      reservationForm(clock, new Date(NOW), undefined, undefined, day).day;
+    expect(on('2026-10-24')).toBe('2026-10-24');
+    expect(on('2026-10-14')).toBe('2026-10-15'); // gone
+    expect(on('2027-01-10')).toBe('2026-10-15'); // too far ahead
   });
 
   it('waits for a reservation time before marking best-fit tables', () => {
@@ -388,6 +438,42 @@ describe('the booking form and table picker', () => {
     // Each table suggested is marked Best fit.
     const [ground] = tableChoices(floors, [], slot(8));
     expect(ground.tables.filter((c) => c.bestFit).map((c) => c.table)).toEqual([4, 5]);
+  });
+
+  it('finds the best fit for a big party in a big room at once', () => {
+    const room = (count: number, seats: (table: number) => number) =>
+      [
+        {
+          id: 'hall',
+          name: 'Hall',
+          tables: Array.from({ length: count }, (_, i) => ({ table: i + 1, seats: seats(i + 1) })),
+        },
+      ] as Pick<AdminFloor, 'id' | 'name' | 'tables'>[];
+    const suggest = (floors: ReturnType<typeof room>, partySize: number) =>
+      suggestTables(
+        tableChoices(floors, [], { at: '2026-10-15T14:00:00.000Z', minutes: 90, partySize }),
+        partySize,
+      );
+    // Trying every set of 6 of 60 tables is 50 million of them.
+    expect(
+      suggest(
+        room(60, () => 2),
+        12,
+      ),
+    ).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(
+      suggest(
+        room(60, () => 4),
+        20,
+      ),
+    ).toEqual([1, 2, 3, 4, 5]);
+    // The fewest seats to spare first (6 + 5, not 6 + 6), then the closest numbers.
+    expect(
+      suggest(
+        room(40, (n) => (n === 9 || n === 30 ? 5 : n % 10 === 0 ? 6 : 2)),
+        11,
+      ),
+    ).toEqual([9, 10]);
   });
 
   it("doesn't suggest a table with guests at it now (paid and still seated too) for a booking soon", () => {

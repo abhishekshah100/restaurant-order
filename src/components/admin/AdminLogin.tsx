@@ -10,11 +10,11 @@ import { useAdminBranches, useContent, useDemoAdminAccount } from '@/api/hooks';
 import { useBrandName, useBrandTitle } from '@/hooks/useBrandName';
 import { useAdminLogin } from '@/api/mutations';
 import { Banner, Button, Icon, Input } from '@/components/ui';
-import { selectAdminBranch, signInAdmin } from '@/lib/adminAuth';
+import { selectAdminBranch, signInAdmin, staffKey } from '@/lib/adminAuth';
 import { useAdminToken } from '@/hooks/useAdminSession';
 import { adminLanding } from '@/lib/adminBranches';
 import { adminLoginSchema, type AdminLoginValues } from '@/lib/adminLogin';
-import { IDLE_LIMIT_MS, localStore, signedOutIdle } from '@/lib/idleSignOut';
+import { IDLE_LIMIT_MS, localStore, placeOf, signedOutIdle } from '@/lib/idleSignOut';
 import { NewPasswordStep } from './NewPasswordStep';
 import styles from './AdminLogin.module.css';
 
@@ -38,6 +38,7 @@ export function AdminLogin() {
     () => false,
   );
   const signedInNow = login.isSuccess && token === login.data.token;
+  const staff = login.data && staffKey(login.data.admin);
   // Signed in with a password an admin gave them: their own first (the server waits for it).
   const [passwordChosen, setPasswordChosen] = useState(false);
   const choosingPassword = signedInNow && login.data.mustChangePassword === true && !passwordChosen;
@@ -64,7 +65,9 @@ export function AdminLogin() {
 
   useEffect(() => {
     if (!signedInNow || choosingPassword || !branches.data) return;
-    const landing = adminLanding(branches.data);
+    // The same person back after an idle sign-out carries on where they were.
+    const place = placeOf(localStore(), staff, Date.now());
+    const landing = adminLanding(branches.data, place);
     if (landing.select) {
       // Straight into the dashboard: a full page load, as from the branch picker (in-app, its
       // sidebar links mounting while the change is pending could freeze the tab).
@@ -73,7 +76,7 @@ export function AdminLogin() {
       return;
     }
     router.replace(landing.to);
-  }, [branches.data, signedInNow, choosingPassword, router]);
+  }, [branches.data, signedInNow, choosingPassword, router, staff]);
 
   const fillDemoAccount = () => {
     if (!demoAccount) return;

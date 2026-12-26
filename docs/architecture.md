@@ -367,6 +367,7 @@ hydration, so the prerendered HTML and the first client render match. Use `useHy
 | Toasts                      | `ToastContext`                           | Memory                               |
 | Staff session and branch    | `lib/adminAuth`, `AdminWorkspace`        | localStorage                         |
 | Staff "last active" stamp   | `lib/idleSignOut`, `IdleSignOut`         | localStorage `olive.admin.active.v1` |
+| Page an idle staff was on   | `lib/idleSignOut`, `IdleSignOut`         | localStorage `olive.admin.place.v1`  |
 
 ### Storage keys
 
@@ -407,11 +408,12 @@ A few details that matter when you change these stores:
 ### Staff sessions on shared devices
 
 - **Idle sign-out.** After 30 minutes without activity (`IDLE_LIMIT_MS` in
-  [`src/lib/idleSignOut.ts`](../src/lib/idleSignOut.ts)) staff are signed out, with a "Still
-  there?" prompt a minute before. The "last active" stamp is shared across tabs through
-  localStorage. `IdleSignOut` is mounted in `AdminShell` only: the kitchen display is never
-  signed out for being idle, and an open, visible kitchen screen writes the stamp every minute
-  (`useKitchenKeepAlive`) so an admin tab on the same device doesn't sign it out.
+  [`src/lib/idleSignOut.ts`](../src/lib/idleSignOut.ts)) staff are signed out, with a "Still there?"
+  prompt a minute before. The "last active" stamp is shared across tabs through localStorage. The
+  same person signing in again within 6 hours goes back to their page
+  ([staff-app.md](staff-app.md#idle-sign-out)). `IdleSignOut` is mounted in `AdminShell` only: the
+  kitchen display is never signed out for being idle, and an open, visible kitchen screen writes the
+  stamp every minute (`useKitchenKeepAlive`) so an admin tab on the same device doesn't sign it out.
 - **Renewal.** A sign-in in use is renewed every 30 minutes (`SessionRenewal` in
   `WorkspaceGate` → `POST /admin/sessions/current/renew`), up to the server's daily cap.
 

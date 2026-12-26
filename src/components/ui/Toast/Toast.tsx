@@ -16,6 +16,8 @@ export interface ToastData {
   icon?: IconName;
   actionLabel?: string;
   onAction?: () => void;
+  /** A second action, after the first. */
+  more?: { label: string; onAction: () => void };
   /** Dismissed, fading out. */
   leaving?: boolean;
 }
@@ -31,8 +33,8 @@ const TONE_ICON: Record<ToastTone, IconName> = { success: 'checkc', error: 'aler
 const SWIPE_DISMISS = 48;
 
 /**
- * A compact pill: an icon, the message, its action (Undo) and ✕. Swiped down or sideways it
- * goes, as with ✕.
+ * A compact pill: an icon, the message, its action (Undo) and ✕; with a second action, a card
+ * with both under the message. Swiped down or sideways it goes, as with ✕.
  */
 export function Toast({ toast, onDismiss }: ToastProps) {
   const t = useContent('common');
@@ -60,12 +62,17 @@ export function Toast({ toast, onDismiss }: ToastProps) {
     else setDrag({ x: 0, y: 0 });
   };
   const dragging = drag.x !== 0 || drag.y !== 0;
+  const actions = [
+    ...(toast.actionLabel ? [{ label: toast.actionLabel, onAction: toast.onAction }] : []),
+    ...(toast.more ? [toast.more] : []),
+  ];
 
   return (
     <div
       className={cx(
         styles.toast,
         styles[tone],
+        toast.more && styles.card,
         toast.leaving && styles.leaving,
         dragging && styles.dragging,
       )}
@@ -84,17 +91,22 @@ export function Toast({ toast, onDismiss }: ToastProps) {
     >
       <Icon name={toast.icon ?? TONE_ICON[tone]} size="sm" className={styles.icon} />
       <span className={styles.msg}>{toast.message}</span>
-      {toast.actionLabel && (
-        <button
-          type="button"
-          className={styles.action}
-          onClick={() => {
-            toast.onAction?.();
-            onDismiss(toast.id);
-          }}
-        >
-          {toast.actionLabel}
-        </button>
+      {actions.length > 0 && (
+        <span className={styles.actions}>
+          {actions.map(({ label, onAction }) => (
+            <button
+              key={label}
+              type="button"
+              className={styles.action}
+              onClick={() => {
+                onAction?.();
+                onDismiss(toast.id);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </span>
       )}
       <button
         type="button"

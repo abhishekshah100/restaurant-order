@@ -16,6 +16,7 @@ import { ShowQrButton } from '../payments/PaymentQrView';
 import { useProofPhotos } from '../payments/useProofPhotos';
 import { usePaymentText } from '../payments/usePaymentText';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { useGuestNoShows } from './useGuestNoShows';
 import payments from '../payments/PaymentDialogs.module.css';
 import styles from './ReservationExtras.module.css';
 
@@ -23,8 +24,9 @@ import styles from './ReservationExtras.module.css';
 const PROOF_ROW = 'deposit';
 
 /**
- * The guest's advance for a booking: how much (the branch's asked amount to start with), how
- * they paid, and for UPI or card proof photos. Cash goes into the open cash register.
+ * The guest's advance for a booking: how much (what the booking rules ask to start with, for the
+ * party's size or the guest's past no-shows), how they paid, and for anything but cash proof
+ * photos. Cash goes into the open cash register.
  */
 export function DepositDialog({
   reservation: r,
@@ -41,8 +43,10 @@ export function DepositDialog({
   const { showToast } = useToast();
   const record = useRecordDeposit();
   const proofs = useProofPhotos(branch.id);
-  const asked = depositAsked(rules, r.partySize, 0);
-  const [amountText, setAmount] = useState(asked > 0 ? String(asked) : '');
+  const asked = depositAsked(rules, r.partySize, useGuestNoShows(r.phone));
+  // The amount asked until staff type another (their past no-shows are read as this opens).
+  const [typed, setAmount] = useState<string | null>(null);
+  const amountText = typed ?? (asked > 0 ? String(asked) : '');
   const methods = region.payments.atTable;
   const [method, setMethod] = useState<AtTableMethodKey>(
     methods.includes('cash') ? 'cash' : methods[0],

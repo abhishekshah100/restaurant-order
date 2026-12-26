@@ -5,6 +5,7 @@ import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useContent } from '@/api/hooks';
 import { Button, Dialog, EmptyState, Icon, SearchField, Select } from '@/components/ui';
+import { DESKTOP_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { MODE_FILTERS, type ModeFilter } from '@/lib/adminOrders';
@@ -12,6 +13,7 @@ import { planModeFilters } from '@/lib/adminPlan';
 import { cx } from '@/lib/cx';
 import {
   KITCHEN_LANES,
+  NARROW_LANES,
   PASS_STATION,
   allDay,
   boardStats,
@@ -26,8 +28,8 @@ import {
   ticketAtStation,
   ticketsByStation,
   ticketLabels,
-  type KitchenLane,
   type KitchenTicket,
+  type NarrowLane,
   type StationFilter,
 } from '@/lib/kitchenBoard';
 import { playChime } from '../shell/kitchenSound';
@@ -63,22 +65,21 @@ const CantMakeDialog = dynamic(() => import('./CantMakeDialog').then((m) => m.Ca
 /** Urgency and "due in" move on this often (each ticket's clock ticks on its own). */
 const BOARD_REFRESH_MS = 15_000;
 
-const LANE_ICONS = { new: 'bell', cooking: 'flame', ready: 'cloche' } as const;
+const LANE_ICONS = { new: 'bell', cooking: 'flame', ready: 'cloche', toCook: 'flame' } as const;
 
 /**
  * /admin/kitchen-dashboard/: the kitchen display, dark like a kitchen screen. Every round guests
  * and waiters send is a ticket, oldest first, in three lanes — New, Cooking, Ready — under one
  * row of tools: order type, station (a menu category, or with Preparation stations one of the
  * branch's own: each then sees, steps, prints and hears only its part), search, the late and
- * to-cook counts, and
- * All day (a side panel). From 1024px the lanes sit side by side in three equal columns, each
- * scrolling on its own. Below
- * 1024px one lane at a time, picked from tabs. Start cooking and Mark ready move a ticket on at
- * once; guests' tracking and the waiters' Ready to serve follow. New tickets chime (and print,
- * if this screen prints them), and a ticket left in New reminds; a ticket opens large from its
- * place; a keyboard or bump bar picks and moves tickets; the screen's text size, station and
- * the rest are its own (Screen settings). Connection warnings appear above the board. Read
- * from GET /admin/branches/:branchId/orders, polled every 15 s.
+ * to-cook counts, and All day (a side panel). From 1024px the lanes sit side by side in three
+ * equal columns, each scrolling on its own. Below 1024px there are two tabs: New and Cooking as
+ * one list, so a ticket keeps its place when it's started, and Ready. Start cooking and Mark
+ * ready move a ticket on at once; guests' tracking and the waiters' Ready to serve follow. New
+ * tickets chime (and print, if this screen prints them), and a ticket left in New reminds; a
+ * ticket opens large from its place; a keyboard or bump bar picks and moves tickets; the screen's
+ * text size, station and the rest are its own (Screen settings). Connection warnings appear above
+ * the board. Read from GET /admin/branches/:branchId/orders, polled every 15 s.
  */
 export function KitchenBoard() {
   const t = useContent('kitchen');
@@ -153,7 +154,8 @@ export function KitchenBoard() {
       ),
     [categoryOf, station, stationOrder, stationsOn],
   );
-  const [lane, setLane] = useState<KitchenLane>('new');
+  const wide = useMediaQuery(DESKTOP_QUERY);
+  const [tab, setTab] = useState<NarrowLane>('toCook');
   const [allDayOpen, setAllDayOpen] = useState(false);
   // The dish a cook is taking off the menu from a ticket (the Menu page's own dialog).
   // The item the kitchen can't make: its ticket and place on it.
@@ -233,10 +235,12 @@ export function KitchenBoard() {
   const selectedStation = stations.find((s) => s.id === station);
   const selectedStationName = selectedStation?.shortName ?? selectedStation?.name ?? '';
 
+  // The lanes on the screen: all three, or the open tab.
+  const lanes = useMemo(() => (wide ? KITCHEN_LANES : [tab]), [tab, wide]);
   // The keyboard picks tickets in the order they're shown: New, then Cooking, then Ready.
   const shownInOrder = useMemo(
-    () => (view ? KITCHEN_LANES.flatMap((l) => view.lanes[l]) : []),
-    [view],
+    () => (view ? lanes.flatMap((l) => view.lanes[l]) : []),
+    [lanes, view],
   );
   const { step } = actions;
   const picked = useBoardKeyboard(shownInOrder, {
@@ -297,6 +301,7 @@ export function KitchenBoard() {
     const filtered =
       mode !== 'all' || (station !== 'all' && station !== PASS_STATION) || query.trim() !== '';
     const allDayCount = view.allDay.reduce((n, g) => n + g.quantity, 0);
+    const newCount = view.lanes.new.filter((ticket) => ticket.stage === 'new').length;
     content = (
       <>
         <div className={styles.toolbar}>
@@ -413,31 +418,39 @@ export function KitchenBoard() {
         )}
 
         <div className={styles.board}>
-          <div className={styles.laneSwitch} role="group" aria-label={t('board.lanes.label')}>
-            {KITCHEN_LANES.map((l) => (
-              <button
-                key={l}
-                type="button"
-                className={styles.laneTab}
-                data-lane={l}
-                aria-pressed={lane === l}
-                onClick={() => setLane(l)}
-              >
-                <Icon name={LANE_ICONS[l]} size="xs" />
-                {t(`board.lanes.${l}`)}
-                <span className={styles.laneTabCount}>{view.lanes[l].length}</span>
-              </button>
-            ))}
-          </div>
+          {!wide && (
+            <div className={styles.laneSwitch} role="group" aria-label={t('board.lanes.label')}>
+              {NARROW_LANES.map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  className={styles.laneTab}
+                  data-lane={l}
+                  aria-pressed={tab === l}
+                  onClick={() => setTab(l)}
+                >
+                  <Icon name={LANE_ICONS[l]} size="xs" />
+                  {t(`board.lanes.${l}`)}
+                  <span className={styles.laneTabCount}>{view.lanes[l].length}</span>
+                  {/* Oldest first, so a new ticket can be below the fold: the tab says so. */}
+                  {l === 'toCook' && newCount > 0 && (
+                    <span className={styles.laneTabNew}>
+                      {t('board.lanes.newCount', { count: newCount })}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Three equal columns (from 1024px), however many tickets each holds. */}
           <div className={styles.lanes}>
-            {KITCHEN_LANES.map((l) => {
+            {lanes.map((l) => {
               const list = view.lanes[l];
               return (
                 <section
                   key={l}
-                  className={cx(styles.lane, lane === l && styles.current)}
+                  className={styles.lane}
                   data-lane={l}
                   data-empty={list.length === 0 || undefined}
                   aria-labelledby={`kitchen-lane-${l}`}
@@ -460,6 +473,7 @@ export function KitchenBoard() {
                             {...cardProps(ticket)}
                             picked={picked === ticket.key}
                             onOpen={setOpenKey}
+                            showStage={l === 'toCook'}
                           />
                         </li>
                       ))}

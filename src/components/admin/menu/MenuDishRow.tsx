@@ -14,9 +14,9 @@ const DECORATIVE = '';
 
 /**
  * One dish for staff: its picture, name and type, sizes and prices; then one switch with what
- * it means beside it ("Available", "Sold out · back 8 PM"): the switch takes it off (asking how)
- * or puts it back, the words open the same choice. Tapping the dish, or Edit, opens it; Recipe
- * (inventory) opens its recipe.
+ * it means beside it ("Available", "Sold out · back 8 PM"): the switch takes it off or puts it
+ * back at once, the words open how (until a time, off today, its sizes). Tapping the dish, or
+ * Edit, opens it; Recipe (inventory) opens its recipe.
  */
 export function MenuDishRow({
   dish,
@@ -28,7 +28,7 @@ export function MenuDishRow({
   eager,
 }: {
   dish: Dish;
-  /** On: back on the menu at once. Off: ask how it's off. */
+  /** On: back on the menu. Off: sold out for now. */
   onSwitch: (on: boolean) => void;
   onAvailability: () => void;
   /** Opens the dish editor; without it there's no Edit (the kitchen's Stock page). */

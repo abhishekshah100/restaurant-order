@@ -107,7 +107,8 @@ place (`MovedTo`).
 - On success the session is stored by [`src/lib/adminAuth.ts`](../src/lib/adminAuth.ts)
   (`olive.admin.session.v1` in localStorage) and the staff member lands via `adminLanding`:
   straight in their branch when they work at one, otherwise on the branch picker.
-- After an idle sign-out (see [Idle sign-out](#idle-sign-out)) the sign-in page says why.
+- After an idle sign-out (see [Idle sign-out](#idle-sign-out)) the sign-in page says why, and the
+  same person goes back to the page they were on.
 - **Demo account (mock only):** [`src/api/mock/demoAdmin.ts`](../src/api/mock/demoAdmin.ts)
   defines the single account the mock signs in. It manages `blr-indiranagar` (Udyog Vihar,
   Gurgaon) and `ktm-thamel` (Thamel, Kathmandu). While the mock API is on, `useDemoAdminAccount`
@@ -369,6 +370,12 @@ localStorage). The kitchen display is left out on purpose: while a kitchen page 
 screen it counts as use every minute (`useKitchenKeepAlive`), so an admin tab beside it can't sign
 the kitchen out.
 
+**Back to the same page** (2026-12-25): the automatic sign-out keeps where they were on the device
+(`keepPlace`: the staff member's id, the branch, the page with its query). When the same person
+signs in within 6 hours (`PLACE_KEPT_MS`) and still works at that branch, `adminLanding` takes them
+straight there, past the branch picker. Anyone else starts as usual. Signing out by hand keeps
+nothing, and opening any staff screen forgets it.
+
 ### Live updates and polling
 
 Against the backend, the staff shells (`AdminShell`, and `KitchenBar` in the kitchen) keep the
@@ -432,10 +439,10 @@ Behaviour:
   (`olive.setup-checklist.v1`, per branch). No new requests: the settings, menu and staff reads
   the app already makes.
 - **Header:** until when orders are taken, and quick actions (new order, new booking, sold out).
-  **Mark sold out** (2026-12-11, `SoldOutSheet`) opens a search over the branch's dishes; tapping
-  one opens the menu's availability dialog at Sold out (the sheet gives way to it, never under
-  it). The saved message has **Undo**, which puts the dish and its sizes back as they were (on
-  the Menu page too).
+  **Mark sold out** (`SoldOutSheet`) opens a search over the branch's dishes; tapping one marks it
+  sold out at once and closes the sheet (2026-12-25; before, it opened the availability dialog).
+  The message has **Undo** and **Until…**, and a search that finds several offers them together
+  (see [Availability](#availability)). A dish already off opens how it's off.
 - **Counters** (waiter calls, bill requests, ready to serve, unpaid) each link to their page.
 - **One queue**, oldest first, merges waiter calls, bill requests, the kitchen's messages and
   rounds ready to serve. Each row has one action: Done for a request or message, Mark served (or
@@ -461,7 +468,9 @@ Behaviour:
   Every paid table's tile has its own **Free** button (since 2026-12-25 at once, not after 20
   minutes; staff with `service.respond`): one tap, with Undo (see [Free table](#free-table)).
   All · Needs a look · Free narrow it.
-- **Arriving soon:** bookings in the next two hours (and up to an hour late), with Seat.
+- **Arriving soon:** bookings in the next two hours (and up to an hour late), with Seat. A party
+  marked a no-show meanwhile stays for that hour ("No-show · 25 min late"), with Seat while its
+  booked time runs (2026-12-25).
 - **Offers today:** the offers on now and those starting later today (branch time), so waiters
   can tell guests: Now or the start time, the name, what it takes off what, the ways of ordering
   it's for, until when. For everyone; hidden when none today (`offersToday` in lib/promotions).
@@ -776,10 +785,16 @@ Behaviour:
 ### Availability
 
 - Filter by state (all, available, sold out, off today) with counts; search; pick a category.
-- The switch takes a dish off or puts it back at once. Off means one of: sold out, sold out until
-  a time (guests read "Back 8:30 PM"; it returns by itself at `until`), or off today (returns the
-  next branch day).
-- Dishes with sizes can have individual sizes switched off.
+- The switch marks a dish sold out, or puts it back, in one tap (2026-12-25, `useSoldOut`). The
+  message has **Undo** (the dish as it was) and, once sold out, **Until…**, which opens the
+  availability dialog at a time; it stays 6 seconds (`CHOICE_TOAST_MS`).
+- The words beside the switch open `AvailabilityDialog`: sold out, sold out until a time (guests
+  read "Back 8:30 PM"; it returns by itself at `until`), or off today (returns the next branch
+  day). Dishes with sizes can have individual sizes switched off.
+- **Several at once** (2026-12-25, `SeveralDishes`): with the list narrowed by a search, a category
+  or a state, **Mark N sold out** and **Put N back** open those dishes, all ticked, for now or the
+  rest of today. Each goes out as its own request, four at a time (`useSetAvailabilities`); any the
+  server refuses are named and shown as they were.
 - With inventory on, a dish whose ingredient runs out is taken off by itself.
 - Guests see changes within a minute (menu refetch interval 60 s). Orders containing an
   unavailable dish or size are refused.
@@ -832,9 +847,17 @@ Behaviour:
 
 - Day tiles for today and tomorrow, plus a calendar for any day up to 60 days ahead
   (`MAX_DAYS_AHEAD`). The day is summarised (bookings, guests, seated, next arrival).
-- Filters: upcoming, seated, closed (cancelled and no-show), all; plus search.
+- Filters: upcoming (a no-show whose booked time still runs too, with Seat: it may yet turn up),
+  seated, closed (cancelled and no-show), all; plus search.
 - The booking form takes guest name, mobile, party size (1–20), day, time (15-minute steps),
-  duration (60, 90, 120, 150 or 180 minutes; default 90) and a note (≤ 200 chars).
+  duration (60, 90, 120, 150 or 180 minutes; default 90) and a note (≤ 200 chars). Party size and
+  time are buttons (2026-12-25): 1 to 8 with **9+** for the rest (`PartyPicker`), and the day's
+  hours, then the quarters of the hour picked (`TimePicker`). A new booking opens on the day the
+  page shows, and another day keeps the time picked when that day offers it.
+- **The table is chosen by itself** for a new booking (2026-12-25): the best fit, which follows the
+  party, the time and the length until staff tap a table of their own; "Use T…" goes back to it. If
+  somebody books it first, the next best is chosen and a message says so. A booking made from a
+  table's page, or one being changed, keeps its own tables.
 - The booking form (`ReservationEditor`, also Home's New booking) is a wide popup on desktop
   (about 980px, from 1024px): guest, when, advance and note on the left, the table picker on the
   right; one column (a sheet) below that. A summary line (name · party · day and time · tables ·
@@ -843,18 +866,19 @@ Behaviour:
   Like every form popup, a tap outside or a swipe down doesn't close it; only the close button
   (or Esc) does (see `Dialog` in architecture.md).
 - **Advance** (`AdvanceFields`, optional, new bookings only, backend only like Record deposit):
-  amount, method chips (the branch's at-table methods, cash by default), a "Use {amount}" tap
-  when the booking rules ask for one (never filled in by itself), Show QR, and proof photos for
-  anything but cash. Saved after the booking (`POST …/reservations/:id/deposit`); if that fails
-  the booking stays and a toast says to record the advance from the booking. **Change** on a
-  booking whose advance is held shows its amount to change (how it was paid stays; more than 0,
-  giving it all back is cancelling): `PATCH …/reservations/:id/deposit`; cash moves the
-  difference in or out of the drawer.
+  amount, method chips (the branch's at-table methods, cash by default), a "Use {amount}" tap when
+  the booking rules ask for one, for the party's size or the guest's past no-shows
+  (`useGuestNoShows`; never filled in by itself), Show QR, and proof photos for anything but cash.
+  Saved after the booking (`POST …/reservations/:id/deposit`); if that fails the booking stays and a
+  toast says to record the advance from the booking. **Change** on a booking whose advance is held
+  shows its amount to change (how it was paid stays; more than 0, giving it all back is cancelling):
+  `PATCH …/reservations/:id/deposit`; cash moves the difference in or out of the drawer.
 - `TablePicker` blocks tables already booked at that time, fades tables that are too small (still
-  allowed) and marks the smallest free table that fits as Best fit. For a booking within the
-  hour, tables with guests at them now (eating, waiting, needing a waiter, or paid and still
-  seated) say "Guests at it now" and aren't suggested; they can still be picked, since the guests
-  may leave. Bookings later in the day ignore who sits there now.
+  allowed) and marks the smallest free table that fits, or the fewest close together, as Best fit
+  (`suggestTables` adds up seats instead of trying every set, so a big party in a big room doesn't
+  slow the form). For a booking within the hour, tables with guests at them now (eating, waiting,
+  needing a waiter, or paid and still seated) say "Guests at it now" and aren't suggested; they can
+  still be picked, since the guests may leave. Bookings later in the day ignore who sits there now.
 - Overlapping a booked or seated booking returns 409 `table_taken` with the clashing booking.
   Back-to-back bookings are fine.
 - Status changes: seat (booked, from an hour before; or a no-show that came late, while its
@@ -867,13 +891,14 @@ Behaviour:
 - **Booking rules** (`BookingRulesDialog`): when a late party becomes a no-show, when a deposit is
   asked (party size, past no-shows), how much a head, and how long before the booking a
   cancellation is still refunded.
-- **Deposits** (`DepositDialog`): staff record the guest's advance (cash, UPI or card, proof
-  photos for UPI and card, shown on the booking afterwards; "deleted after 90 days" once gone); cash goes into the open cash register. Once the party is seated it's a
-  balance across their bills at any of the booking's tables ("Use booking deposit R1001: −₹314
-  (₹1,686 left for the party's other bills)"), applied once all used; a late cancel or no-show
-  keeps it. What's left once they've paid (`DepositLeft`, on the table page when nothing is due
-  there, and on the booking): **Refund ₹…** (cash out of the drawer) or **Keep it**
-  (`POST …/reservations/:id/deposit/settle`).
+- **Deposits** (`DepositDialog`): staff record the guest's advance (cash, UPI or card, proof photos
+  for UPI and card, shown on the booking afterwards; "deleted after 90 days" once gone); cash goes
+  into the open cash register. The amount starts at what the booking rules ask, past no-shows
+  included (2026-12-25). Once the party is seated it's a balance across their bills at any of the
+  booking's tables ("Use booking deposit R1001: −₹314 (₹1,686 left for the party's other bills)"),
+  applied once all used; a late cancel or no-show keeps it. What's left once they've paid
+  (`DepositLeft`, on the table page when nothing is due there, and on the booking): **Refund ₹…**
+  (cash out of the drawer) or **Keep it** (`POST …/reservations/:id/deposit/settle`).
 - **Reminders** (`RemindersPanel`): parties booked in the next 24 hours with a number, each
   reminded on WhatsApp or by SMS in a tap; reminded ones say so.
 - **History:** past days (the last 30 without, up to a year back), counted (bookings, seated,
@@ -1307,7 +1332,8 @@ Tabs:
   left; an item opens its amount, worth, recent changes, expiry batches and settings),
   Ingredients, Stock counts (blind counts a manager applies, each item compared with the stock
   when it was counted; today's few items go in by themselves; printable count sheet) and Other
-  branches (transfers: send, then the receiver confirms).
+  branches (transfers: send, then the receiver confirms). **Apply count** with a big difference and
+  no reason opens the list on those items and names them (2026-12-25).
 - **Recipes:** what each dish uses (per size, add-on and choice), food cost against a goal,
   templates for common dishes (Nepali ones for branches in Nepal), "Price went up" tags, and
   **When stock runs out**: hide the dish, keep it and warn on Today, or nothing.
@@ -1318,6 +1344,11 @@ Tabs:
   reason, most used, price moves; every branch side by side for admins of several). Each figure
   of Where stock went and Charts has an ⓘ with one plain sentence on what it is
   (`adminInventory.tips`; the bubble moves to stay on a phone's screen).
+
+**Saves don't wait for the lists** (2026-12-25): a window (wastage, a correction, starting amounts,
+a delivery, a transfer, a batch made) closes, and **Next** in a count goes on, as soon as the server
+has it; the lists load again behind it. What stays on screen with its button (a write-off, a batch
+edited) still waits, so it can't be pressed on old numbers.
 
 **Inventory Basic and Advanced** (2026-12-14, package feature `inventoryAdvanced`, part of
 `inventory`): Basic keeps the daily work (items, opening stock, warn levels, wastage, corrections,
@@ -1349,21 +1380,24 @@ batches are written off with one tap, never automatically.
 Tabs:
 
 - **Today:** until buying is set up, four steps (ingredients in Inventory, a supplier, what they
-  sell, a first order). Then cards: running low by supplier (one tap makes the order with
-  quantities filled in), to approve, to send, arriving today or late (Receive), delivered prices
-  to check, bills to pay (late or within a week). "All caught up" when nothing waits.
+  sell, a first order). Then cards: running low by supplier (one tap makes the order with quantities
+  filled in), to approve, to send, arriving today, late, or sent without a day (Receive; "no day
+  set", after the dated ones, since 2026-12-25), delivered prices to check, bills to pay (late or
+  within a week). "All caught up" when nothing waits.
 - **Orders:** every order as a card with its progress (placed, sent, arrived) and one next step:
   Approve, **Send on WhatsApp** (which also marks it sent), Receive. Views: to do, on the way,
   done, all; search. A new order shows the supplier's items with stock, last price and a suggested
   quantity, with what's low already filled in (what's on order counts, so nothing is ordered
   twice); "New supplier" and "New ingredient" add one on the spot. **Print** lays the order out on
   A4 (prices only for staff who see them).
-- **Deliveries:** receiving starts from the order as a checklist, every item ticked as ordered:
-  pick the order, then Save. Only differences are typed (more than ordered is pointed out), and
-  the bill photo is one tap. Delivered prices to look at first, then deliveries with badges (price
-  to confirm, refused, returned, bill photo), then **returns** to suppliers. The kitchen receives
-  deliveries too (`purchase.receive`), without prices: ordered items take the order's prices,
-  anything else waits for a manager.
+- **Deliveries:** receiving starts from the order as a checklist, every item ticked as ordered: pick
+  the order, then Save. Only differences are typed (more than ordered is pointed out), and the bill
+  photo is one tap. The orders are read afresh each time (`useOrdersToReceive`): until they're in
+  the window says it's looking, and offers Try again when they can't be read, so "No orders are on
+  the way" is only said when it's true (2026-12-25). Delivered prices to look at first, then
+  deliveries with badges (price to confirm, refused, returned, bill photo), then **returns** to
+  suppliers. The kitchen receives deliveries too (`purchase.receive`), without prices: ordered items
+  take the order's prices, anything else waits for a manager.
 - **Suppliers:** cards with call and WhatsApp; Details and What they sell (searchable, pack,
   price, preferred supplier). With Inventory Advanced, Details has **Add to other branches**
   (`CopySupplierDialog`): tick branches in the same currency where you manage buying; the
@@ -1566,11 +1600,12 @@ back. A station gone from the menu shows everything.
 Rules:
 
 - Every round of every order today is a ticket (`kitchenTickets`); an order without rounds is one
-  round. Three lanes: New, Cooking, Ready. From 1024px they are three **equal fixed columns**,
-  each scrolling on its own, so a busy lane never squeezes the others; below 1024px one lane is
-  shown at a time, picked from tabs. In each lane (`laneTickets`): a ticket just cancelled
-  first (it stays where the kitchen last saw it for 5 minutes, `CANCELLED_SHOW_MS`), then rush
-  orders, then the rest oldest first.
+  round. Three lanes: New, Cooking, Ready. From 1024px they are three **equal fixed columns**, each
+  scrolling on its own, so a busy lane never squeezes the others. Below 1024px there are two tabs
+  (2026-12-25, `NARROW_LANES`): **New & cooking**, one list, so a ticket keeps its place when it's
+  started (each says New or Cooking, and the tab how many are new), and **Ready**. In each lane
+  (`laneTickets`): a ticket just cancelled first (it stays where the kitchen last saw it for 5
+  minutes, `CANCELLED_SHOW_MS`), then rush orders, then the rest oldest first.
 - Due time (`ticketDueAt`): takeaway at its pickup time; delivery within the branch's delivery
   `prepMinutes`, or the slowest dish's prep time if longer; dine-in when its slowest dish is done
   (the menu's `prepTime`, read by `prepMinutes` in [`src/lib/prepTime.ts`](../src/lib/prepTime.ts):
@@ -1581,7 +1616,9 @@ Rules:
 - Start cooking and Mark ready (Hand to rider for delivery) update optimistically
   (`withKitchenStep`) and offer **Undo** in a toast for a few seconds. A ready ticket has
   **Recall** back to Cooking. Both send `back: true`. Steps are idempotent and keep the first
-  person who marked them. Guest tracking and the waiters' Ready to serve follow.
+  person who marked them. Guest tracking and the waiters' Ready to serve follow. A second step
+  forward on the same ticket within 0.7 seconds is a double tap, and ignored (`DOUBLE_TAP_MS`): on a
+  tablet Mark ready takes the place of Start cooking.
 - **Offline tap queue** ([`src/lib/kitchenOutbox.ts`](../src/lib/kitchenOutbox.ts),
   [`useKitchenOutbox`](../src/components/kitchen/useKitchenOutbox.ts)): every kitchen tap (a step,
   a recall, a plated tick) goes into a queue kept on the device and shows on the board at once.
@@ -1705,8 +1742,9 @@ it, using [`src/lib/kitchenItems.ts`](../src/lib/kitchenItems.ts) (`kitchenItem`
 
 - **Route:** `/admin/kitchen-dashboard/stock/` (`menu.availability.update`), component
   [`KitchenStock`](../src/components/kitchen/stock/KitchenStock.tsx).
-- Every dish by station with its availability. It reuses the Menu page's dish rows and
-  `AvailabilityDialog`, without editing, on `PATCH .../menu/dishes/:slug/availability`.
+- Every dish by station with its availability. It reuses the Menu page's dish rows, one-tap switch,
+  several at once and `AvailabilityDialog`, without editing, on
+  `PATCH .../menu/dishes/:slug/availability`.
 - With inventory on (`KitchenIngredients`, `UseFirst`): what's low or out, **Use these first**
   (dates today, tomorrow or past, to write off), Record wastage (`inventory.wastage`), Receive a
   delivery (`purchase.receive`) and Start or carry on a stock count (`inventory.count`). The

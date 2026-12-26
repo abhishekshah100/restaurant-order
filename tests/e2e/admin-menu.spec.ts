@@ -2,8 +2,9 @@ import { againstBackend, expect, test, adminSignIn, pickOption, scan } from './h
 
 /**
  * The Menu page against the mock server, in the same browser as a guest: staff mark Dahi Kebab
- * sold out until a time (the guest's menu then says when it's back, and it can't be added),
- * put it back with the switch, and add a dish with two sizes that guests then find on the menu.
+ * sold out with one tap, then until a time (the guest's menu says when it's back, and it can't be
+ * added), put it back with the switch, mark a searched few together, and add a dish with two
+ * sizes that guests then find on the menu.
  */
 
 // These change the menu itself (a dish added, moved, removed). The mock keeps that in each
@@ -27,10 +28,13 @@ test('sold out, back on, and a new dish, as guests see them', async ({ page }) =
   await adminSignIn(page);
   await page.goto('/admin/dashboard/menu/');
 
-  // Sold out until a time.
+  // One tap: sold out, with Undo. Until… sets a time.
   await page.getByRole('switch', { name: 'Dahi Kebab on the menu' }).click();
+  const said = page.getByRole('status').filter({ hasText: 'Dahi Kebab is sold out' });
+  await expect(said.getByRole('button', { name: 'Undo' })).toBeVisible();
+  await said.getByRole('button', { name: 'Until…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Dahi Kebab' });
-  await dialog.getByRole('radio', { name: /Sold out until/ }).click();
+  await expect(dialog.getByRole('radio', { name: /Sold out until/ })).toBeChecked();
   const time =
     (await dialog
       .getByRole('group', { name: 'Back at' })
@@ -63,6 +67,18 @@ test('sold out, back on, and a new dish, as guests see them', async ({ page }) =
   await expect(
     page.getByRole('status').filter({ hasText: 'Dahi Kebab is back on the menu' }),
   ).toBeVisible();
+
+  // The kitchen ran out of paneer: every paneer dish at once, and back with one Undo.
+  await page.getByRole('searchbox', { name: 'Search dishes' }).fill('paneer');
+  await page.getByRole('button', { name: /^Mark \d+ sold out$/ }).click();
+  const several = page.getByRole('dialog', { name: 'Mark sold out' });
+  await several.getByRole('button', { name: /^Mark \d+ sold out$/ }).click();
+  const off = page.getByRole('status').filter({ hasText: /^\d+ dishes are sold out/ });
+  await expect(off).toBeVisible();
+  await expect(page.getByRole('switch', { checked: true })).toHaveCount(0);
+  await off.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('switch', { checked: true }).first()).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search dishes' }).fill('');
 
   // A new dish with two sizes.
   await page.getByRole('button', { name: /^Add dish/ }).click();

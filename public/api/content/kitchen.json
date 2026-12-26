@@ -76,15 +76,19 @@
       "new": "New",
       "cooking": "Cooking",
       "ready": "Ready",
+      "toCook": "New & cooking",
+      "newCount": "{count} new",
       "hint": {
         "new": "Start the oldest first",
         "cooking": "On the stove",
-        "ready": "At the pass"
+        "ready": "At the pass",
+        "toCook": "Oldest first"
       },
       "empty": {
         "new": "No new tickets. Orders from guests and waiters show up here.",
         "cooking": "Nothing on the stove right now.",
-        "ready": "Nothing waiting at the pass."
+        "ready": "Nothing waiting at the pass.",
+        "toCook": "Nothing to cook right now. Orders from guests and waiters show up here."
       },
       "noMatch": "No tickets match these filters."
     },

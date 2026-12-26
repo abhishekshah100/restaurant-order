@@ -26,6 +26,9 @@ export type KitchenStage = 'new' | 'cooking' | 'ready' | 'done' | 'cancelled';
 /** The board's columns, in the order food moves through them. */
 export const KITCHEN_LANES = ['new', 'cooking', 'ready'] as const;
 export type KitchenLane = (typeof KITCHEN_LANES)[number];
+/** On a narrow screen New and Cooking are one list, so a started ticket keeps its place. */
+export const NARROW_LANES = ['toCook', 'ready'] as const;
+export type NarrowLane = (typeof NARROW_LANES)[number];
 
 /**
  * The kitchen's stage for an order (or round) status. Delivery is done once it's with the
@@ -575,17 +578,22 @@ export function boardTickets(
   );
 }
 
-/** Tickets in each lane. */
+/** Tickets in each lane, and New and Cooking as one list (`toCook`, for a narrow screen). */
 export function laneTickets(
   tickets: readonly KitchenTicket[],
-): Record<KitchenLane, KitchenTicket[]> {
+): Record<KitchenLane | NarrowLane, KitchenTicket[]> {
   // A cancelled ticket stays where the kitchen last saw it, at the top so it's seen first;
   // then rush orders; then the rest, oldest first.
   const lane = (t: KitchenTicket) => (t.stage === 'cancelled' ? t.lastLane : t.stage);
   const rank = (t: KitchenTicket) => (t.stage === 'cancelled' ? 0 : t.rush ? 1 : 2);
-  const of = (l: KitchenLane) =>
-    tickets.filter((t) => lane(t) === l).sort((a, b) => rank(a) - rank(b));
-  return { new: of('new'), cooking: of('cooking'), ready: of('ready') };
+  const of = (...lanes: string[]) =>
+    tickets.filter((t) => lanes.includes(lane(t))).sort((a, b) => rank(a) - rank(b));
+  return {
+    new: of('new'),
+    cooking: of('cooking'),
+    ready: of('ready'),
+    toCook: of('new', 'cooking'),
+  };
 }
 
 /** How long a cancelled ticket stays on the board, and a change is flagged. */

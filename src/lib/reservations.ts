@@ -103,6 +103,13 @@ export const canSeat = (r: Reservation, now: number) =>
  */
 export const canSeatLate = (r: Reservation, now: number) => r.status === 'noShow' && now < endOf(r);
 
+/**
+ * Seat shows beside the booking in a list: the party can sit, or may still come after a no-show.
+ * Not once a booking nobody marked has run out (the history): its popup can still mark it.
+ */
+export const canSeatNow = (r: Reservation, now: number) =>
+  (canSeat(r, now) && !isUnmarked(r, now)) || canSeatLate(r, now);
+
 /** Cancelled or a no-show, back to booked: only before its time (a past one can't be). */
 export const canRestore = (r: Reservation, now: number) =>
   (r.status === 'cancelled' || r.status === 'noShow') && now <= startOf(r);
@@ -130,7 +137,10 @@ export function reservationState(r: Reservation, now: number): ReservationState 
 
 /* ---------- The Reservations page ---------- */
 
-/** Still to come, seated, cancelled or no-show, or every booking. */
+/**
+ * Still to come (a no-show whose booked time still runs too: the party may yet turn up), seated,
+ * cancelled or no-show, or every booking.
+ */
 export type ReservationFilter = 'upcoming' | 'seated' | 'closed' | 'all';
 
 export const RESERVATION_FILTERS: readonly ReservationFilter[] = [
@@ -140,8 +150,8 @@ export const RESERVATION_FILTERS: readonly ReservationFilter[] = [
   'all',
 ];
 
-const inFilter = (r: Reservation, filter: ReservationFilter) => {
-  if (filter === 'upcoming') return r.status === 'booked';
+const inFilter = (r: Reservation, filter: ReservationFilter, now: number) => {
+  if (filter === 'upcoming') return r.status === 'booked' || canSeatLate(r, now);
   if (filter === 'seated') return r.status === 'seated';
   if (filter === 'closed') return r.status === 'cancelled' || r.status === 'noShow';
   return true;
@@ -150,11 +160,14 @@ const inFilter = (r: Reservation, filter: ReservationFilter) => {
 /** A day's bookings, counted per filter. */
 export function reservationCounts(
   reservations: readonly Reservation[],
+  now: number,
 ): Record<ReservationFilter, number> {
+  const count = (filter: ReservationFilter) =>
+    reservations.filter((r) => inFilter(r, filter, now)).length;
   return {
-    upcoming: reservations.filter((r) => inFilter(r, 'upcoming')).length,
-    seated: reservations.filter((r) => inFilter(r, 'seated')).length,
-    closed: reservations.filter((r) => inFilter(r, 'closed')).length,
+    upcoming: count('upcoming'),
+    seated: count('seated'),
+    closed: count('closed'),
     all: reservations.length,
   };
 }
@@ -171,11 +184,12 @@ export function filterReservations(
   reservations: readonly Reservation[],
   filter: ReservationFilter,
   query: string,
+  now: number,
 ): Reservation[] {
   const q = query.trim().toLowerCase();
   const digits = q.replace(/\D/g, '');
   return reservations
-    .filter((r) => inFilter(r, filter))
+    .filter((r) => inFilter(r, filter, now))
     .filter(
       (r) =>
         !q ||
@@ -319,6 +333,30 @@ export function timeSlots(
   return slots.sort();
 }
 
+/** An hour with the times a booking can start in it: "7 PM" → 7:00, 7:15, 7:30 and 7:45. */
+export interface TimeHour {
+  key: string;
+  label: string;
+  slots: string[];
+}
+
+/** A day's times under their hours, in order (past midnight, the next day's hours last). */
+export function timesByHour(slots: readonly string[], clock: Clock): TimeHour[] {
+  const hours: TimeHour[] = [];
+  for (const at of [...slots].sort((a, b) => Date.parse(a) - Date.parse(b))) {
+    const label = clock.time(at).replace(/:\d+/, '');
+    const key = `${clock.dayKey(at)} ${label}`;
+    const last = hours.at(-1);
+    if (last?.key === key) last.slots.push(at);
+    else hours.push({ key, label, slots: [at] });
+  }
+  return hours;
+}
+
+/** The same time of day among another day's times; '' when that day doesn't offer it. */
+export const sameTimeIn = (slots: readonly string[], at: string, clock: Clock): string =>
+  (at && slots.find((slot) => clock.time(slot) === clock.time(at))) || '';
+
 /* ---------- The booking form ---------- */
 
 export interface ReservationForm {
@@ -336,12 +374,16 @@ export interface ReservationForm {
   note: string;
 }
 
-/** The form for a new booking (today, the table given if any) or one being changed. */
+/**
+ * The form for a new booking (on the day given if it can be booked, else today; at the table
+ * given if any) or one being changed.
+ */
 export function reservationForm(
   clock: Clock,
   now: Date,
   from?: Reservation,
   table?: number,
+  day?: string,
 ): ReservationForm {
   if (from) {
     return {
@@ -355,11 +397,12 @@ export function reservationForm(
       note: from.note ?? '',
     };
   }
+  const { min, max } = bookingRange(clock, now);
   return {
     guestName: '',
     phone: '',
     partySize: 2,
-    day: clock.dayKey(now),
+    day: day !== undefined && day >= min && day <= max ? day : min,
     at: '',
     minutes: DEFAULT_MINUTES,
     tables: table === undefined ? [] : [table],
@@ -481,15 +524,49 @@ export function tableChoices(
   return choices;
 }
 
-/** Each way to take `size` of the items, in order. */
-function* combinations<T>(items: readonly T[], size: number, from = 0): Generator<T[]> {
-  if (size === 0) {
-    yield [];
-    return;
+/** Every number of seats `size` of the tables can have between them. */
+function seatSums(tables: readonly TableChoice[], size: number): Set<number> {
+  const sums = Array.from({ length: size + 1 }, () => new Set<number>());
+  sums[0].add(0);
+  for (const { seats } of tables) {
+    for (let n = size; n > 0; n--) for (const sum of sums[n - 1]) sums[n].add(sum + seats);
   }
-  for (let i = from; i <= items.length - size; i++) {
-    for (const rest of combinations(items, size - 1, i + 1)) yield [items[i], ...rest];
-  }
+  return sums[size];
+}
+
+/**
+ * `size` tables with `seats` between them, their numbers as close as can be, in order. Found by
+ * adding up seats, not by trying every set: a big party in a big room would take seconds.
+ */
+function closestTables(tables: readonly TableChoice[], size: number, seats: number): number[] {
+  const inOrder = [...tables].sort((a, b) => a.table - b.table);
+  let best: number[] = [];
+  let spread = Infinity;
+  inOrder.forEach((first, i) => {
+    // The sets that start with this table, by how many tables, then seats, they have.
+    const sets = Array.from({ length: size + 1 }, () => new Map<number, number[]>());
+    sets[1].set(first.seats, [first.table]);
+    for (const next of inOrder.slice(i)) {
+      const reach = next.table - first.table;
+      if (reach >= spread) return;
+      if (next !== first) {
+        for (let n = size - 1; n > 0; n--) {
+          for (const [sum, set] of sets[n]) {
+            const more = sum + next.seats;
+            if (more <= seats && !sets[n + 1].has(more))
+              sets[n + 1].set(more, [...set, next.table]);
+          }
+        }
+      }
+      const found = sets[size].get(seats);
+      if (found) {
+        best = found;
+        spread = reach;
+        return;
+      }
+    }
+  });
+  return best;
 }
 
 /**
@@ -502,7 +579,7 @@ export function suggestTables(
   areas: readonly { tables: readonly TableChoice[] }[],
   partySize: number,
 ): number[] {
-  let best: { tables: TableChoice[]; seats: number; spread: number } | undefined;
+  let best: { tables: number[]; seats: number; spread: number } | undefined;
   for (const area of areas) {
     const free = area.tables.filter((c) => !c.clash && !c.inUse && !c.cleaning);
     // The fewest tables that can do it: the biggest first.
@@ -514,20 +591,17 @@ export function suggestTables(
     const fits = bySize.slice(0, fewest).reduce((sum, c) => sum + c.seats, 0) >= partySize;
     if (!fits || fewest === 0 || fewest > MAX_TABLES) continue;
     if (best && fewest > best.tables.length) continue;
-    for (const tables of combinations(free, fewest)) {
-      const seats = tables.reduce((sum, c) => sum + c.seats, 0);
-      if (seats < partySize) continue;
-      const numbers = tables.map((c) => c.table);
-      const spread = Math.max(...numbers) - Math.min(...numbers);
-      const better =
-        !best ||
-        tables.length < best.tables.length ||
-        (tables.length === best.tables.length &&
-          (seats < best.seats || (seats === best.seats && spread < best.spread)));
-      if (better) best = { tables, seats, spread };
-    }
+    const seats = Math.min(...[...seatSums(free, fewest)].filter((sum) => sum >= partySize));
+    const tables = closestTables(free, fewest, seats);
+    const spread = tables[tables.length - 1] - tables[0];
+    const better =
+      !best ||
+      tables.length < best.tables.length ||
+      seats < best.seats ||
+      (seats === best.seats && spread < best.spread);
+    if (better) best = { tables, seats, spread };
   }
-  return best ? best.tables.map((c) => c.table).sort((a, b) => a - b) : [];
+  return best?.tables ?? [];
 }
 
 /* ---------- Reservations › History ---------- */
@@ -576,7 +650,7 @@ export function filterHistory(
   query: string,
   now: number,
 ): Reservation[] {
-  return filterReservations(reservations, 'all', query)
+  return filterReservations(reservations, 'all', query, now)
     .filter((r) => inHistory(r, filter, now))
     .reverse();
 }

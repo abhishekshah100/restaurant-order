@@ -49,8 +49,9 @@ export interface TodayActions {
  * Purchasing › Today: where to start and what needs someone now. Until buying is set up, its four
  * steps (ingredients in Inventory, a supplier, what they sell, a first order) with the next one
  * to do. Then, as cards: what's running low by supplier (one tap makes the order, quantities
- * filled in), orders to approve, to send, arriving today or late (to receive), delivered
- * prices to check and suppliers to pay (late or within a week); each opens where it's dealt with. "All caught up" when nothing waits.
+ * filled in), orders to approve, to send, arriving today, late or sent without a day (to
+ * receive), delivered prices to check and suppliers to pay (late or within a week); each opens
+ * where it's dealt with. "All caught up" when nothing waits.
  */
 export function TodayTab(actions: TodayActions) {
   const t = useContent('common');
@@ -134,7 +135,17 @@ export function TodayTab(actions: TodayActions) {
     }
   };
 
-  const orderRow = (order: PurchaseOrder, action: React.ReactNode, tone?: 'late') => (
+  /** When it should come; one to receive says so when no day was set. */
+  const due = ({ expectedOn }: PurchaseOrder, receiving: boolean) => {
+    if (!expectedOn) return receiving && t('adminPurchasing.today.noDay');
+    if (expectedOn === today) return t('adminPurchasing.today.dueToday');
+    return t(
+      expectedOn < today ? 'adminPurchasing.today.lateSince' : 'adminPurchasing.orders.expected',
+      { date: clock.day(expectedOn) },
+    );
+  };
+
+  const orderRow = (order: PurchaseOrder, action: React.ReactNode, tone?: 'arriving' | 'late') => (
     <li key={order.id} className={cx(styles.row, tone === 'late' && styles.rowLate)}>
       <button
         type="button"
@@ -147,12 +158,7 @@ export function TodayTab(actions: TodayActions) {
             text.ref('order', order.number),
             t.plural('adminPurchasing.orders.lineCount', order.lines.length),
             order.total !== undefined && text.money(order.total),
-            order.expectedOn &&
-              (tone === 'late'
-                ? t('adminPurchasing.today.lateSince', {
-                    date: clock.day(order.expectedOn),
-                  })
-                : t('adminPurchasing.today.dueToday')),
+            due(order, tone !== undefined),
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -235,7 +241,7 @@ export function TodayTab(actions: TodayActions) {
               <Button size="sm" iconStart="check" onClick={() => actions.onReceive(o.id)}>
                 {t('adminPurchasing.today.arriving.receive')}
               </Button>,
-              (o.expectedOn ?? today) < today ? 'late' : undefined,
+              (o.expectedOn ?? today) < today ? 'late' : 'arriving',
             ),
           )}
         </ul>

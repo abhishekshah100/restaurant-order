@@ -3,13 +3,7 @@
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
-import {
-  useContent,
-  useIngredients,
-  usePurchaseOrder,
-  usePurchaseOrders,
-  useSuppliers,
-} from '@/api/hooks';
+import { useContent, useIngredients, useOrdersToReceive, useSuppliers } from '@/api/hooks';
 import { useReceive } from '@/api/mutations';
 import { Button, Dialog, Icon, IconButton, Input, Select, Textarea } from '@/components/ui';
 import { DateInput } from '@/components/admin/DateInput';
@@ -88,8 +82,9 @@ const orderLines = (order: PurchaseOrder): Line[] =>
  * how many were refused at the door and why (reason chips), and the price on the bill. Without
  * an order: the supplier, then how many of each of their items came, and anything else. Then a
  * photo of the supplier's bill (a big button), with its number and a note under "More". Items
- * that track expiry ask for their last good day (filled from their shelf life). Sent with an
- * entry id, so a retry records it once.
+ * that track expiry ask for their last good day (filled from their shelf life). The orders are
+ * read afresh, and never said to be none before they're in: a delivery recorded without its order
+ * would be counted, and billed, again with it. Sent with an entry id, so a retry records it once.
  */
 export function ReceiveDialog({
   orderId: initialOrder,
@@ -113,17 +108,19 @@ export function ReceiveDialog({
   const photos = useProofPhotos(branch.id, 'purchasing');
   const suppliers = useSuppliers(branch.id).data?.suppliers ?? [];
   const ingredients = useIngredients(branch.id).data?.ingredients ?? [];
-  const purchasing = usePurchaseOrders(branch.id, {}).data;
+  const [entryId] = useState(newEntryId);
+  // What arrived: an order's id, "direct" (bought without an order), or not chosen yet.
+  const [source, setSource] = useState<string | 'direct' | null>(initialOrder ?? null);
+  const orderId = source && source !== 'direct' ? source : '';
+  const { orders, order: orderRead } = useOrdersToReceive(branch.id, orderId);
+  const purchasing = orders.data;
   // Deliveries are bills to pay here: what the bill says in all, and by when.
   const billed = prices && purchasing?.paymentsFrom !== undefined;
   const onTheWay = (purchasing?.orders ?? [])
     .filter((o) => ON_THE_WAY.includes(o.status))
     .sort((a, b) => (a.expectedOn ?? '9999').localeCompare(b.expectedOn ?? '9999'));
-  const [entryId] = useState(newEntryId);
-  // What arrived: an order's id, "direct" (bought without an order), or not chosen yet.
-  const [source, setSource] = useState<string | 'direct' | null>(initialOrder ?? null);
-  const orderId = source && source !== 'direct' ? source : '';
-  const order = usePurchaseOrder(branch.id, orderId).data;
+  /** The order being received, as read when it was picked. */
+  const [order, setOrder] = useState<PurchaseOrder>();
   const [supplierId, setSupplierId] = useState('');
   const [lines, setLines] = useState<Line[] | null>(null);
   const [invoiceNumber, setInvoiceNumber] = useState('');
@@ -135,8 +132,12 @@ export function ReceiveDialog({
   const now = useNow();
   const today = clock.dayKey(now ?? new Date());
 
-  // An order's items, once it's read.
-  if (order && order.id === orderId && lines === null) setLines(orderLines(order));
+  // An order's items, once it's read now (an earlier copy may miss what has come since).
+  const read = orderRead.isFetchedAfterMount && !orderRead.isError ? orderRead.data : undefined;
+  if (read && read.id === orderId && lines === null) {
+    setOrder(read);
+    setLines(orderLines(read));
+  }
   const shown = lines ?? [];
   const supplierOf = order?.supplier.id ?? supplierId;
   const supplier = suppliers.find((s) => s.id === supplierOf);
@@ -253,9 +254,19 @@ export function ReceiveDialog({
     return (
       <ReceivePicker
         onTheWay={onTheWay}
+        reading={
+          // Offline, an earlier copy isn't an answer either.
+          orders.isPaused || (orders.isError && !orders.isFetching)
+            ? 'failed'
+            : orders.isFetching || orders.isPending
+              ? 'loading'
+              : 'done'
+        }
         today={today}
         onClose={onClose}
+        onRetry={() => void orders.refetch()}
         onPick={(next) => {
+          setOrder(undefined);
           setLines(next === 'direct' ? [] : null);
           setSource(next);
         }}
@@ -421,7 +432,7 @@ export function ReceiveDialog({
           <Button
             block
             iconStart="check"
-            disabled={uploading}
+            disabled={uploading || (orderId !== '' && !order)}
             loading={receive.isPending}
             onClick={submit}
           >
@@ -440,11 +451,25 @@ export function ReceiveDialog({
         {!prices && <p className={styles.note}>{t('adminPurchasing.receive.noPrices')}</p>}
 
         {/* Against an order: its items as a checklist. */}
-        {orderId && !order && (
-          <p className={styles.muted} aria-busy="true">
-            {t('adminInventory.loading')}
-          </p>
-        )}
+        {orderId &&
+          !order &&
+          (orderRead.isPaused || (orderRead.isError && !orderRead.isFetching) ? (
+            <div className={styles.readFailed} role="alert">
+              <p className={styles.error}>{t('adminPurchasing.receive.orderFailed')}</p>
+              <Button
+                size="sm"
+                variant="secondary"
+                iconStart="refresh"
+                onClick={() => void orderRead.refetch()}
+              >
+                {t('adminInventory.retry')}
+              </Button>
+            </div>
+          ) : (
+            <p className={styles.muted} role="status" aria-busy="true">
+              {t('adminPurchasing.receive.orderLoading')}
+            </p>
+          ))}
         {order && (
           <section className={styles.editorBlock}>
             <div className={styles.blockHead}>

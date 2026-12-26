@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './helpers';
+import { expect, expectBranchOpen, test } from './helpers';
 
 /**
  * Admin sign-in (/admin/login/) against the mock server: field errors, the invalid-credentials
@@ -55,4 +55,36 @@ test('the demo account signs in and opens branch selection', async ({ page }) =>
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(2);
   await expect(page.getByRole('heading', { name: 'Udyog Vihar' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Thamel' })).toBeVisible();
+});
+
+test('after an idle sign-out the same person is back on the page they were on', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Use demo account' }).click();
+  await signIn(page).click();
+  await page.getByRole('button', { name: /Thamel/ }).click();
+  await expectBranchOpen(page, 'Thamel');
+  await page.goto('/admin/dashboard/reservations/?day=2026-01-15');
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeAttached();
+
+  // Nobody has used this device for half an hour.
+  await page.evaluate(() =>
+    localStorage.setItem('olive.admin.active.v1', String(Date.now() - 31 * 60_000)),
+  );
+  await page.reload();
+  await expect(page.getByText(/because nobody used the screen for 30 minutes/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Use demo account' }).click();
+  await signIn(page).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard\/reservations\/\?day=2026-01-15$/);
+  await expect(
+    page.getByText('Thamel', { exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible();
+
+  // Signing out themselves: the usual start next time.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/admin/login/');
+  await page.getByRole('button', { name: 'Use demo account' }).click();
+  await signIn(page).click();
+  await expect(page).toHaveURL(/\/admin\/select-branch\/$/);
 });

@@ -1,4 +1,4 @@
-import type { AdminSession } from '@/types/admin';
+import type { AdminProfile, AdminSession } from '@/types/admin';
 import { clearIdleSignOut, clearLastActive, localStore, writeLastActive } from './idleSignOut';
 import { readJSON, removeKey, writeJSON } from './storage';
 
@@ -80,6 +80,9 @@ export const adminToken = (): string | null => adminSession()?.token ?? null;
 export function adminStaffId(): string | undefined {
   return adminSession()?.admin.id || undefined;
 }
+
+/** Tells one member of staff from another: their id (the demo account has none: its email). */
+export const staffKey = ({ id, email }: AdminProfile): string => id || email;
 
 /** The signed-in admin's name, as the server sent it. */
 export function adminUsername(): string | undefined {

@@ -11,6 +11,12 @@ import { queueKitchenTap, useKitchenOutbox, waitingTickets } from '../useKitchen
 import { useTicketWhere } from '../useTicketWhere';
 
 /**
+ * A second tap this soon on the same ticket is a double tap: on a narrow screen Mark ready has
+ * just taken the place of Start cooking, so it would mark a ticket ready nobody has cooked.
+ */
+const DOUBLE_TAP_MS = 700;
+
+/**
  * Moving tickets on (Start cooking, Mark ready) and back (a recall), and dishes ticked off as
  * plated. Each tap shows at once and goes out from this screen's queue (useKitchenOutbox), so a
  * tap made while the connection is down isn't lost: it's sent when it's back. A polite
@@ -27,9 +33,14 @@ export function useTicketActions() {
   const [announcement, setAnnouncement] = useState('');
   // The last step forward, to take back (Undo, Backspace).
   const last = useRef<{ ticket: KitchenTicket; back: KitchenStep } | null>(null);
+  const lastTap = useRef<{ key: string; at: number } | null>(null);
 
   const step = useCallback(
     (ticket: KitchenTicket, next: KitchenStep, back = false) => {
+      const at = Date.now();
+      const before = lastTap.current;
+      if (!back && before?.key === ticket.key && at - before.at < DOUBLE_TAP_MS) return;
+      lastTap.current = back ? null : { key: ticket.key, at };
       // Its own function, so Undo (in the toast) can send the step back the same way.
       function run(ticket: KitchenTicket, next: KitchenStep, back: boolean) {
         queueKitchenTap({

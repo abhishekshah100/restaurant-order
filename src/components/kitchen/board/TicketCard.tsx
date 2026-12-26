@@ -67,6 +67,8 @@ export interface TicketCardProps {
   large?: boolean;
   /** Its ticket numbers as the kitchen calls them: "BOT 11" (on All stations, each station's). */
   numbers?: string;
+  /** Says New or Cooking on it: in a list that holds both (a narrow screen). */
+  showStage?: boolean;
 }
 
 /**
@@ -97,6 +99,7 @@ export const TicketCard = memo(function TicketCard({
   onOpen,
   large = false,
   numbers,
+  showStage = false,
 }: TicketCardProps) {
   const t = useContent('kitchen');
   const { clock, region } = useAdminWorkspace();
@@ -110,7 +113,8 @@ export const TicketCard = memo(function TicketCard({
   const shown = stationItems(ticket, ticket.station ?? station, categoryOf);
   const elsewhere = ticket.items.length - shown.length;
   const where = whereOf(ticket);
-  const toCook = ticket.stage === 'new' || ticket.stage === 'cooking';
+  const cookStage = ticket.stage === 'new' || ticket.stage === 'cooking' ? ticket.stage : null;
+  const toCook = cookStage !== null;
   const cancelled = ticket.stage === 'cancelled';
   // Stations: every dish done (ready for the pass); the pass sees each station's progress; a
   // station's own screen ticks off all of its dishes at once.
@@ -192,6 +196,12 @@ export const TicketCard = memo(function TicketCard({
               {where}
             </span>
           )}
+          {showStage && cookStage && (
+            <span className={styles.stage}>
+              <Icon name={cookStage === 'new' ? 'bell' : 'flame'} size="xs" />
+              {t(`board.lanes.${cookStage}`)}
+            </span>
+          )}
           {ticket.rush && !cancelled && (
             <span className={styles.rush}>
               <Icon name="flame" size="xs" />
@@ -229,7 +239,7 @@ export const TicketCard = memo(function TicketCard({
       <div className={styles.title}>
         <h3 className={styles.order}>
           {t('ticket.order', { order: ticket.orderId })}
-          {fresh && <span className={styles.fresh}>{t('ticket.fresh')}</span>}
+          {fresh && !showStage && <span className={styles.fresh}>{t('ticket.fresh')}</span>}
           {changed && ticket.changedAt && (
             <span className={styles.changed}>
               {t('ticket.changed', { time: clock.time(ticket.changedAt) })}

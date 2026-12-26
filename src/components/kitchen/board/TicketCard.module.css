@@ -628,7 +628,29 @@
   min-height: 36px;
 }
 
-/* ---------- Rush, a message to the waiters ---------- */
+/* ---------- New or Cooking, Rush, a message to the waiters ---------- */
+
+/* In a list of both (a narrow screen): New stands out, Cooking is quiet; its lane's colours. */
+.stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--reserved);
+  color: var(--kitchen-on-solid, var(--white));
+  font: 700 13px/18px var(--f-ui);
+  white-space: nowrap;
+}
+
+.ticket[data-stage='cooking'] .stage {
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+  color: var(--ink);
+}
+
+.ticket[data-stage='cooking'] .stage > :first-child {
+  color: var(--gold);
+}
 
 /* Rush: a solid badge and edge in the brand's terracotta (red stays for late and cancelled). */
 .rush {

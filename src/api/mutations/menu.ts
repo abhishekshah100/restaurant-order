@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminToken } from '@/hooks/useAdminSession';
 import { withAvailability } from '@/lib/adminMenu';
-import type { MenuData } from '@/types/menu';
+import type { DishAvailability, MenuData } from '@/types/menu';
 import type {
   DishInput,
   ImageUploadRequest,
@@ -25,7 +25,7 @@ import { requireToken } from './shared';
 
 /**
  * PATCH …/menu/dishes/:slug/availability: sold out, off today or back on (and sizes). The menu
- * shows it at once (as it was if the server refuses).
+ * shows it at once (as it was if the server refuses), so nothing waits for it to be read again.
  */
 export function useSetDishAvailability() {
   const client = useQueryClient();
@@ -50,8 +50,70 @@ export function useSetDishAvailability() {
     onError: (_error, _variables, context) => {
       if (context?.previous) client.setQueryData(context.queryKey, context.previous);
     },
-    onSettled: (_data, _error, variables) =>
-      refreshAfter(client, 'menuChanged', branchOf(variables)),
+    onSettled: (_data, _error, variables) => {
+      void refreshAfter(client, 'menuChanged', branchOf(variables));
+    },
+  });
+}
+
+/** Dishes sent at the same time: quick, and gentle on the server. */
+const DISHES_AT_ONCE = 4;
+
+/**
+ * One dish's availability, or several's at once (the same PATCH for each), sizes left as they
+ * are. The menu shows it at once. Answers the slugs the server refused, shown as they were; it
+ * fails only when none could be changed.
+ */
+export function useSetAvailabilities() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: async ({
+      branchId,
+      changes,
+    }: {
+      branchId: string;
+      changes: readonly { slug: string; availability: DishAvailability }[];
+    }) => {
+      const refused: { slug: string; error: unknown }[] = [];
+      const left = [...changes];
+      const send = async () => {
+        for (let next = left.shift(); next; next = left.shift()) {
+          const { slug, availability } = next;
+          try {
+            await api.setDishAvailability(requireToken(token), branchId, slug, { availability });
+          } catch (error) {
+            refused.push({ slug, error });
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: DISHES_AT_ONCE }, send));
+      if (refused.length > 0 && refused.length === changes.length) throw refused[0].error;
+      return { refused: refused.map((r) => r.slug) };
+    },
+    onMutate: async ({ branchId, changes }) => {
+      const { queryKey } = branchMenuQuery(branchId);
+      await client.cancelQueries({ queryKey });
+      const before = client.getQueryData(queryKey);
+      const set = (slugs: readonly { slug: string; availability: DishAvailability }[]) =>
+        client.setQueryData(queryKey, (menu) =>
+          slugs.reduce(
+            (now, { slug, availability }) => now && withAvailability(now, slug, { availability }),
+            menu,
+          ),
+        );
+      set(changes);
+      return {
+        /** These dishes as they were, the rest as they are now. */
+        putBack: (slugs: readonly string[]) =>
+          set((before?.dishes ?? []).filter((dish) => slugs.includes(dish.slug))),
+      };
+    },
+    onSuccess: ({ refused }, _variables, context) => context.putBack(refused),
+    onError: (_error, { changes }, context) => context?.putBack(changes.map((c) => c.slug)),
+    onSettled: (_data, _error, { branchId }) => {
+      void refreshAfter(client, 'menuChanged', branchId);
+    },
   });
 }
 

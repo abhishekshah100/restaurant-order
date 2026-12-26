@@ -39,7 +39,7 @@ export function AvailabilityDialog({
   onClose,
 }: {
   dish: Dish;
-  /** Where to start (the switch turned off starts at Sold out). */
+  /** Where to start (Until… starts at Sold out until). */
   initial?: Choice;
   onClose: () => void;
 }) {

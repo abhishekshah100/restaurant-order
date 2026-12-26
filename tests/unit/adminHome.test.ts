@@ -121,9 +121,10 @@ describe('bookings arriving soon', () => {
       id,
       status,
       at: new Date(NOW.getTime() + minutesFromNow * 60_000).toISOString(),
+      minutes: 90,
     }) as Reservation;
 
-  it('lists the next two hours and up to an hour late, soonest first, booked only', () => {
+  it('lists the next two hours and up to an hour late, soonest first', () => {
     const list = arrivingSoon(
       [
         booking('later', 150),
@@ -136,6 +137,19 @@ describe('bookings arriving soon', () => {
       NOW,
     );
     expect(list.map((r) => r.id)).toEqual(['late', 'now', 'soon']);
+  });
+
+  it('keeps a party marked a no-show within that hour (it may still turn up), not a cancelled one', () => {
+    const list = arrivingSoon(
+      [
+        booking('soon', 20),
+        booking('no-show', -40, 'noShow'),
+        booking('long-gone', -70, 'noShow'),
+        booking('cancelled', -10, 'cancelled'),
+      ],
+      NOW,
+    );
+    expect(list.map((r) => r.id)).toEqual(['no-show', 'soon']);
   });
 });
 

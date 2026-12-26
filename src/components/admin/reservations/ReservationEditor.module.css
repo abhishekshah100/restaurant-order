@@ -81,52 +81,47 @@
   font: var(--font-meta);
 }
 
-.twoUp {
-  display: grid;
-  gap: 14px;
-}
-
 /* Fields one under the other, each full width (a mobile number needs the room). */
 .fields {
   display: grid;
   gap: 14px;
 }
 
-/* ---------- Party ---------- */
+/* ---------- Party, time, length: a label, then buttons ---------- */
 
-.party {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'label stepper'
-    'value stepper';
-  align-items: center;
-  column-gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--bg) 35%, var(--surface));
-}
-
-.party > .label {
-  grid-area: label;
-}
-
-.partyValue {
-  grid-area: value;
-  color: var(--ink-3);
-  font: var(--font-meta);
-}
-
-.party > :last-child {
-  grid-area: stepper;
-}
-
-/* ---------- Day, time, length ---------- */
-
-.lengthField {
+.field {
   display: grid;
   gap: 8px;
+}
+
+/* Even columns of buttons, tidy at any width: the day's hours, the party sizes. */
+.times {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 8px 6px;
+}
+
+.times > button {
+  justify-content: center;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.sizes {
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+}
+
+/* The quarter hours of the hour picked, together on their own tint. */
+.quarters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 8px;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--bg) 60%, var(--surface));
+}
+
+.error {
+  color: var(--error);
+  font: var(--font-meta-strong);
 }
 
 .chips {
@@ -242,13 +237,6 @@
 
 .saveButton {
   width: 100%;
-}
-
-@media (min-width: 600px) {
-  .twoUp {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
 }
 
 /* iPad portrait: the adaptive sheet fills the tablet width instead of stopping at its phone cap. */

@@ -97,9 +97,9 @@ export function ReservationsBoard() {
       ]),
     );
     const ofDay = onDay(all, clock, day);
-    const filterCounts = reservationCounts(ofDay);
-    const shown = filterReservations(ofDay, filter, query);
-    const next = filterReservations(ofDay, 'upcoming', '')[0];
+    const filterCounts = reservationCounts(ofDay, now);
+    const shown = filterReservations(ofDay, filter, query, now);
+    const next = filterReservations(ofDay, 'upcoming', '', now).find((r) => r.status === 'booked');
     const open = all.find((r) => r.id === openId);
 
     content = (
@@ -148,7 +148,7 @@ export function ReservationsBoard() {
                 size="sm"
                 iconStart="plus"
                 className={styles.new}
-                onClick={() => setEditor({ kind: 'new' })}
+                onClick={() => setEditor({ kind: 'new', day })}
               >
                 {t('adminReservations.new')}
               </Button>

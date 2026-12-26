@@ -1,6 +1,6 @@
 /*
  * A booking row, toned by state: booked and arriving in the reserved plum, late red, seated
- * green, cancelled and no-show faded. The time sits in a tinted block on the left; the guest's
+ * green, cancelled and no-show faded (not a no-show that can still be seated). The time sits in a tinted block on the left; the guest's
  * button stretches over the row (it opens the booking); Seat sits above it.
  */
 
@@ -36,9 +36,9 @@
 }
 
 .row[data-state='cancelled'] .main,
-.row[data-state='noShow'] .main,
+.row[data-state='noShow']:not([data-seatable]) .main,
 .row[data-state='cancelled'] .time,
-.row[data-state='noShow'] .time {
+.row[data-state='noShow']:not([data-seatable]) .time {
   opacity: 0.6;
 }
 

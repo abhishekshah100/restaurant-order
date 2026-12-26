@@ -56,8 +56,17 @@ export interface AdminLanding {
   select?: string;
 }
 
-/** After signing in: straight to the dashboard of the only branch, else the branch picker. */
-export function adminLanding(branches: readonly { id: string }[]): AdminLanding {
+/**
+ * After signing in: back to where they were when an idle screen signed them out, while that
+ * branch is still theirs; else straight to the dashboard of the only branch, or the branch picker.
+ */
+export function adminLanding(
+  branches: readonly { id: string }[],
+  place?: { branch: string; path: string } | null,
+): AdminLanding {
+  if (place && branches.some((branch) => branch.id === place.branch)) {
+    return { to: place.path, select: place.branch };
+  }
   return branches.length === 1
     ? { to: ADMIN_PATHS.dashboard, select: branches[0].id }
     : { to: ADMIN_PATHS.selectBranch };

@@ -59,6 +59,24 @@
   padding-block: 6px;
   overflow-wrap: anywhere;
 }
+.actions {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+/* Two actions: on their own line under the message, so neither squeezes it. */
+.card {
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+}
+.card .msg {
+  flex: 1 1 0;
+}
+.card .actions {
+  order: 1;
+  flex-basis: 100%;
+  padding-left: 28px;
+}
 .action {
   flex: none;
   min-height: 32px;

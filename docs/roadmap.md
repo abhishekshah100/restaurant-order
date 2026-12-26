@@ -356,14 +356,20 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 
 **Fewer steps for staff** (from the 2026-12-24 review), in batches, the website only:
 
-- **Batch 1a** (2026-12-25, built, not released): sending an order from the dish list, sizes and
+- **Batch 1a** (live since 2026-12-25): sending an order from the dish list, sizes and
   Same again in one tap, Collect and Print bill on a bill request, freeing a paid table in one tap
   with Undo, Open on alerts, Mark served on the table's card, splitting evenly, a table's bills paid
   together, Collect and hand over ([staff-app.md](staff-app.md#waiter-ordering-at-the-table)).
-- **Reports in one place** (2026-12-25, built, not released): All reports lists every report by what
+- **Reports in one place** (live since 2026-12-25): All reports lists every report by what
   it's about, one tile for them on phones; the Kitchen report has today and past days on one page
   ([staff-app.md](staff-app.md#all-reports)).
-- Batches 1b, 2 and 3 wait for approval.
+- **Batch 1b** (2026-12-25, built, not released): a booking in a few taps with the table chosen by
+  itself, a late party kept in Arriving soon ([staff-app.md](staff-app.md#reservations)); New and
+  Cooking as one list on tablets ([staff-app.md](staff-app.md#board)); back to the same page after
+  an idle sign-out ([staff-app.md](staff-app.md#idle-sign-out)); sold out in one tap, or several
+  dishes at once ([staff-app.md](staff-app.md#availability)); orders without a day under Arriving,
+  and stock saves that don't wait ([staff-app.md](staff-app.md#purchasing)).
+- Batches 2 and 3 wait for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08
 since 2026-12-18 (migration `20270101090000_repeat_keys`): an added round, a refund or a cash entry

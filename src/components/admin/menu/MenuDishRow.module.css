@@ -209,6 +209,15 @@
   }
 }
 
+/* The smallest phones: under the picture too, so "Available" doesn't run into Recipe. */
+@media (max-width: 359px) {
+  .row {
+    grid-template-areas:
+      'thumb main main'
+      'availability availability actions';
+  }
+}
+
 @media (min-width: 700px) {
   .row {
     grid-template-columns: auto minmax(0, 1fr) minmax(190px, auto) auto;

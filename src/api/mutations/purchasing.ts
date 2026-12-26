@@ -86,10 +86,18 @@ export const useSetPurchasingSettings = () =>
     api.setPurchasingSettings(token, v.branchId, v.body),
   );
 
-export const useReceive = () =>
-  usePurchasingMutation((token, v: { branchId: string; body: ReceiptInput }) =>
-    api.receive(token, v.branchId, v.body),
-  );
+/** Done as soon as the server has it: the window closes, the lists load again behind it. */
+export function useReceive() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: (v: { branchId: string; body: ReceiptInput }) =>
+      api.receive(requireToken(token), v.branchId, v.body),
+    onSettled: (_data, _error, { branchId }) => {
+      void refreshAfter(client, 'purchasingChanged', branchId);
+    },
+  });
+}
 
 export const useConfirmPrices = () =>
   usePurchasingMutation(

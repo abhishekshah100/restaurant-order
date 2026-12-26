@@ -16,6 +16,9 @@ export const ACTIVITY_THROTTLE_MS = 5_000;
 
 export const ACTIVE_KEY = 'olive.admin.active.v1';
 const SIGNED_OUT_KEY = 'olive.admin.signedOut.v1';
+const PLACE_KEY = 'olive.admin.place.v1';
+/** Going back to the page they were on is for the same shift: the next day starts at Home. */
+export const PLACE_KEPT_MS = 6 * 60 * 60_000;
 
 export type IdleState =
   { kind: 'active' } | { kind: 'warning'; secondsLeft: number } | { kind: 'expired' };
@@ -93,6 +96,61 @@ export function signedOutIdle(storage: Pick<Storage, 'getItem'> | null): boolean
 export function clearIdleSignOut(storage: Pick<Storage, 'removeItem'> | null): void {
   try {
     storage?.removeItem(SIGNED_OUT_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/** Where a member of staff was when an idle screen signed them out. */
+export interface StaffPlace {
+  /** Their id: only they go back to it. */
+  staff: string;
+  branch: string;
+  /** The page's address, with its query (?table=5). */
+  path: string;
+  at: number;
+}
+
+const isPlace = (value: unknown): value is StaffPlace => {
+  if (typeof value !== 'object' || value === null) return false;
+  const { staff, branch, path, at } = value as Partial<StaffPlace>;
+  return (
+    typeof staff === 'string' &&
+    typeof branch === 'string' &&
+    typeof path === 'string' &&
+    path.startsWith('/admin/dashboard/') &&
+    typeof at === 'number'
+  );
+};
+
+/** Keeps where they were (the automatic sign-out only: Sign out itself keeps nothing). */
+export function keepPlace(storage: Pick<Storage, 'setItem'> | null, place: StaffPlace): void {
+  try {
+    storage?.setItem(PLACE_KEY, JSON.stringify(place));
+  } catch {
+    // ignore
+  }
+}
+
+/** Where this member of staff was, while it's still the same shift; nobody else's. */
+export function placeOf(
+  storage: Pick<Storage, 'getItem'> | null,
+  staff: string | undefined,
+  now: number,
+): StaffPlace | null {
+  try {
+    const place: unknown = JSON.parse(storage?.getItem(PLACE_KEY) ?? 'null');
+    if (!isPlace(place) || place.staff !== staff) return null;
+    return now >= place.at && now - place.at < PLACE_KEPT_MS ? place : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Forgets it (a staff screen is open again). */
+export function clearPlace(storage: Pick<Storage, 'removeItem'> | null): void {
+  try {
+    storage?.removeItem(PLACE_KEY);
   } catch {
     // ignore
   }
