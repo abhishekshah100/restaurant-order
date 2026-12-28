@@ -452,7 +452,11 @@ export function PaymentsBoard() {
 
           <aside className={styles.side}>
             <MethodBreakdown
-              day={{ byMethod: summary.byMethod, cashInDrawer: summary.cashTaken }}
+              day={{
+                byMethod: summary.byMethod,
+                cashInDrawer: summary.cashTaken,
+                cashHidden: summary.cashHidden,
+              }}
               live={live}
             />
           </aside>

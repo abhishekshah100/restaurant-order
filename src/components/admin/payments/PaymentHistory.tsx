@@ -65,7 +65,8 @@ const OrderBill = dynamic(() => import('../audit/AuditBill').then((m) => m.Audit
  * Paid and Method as two drop-downs (the filters narrow the list, not the totals), and every
  * payment and refund newest first, under its day with the day's count and total, 50 at a time;
  * by payment method beside it (two methods with one name say how they were paid). An entry opens
- * its order in the Payments page's pop-up (items, bill, payments and refunds, Print).
+ * its order in the Payments page's pop-up (items, bill, payments and refunds, Print). Someone
+ * counting the open drawer blind gets the sums without cash, no day totals and no Excel.
  */
 export function PaymentHistory() {
   const t = useContent('common');
@@ -179,7 +180,9 @@ export function PaymentHistory() {
       },
       {
         key: 'inPerson',
-        label: t('adminPayments.history.inPerson'),
+        label: t(
+          summary.cashHidden ? 'adminPayments.noCash.inPerson' : 'adminPayments.history.inPerson',
+        ),
         value: text.amount(summary.inPerson),
       },
       { key: 'tips', label: t('adminPayments.history.tips'), value: text.amount(summary.tips) },
@@ -202,11 +205,15 @@ export function PaymentHistory() {
             },
           ]
         : []),
-      {
-        key: 'cash',
-        label: t('adminPayments.history.cash'),
-        value: text.amount(summary.cashTaken),
-      },
+      ...(summary.cashHidden
+        ? []
+        : [
+            {
+              key: 'cash',
+              label: t('adminPayments.history.cash'),
+              value: text.amount(summary.cashTaken),
+            },
+          ]),
     ];
     // Newest first, each day under its heading with what's listed that day.
     const byDay = groupByDay(lines, (l) => clock.dayKey(l.at));
@@ -236,31 +243,35 @@ export function PaymentHistory() {
                   {t('adminPayments.history.register')}
                 </Button>
               )}
-              <Button
-                variant="secondary"
-                size="sm"
-                iconStart="list"
-                loading={exporting}
-                aria-label={t('adminPayments.history.exportLabel')}
-                onClick={() => void exportAll()}
-              >
-                {exporting
-                  ? t('adminPayments.history.exporting')
-                  : t('adminPayments.history.export')}
-              </Button>
+              {!summary.cashHidden && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  iconStart="list"
+                  loading={exporting}
+                  aria-label={t('adminPayments.history.exportLabel')}
+                  onClick={() => void exportAll()}
+                >
+                  {exporting
+                    ? t('adminPayments.history.exporting')
+                    : t('adminPayments.history.export')}
+                </Button>
+              )}
             </div>
           </div>
           <div className={own.net}>
             <h2 id="history-net" className={own.netLabel}>
-              {t('adminPayments.history.net')}
+              {t(summary.cashHidden ? 'adminPayments.noCash.net' : 'adminPayments.history.net')}
             </h2>
             <p className={own.netValue}>{text.amount(summary.net)}</p>
             <p className={own.netHint}>
-              {t('adminPayments.history.netHint', {
-                collected: text.amount(summary.collected),
-                refunds: text.amount(summary.refunds),
-                payments: t.plural('adminPayments.history.payments', summary.payments),
-              })}
+              {summary.cashHidden
+                ? t('adminPayments.noCash.hint')
+                : t('adminPayments.history.netHint', {
+                    collected: text.amount(summary.collected),
+                    refunds: text.amount(summary.refunds),
+                    payments: t.plural('adminPayments.history.payments', summary.payments),
+                  })}
             </p>
           </div>
           <dl className={own.small}>
@@ -360,16 +371,21 @@ export function PaymentHistory() {
                       (sum, l) => sum + (l.kind === 'refund' ? -l.amount : l.amount),
                       0,
                     );
-                    const count = items.filter((l) => l.kind === 'payment').length;
+                    const count = t.plural(
+                      'adminPayments.history.payments',
+                      items.filter((l) => l.kind === 'payment').length,
+                    );
                     return (
                       <section key={day} className={own.day} aria-label={dayLabel(day)}>
                         <h3 className={own.dayHead}>
                           <span>{dayLabel(day)}</span>
                           <span className={own.dayTotal}>
-                            {t('adminPayments.history.dayLine', {
-                              count: t.plural('adminPayments.history.payments', count),
-                              amount: text.amount(net),
-                            })}
+                            {summary.cashHidden
+                              ? count
+                              : t('adminPayments.history.dayLine', {
+                                  count,
+                                  amount: text.amount(net),
+                                })}
                           </span>
                         </h3>
                         <ul className={styles.ledger}>
@@ -436,7 +452,11 @@ export function PaymentHistory() {
           </section>
           <aside className={styles.side}>
             <MethodBreakdown
-              day={{ byMethod: summary.byMethod, cashInDrawer: summary.cashTaken }}
+              day={{
+                byMethod: summary.byMethod,
+                cashInDrawer: summary.cashTaken,
+                cashHidden: summary.cashHidden,
+              }}
               live={days.to === today}
             />
           </aside>

@@ -84,6 +84,11 @@ export interface PaymentHistoryResponse {
       refunds: number;
       tips: number;
     }[];
+    /**
+     * The drawer is open and this person counts it blind (backend ADR-121): `collected`, `net`,
+     * `inPerson` and `byMethod` leave cash out, and `cashTaken` is 0.
+     */
+    cashHidden?: true;
   };
   /**
    * With `compare`, on the first page: what was given back in the span just before, as long.

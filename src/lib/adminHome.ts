@@ -174,9 +174,15 @@ export interface ShiftSummary {
 
 /**
  * The signed-in staff member's day from today's orders, matched by their name; with `since`
- * (ISO: their shift's start), only what they did from then.
+ * (ISO: their shift's start), only what they did from then. `hideCash` leaves cash out of what they
+ * collected (they count the open drawer blind, backend ADR-121).
  */
-export function myShift(orders: readonly Order[], name: string, since?: string): ShiftSummary {
+export function myShift(
+  orders: readonly Order[],
+  name: string,
+  since?: string,
+  hideCash = false,
+): ShiftSummary {
   const me = name.trim().toLowerCase();
   const mine = (by: string | undefined) => me !== '' && by?.trim().toLowerCase() === me;
   const after = (at: string) => !since || at >= since;
@@ -192,7 +198,10 @@ export function myShift(orders: readonly Order[], name: string, since?: string):
     ordersTaken: taken.length,
     tables: new Set(taken.flatMap((o) => (o.table === undefined ? [] : [o.table]))).size,
     payments: payments.length,
-    collected: payments.reduce((sum, tx) => sum + tx.amount, 0),
+    collected: payments.reduce(
+      (sum, tx) => sum + (hideCash && tx.method === 'cash' ? 0 : tx.amount),
+      0,
+    ),
     tips: payments.reduce((sum, tx) => sum + (tx.tip ?? 0), 0),
   };
 }

@@ -156,6 +156,8 @@ export interface DaySummary {
   byMethod: MethodTotal[];
   /** Cash taken (with tips) less cash given back. */
   cashInDrawer: Price;
+  /** Someone counting the open drawer blind: the money above leaves cash out (backend ADR-121). */
+  cashHidden?: boolean;
 }
 
 /* ---------- To collect ---------- */

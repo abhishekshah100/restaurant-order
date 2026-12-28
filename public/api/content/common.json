@@ -1062,6 +1062,7 @@
       "orders": "Orders taken",
       "tables": "Tables served",
       "collected": "Collected",
+      "collectedNoCash": "Collected, without cash",
       "tips": "Tips",
       "payments": {
         "one": "From {count} payment",
@@ -5291,6 +5292,12 @@
       "drawer": "Cash taken",
       "drawerHint": "Cash payments and tips, less cash refunds. For the full drawer count, see Cash register.",
       "drawerHintPlain": "Cash payments and tips, less cash refunds."
+    },
+    "noCash": {
+      "taken": "Taken today, without cash",
+      "net": "Net taken, without cash",
+      "inPerson": "In person, without cash",
+      "hint": "Cash shows after the drawer is counted and closed."
     },
     "actions": {
       "report": "Day report",

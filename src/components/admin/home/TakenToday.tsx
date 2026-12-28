@@ -27,9 +27,11 @@ export function TakenToday({ now }: { now: Date | null }) {
       <header className={styles.head}>
         <div>
           <h2 id="taken-title" className={styles.title}>
-            {t('adminPayments.strip.taken')}
+            {t(day.cashHidden ? 'adminPayments.noCash.taken' : 'adminPayments.strip.taken')}
           </h2>
-          <p className={styles.subtitle}>{t('adminPayments.strip.takenHint')}</p>
+          <p className={styles.subtitle}>
+            {t(day.cashHidden ? 'adminPayments.noCash.hint' : 'adminPayments.strip.takenHint')}
+          </p>
         </div>
         <Link href={paymentsPath('transactions')} className={styles.all}>
           {t('adminHome.taken.open')}
@@ -46,7 +48,9 @@ export function TakenToday({ now }: { now: Date | null }) {
           <dd>{amount(day.online)}</dd>
         </div>
         <div className={styles.stat}>
-          <dt>{t('adminPayments.strip.inPerson')}</dt>
+          <dt>
+            {t(day.cashHidden ? 'adminPayments.noCash.inPerson' : 'adminPayments.strip.inPerson')}
+          </dt>
           <dd>{amount(day.inPerson)}</dd>
         </div>
       </dl>

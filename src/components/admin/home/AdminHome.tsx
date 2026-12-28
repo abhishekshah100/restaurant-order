@@ -62,7 +62,7 @@ export function AdminHome() {
             {hasFeature(branch, 'offers') && <OffersToday now={now} />}
             <SoldOutTonight />
             <MyRota now={now} />
-            {(can('orders.take') || can('payments.collect')) && <MyShift />}
+            {(can('orders.take') || can('payments.collect')) && <MyShift now={now} />}
           </div>
         </div>
       </>

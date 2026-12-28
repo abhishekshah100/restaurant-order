@@ -8,13 +8,14 @@ import styles from './MethodBreakdown.module.css';
 
 /**
  * Today's payments by method (cash, card, UPI, eSewa…), the most taken first, each with its
- * share of the day, how many and anything refunded; then the cash that should be in the drawer.
+ * share of the day, how many and anything refunded; then the cash that should be in the drawer
+ * (for someone counting it blind, that it shows once the drawer is closed).
  */
 export function MethodBreakdown({
   day,
   live = true,
 }: {
-  day: Pick<DaySummary, 'byMethod' | 'cashInDrawer'>;
+  day: Pick<DaySummary, 'byMethod' | 'cashInDrawer' | 'cashHidden'>;
   live?: boolean;
 }) {
   const t = useContent('common');
@@ -78,13 +79,17 @@ export function MethodBreakdown({
           <span className={styles.drawerLabel}>{t('adminPayments.methods.drawer')}</span>
           <span className={styles.drawerHint}>
             {t(
-              hasFeature(branch, 'cashRegister')
-                ? 'adminPayments.methods.drawerHint'
-                : 'adminPayments.methods.drawerHintPlain',
+              day.cashHidden
+                ? 'adminPayments.noCash.hint'
+                : hasFeature(branch, 'cashRegister')
+                  ? 'adminPayments.methods.drawerHint'
+                  : 'adminPayments.methods.drawerHintPlain',
             )}
           </span>
         </span>
-        <strong className={styles.drawerAmount}>{amount(day.cashInDrawer)}</strong>
+        {!day.cashHidden && (
+          <strong className={styles.drawerAmount}>{amount(day.cashInDrawer)}</strong>
+        )}
       </div>
     </section>
   );

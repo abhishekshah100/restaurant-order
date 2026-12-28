@@ -1907,6 +1907,9 @@ One drawer per branch. Backend only. Types in
   (staff who see the sums, and once closed), `orderCash`: each one (`id` "A105-T2", `order`,
   `mode`, `table?`, `name?`, `kind` payment/refund, `amount` with any `tip`, `at`, `by?`), oldest
   first. A cashier counting blind gets only the count.
+- `GET …/payments/history` keeps the day's cash from them too while the drawer is open (ADR-121):
+  `summary.cashHidden: true`, with `collected`, `net`, `inPerson` and `byMethod` without cash and
+  `cashTaken` 0.
 - Errors: `409 register_open`, `409 register_closed` (cash payments and refunds are refused too
   while the drawer is closed), `409 count_differs` (`expected`, `difference`, `methods`) until
   a differing count comes with a `note` (each refused count is audited as `cash.countDiffered`

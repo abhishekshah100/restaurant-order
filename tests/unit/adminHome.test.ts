@@ -217,6 +217,11 @@ describe('my shift', () => {
       collected: 400,
       tips: 20,
     });
+    // Counting the open drawer blind: the cash is left out of what they collected.
+    expect(myShift(orders, 'Arjun Waiter', undefined, true)).toMatchObject({
+      payments: 1,
+      collected: 0,
+    });
     expect(myShift(orders, '').ordersTaken).toBe(0);
     // On shift: only what came after clock-in (the payment was at NOW).
     const later = new Date(NOW.getTime() + 60_000).toISOString();

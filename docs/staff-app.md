@@ -480,7 +480,8 @@ Behaviour:
   person: the server's day summary (`GET …/payments/history` for today, one row), the same
   numbers as the Payments strip. For those who can open Payments; **Payments** opens its
   Transactions.
-- **My shift:** orders the staff member took, what they collected and their tips today; shift in
+- **My shift:** orders the staff member took, what they collected (without cash while they count
+  an open drawer blind) and their tips today; shift in
   and out, and **My rota** (their week from the published rota, swaps and time off).
 - "Today" is the branch's day in its own time zone.
 
@@ -1087,6 +1088,15 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
   opens one exactly as issued (`InvoiceDoc`: seller with GSTIN or PAN, SAC and FSSAI, the Nepali
   date in Nepal, buyer, items, every charge); the first print is the original, later ones say
   "Copy of original – n", and each print is recorded. Backend only.
+
+### Counting the drawer blind
+
+While a cash drawer is open, staff without `cash.review` or `reports.view` (Cashier, Waiter) get the
+day's money without cash, here, in Payments and on Home (backend ADR-121; the server decides:
+`summary.cashHidden`). The totals say "without cash", "Cash shows after the drawer is counted and
+closed" stands where the cash was, and the day report, Excel and day totals wait for the close. Every
+payment still lists its amount. Days before the drawer was opened, and packages without the cash
+register, show everything.
 
 ### Printing and export
 

@@ -42,6 +42,8 @@ export const READS = {
   promoQuote: under('promo-quote'),
   requestHistory: under('admin', 'request-history'),
   paymentHistory: under('admin', 'payment-history'),
+  /** Taken today: in the floor's reads too, on its own when only the drawer changed. */
+  paymentsToday: under('admin', 'service', 'payments-today'),
   invoices: under('admin', 'invoices'),
   cashRegister: under('admin', 'cash-register'),
   cashSession: under('admin', 'cash-session'),
@@ -166,7 +168,7 @@ export const AFTER = {
 
   /* Money */
   /** The drawer opened, closed, counted, checked, cash in or out, the day signed off. */
-  cashChanged: ['cashRegister', 'cashSession'],
+  cashChanged: ['cashRegister', 'cashSession', 'paymentHistory', 'paymentsToday'],
   /** An expense added, corrected or cancelled (from the drawer: its cash too), or a category. */
   expensesChanged: ['expenses', 'cashRegister', 'cashSession'],
 
