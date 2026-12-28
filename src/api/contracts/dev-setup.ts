@@ -4,7 +4,7 @@
  * (`X-Dev-Key`), never a staff token.
  */
 
-type SetupStaffRole = 'admin' | 'manager' | 'waiter' | 'kitchen';
+type SetupStaffRole = 'admin' | 'manager' | 'cashier' | 'waiter' | 'kitchen';
 
 /** Where the JSON is wrong ("menu.dishes[4].categoryId") and what's wrong there. */
 export interface SetupIssue {

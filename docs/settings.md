@@ -659,6 +659,12 @@ Rules:
 
 Rules:
 
+- Built-in: Admin, Manager, Cashier, Waiter and Kitchen. **Cashier** (API ADR-120) runs the
+  counter: orders, bookings, payments and the cash drawer, counted blind. No refunds, cancelling,
+  discounts, reports or stock, and none of the floor's extras (moving guests, table QR, sold out).
+- **Cash only at the counter:** the Waiter role takes payments and runs the drawer too. Duplicate
+  Waiter, switch off **Run the cash register** (and **Collect payments** if wanted), and give the
+  copy to the floor staff.
 - Built-in roles are read-only: View or Duplicate. The restaurant's own roles are added, changed
   and deleted here; each card shows how many staff hold it and how many permissions it has.
 - A role has a name, what it's for, and its permissions in plain groups (Serving guests, Kitchen,

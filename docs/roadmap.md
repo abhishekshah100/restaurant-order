@@ -387,6 +387,9 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 - **After batch 2** (live since 2026-12-28; API and website, no migration): Refunds &
   cancellations compares up to the same time as well
   ([staff-app.md](staff-app.md#refunds--cancellations)), and the Rota fits a phone's width.
+- **Cashier role** (built 2026-12-28, not live yet; API and website, no migration, `db:catalog`):
+  a fifth ready-made role for the counter ([settings.md](settings.md#roles--permissions), API
+  ADR-120).
 - Batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

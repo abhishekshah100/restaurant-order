@@ -8550,6 +8550,7 @@
     "roles": {
       "admin": "Owner",
       "manager": "Manager",
+      "cashier": "Cashier",
       "waiter": "Waiter",
       "kitchen": "Kitchen"
     },

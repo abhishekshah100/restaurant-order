@@ -22,6 +22,15 @@ const WAITER: StaffPermission[] = [
   'reservations.manage',
   'menu.availability.update',
 ];
+/** The built-in Cashier (API ADR-120). */
+const CASHIER: StaffPermission[] = [
+  'orders.view',
+  'orders.take',
+  'payments.collect',
+  'cash.manage',
+  'service.respond',
+  'reservations.manage',
+];
 const KITCHEN: StaffPermission[] = ['kitchen.update', 'menu.availability.update'];
 
 describe('canAt', () => {
@@ -50,6 +59,18 @@ describe('navFor', () => {
       'reservations',
       'payments',
       'menu',
+    ]);
+  });
+
+  it('shows a cashier the floor, payments and the drawer, but no refunds, reports or menu', () => {
+    expect(ids(CASHIER)).toEqual([
+      'home',
+      'tables',
+      'orders',
+      'requests',
+      'reservations',
+      'payments',
+      'cash',
     ]);
   });
 
