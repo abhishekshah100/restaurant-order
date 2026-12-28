@@ -369,19 +369,19 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   an idle sign-out ([staff-app.md](staff-app.md#idle-sign-out)); sold out in one tap, or several
   dishes at once ([staff-app.md](staff-app.md#availability)); orders without a day under Arriving,
   and stock saves that don't wait ([staff-app.md](staff-app.md#purchasing)).
-- **Step 2a, tables and bills** (built 2026-12-28, not live yet; API and website, no migration): a
+- **Step 2a, tables and bills** (live since 2026-12-28; API and website, no migration): a
   bill request closes when the bill is paid, wherever it's collected; freeing a table closes its
   guests' calls; a table's payment sent again after a lost answer shows as paid; a late party on
   the table's own page; guests' mobile numbers kept out of the API's log (API ADR-116).
-- **Step 2b, fair figures** (built 2026-12-28, not live yet; API and website, no migration): Sales,
+- **Step 2b, fair figures** (live since 2026-12-28; API and website, no migration): Sales,
   all branches and the Kitchen report compare today with the days before up to the same time
   ([staff-app.md](staff-app.md#sales-report)); "deliveries due" on Stock › Today counts orders without a
   day (API ADR-117).
-- **Step 2c, rota and staff** (built 2026-12-28, not live yet; API and website, no migration):
+- **Step 2c, rota and staff** (live since 2026-12-28; API and website, no migration):
   approving leave can take the person's shifts off with it, Copy last week skips approved leave
   ([staff-app.md](staff-app.md)), and Works at is in Add staff ([settings.md](settings.md))
   (API ADR-118).
-- **Step 2d, repeat guests** (built 2026-12-28, not live yet; API and website, no migration): a
+- **Step 2d, repeat guests** (live since 2026-12-28; API and website, no migration): a
   caller's number first, then their name, address or usual party and last dishes in a tap each
   ([staff-app.md](staff-app.md)) (API ADR-119).
 - Batch 3 waits for approval.
