@@ -9,6 +9,7 @@ import { createMoney, type Money, type MoneyRegion } from '@/lib/money';
 import { changeOf, shareOf } from '@/lib/salesReport';
 import { ChangeBadge } from './KpiTiles';
 import styles from './Sales.module.css';
+import { useSpanBefore } from './useSpanBefore';
 
 /** How a branch writes its money (only what formatting needs: its spoken name isn't). */
 const moneyOf = (b: BranchSales): Money =>
@@ -33,7 +34,7 @@ export function BranchComparison({
   onOpen: (branchId: string) => void;
 }) {
   const t = useContent('common');
-  const span = t.plural('adminSales.periods.previous', dayCount(data));
+  const spanBefore = useSpanBefore();
   const groups = new Map<string, BranchSales[]>();
   for (const b of data.branches) groups.set(b.money.code, [...(groups.get(b.money.code) ?? []), b]);
   const mixed = groups.size > 1;
@@ -77,7 +78,7 @@ export function BranchComparison({
                 {branches.map((b) => (
                   <BranchCard
                     key={b.id}
-                    span={span}
+                    span={spanBefore.previous(dayCount(data), b.beforeUpTo)}
                     branch={b}
                     money={moneyOf(b)}
                     share={shareOf(b.totals.netSales, best)}

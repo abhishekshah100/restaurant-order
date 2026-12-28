@@ -49,8 +49,11 @@ export interface KitchenDish {
 export interface KitchenReport {
   from: string;
   to: string;
-  /** The span just before, as long, that `before` is of (cut short at the package's history). */
-  previous: { from: string; to: string };
+  /**
+   * The span just before, as long, that `before` is of (cut short at the package's history);
+   * `upTo` as in the Sales report.
+   */
+  previous: { from: string; to: string; upTo?: string };
   /** The station asked for, or null: whole tickets. */
   station: string | null;
   totals: KitchenFigures;

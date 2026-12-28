@@ -19,6 +19,7 @@ import { ColumnChart } from '../sales/ColumnChart';
 import { ChangeBadge } from '../sales/KpiTiles';
 import { MeterList } from '../sales/MeterList';
 import styles from '../sales/Sales.module.css';
+import { useSpanBefore } from '../sales/useSpanBefore';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 
 /** "18 min", "Under 1 min", or "–" without any. */
@@ -255,7 +256,8 @@ function Headline({ data }: { data: KitchenReport }) {
   const minutes = useMinutes();
   const { totals, before } = data;
   const compared = data.previous.from <= data.previous.to;
-  const span = compared ? t.plural('adminSales.periods.previous', dayCount(data.previous)) : '';
+  const spanBefore = useSpanBefore();
+  const span = compared ? spanBefore.previous(dayCount(data.previous), data.previous.upTo) : '';
   const text = (key: KitchenFigure, value: number | null) =>
     key === 'tickets'
       ? String(value ?? 0)

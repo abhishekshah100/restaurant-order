@@ -23,6 +23,7 @@ import { SALES_LIMITS, presetOf, rangeText, salesPresets } from '@/lib/salesRepo
 import { DateRangeFilter } from '../DateRangeFilter';
 import { ReportSkeleton } from '../sales/ReportSections';
 import styles from '../sales/Sales.module.css';
+import { useSpanBefore } from '../sales/useSpanBefore';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { usePlanRefusal } from '../shell/PlanLimit';
 import { KitchenTimesReport } from './KitchenTimesReport';
@@ -106,6 +107,7 @@ function KitchenTimes() {
   const preset = presetOf(presets, range);
   const [custom, setCustom] = useState(false);
   const refusal = usePlanRefusal();
+  const spanBefore = useSpanBefore();
   const report = useKitchenReport(isBackendEnabled() ? branch.id : undefined, {
     ...range,
     station,
@@ -148,7 +150,7 @@ function KitchenTimes() {
             </dt>
             <dd>
               <strong>{period(data.previous)}</strong>
-              <span>{t.plural('adminSales.periods.justBefore', dayCount(data.previous))}</span>
+              <span>{spanBefore.justBefore(dayCount(data.previous), data.previous.upTo)}</span>
             </dd>
           </div>
         )}

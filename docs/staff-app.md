@@ -1271,6 +1271,9 @@ The page, top to bottom:
 - **Showing** and **Compared with** boxes: the days picked, and the same number of days just
   before. An ⓘ explains that Compared with is picked for you, only for the ▲ up / ▼ down on each
   figure.
+- **Up to the same time:** while today is among the days, the days before stop at the same time of
+  day, and the page, print and Excel say so ("the previous day, up to 2:00 PM"). Side by side, each
+  branch goes by its own clock (`useSpanBefore`; API ADR-117). Finished days compare whole.
 - **KPI tiles**, each with its change: Net sales (after discounts, before VAT and service
   charge), Orders (not counting cancelled), Average bill (VAT included), Discounts (offers, promo
   codes, staff discounts), Refunds (by staff; more is shown as bad news).
@@ -1478,8 +1481,8 @@ Times by day:
   Sales report's presets, charts and styles. Logic in [`src/lib/kitchenReport.ts`](../src/lib/kitchenReport.ts).
   Wording in `common › adminKitchenTimes`.
 - **Endpoint:** `GET /admin/branches/:branchId/reports/kitchen?from=&to=&station=`.
-- **Headline**, each against the days just before: order to ready (and within how long 9 in 10
-  were), wait to start, cooking, late tickets (share, and by how long), tickets.
+- **Headline**, each against the days just before (with today, up to the same time, as Sales): order
+  to ready (and within how long 9 in 10 were), wait to start, cooking, late tickets (share, and by how long), tickets.
 - **By day** (weeks after 45 days, months after 190; tap one to open it), **busiest hours** by
   tickets, **by station** (with preparation stations) and the **slowest dishes** beside the menu's
   prep time.

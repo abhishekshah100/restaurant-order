@@ -1984,6 +1984,9 @@ slowDishes, categories, money, staff, heatmap, cancellations, profit, generatedA
 - **Rules:**
   - A sale counts on the day the order was placed (branch time). Money (payments, refunds)
     counts on the day it moved.
+  - While the days asked for still run, `before` stops at the same time of day and
+    `previous.upTo` says when ("14:00", the branch's clock). Finished days compare whole, without
+    `upTo` (restaurant-backend › ADR-117).
   - "Refunds" in `totals` are staff refunds only; `refundsByReason` also has cancellations and
     changed bills.
 
@@ -1996,7 +1999,8 @@ The restaurant's branches side by side.
 - **Response:** `200` `BranchSalesReport` `{ from, to, previous, branches, generatedAt }`. Each
   `BranchSales` has `id`, `name`, `shortName`, `country`, `money` (its own currency: `locale`,
   `localeFallback`, `code`, `symbol`, `minorUnit`), `totals`, `before` and `topDish`
-  (`{ name, quantity, sales }` or `null`), by name.
+  (`{ name, quantity, sales }` or `null`), by name; `beforeUpTo` as `previous.upTo`, on that
+  branch's own clock.
 - **Errors:** as the branch report.
 - **Rules:**
   - Only branches where the staff member has `reports.view`. Each in its own calendar and
@@ -2022,6 +2026,7 @@ stations, dishes, generatedAt }`. Every row has `tickets`, `timed`, `averageRead
   - `timed`: marked ready within 4 hours. The rest are `open` (3 hours at most) or `unmarked`, in no
     average and never `late`.
   - `late`: ready after the kitchen board's due time, by the menu's prep times now.
+  - `previous.upTo`: as in the Sales report.
   - `previous` is empty (`to` before `from`) when the package's history has no days before.
   - `stations` is `[]` with one kitchen; `dishes` are at most 10, slowest first, on 3 timed tickets
     or more.

@@ -8007,10 +8007,19 @@
         "one": "the previous day",
         "other": "the previous {count} days"
       },
+      "justBeforeUpTo": {
+        "one": "the day before, up to {time}",
+        "other": "the {count} days just before, the last one up to {time}"
+      },
+      "previousUpTo": {
+        "one": "the previous day, up to {time}",
+        "other": "the previous {count} days, up to {time}"
+      },
       "about": {
         "button": "What does Compared with mean?",
         "showing": "Showing ({period}) is the days this report is about: every number on the page counts only the orders placed on them.",
         "compared": "Compared with ({period}) is {span}. It is picked for you, only to show whether you sold more or less: the ▲ up and ▼ down on each figure compare the two.",
+        "upTo": "Today isn't over yet, so its sales so far are compared with the same time of day then: up to {time}.",
         "example": "For example: net sales {now} now, against {before} then.",
         "close": "Got it"
       }

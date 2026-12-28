@@ -337,3 +337,9 @@ export function axisDay(
   // A week always says its month; a day only on the first shown and the 1st.
   return grain === 'week' || first || date === '1' ? `${date} ${month}` : date;
 }
+
+/** The server's "14:05" as times are written here: "2:05 PM". */
+export function clockTime(time: string): string {
+  const [hour = 0, minute = 0] = time.split(':').map(Number);
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+}

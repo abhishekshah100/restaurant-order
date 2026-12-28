@@ -204,8 +204,12 @@ export interface SalesProfit {
 export interface SalesReport {
   from: string;
   to: string;
-  /** The span just before, as long, to compare with. */
-  previous: { from: string; to: string };
+  /**
+   * The span just before, as long, to compare with. `upTo` ("14:00", the branch's clock) while
+   * the days asked for still run: `before` counts its last day only up to then (missing from a
+   * server older than ADR-117, which compared whole days).
+   */
+  previous: { from: string; to: string; upTo?: string };
   totals: SalesFigures;
   before: SalesFigures;
   cancelled: { orders: number; billed: Price };
@@ -257,13 +261,15 @@ export interface BranchSales {
   };
   totals: SalesFigures;
   before: SalesFigures;
+  /** `before` stops at this time on its own clock ("14:15"), while its day still runs. */
+  beforeUpTo?: string;
   topDish: { name: string; quantity: number; sales: Price } | null;
 }
 
 export interface BranchSalesReport {
   from: string;
   to: string;
-  previous: { from: string; to: string };
+  previous: { from: string; to: string; upTo?: string };
   /** By name. */
   branches: BranchSales[];
   /** ISO. */

@@ -4,6 +4,7 @@ import {
   axisDay,
   bestAndQuietest,
   changeOf,
+  clockTime,
   compactAmount,
   dayParts,
   grainOf,
@@ -30,6 +31,16 @@ const day = (key: string, netSales: number, orders = netSales > 0 ? 1 : 0): Sale
 });
 
 describe('sales report', () => {
+  it("writes the server's time as times are written here", () => {
+    expect(['00:05', '09:30', '12:00', '14:00', '23:59'].map(clockTime)).toEqual([
+      '12:05 AM',
+      '9:30 AM',
+      '12:00 PM',
+      '2:00 PM',
+      '11:59 PM',
+    ]);
+  });
+
   it('offers the spans managers reach for, fiscal years when the branch has them', () => {
     const presets = salesPresets('2026-11-19', {
       current: { from: '2026-07-17', to: '2027-07-16', label: '2083-84' },

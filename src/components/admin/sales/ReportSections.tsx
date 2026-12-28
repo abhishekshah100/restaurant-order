@@ -31,6 +31,7 @@ import { MoneyStatement } from './MoneyStatement';
 import { MeterList } from './MeterList';
 import { BusiestTimes, CancellationsCard, ProfitCard, StaffPerformance } from './SalesInsights';
 import styles from './Sales.module.css';
+import { useSpanBefore } from './useSpanBefore';
 
 /** The report's sections, for the data in hand. */
 export function Report({
@@ -55,7 +56,7 @@ export function Report({
   // Days in the branch's calendar alone (Settings › Branch details › Dates shown in).
   const day = (key: string) => shortDay(key, calendar);
 
-  const span = t.plural('adminSales.periods.previous', dayCount(data));
+  const span = useSpanBefore().previous(dayCount(data), data.previous.upTo);
   const grain = grainOf(dayCount(data));
   const buckets = trendBuckets(data.days, grain, calendar);
   const bucketTitle = (b: TrendBucket) =>

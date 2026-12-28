@@ -21,7 +21,7 @@ import {
   withPlanHistory,
   type DayRange,
 } from '@/lib/dayRange';
-import { SALES_LIMITS, presetOf, rangeText, salesPresets } from '@/lib/salesReport';
+import { SALES_LIMITS, clockTime, presetOf, rangeText, salesPresets } from '@/lib/salesReport';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { usePaymentText } from '../payments/usePaymentText';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -30,6 +30,7 @@ import { BranchComparison } from './BranchComparison';
 import styles from './Sales.module.css';
 import { useSalesExport } from './useSalesExport';
 import { useSalesPdf } from './useSalesPdf';
+import { useSpanBefore } from './useSpanBefore';
 import { Report, ReportSkeleton } from './ReportSections';
 
 /** Set on <html> while the report prints: everything else on the page is hidden. */
@@ -51,6 +52,7 @@ export function SalesReportPage() {
   const { amount } = usePaymentText();
   const exportReport = useSalesExport();
   const pdf = useSalesPdf();
+  const before = useSpanBefore();
   const [pdfSheet, setPdfSheet] = useState(false);
   const pdfRef = useRef<HTMLDivElement>(null);
   const now = useNow(60_000);
@@ -104,10 +106,10 @@ export function SalesReportPage() {
   // On screen, in its print and its Excel file, in the branch's calendar.
   const period = (r: DayRange) => rangeText(r.from, r.to, clock.calendar);
   const days = dayCount(range);
-  /** What the figures are compared with, in words: "the previous 30 days". */
-  const span = t.plural('adminSales.periods.previous', days);
-
   const data = report.data;
+  const upTo = data?.previous.upTo;
+  /** What the figures are compared with, in words: "the previous 30 days". */
+  const span = before.previous(days, upTo);
   // What a printed or PDF report shows: who and when, then the report (or the branches).
   const sheetHead = data && (
     <header className={styles.printHead}>
@@ -181,7 +183,7 @@ export function SalesReportPage() {
                 </dt>
                 <dd>
                   <strong>{period(data.previous)}</strong>
-                  <span>{t.plural('adminSales.periods.justBefore', days)}</span>
+                  <span>{before.justBefore(days, upTo)}</span>
                 </dd>
               </div>
             )}
@@ -196,9 +198,10 @@ export function SalesReportPage() {
               <p>
                 {t('adminSales.periods.about.compared', {
                   period: period(data.previous),
-                  span: t.plural('adminSales.periods.justBefore', days),
+                  span: before.justBefore(days),
                 })}
               </p>
+              {upTo && <p>{t('adminSales.periods.about.upTo', { time: clockTime(upTo) })}</p>}
               <p className={styles.aboutExample}>
                 {t('adminSales.periods.about.example', {
                   now: amount(data.totals.netSales),
