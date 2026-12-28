@@ -30,7 +30,7 @@ import {
   withRounds,
   withTransaction,
 } from '../tab';
-import { floorActivity } from './adminService';
+import { closeBillRequests, floorActivity } from './adminService';
 import { adminBranch, signedInAccount } from './adminSessions';
 import { kitchenNoteOf } from './orderChanges';
 import { offerLines } from './orderPricing';
@@ -305,6 +305,7 @@ export const collectPayment: Handler = async (ctx, { params, body, headers }) =>
   });
   const answer = saveOrder(ctx, branch, taken, now);
   rememberMade(ctx, order.id, entryId, amount ?? rest);
+  await closeBillRequests(ctx, branch, order.table, account.name);
   return answer;
 };
 
@@ -529,6 +530,10 @@ export const collectTablePayment: Handler = async (ctx, { params, body, headers 
   const table = Number(params.table);
   const { orders, now } = await floorActivity(ctx, branch);
   const clock = createClock(branch);
+  // Sent again (the first answer was lost): the orders it paid, as the server answers them.
+  const entryId = isObject(body) ? body.entryId : undefined;
+  const before = orders.filter((o) => madeBefore(ctx, o.id, entryId) !== undefined);
+  if (before.length > 0) return ok({ orders: before } satisfies TablePaymentResponse);
   // The orders the form showed (still at the table), else today's there.
   const shown =
     isObject(body) && Array.isArray(body.orders) ? new Set(body.orders as unknown[]) : null;
@@ -570,8 +575,10 @@ export const collectTablePayment: Handler = async (ctx, { params, body, headers 
       tip: index === 0 ? tip : undefined,
     });
     ctx.db.orders.write(ctx.db.orders.read().map((o) => (o.id === id ? order : o)));
+    rememberMade(ctx, id, entryId, amountDue(stored) - part);
     paid.push(liveOrder(order, now, branch));
   }
+  await closeBillRequests(ctx, branch, table, account.name);
   const response: TablePaymentResponse = { orders: paid };
   return ok(response);
 };

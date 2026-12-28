@@ -457,8 +457,8 @@ Behaviour:
   turns amber and then red as it waits.
 - **A bill request carries its next step** (2026-12-25, `requests/BillActions`), on Home, Requests
   and the table's page: **Print bill** and **Collect ₹X** (the table's collect form). Collected
-  there by staff who may answer requests (`service.respond`), the request is marked done by itself;
-  collected anywhere else, press Done as before. When
+  there, or anywhere else (the order, the table, Payments), the request closes by itself once the
+  bill it asked for is paid (since 2026-12-28, the server does it: API ADR-116). When
   a guest asks for only their own orders and more than one bill is open, neither shows (staff
   can't tell which bill is theirs): collect on the order's card.
 - **Floor at a glance:** tables and seats taken, free and reserved, then every table as a tile
@@ -588,6 +588,8 @@ Order cards show the order number and the day's token.
   table as it was. Anything owing or still cooking opens the dialog instead.
 - **Collect and free** (2026-12-25): with a bill open, the dialog offers "Collect ₹X and free": the
   collect form, then the table is freed. If only the payment went through, the message says so.
+- Freeing closes the waiter calls and bill requests still open there (API ADR-116); the kitchen's
+  messages stay.
 - [`FreeTableDialog`](../src/components/admin/tables/FreeTableDialog.tsx) states what is still
   unpaid (it stays on the Orders page) and calls `POST .../tables/:table/free`.
 - The table becomes available; earlier orders and requests are left out of its state. Freeing

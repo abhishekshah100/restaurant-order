@@ -92,7 +92,11 @@ function CollectForm({
       // The orders shown are the ones paid.
       const shown = target.orders.map((o) => o.id);
       collectTable
-        .mutateAsync({ branchId: branch.id, table: target.table, body: { ...body, orders: shown } })
+        .mutateAsync({
+          branchId: branch.id,
+          table: target.table,
+          body: { ...body, orders: shown, entryId },
+        })
         .then(
           (paid) =>
             done(

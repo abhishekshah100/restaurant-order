@@ -1,13 +1,16 @@
 'use client';
 
-import { isApiError } from '@/api/client';
+import { useState } from 'react';
+import { ApiError, isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useCollectTablePayment, useFreeTable } from '@/api/mutations';
 import { Button, Dialog } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { dueOn } from '@/lib/adminOrders';
+import { newEntryId } from '@/lib/inventory';
 import type { AdminTableDetail } from '@/types/admin';
+import type { Order } from '@/types/order';
 import { useCollectChoice } from '../payments/CollectFields';
 import { CollectScreen } from '../payments/CollectScreen';
 import screen from '../payments/CollectScreen.module.css';
@@ -22,6 +25,9 @@ import { useReceiptAfterCollect } from '../shell/ReceiptPrints';
  * Each order stays a bill of its own (collected from its card, or in Payments); this is Pay all
  * together, for one guest paying them all. `onPaid` hears of it once taken (a bill request
  * marked done). `thenFree` (Collect and free): the table is freed right after, once it's paid.
+ *
+ * With no clear answer (the connection dropped), the bill it sent stays on the form even if the
+ * table now shows as paid: pressed again, the server answers the payment it took, or takes it.
  */
 export function TableCollectDialog({
   detail,
@@ -40,7 +46,10 @@ export function TableCollectDialog({
   const { waiveLimit } = usePaymentText();
   const collect = useCollectTablePayment();
   const free = useFreeTable();
-  const owing = detail.orders.filter((o) => dueOn(o) > 0);
+  // One id while the form is open: pressed again after a lost answer, it's the same payment.
+  const [entryId] = useState(newEntryId);
+  const [unanswered, setUnanswered] = useState<Order[] | null>(null);
+  const owing = unanswered ?? detail.orders.filter((o) => dueOn(o) > 0);
   const choice = useCollectChoice(owing);
   const receipt = useReceiptAfterCollect();
   const busy = collect.isPending || free.isPending;
@@ -52,7 +61,7 @@ export function TableCollectDialog({
         branchId: branch.id,
         table: detail.table,
         // The orders shown are the ones paid.
-        body: { ...choice.body, orders: owing.map((o) => o.id) },
+        body: { ...choice.body, orders: owing.map((o) => o.id), entryId },
       })
       .then(
         async (paid) => {
@@ -79,19 +88,26 @@ export function TableCollectDialog({
           );
           onClose();
         },
-        (error: unknown) =>
+        (error: unknown) => {
+          const refused = error instanceof ApiError && !error.isNetworkError && error.status < 500;
+          setUnanswered(refused ? null : owing);
           showToast(
             isApiError(error, 'register_closed')
               ? t('adminCash.errors.closed')
-              : isApiError(error, 'bill_changed')
-                ? t('adminPayments.collect.billChanged', {
-                    amount: money.format(error.body?.due ?? 0),
+              : isApiError(error, 'entry_changed')
+                ? t('adminPayments.collect.recorded', {
+                    amount: money.format(error.body?.amount ?? 0),
                   })
-                : isApiError(error, 'waive_limit')
-                  ? waiveLimit(error.body)
-                  : failedMessage(t, error, t('adminTableCollect.failed')),
+                : isApiError(error, 'bill_changed')
+                  ? t('adminPayments.collect.billChanged', {
+                      amount: money.format(error.body?.due ?? 0),
+                    })
+                  : isApiError(error, 'waive_limit')
+                    ? waiveLimit(error.body)
+                    : failedMessage(t, error, t('adminTableCollect.failed')),
             { tone: 'error' },
-          ),
+          );
+        },
       );
   };
 

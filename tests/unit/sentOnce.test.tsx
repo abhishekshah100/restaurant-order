@@ -4,10 +4,11 @@ import { ApiError } from '@/api/client';
 import { CashMoveDialog } from '@/components/admin/cash/CashMoveDialog';
 import { OrderPad } from '@/components/admin/orderPad/OrderPad';
 import { CollectDialog } from '@/components/admin/payments/CollectDialog';
+import { TableCollectDialog } from '@/components/admin/tables/TableCollectDialog';
 import { RefundDialog } from '@/components/admin/payments/RefundDialog';
 import { AdminWorkspaceProvider } from '@/components/admin/shell/AdminWorkspace';
 import type { MenuCatalog } from '@/lib/menu';
-import type { AdminBranch } from '@/types/admin';
+import type { AdminBranch, AdminTableDetail } from '@/types/admin';
 import type { Order } from '@/types/order';
 import { ApiTestProvider, testBranch, testMenu } from '../apiState';
 
@@ -302,6 +303,37 @@ describe('a payment', () => {
     await press();
     expect(sent[2]?.body.entryId).not.toBe(sent[0]?.body.entryId);
   });
+
+  it("a table's: with its bill kept on the form, though the table shows as paid meanwhile", async () => {
+    const at = (orders: Order[]) =>
+      ({ table: 4, orders, reservations: [], requests: [] }) as unknown as AdminTableDetail;
+    let closed = 0;
+    const form = (detail: AdminTableDetail) => (
+      <ApiTestProvider>
+        <AdminWorkspaceProvider branch={branch} region={region} canSwitch={false}>
+          <TableCollectDialog detail={detail} onClose={() => (closed += 1)} />
+        </AdminWorkspaceProvider>
+      </ApiTestProvider>
+    );
+    const press = async () =>
+      fireEvent.click(await screen.findByRole('button', { name: /^Collect ₹/ }));
+    const view = render(form(at([unpaid])));
+    answers.push(lost, ({ onSuccess }) => onSuccess({ orders: [order] }));
+    await press();
+    await vi.waitFor(() => expect(toasts).toHaveLength(1));
+    // The payment did reach the server: the page reads the table again, with nothing due.
+    view.rerender(form(at([order])));
+    await press();
+    expect(sent[0]?.body).toMatchObject({
+      orders: ['A105'],
+      due: 500,
+      entryId: expect.stringMatching(UUID),
+    });
+    expect(sent[1]?.body).toEqual(sent[0]?.body);
+    await vi.waitFor(() => expect(toasts.at(-1)).toBe('Table 4 paid'));
+    expect(closed).toBe(1);
+  });
+
   it('sends the amount it shows, and says so when the bill changed meanwhile (audit M3)', async () => {
     sent.length = 0;
     const changedBill = ({ onError }: Handlers) =>

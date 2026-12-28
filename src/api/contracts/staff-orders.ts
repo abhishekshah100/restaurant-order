@@ -177,7 +177,8 @@ export interface EditRoundRequest {
  * `POST /admin/branches/:branchId/tables/:table/payment` — staff took the whole table's payment
  * in person: every order at the table today with something still to pay is paid in full,
  * named by `method` (one of GET /branches › payments.atTable). 200 → `TablePaymentResponse`
- * (the orders it paid). Errors: 400, 401, 403, 409 nothing_to_pay.
+ * (the orders it paid). The table's open bill requests close with it (API ADR-116). Errors: 400,
+ * 401, 403, 409 nothing_to_pay / bill_changed / entry_changed.
  */
 export interface CollectTableRequest {
   /** One way, or several (`parts`, adding up to the whole bill less what's left). */
@@ -191,6 +192,11 @@ export interface CollectTableRequest {
   waive?: Waiver;
   /** What the form showed as due for those orders: as for one order (409 bill_changed). */
   due?: Price;
+  /**
+   * The form's own id (`newEntryId`): sent again, the orders already paid answer and nothing more
+   * is taken; with another bill or other ways, 409 entry_changed (`amount`: the one taken).
+   */
+  entryId?: string;
   /**
    * The orders the form showed (still at the table): these are paid, no others. Missing: every
    * order there with something due from today and yesterday.

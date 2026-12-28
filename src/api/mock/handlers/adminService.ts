@@ -293,6 +293,51 @@ function saveRequest(ctx: MockContext, request: ServiceRequest) {
   );
 }
 
+/** The open guest requests `which` picks, dealt with by `by`. */
+export function closeRequests(
+  ctx: MockContext,
+  which: (request: ServiceRequest) => boolean,
+  by: string,
+) {
+  const now = ctx.now();
+  ctx.db.serviceRequests.write(
+    ctx.db.serviceRequests
+      .read()
+      .map((r) =>
+        isPending(r, now) && which(r) ? { ...r, resolvedAt: iso(now), resolvedBy: by } : r,
+      ),
+  );
+}
+
+/**
+ * The table's bill requests done with once their bill is paid, as the server closes them (API
+ * ADR-116): the whole table's when nothing is due there, the guest's own when they owe nothing.
+ */
+export async function closeBillRequests(
+  ctx: MockContext,
+  branch: Branch,
+  table: number | undefined,
+  by: string,
+) {
+  if (table === undefined) return;
+  const { orders, requests, now } = await floorActivity(ctx, branch);
+  const clock = createClock(branch);
+  const atTable = orders.filter(
+    (o) => o.mode === 'dineIn' && o.table === table && isToday(o.placedAt, new Date(now), clock),
+  );
+  const owes = (list: readonly Order[]) => list.some((o) => amountDue(o) > 0);
+  const here = new Set(requests.map((r) => r.id));
+  closeRequests(
+    ctx,
+    (r) => {
+      if (r.kind !== 'bill' || r.table !== table || !here.has(r.id)) return false;
+      const own = atTable.filter((o) => o.sessionId === r.sessionId);
+      return !owes(atTable) || (r.scope === 'mine' && own.length > 0 && !owes(own));
+    },
+    by,
+  );
+}
+
 /** POST /admin/service-requests/:id/acknowledge */
 export const acknowledgeServiceRequest: Handler = async (ctx, { params, headers }) => {
   const { name, request } = await staffRequest(ctx, headers, params.id);

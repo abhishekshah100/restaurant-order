@@ -932,6 +932,51 @@ describe('Payments for staff: split bills, tips and refunds (mock)', () => {
   });
 });
 
+describe('requests close with what settles them (mock, API ADR-116)', () => {
+  const askBill = (session: GuestSession, scope: 'mine' | 'table') =>
+    call('POST', 'service-requests', { sessionId: session.id, kind: 'bill', scope });
+  const open = async (table: number) =>
+    (await floor()).requests.filter((r) => r.table === table).map((r) => r.kind);
+  const pay = (path: string, body: object) =>
+    call('POST', `admin/branches/blr-indiranagar/${path}`, body, admin);
+
+  it("the guest's own request with their bill, the table's once every bill is paid", async () => {
+    const [asha, ravi] = [
+      await guest('blr-indiranagar', { mode: 'dineIn', table: 5 }),
+      await guest('blr-indiranagar', { mode: 'dineIn', table: 5 }),
+    ];
+    const [first, second] = [await place(asha), await place(ravi)];
+    await askBill(asha, 'mine');
+    await askBill(ravi, 'table');
+    await callWaiter(asha);
+    expect(await open(5)).toHaveLength(3);
+    await pay(`orders/${first.id}/payment`, { method: 'cash', amount: 1 });
+    expect(await open(5)).toHaveLength(3);
+    await pay(`orders/${first.id}/payment`, { method: 'cash' });
+    expect((await open(5)).sort()).toEqual(['bill', 'waiter']);
+    await pay(`orders/${second.id}/payment`, { method: 'cash' });
+    // A waiter call isn't a bill: only freeing the table closes it.
+    expect(await open(5)).toEqual(['waiter']);
+    await call('POST', 'admin/branches/blr-indiranagar/tables/5/free', undefined, admin);
+    expect(await open(5)).toEqual([]);
+  });
+
+  it("answers a table's payment sent again with the bills it paid", async () => {
+    const atFive = await guest('blr-indiranagar', { mode: 'dineIn', table: 5 });
+    const order = await place(atFive);
+    const body = { method: 'cash', orders: [order.id], entryId: 'form-1' };
+    const [first, again] = [
+      await pay('tables/5/payment', body),
+      await pay('tables/5/payment', body),
+    ];
+    expect([first.status, again.status]).toEqual([200, 200]);
+    const [paid] = (again.body as { orders: Order[] }).orders;
+    expect(paid?.id).toBe(order.id);
+    expect(paid?.payment.transactions).toHaveLength(1);
+    expect((await pay('tables/5/payment', { method: 'cash' })).status).toBe(409);
+  });
+});
+
 describe('POST /admin/branches/:branchId/tables/:table/free (mock)', () => {
   const free = (table: number | string, headers = admin) =>
     call('POST', `admin/branches/blr-indiranagar/tables/${table}/free`, undefined, headers);

@@ -355,6 +355,17 @@ describe('reservations on the floor plan (mock)', () => {
     expect(await tableOnFloor(6)).toMatchObject({ status: 'available', freed: true });
   });
 
+  it("lists a no-show on the table's page while the late party can still be seated", async () => {
+    await book(); // 7:00 PM at table 6
+    now = Date.parse('2026-10-15T14:05:00Z'); // 7:35 PM
+    await setStatus('R1001', 'noShow');
+    expect((await tablePage(6)).reservations).toMatchObject([{ id: 'R1001', status: 'noShow' }]);
+    expect(await tableOnFloor(6)).toMatchObject({ status: 'available' });
+    expect(await tableOnFloor(6)).not.toHaveProperty('booking');
+    now = Date.parse('2026-10-15T18:00:00Z'); // its time is over
+    expect((await tablePage(6)).reservations).toEqual([]);
+  });
+
   it("a guest ordering at a reserved table makes it taken; cancelled and no-shows don't hold it", async () => {
     await book();
     await guestOrder(6);

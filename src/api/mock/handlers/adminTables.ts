@@ -2,7 +2,7 @@ import { createClock } from '@/lib/clock';
 import { amountDue } from '@/lib/lifecycle';
 import { isFinished, isToday } from '@/lib/orders';
 import { cleanLayout, disabledNumbers, layoutErrors, removedNumbers } from '@/lib/floorLayout';
-import { bookingTables, isDue } from '@/lib/reservations';
+import { bookingTables, canSeatLate, isDue } from '@/lib/reservations';
 import type {
   AdminFloorPlan,
   AdminFloorTable,
@@ -20,8 +20,8 @@ import type { Order } from '@/types/order';
 import type { TableInUse, TableQrCodesResponse } from '../../contracts';
 import { fail, isObject, ok, type Handler, type MockContext } from '../context';
 import { branchReservations } from './adminReservations';
-import { adminBranch } from './adminSessions';
-import { floorActivity } from './adminService';
+import { adminBranch, signedInAccount } from './adminSessions';
+import { closeRequests, floorActivity } from './adminService';
 
 /*
  * The floor plan: every area of a branch with its tables and what's happening at each (GET
@@ -98,7 +98,8 @@ const brief = ({ id, guestName, partySize, at, status }: Reservation): Reservati
 });
 
 /**
- * A table's bookings now: today's still to come or seated (by time), the seated party that
+ * A table's bookings now: today's still to come or seated (by time), and the no-shows who can
+ * still be seated if they turn up (listed only: they hold no table), the seated party that
  * hasn't ordered yet (seated by staff, not freed since, no order at the table since, within its
  * time), the booking it's held for (due within the hour, or a little late), and the next one.
  */
@@ -109,7 +110,7 @@ function bookingsAt(input: FloorPlanInput, number: number, since: (at: string) =
     .filter(
       (r) =>
         bookingTables(r).includes(number) &&
-        (r.status === 'booked' || r.status === 'seated') &&
+        (r.status === 'booked' || r.status === 'seated' || canSeatLate(r, now)) &&
         clock.isSameDay(r.at, new Date(now)),
     )
     .sort((a, b) => a.at.localeCompare(b.at));
@@ -305,6 +306,10 @@ export const freeTable: Handler = async (ctx, { params, headers }) => {
   if (due > 0) fail(409, 'bill_open', { due });
   const at = new Date(ctx.now()).toISOString();
   const key = `${branch.id}:${number}`;
+  // Its guests' calls and bill requests leave with them (API ADR-116).
+  const { name } = signedInAccount(ctx, headers);
+  const left = new Set(input.requests.filter((r) => r.table === number).map((r) => r.id));
+  closeRequests(ctx, (r) => left.has(r.id), name);
   ctx.db.tablesFreed.write({ ...ctx.db.tablesFreed.read(), [key]: at });
   // The branch's Clean tables (on unless switched off): it waits to be cleaned from now.
   const cleaning = branch.ordering.cleanTables !== false;

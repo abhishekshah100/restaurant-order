@@ -736,7 +736,7 @@ partner's webhook instead.
   expired).
 - **Rules:**
   - A succeeded `bill` payment marks its still-unpaid orders paid (`orders`) and settles the
-    session's pending "Just my orders" bill request.
+    session's pending "Just my orders" bill request, and the table's once nothing is due there.
   - Not part of the production contract: the backend's replacement is a webhook plus a way for the
     app to read the payment's status (the JSDoc names `GET /payments/:id`, which is not yet
     specified or routed).
@@ -1073,7 +1073,8 @@ One table as on the floor plan, with its open orders and requests.
 - **Errors:** `401 unauthorized`, `403 forbidden`, `404 not_found` (no area has the table).
 - **Rules:**
   - Its area, open orders in full (newest first), open requests (oldest first) and today's
-    bookings still to come or seated.
+    bookings still to come or seated, with no-shows who can still be seated (their time runs):
+    those hold no table.
 
 ### POST /admin/branches/:branchId/tables/:table/free
 
@@ -1087,6 +1088,7 @@ The guests have left: the table becomes available.
   - Set the table's `freed` flag; it is available whatever its earlier orders say. Clear the flag
     with the next order or request at the table.
   - Unpaid earlier orders stay on `GET …/orders` to collect.
+  - Its guests' open waiter calls and bill requests close; the kitchen's messages stay.
   - With the branch's `services.cleanTables` (on by default) the table answers `cleaning`
     (`cleaningSince`) until `POST …/tables/:table/clean` (`service.respond`, no body, 200 the
     table): it's then `available`. An order, request or seated booking there first counts as
@@ -1284,12 +1286,16 @@ Staff took the whole table's payment in person.
 
 - **Auth:** bearer token.
 - **Request:** [`CollectTableRequest`](../src/api/contracts.ts)
-  `{ method?, parts?, deposit?, tip?, waive?, due?, orders? }`.
+  `{ method?, parts?, deposit?, tip?, waive?, due?, orders?, entryId? }`.
 - **Response:** `200` [`TablePaymentResponse`](../src/api/contracts.ts) `{ orders }` (the orders it
   paid).
 - **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `403 waive_limit`,
-  `409 nothing_to_pay`, `409 bill_changed`.
+  `409 nothing_to_pay`, `409 bill_changed`, `409 entry_changed`.
 - **Rules:**
+  - Sent again with the same `entryId`, the orders already paid answer and nothing more is taken;
+    with another bill or other ways, `409 entry_changed` with what was taken (API ADR-116).
+  - Any payment that settles a table's bill, here, on one order or online, closes the bill
+    requests waiting for it.
   - Every order at the table today and yesterday with something to pay is paid in full with
     `method` (one of `payments.atTable`); with `orders`, the ones the form showed (still at the
     table, of any day), and no others.

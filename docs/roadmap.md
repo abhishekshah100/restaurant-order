@@ -354,7 +354,7 @@ branches side by side.
 
 Next, each on its own approval: the last 12 months side by side; branches side by side.
 
-**Fewer steps for staff** (from the 2026-12-24 review), in batches, the website only:
+**Fewer steps for staff** (from the 2026-12-24 review), in batches:
 
 - **Batch 1a** (live since 2026-12-25): sending an order from the dish list, sizes and
   Same again in one tap, Collect and Print bill on a bill request, freeing a paid table in one tap
@@ -369,7 +369,11 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   an idle sign-out ([staff-app.md](staff-app.md#idle-sign-out)); sold out in one tap, or several
   dishes at once ([staff-app.md](staff-app.md#availability)); orders without a day under Arriving,
   and stock saves that don't wait ([staff-app.md](staff-app.md#purchasing)).
-- Batches 2 and 3 wait for approval.
+- **Step 2a, tables and bills** (built 2026-12-28, not live yet; API and website, no migration): a
+  bill request closes when the bill is paid, wherever it's collected; freeing a table closes its
+  guests' calls; a table's payment sent again after a lost answer shows as paid; a late party on
+  the table's own page; guests' mobile numbers kept out of the API's log (API ADR-116).
+- Steps 2b to 2d and batch 3 wait for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08
 since 2026-12-18 (migration `20270101090000_repeat_keys`): an added round, a refund or a cash entry
