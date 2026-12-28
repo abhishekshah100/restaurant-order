@@ -105,12 +105,9 @@ import {
 export function usePaymentHistory(
   branchId: string | undefined,
   query: Omit<PaymentHistoryQuery, 'cursor'>,
-  /** False: not read (days past the package's History days). */
-  enabled = true,
 ) {
   const token = useAdminToken();
   return useInfiniteQuery({
-    enabled,
     queryKey: ['admin', 'payment-history', branchId, token, query] as const,
     queryFn:
       token && branchId

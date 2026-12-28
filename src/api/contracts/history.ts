@@ -85,6 +85,11 @@ export interface PaymentHistoryResponse {
       tips: number;
     }[];
   };
+  /**
+   * With `compare`, on the first page: what was given back in the span just before, as long.
+   * `upTo` ("14:00", the branch's clock) while the days asked for still run: it stops there.
+   */
+  previous?: { from: string; to: string; upTo?: string; refunds: number };
   transactions: HistoryTransaction[];
   /** Every advance taken or given back on those days matching the filters, newest first. */
   advances?: HistoryAdvance[];
@@ -100,6 +105,8 @@ export interface PaymentHistoryQuery {
   method?: string;
   q?: string;
   cursor?: string;
+  /** The refunds of the days just before too (`previous`). */
+  compare?: 1;
   limit?: number;
 }
 

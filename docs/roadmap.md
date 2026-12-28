@@ -384,6 +384,9 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 - **Step 2d, repeat guests** (live since 2026-12-28; API and website, no migration): a
   caller's number first, then their name, address or usual party and last dishes in a tap each
   ([staff-app.md](staff-app.md)) (API ADR-119).
+- **After batch 2** (built 2026-12-28, not live yet; API and website, no migration): Refunds &
+  cancellations compares up to the same time as well
+  ([staff-app.md](staff-app.md#refunds--cancellations)), and the Rota fits a phone's width.
 - Batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

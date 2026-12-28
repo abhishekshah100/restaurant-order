@@ -1117,7 +1117,8 @@ Behaviour:
   Orders and Payments use.
 - Ranges: Today, Last 7 days, This month, Pick days.
 - **Money given back** (refunds on the day they were given; in person and online), compared with
-  the same number of days just before. **Cancelled** (on the day of the order): whole orders,
+  the same number of days just before: up to the same time while today is among the days, and the
+  tile says so. **Cancelled** (on the day of the order): whole orders,
   rounds, and dishes that ran out.
 - **Online refunds on the way:** every one from the last 30 days that hasn't reached the guest;
   **Guest got it** marks it received; after 7 days it is marked late ("check with the bank").

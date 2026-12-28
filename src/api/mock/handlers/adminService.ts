@@ -22,7 +22,8 @@ import type {
   ResolveRequestResponse,
 } from '../../contracts';
 import { ledgerOf } from '@/lib/adminPayments';
-import { shiftDay } from '@/lib/dayRange';
+import { wallTime } from '@/lib/attendance';
+import { dayCount, daysBefore, shiftDay } from '@/lib/dayRange';
 import {
   acknowledgeDemo,
   demoDoneRequests,
@@ -562,9 +563,30 @@ export const paymentHistory: Handler = async (ctx, { params, headers, query }) =
   const limit = Math.min(Number(query.limit ?? 50) || 50, 1000);
   const start = query.cursor ? Number(query.cursor) : 0;
   const page = matching.slice(start, start + limit);
+  // The refunds of the days just before, up to the same time while today is asked for.
+  const length = dayCount({ from, to });
+  const before = daysBefore({ from, to });
+  const cut = ctx.now() - length * 86_400_000;
+  const previous = {
+    ...before,
+    ...(to === today ? { upTo: wallTime(new Date(ctx.now()), branch.timezone) } : {}),
+    refunds: sum(
+      rows.filter(({ tx }) => {
+        const day = clock.dayKey(new Date(tx.at));
+        return (
+          tx.kind === 'refund' &&
+          day >= before.from &&
+          day <= before.to &&
+          (to !== today || Date.parse(tx.at) <= cut)
+        );
+      }),
+      (r) => r.tx.amount,
+    ),
+  };
   const response: PaymentHistoryResponse = {
     from,
     to,
+    ...(query.compare && !query.cursor ? { previous } : {}),
     summary: {
       collected: sum(pays, (r) => r.tx.amount),
       refunds: sum(refs, (r) => r.tx.amount),

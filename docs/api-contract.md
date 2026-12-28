@@ -1756,6 +1756,9 @@ Backend only, unless noted. `…` stands for `/admin/branches/:branchId`.
   priced again and anything paid beyond it refunded the way it came; a round left empty is
   cancelled, an order left empty cancelled as out of stock. JSDoc in
   [`contracts/staff-orders.ts`](../src/api/contracts/staff-orders.ts).
+- **Payments › History:** `compare=1` adds `previous` `{ from, to, upTo?, refunds }` to the first
+  page: what was given back in as many days just before. While the days asked for still run it
+  stops at `upTo` ("14:00", the branch's clock; restaurant-backend › ADR-117).
 - **Buyer:** `{ name, taxId?, address? }`. `409 invoice_issued` once the order's tax invoice is
   issued.
 - **Discounts:** [`DiscountRequest`](../src/api/contracts/reservation-rules.ts)

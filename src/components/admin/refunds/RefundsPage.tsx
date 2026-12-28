@@ -42,6 +42,7 @@ import type { Order } from '@/types/order';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { toLine } from '../payments/historyLines';
 import { usePaymentText } from '../payments/usePaymentText';
+import { useSpanBefore } from '../sales/useSpanBefore';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { OrderPicker } from './OrderPicker';
 import styles from './RefundsPage.module.css';
@@ -84,13 +85,15 @@ type Open =
  * the payments), orders cancelled (on the day of the order), online refunds still on the way
  * (Guest got it once the guest has the money), why, and every one by day, with All / Refunds /
  * Cancellations, a search, and More filters (reason, who gave it back). Money given back is
- * compared with the same number of days just before; online refunds on their way are every one
+ * compared with the same number of days just before (up to the same time while today is among
+ * them, ADR-117); online refunds on their way are every one
  * from the last 30 days (late after 7); a row opens its order.
  */
 export function RefundsPage() {
   const t = useContent('common');
   const { branch, clock, money, can } = useAdminWorkspace();
   const { methodName } = usePaymentText();
+  const spanBefore = useSpanBefore();
   const { showToast } = useToast();
   const now = useNow();
   const today = clock.dayKey(now ?? new Date());
@@ -115,6 +118,8 @@ export function RefundsPage() {
     to: days.to,
     kind: 'refunds',
     limit: REFUNDS_PAGE,
+    // With the same number of days just before, to compare; not past the History days.
+    ...(within(daysBefore(days).from) ? { compare: 1 as const } : {}),
   });
   const orders = useBranchOrders(branch.id, ordersFilter(days, today), days.to === today);
   // Every online refund still on its way (not only the days shown): a late one isn't missed.
@@ -124,14 +129,6 @@ export function RefundsPage() {
     kind: 'refunds',
     limit: REFUNDS_PAGE,
   });
-  // The same number of days just before, to compare (only its total is read).
-  const before = daysBefore(days);
-  // Not past the History days: no comparison then.
-  const earlier = usePaymentHistory(
-    branch.id,
-    { from: before.from, to: before.to, kind: 'refunds', limit: 1 },
-    within(before.from),
-  );
   const received = useRefundReceived();
   // Try again after a failed read. (After a refund, a cancellation or a refund received, what
   // changed is read again by the central list, api/refreshAfter.)
@@ -199,8 +196,7 @@ export function RefundsPage() {
       : entries.filter((e) => e.kind === 'refund' && e.pending);
     const pendingAmount = pending.reduce((sum, e) => sum + e.amount, 0);
     const lateCount = pending.filter(late).length;
-    const earlierTotal = earlier.data?.pages[0]?.summary.refunds;
-    const span = dayCount(days);
+    const previous = refunds.data?.pages[0]?.previous;
     const shown = filterRefunds(entries, filters);
     const filtered =
       filters.kind !== 'all' ||
@@ -250,14 +246,11 @@ export function RefundsPage() {
                 online: money.format(summary.refundedOnline),
               })}
             </dd>
-            {earlierTotal !== undefined && (
+            {previous && (
               <dd className={styles.tileCompare}>
                 {t('adminRefunds.summary.before', {
-                  days:
-                    span === 1
-                      ? t('adminRefunds.summary.yesterday')
-                      : t('adminRefunds.summary.daysBefore', { count: span }),
-                  amount: money.format(earlierTotal),
+                  days: spanBefore.previous(dayCount(previous), previous.upTo),
+                  amount: money.format(previous.refunds),
                 })}
               </dd>
             )}

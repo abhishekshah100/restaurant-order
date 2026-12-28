@@ -2547,9 +2547,7 @@
       "pending": "Online refunds on the way",
       "pendingSub": "{amount} still to reach guests",
       "pendingNone": "Nothing waiting",
-      "before": "{days}: {amount}",
-      "yesterday": "Yesterday",
-      "daysBefore": "{count} days before",
+      "before": "{amount} in {days}",
       "pendingLate": "{count} late · check with the bank",
       "cancelledNone": "Nothing cancelled"
     },
