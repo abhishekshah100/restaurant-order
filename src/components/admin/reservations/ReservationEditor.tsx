@@ -8,6 +8,7 @@ import { useContent, useFloorPlan, useReservations } from '@/api/hooks';
 import { useChangeDeposit, useRecordDeposit, useSaveReservation } from '@/api/mutations';
 import { Button, Chip, Dialog, Input, PhoneInput, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
+import { bookingDetailsFrom, takeBack } from '@/lib/knownGuest';
 import {
   DURATIONS,
   MAX_NAME,
@@ -26,6 +27,8 @@ import {
   type ReservationForm,
 } from '@/lib/reservations';
 import type { Reservation } from '@/types/admin';
+import { KnownGuestCard } from '../guests/KnownGuestCard';
+import { useKnownGuest } from '../guests/useKnownGuest';
 import { useProofPhotos } from '../payments/useProofPhotos';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { ADVANCE_PROOFS, AdvanceFields, advanceAmount, type AdvanceInput } from './AdvanceFields';
@@ -46,7 +49,7 @@ export type EditorTarget =
   { kind: 'new'; table?: number; day?: string } | { kind: 'edit'; reservation: Reservation };
 
 /**
- * New reservation / Change booking: the guest (name, mobile, party size), when (a day up to
+ * New reservation / Change booking: the guest (mobile, name, party size), when (a day up to
  * 60 days ahead, a time the branch is open, how long to hold the table), the table (the best
  * fit chosen by itself until staff tap their own), an optional advance (deposit) and a note.
  * Wide on a desktop: the form on the left, the tables on the right, so nothing needs scrolling
@@ -112,6 +115,20 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
   const noShows = useGuestNoShows(form.phone);
   const asked = depositAsked(rules, form.partySize, noShows);
   const set = (fields: Partial<ReservationForm>) => setForm((f) => ({ ...f, ...fields }));
+
+  // A new booking's guest, once their number is complete: their name and usual party in a tap.
+  const caller = useKnownGuest(editing ? undefined : form.phone);
+  const [partyPicked, setPartyPicked] = useState(false);
+  const [filled, setFilled] = useState<Partial<ReservationForm> | null>(null);
+  const details = caller ? bookingDetailsFrom(caller, form, partyPicked || filled !== null) : {};
+  /** Another number is another guest: what the first one's filled in goes, unless changed. */
+  const changePhone = (phone: string) => {
+    const next = { ...form, phone };
+    if (phone !== form.phone && filled) {
+      setForm(takeBack(next, filled, reservationForm(clock, now)));
+      setFilled(null);
+    } else setForm(next);
+  };
 
   const days = bookingDays(clock, now);
   if (!days.some((d) => d.key === form.day)) {
@@ -324,6 +341,31 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
             {t('adminReservations.editor.guest')}
           </h3>
           <div className={styles.fields}>
+            <PhoneInput
+              id="res-phone"
+              label={t('adminReservations.editor.phone')}
+              rules={region.mobile}
+              value={form.phone}
+              required
+              //hint={t('adminReservations.editor.phoneHint')}
+              error={errors.phone && t(`adminReservations.editor.errors.${errors.phone}`)}
+              showCountryCode={false}
+              onChange={changePhone}
+            />
+            {caller && (
+              <KnownGuestCard
+                guest={caller}
+                onUse={
+                  Object.keys(details).length > 0
+                    ? () => {
+                        set(details);
+                        setFilled({ ...filled, ...details });
+                      }
+                    : undefined
+                }
+                used={filled !== null}
+              />
+            )}
             <Input
               id="res-name"
               label={t('adminReservations.editor.name')}
@@ -334,19 +376,14 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
               error={errors.guestName && t('adminReservations.editor.errors.name')}
               onChange={(event) => set({ guestName: event.target.value })}
             />
-            <PhoneInput
-              id="res-phone"
-              label={t('adminReservations.editor.phone')}
-              rules={region.mobile}
-              value={form.phone}
-              required
-              //hint={t('adminReservations.editor.phoneHint')}
-              error={errors.phone && t(`adminReservations.editor.errors.${errors.phone}`)}
-              showCountryCode={false}
-              onChange={(phone) => set({ phone })}
-            />
           </div>
-          <PartyPicker value={form.partySize} onChange={(partySize) => set({ partySize })} />
+          <PartyPicker
+            value={form.partySize}
+            onChange={(partySize) => {
+              setPartyPicked(true);
+              set({ partySize });
+            }}
+          />
           <GuestNote noShows={noShows} asked={asked} />
         </section>
 

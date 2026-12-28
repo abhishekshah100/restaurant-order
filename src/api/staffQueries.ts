@@ -219,6 +219,21 @@ export const guestHistoryQuery = (
     staleTime: 60_000,
   });
 
+/** POST …/guests/known: what the branch knows of a caller. Kept a minute at most: personal data. */
+export const knownGuestQuery = (
+  token: string | null,
+  branchId: string | undefined,
+  phone: string,
+) =>
+  queryOptions({
+    queryKey: ['admin', 'known-guest', branchId, phone, token] as const,
+    queryFn: token && branchId ? () => api.knownGuest(token, branchId, phone) : skipToken,
+    staleTime: 10_000,
+    gcTime: 60_000,
+    // Only a help: an API without it, or a lost answer, shows nothing.
+    retry: false,
+  });
+
 export const reservationsQuery = (token: string | null, branchId: string | undefined) =>
   queryOptions({
     queryKey: ['admin', 'service', 'reservations', branchId, token] as const,

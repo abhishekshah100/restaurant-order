@@ -1582,6 +1582,26 @@
     },
     "printTickets": "Print tickets"
   },
+  "adminKnownGuest": {
+    "label": "Known guest",
+    "orders": {
+      "one": "{count} order",
+      "other": "{count} orders"
+    },
+    "bookings": {
+      "one": "{count} booking",
+      "other": "{count} bookings"
+    },
+    "last": "last on {date}",
+    "use": "Use details",
+    "used": "Details filled in. Check them with the caller.",
+    "again": {
+      "one": "Same as last order · {count} item",
+      "other": "Same as last order · {count} items"
+    },
+    "outsideArea": "Their last address is outside today's delivery areas, so it isn't filled in.",
+    "askAddress": "Ask the caller for the address. Don't read it out to them."
+  },
   "adminOrderPad": {
     "titleNew": "New order · Table {table}",
     "titleAdd": "Add to order {order}",

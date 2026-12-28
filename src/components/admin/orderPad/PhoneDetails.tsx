@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useContent } from '@/api/hooks';
 import { Input, OptionGroup, PhoneInput } from '@/components/ui';
 import { AddressFields } from '../../checkout/AddressForm';
@@ -12,7 +13,7 @@ const LATER = 'later';
 const NOW = 'now';
 
 /**
- * Who called and how it reaches them, on a phone order's review: their name and mobile, the
+ * Who called and how it reaches them, on a phone order's review: their mobile and name, the
  * pickup time (takeaway) or the address in an area the branch delivers to (delivery, which sets
  * the fee), and whether they pay at pickup / to the rider or now (the payment opens next).
  * Errors show once staff try to send.
@@ -24,6 +25,7 @@ export function PhoneDetails({
   errors,
   canCollect,
   withPayment = true,
+  known,
 }: {
   mode: PhoneMode;
   value: PhoneDraft;
@@ -34,6 +36,8 @@ export function PhoneDetails({
   canCollect: boolean;
   /** How they pay (a new order); changing an order's details leaves it out. */
   withPayment?: boolean;
+  /** A repeat guest's card, under their number. */
+  known?: ReactNode;
 }) {
   const t = useContent('common');
   const checkout = useContent('checkout');
@@ -43,16 +47,6 @@ export function PhoneDetails({
   return (
     <div className={styles.phone}>
       <div className={styles.customer}>
-        <Input
-          id="phone-name"
-          label={t('adminOrderPad.phone.name')}
-          placeholder={t('adminOrderPad.phone.namePlaceholder')}
-          autoComplete="off"
-          maxLength={60}
-          value={value.name}
-          error={errors.name && t('adminOrderPad.phone.errors.nameRequired')}
-          onChange={(event) => set({ name: event.target.value })}
-        />
         <PhoneInput
           id="phone-number"
           label={t('adminOrderPad.phone.number')}
@@ -68,7 +62,18 @@ export function PhoneDetails({
           }
           onChange={(phone) => set({ phone })}
         />
+        <Input
+          id="phone-name"
+          label={t('adminOrderPad.phone.name')}
+          placeholder={t('adminOrderPad.phone.namePlaceholder')}
+          autoComplete="off"
+          maxLength={60}
+          value={value.name}
+          error={errors.name && t('adminOrderPad.phone.errors.nameRequired')}
+          onChange={(event) => set({ name: event.target.value })}
+        />
       </div>
+      {known}
 
       {mode === 'takeaway' ? (
         <>

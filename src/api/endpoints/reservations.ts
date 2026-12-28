@@ -1,4 +1,4 @@
-import type { GuestHistory, Reservation, ReservationRules } from '@/types/admin';
+import type { GuestHistory, KnownGuest, Reservation, ReservationRules } from '@/types/admin';
 import { apiGet, apiPatch, apiPost } from '../client';
 import type {
   DepositChangeRequest,
@@ -42,6 +42,9 @@ export const reservationsApi = {
       `admin/branches/${seg(branchId)}/reservations/guests/${seg(phone)}`,
       bearer(token),
     ),
+  // A POST: the number stays out of the address, so out of every log.
+  knownGuest: (token: string, branchId: string, phone: string) =>
+    apiPost<KnownGuest>(`admin/branches/${seg(branchId)}/guests/known`, { phone }, bearer(token)),
   setReservationRules: (token: string, branchId: string, rules: ReservationRules) =>
     apiPatch<ReservationRules>(
       `admin/branches/${seg(branchId)}/reservations/rules`,

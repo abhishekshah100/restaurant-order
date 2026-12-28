@@ -381,7 +381,10 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   approving leave can take the person's shifts off with it, Copy last week skips approved leave
   ([staff-app.md](staff-app.md)), and Works at is in Add staff ([settings.md](settings.md))
   (API ADR-118).
-- Step 2d and batch 3 wait for approval.
+- **Step 2d, repeat guests** (built 2026-12-28, not live yet; API and website, no migration): a
+  caller's number first, then their name, address or usual party and last dishes in a tap each
+  ([staff-app.md](staff-app.md)) (API ADR-119).
+- Batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08
 since 2026-12-18 (migration `20270101090000_repeat_keys`): an added round, a refund or a cash entry

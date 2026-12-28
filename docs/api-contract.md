@@ -2229,11 +2229,16 @@ Backend only.
 | POST   | `/admin/branches/:branchId/reservations/:id/deposit`       | A booking's deposit taken (`DepositRequest`)          |
 | POST   | `/admin/branches/:branchId/reservations/:id/reminded`      | The guest was reminded (WhatsApp or SMS)              |
 | GET    | `/admin/branches/:branchId/reservations/guests/:phone`     | How a guest's bookings ended (last six months)        |
+| POST   | `/admin/branches/:branchId/guests/known`                   | What the branch knows of a caller (`KnownGuest`)      |
 | PATCH  | `/admin/branches/:branchId/reservations/rules`             | The booking rules (no-show grace, deposits)           |
 | GET    | `/sessions/:id`                                            | The guest's session while it's live                   |
 | GET    | `/sessions/:id/wifi`                                       | The branch's Wi-Fi for a seated guest                 |
 
 - `GET /admin/branches/:branchId/reservations` also takes `?from&to` for Reservations › History.
+- `POST …/guests/known { phone }` (`orders.take` or `reservations.manage`): this branch, the last year
+  (or the package's History days), from orders staff took or a real code confirmed, and bookings.
+  `known: false` for anyone else. `address` and `lastOrder` come only with `orders.take`, `partySize`
+  only with `reservations.manage`. It only reads; the number goes in the body so no log has it.
 - `409 deposit_exists`: a booking has one deposit at most. A cash deposit goes into the open
   drawer (`409 register_closed` otherwise).
 - `PATCH …/reservations/:id/deposit { amount }`: a held advance's new amount while booked (paid

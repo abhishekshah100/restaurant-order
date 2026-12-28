@@ -2,7 +2,7 @@ import type { PlanLimits, PlanStatus, SuspendNotice } from '@/api/contracts/plat
 import type { CancellationReason, ReservationStatusCode } from '@/config/masters';
 import type { BranchImage, BranchStatus, CountryCode, OpeningSchedule, OrderMode } from './branch';
 import type { Price } from './menu';
-import type { Order, OrderStatus, PaymentStatus } from './order';
+import type { DeliveryAddress, Order, OrderItem, OrderStatus, PaymentStatus } from './order';
 import type { KitchenMessage, ServiceRequest } from './service';
 
 /** The signed-in staff member, as `POST /admin/sessions` returns them. */
@@ -730,6 +730,29 @@ export interface GuestHistory {
   noShows: number;
   cancelled: number;
   lastNoShowAt?: string;
+}
+
+/**
+ * What the branch knows of a caller by their number (POST …/guests/known, API ADR-119): the
+ * address and dishes only for who takes orders, the party only for who manages bookings.
+ */
+export interface KnownGuest {
+  known: boolean;
+  name?: string;
+  /** Orders and bookings that weren't cancelled (nor a no-show). */
+  orders: number;
+  bookings: number;
+  /** ISO: their latest order, or booking they came to. */
+  lastAt?: string;
+  /** The party they usually book for. */
+  partySize?: number;
+  /** Where their latest delivery went. */
+  address?: DeliveryAddress;
+  /** Their latest order's dishes as they were chosen. */
+  lastOrder?: {
+    placedAt: string;
+    items: Pick<OrderItem, 'dishSlug' | 'name' | 'quantity' | 'config'>[];
+  };
 }
 
 /** What a table card shows of a booking. */

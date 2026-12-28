@@ -62,6 +62,8 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['POST', 'admin/branches/:branchId/reservations/:id/deposit/settle'],
   ['POST', 'admin/branches/:branchId/reservations/:id/reminded'],
   ['GET', 'admin/branches/:branchId/reservations/guests/:phone'],
+  // A repeat guest by their number (a POST: it stays out of the address).
+  ['POST', 'admin/branches/:branchId/guests/known'],
   ['PATCH', 'admin/branches/:branchId/reservations/rules'],
   ['POST', 'admin/branches/:branchId/orders/:id/refunds/:seq/received'],
   // Tax invoices: a business buyer's details, prints, the list and the sales register.

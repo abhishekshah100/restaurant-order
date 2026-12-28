@@ -48,6 +48,7 @@ import {
   paymentProofQuery,
   cashRegisterQuery,
   guestHistoryQuery,
+  knownGuestQuery,
   cashSessionQuery,
   cashDayQuery,
   cashReportQuery,
@@ -389,6 +390,17 @@ export const useGuestHistory = (
 ) =>
   useQuery({
     ...guestHistoryQuery(useAdminToken(), branchId, phone ?? ''),
+    enabled: enabled && phone !== null,
+  });
+
+/** POST …/guests/known: a caller's details, for a full number only (`phone` null: nothing read). */
+export const useKnownGuestRead = (
+  branchId: string | undefined,
+  phone: string | null,
+  enabled = true,
+) =>
+  useQuery({
+    ...knownGuestQuery(useAdminToken(), branchId, phone ?? ''),
     enabled: enabled && phone !== null,
   });
 

@@ -40,6 +40,7 @@ export function PadMenu({
   onQuery,
   category,
   onCategory,
+  lead,
   top,
   onAdd,
   onChoose,
@@ -53,6 +54,8 @@ export function PadMenu({
   onQuery: (query: string) => void;
   category: CategoryId | 'all';
   onCategory: (category: CategoryId | 'all') => void;
+  /** First of all: a phone order's number. */
+  lead?: ReactNode;
   /** Above the dishes, below the search: "Same again". */
   top?: ReactNode;
   /** Adds one of the dish, in this size (else its usual configuration). */
@@ -74,6 +77,7 @@ export function PadMenu({
 
   return (
     <div className={styles.menu}>
+      {lead}
       <div className={styles.filters}>
         <PadOfferBanners
           menu={menu}

@@ -15,11 +15,12 @@ import {
   useTakeTableOrder,
 } from '@/api/mutations';
 import { branchPromotionsQuery } from '@/api/queries';
-import { Button, Dialog, Icon, IconButton } from '@/components/ui';
+import { Button, Dialog, Icon, IconButton, PhoneInput } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { cartLineLabels } from '@/hooks/useCartLineLabels';
 import { useMinute } from '@/hooks/useOffers';
 import { defaultConfig } from '@/lib/cartLine';
+import { deliversTo, orderDetailsFrom, takeBack } from '@/lib/knownGuest';
 import { reorderLines } from '@/lib/lifecycle';
 import {
   deliveryAreas,
@@ -51,6 +52,8 @@ import type { CartLine, LineConfig } from '@/types/cart';
 import type { CategoryId, Dish } from '@/types/menu';
 import type { Order, OrderRound } from '@/types/order';
 import type { AppliedOffer } from '@/types/promotion';
+import { KnownGuestCard } from '../guests/KnownGuestCard';
+import { useKnownGuest } from '../guests/useKnownGuest';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useTicketPrints } from '../shell/TicketPrints';
 import { PadChoose } from './PadChoose';
@@ -109,7 +112,8 @@ interface Choosing {
  * — and send. A new order goes on its own bill (POST …/tables/:table/orders); added items go on
  * the order's bill as a new round (POST …/orders/:id/rounds); a change replaces a round's items
  * (PATCH …/orders/:id/rounds/:round) and opens on the review with them. A phone order
- * (POST …/orders/phone) reviews the customer, the pickup time or address and how they pay;
+ * (POST …/orders/phone) asks the number first, so a repeat guest's details and last dishes come
+ * in a tap each (KnownGuestCard), and reviews the customer, the pickup time or address and how they pay;
  * `onPhoneTaken` hears of it (to take a payment made now). Fresh each time.
  */
 export function OrderPad({
@@ -257,6 +261,69 @@ function Pad({
           menu,
         )
       : undefined;
+  // A phone order's caller, once their number is complete: what to fill in, and their last dishes.
+  const caller = useKnownGuest(target.kind === 'phone' ? draft.phone : undefined);
+  const areas = deliveryAreas(region.modes.delivery.zones);
+  const [filled, setFilled] = useState<Partial<PhoneDraft> | null>(null);
+  // The lines before and after "Same as last order" (once per number).
+  const [lastOrder, setLastOrder] = useState<{ before: CartLine[]; after: CartLine[] } | null>(
+    null,
+  );
+  /** Another number is another caller: what the first one's brought in goes, unless changed. */
+  const changeDraft = (next: PhoneDraft) => {
+    if (next.phone === draft.phone) {
+      setDraft(next);
+      return;
+    }
+    setDraft(filled ? takeBack(next, filled, emptyPhoneDraft()) : next);
+    setFilled(null);
+    if (lastOrder) {
+      if (lines === lastOrder.after) setLines(lastOrder.before);
+      setLastOrder(null);
+      setRepeated(null);
+    }
+  };
+  const callerCard = (withDishes: boolean) => {
+    if (!caller || target.kind !== 'phone') return null;
+    const details = orderDetailsFrom(caller, draft, target.mode, areas);
+    const last =
+      withDishes && menu && caller.lastOrder && !lastOrder
+        ? reorderLines(caller.lastOrder.items, menu)
+        : undefined;
+    const delivery = target.mode === 'delivery' && caller.address !== undefined;
+    return (
+      <KnownGuestCard
+        guest={caller}
+        onUse={
+          Object.keys(details).length > 0
+            ? () => {
+                setDraft({ ...draft, ...details });
+                setFilled({ ...filled, ...details });
+              }
+            : undefined
+        }
+        used={filled !== null}
+        again={
+          last && last.lines.length > 0
+            ? {
+                count: last.lines.reduce((n, l) => n + l.quantity, 0),
+                onAdd: () => {
+                  const after = last.lines.reduce<CartLine[]>(
+                    (all, l) => addLine(all, l.dish, l.config, l.quantity),
+                    lines,
+                  );
+                  setLines(after);
+                  setLastOrder({ before: lines, after });
+                  setRepeated(last.skipped);
+                },
+              }
+            : undefined
+        }
+        outsideArea={delivery && !deliversTo(caller, areas)}
+        askAddress={delivery && deliversTo(caller, areas)}
+      />
+    );
+  };
   // Dishes left out: not on the menu when repeated, or taken off it while the pad is open.
   const leftOut = [...new Set([...(repeated ?? []), ...dropped])];
   const [guest, setGuest] = useState(target.kind === 'new' ? (target.guest ?? '') : '');
@@ -274,13 +341,7 @@ function Pad({
       : null;
   const phoneErrors =
     target.kind === 'phone'
-      ? phoneDraftErrors(
-          draft,
-          target.mode,
-          region.mobile,
-          deliveryAreas(region.modes.delivery.zones),
-          pickupAt,
-        )
+      ? phoneDraftErrors(draft, target.mode, region.mobile, areas, pickupAt)
       : {};
   const short = phoneMode
     ? minimumOrder(region, phoneMode, itemTotal(lines), quoteFor(lines))
@@ -533,7 +594,8 @@ function Pad({
             <PhoneDetails
               mode={target.mode}
               value={draft}
-              onChange={setDraft}
+              onChange={changeDraft}
+              known={callerCard(false)}
               errors={tried ? phoneErrors : {}}
               canCollect={can('payments.collect')}
             />
@@ -574,6 +636,21 @@ function Pad({
         onQuery={setQuery}
         category={category}
         onCategory={setCategory}
+        lead={
+          target.kind === 'phone' && (
+            <>
+              <PhoneInput
+                id="phone-number"
+                label={t('adminOrderPad.phone.number')}
+                rules={region.mobile}
+                value={draft.phone}
+                showCountryCode={false}
+                onChange={(phone) => changeDraft({ ...draft, phone })}
+              />
+              {callerCard(true)}
+            </>
+          )
+        }
         top={
           <>
             {/* Said here too: the order can be sent without opening the review. */}

@@ -655,8 +655,19 @@ For guests who do not order on their phone.
 - A round can be changed only while the kitchen has not finished it (received or preparing;
   `editableRound` in [`src/lib/adminOrders.ts`](../src/lib/adminOrders.ts)). Anything paid beyond
   the new total is refunded. To remove everything, cancel the order instead.
+- **Repeat guests** (2026-12-28): the pad asks a caller's number first, and New reservation asks it
+  before the name. Once it's complete, a guest the branch knows shows as a card
+  ([`src/components/admin/guests/`](../src/components/admin/guests/)): "Sita · 4 orders · last on
+  12 Dec 2026". **Use details** fills the name, and the last delivery address or the usual party,
+  only where staff haven't typed or picked anything; **Same as last order** puts those dishes on the
+  pad at today's prices, naming any it leaves out. An address outside today's delivery areas isn't
+  filled in, and the card says so. Changing the number takes back what the first one brought in,
+  unless it was changed since ([`src/lib/knownGuest.ts`](../src/lib/knownGuest.ts)). **Ask the caller
+  for the address; don't read it out to them**: anyone can claim to call from a number. A guest's own
+  orders count only once a real code has confirmed the number, so until texts start the card knows
+  only those whose phone order or booking staff took (API ADR-119).
 - **Phone order:** Takeaway or Delivery (asked when the branch has both), then the pad. The
-  review asks the customer's name and mobile (the branch's mobile rules), the pickup time (as
+  review asks the customer's mobile and name (the branch's mobile rules), the pickup time (as
   soon as possible or a slot) or the address in an area the branch delivers to (its fee on the
   bill, the minimum order shown), and the payment: at pickup / cash on delivery, or **Paid now**,
   which opens Collect payment for the order straight after. The same rules as a guest's order;

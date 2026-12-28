@@ -101,7 +101,7 @@ const variantNamed = (dish: Dish, name: string | undefined) =>
  * The configuration an item was ordered with, made consistent with today's menu (choices no
  * longer offered fall back to the default); null when its size isn't offered any more.
  */
-function itemConfig(item: OrderItem, dish: Dish): LineConfig | null {
+function itemConfig(item: Pick<OrderItem, 'config' | 'variant'>, dish: Dish): LineConfig | null {
   const fallback = defaultConfig(dish);
   const recorded: LineConfig = item.config
     ? { ...item.config, dishSlug: dish.slug }
@@ -118,7 +118,7 @@ function itemConfig(item: OrderItem, dish: Dish): LineConfig | null {
  * on this menu, sold out, unavailable today, or their size gone) are skipped and named.
  */
 export function reorderLines(
-  items: readonly OrderItem[],
+  items: readonly Pick<OrderItem, 'dishSlug' | 'name' | 'quantity' | 'config' | 'variant'>[],
   menu: MenuCatalog,
 ): { lines: ReorderLine[]; skipped: string[] } {
   const lines: ReorderLine[] = [];
