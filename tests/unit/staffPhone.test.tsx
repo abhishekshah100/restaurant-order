@@ -86,3 +86,51 @@ describe('staff mobile number', () => {
     expect(onSave).toHaveBeenCalledWith({ name: 'Ram Thapa' });
   });
 });
+
+describe('stations for someone new', () => {
+  const kitchen = {
+    id: 'r-kitchen',
+    name: 'Kitchen',
+    scope: 'branch' as const,
+    kitchen: true as const,
+  };
+  const stations = [
+    { id: 'kitchen', name: 'Kitchen' },
+    { id: 'bar', name: 'Bar' },
+  ];
+
+  it('offers Works at only for a kitchen role, and sends only stations picked', async () => {
+    const onSave = vi.fn();
+    const { findByLabelText, getByLabelText, getByRole, queryByRole } = inWorkspace(
+      <AddStaffDialog
+        roles={[...roles, kitchen]}
+        stations={stations}
+        saving={false}
+        onSave={onSave}
+        onClose={() => {}}
+      />,
+    );
+    fireEvent.change(await findByLabelText(/Full name/), { target: { value: 'Sita Rai' } });
+    fireEvent.change(getByLabelText(/Email/), { target: { value: 'sita@example.com' } });
+    fireEvent.change(getByLabelText(/Mobile number/), { target: { value: '9812345678' } });
+    const save = () => fireEvent.click(getByRole('button', { name: /Add staff/ }));
+    const role = (name: string) => {
+      fireEvent.click(getByRole('combobox', { name: 'Role' }));
+      fireEvent.click(getByRole('option', { name }));
+    };
+
+    role('Waiter');
+    expect(queryByRole('button', { name: 'Bar' })).toBeNull();
+    role('Kitchen');
+    expect(getByRole('button', { name: 'All stations' }).getAttribute('aria-pressed')).toBe('true');
+    save();
+    expect(onSave.mock.calls[0]?.[0]).not.toHaveProperty('stations');
+    fireEvent.click(getByRole('button', { name: 'Bar' }));
+    save();
+    expect(onSave.mock.calls[1]?.[0]).toMatchObject({ roleId: 'r-kitchen', stations: ['bar'] });
+    // Another role after all: the stations picked don't go with it.
+    role('Waiter');
+    save();
+    expect(onSave.mock.calls[2]?.[0]).not.toHaveProperty('stations');
+  });
+});

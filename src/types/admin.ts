@@ -452,6 +452,9 @@ export interface RotaWeekResponse {
   weekHoursLimit: number | null;
   /** Time off asked for or approved on these days. */
   timeOff: TimeOffView[];
+  /** After Copy last week: shifts copied, and those left out for approved leave (ADR-118). */
+  copied?: number;
+  onLeave?: number;
 }
 
 type TimeOffStatus = 'pending' | 'approved' | 'declined' | 'cancelled';
@@ -468,6 +471,14 @@ export interface TimeOffView {
   decidedBy?: string;
   decidedAt?: string;
   decisionNote?: string;
+  /** For a planner, while pending: shifts approving can take off, and open swaps gone with them. */
+  planned?: { shifts: number; swaps: number };
+}
+
+/** POST …/rota/time-off/:id/decide. */
+export interface TimeOffDecided extends TimeOffView {
+  /** Shifts taken off the rota with it (missing from a server older than ADR-118). */
+  removedShifts?: number;
 }
 
 type SwapStatus = 'awaitingColleague' | 'awaitingManager' | 'approved' | 'declined' | 'cancelled';

@@ -60,6 +60,8 @@ export interface AddStaffRequest {
   roleId: string;
   /** At least 8 characters. */
   password: string;
+  /** The stations they work here, as in `UpdateStaffRequest`; every one without. */
+  stations?: string[] | null;
 }
 
 /**

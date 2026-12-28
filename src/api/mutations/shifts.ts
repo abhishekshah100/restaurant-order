@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminToken } from '@/hooks/useAdminSession';
 import type {
+  TimeOffDecided,
   AddShiftRequest,
   FixShiftRequest,
   SaveRotaShiftRequest,
@@ -113,8 +114,12 @@ export function useTimeOff() {
       target:
         | { branchId: string; ask: { from: string; to: string; reason: string } }
         | { branchId: string; id: string; cancel: true }
-        | { branchId: string; id: string; decide: { approve: boolean; note?: string } },
-    ) =>
+        | {
+            branchId: string;
+            id: string;
+            decide: { approve: boolean; note?: string; removeShifts?: boolean };
+          },
+    ): Promise<TimeOffDecided> =>
       'ask' in target
         ? api.askTimeOff(requireToken(token), target.branchId, target.ask)
         : 'cancel' in target

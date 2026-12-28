@@ -4,6 +4,7 @@ import type {
   RotaShift,
   RotaWeekResponse,
   SwapView,
+  TimeOffDecided,
   TimeOffView,
   SaveRotaShiftRequest,
   ShiftListResponse,
@@ -91,7 +92,7 @@ export const shiftsApi = {
     branchId: string,
     body: { from: string; to: string; reason: string },
   ) => apiPost<TimeOffView>(`admin/branches/${seg(branchId)}/rota/time-off`, body, bearer(token)),
-  /** cancel (one's own) or decide (a planner: {approve, note}). */
+  /** cancel (one's own) or decide (a planner: {approve, note, removeShifts}). */
   timeOffAction: (
     token: string,
     branchId: string,
@@ -99,7 +100,7 @@ export const shiftsApi = {
     action: 'cancel' | 'decide',
     body: object = {},
   ) =>
-    apiPost<TimeOffView>(
+    apiPost<TimeOffDecided>(
       `admin/branches/${seg(branchId)}/rota/time-off/${seg(id)}/${action}`,
       body,
       bearer(token),

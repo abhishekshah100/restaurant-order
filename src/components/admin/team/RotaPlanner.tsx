@@ -14,6 +14,7 @@ import { dayParts } from '@/lib/clock';
 import { cx } from '@/lib/cx';
 import {
   addDays,
+  copyOutcome,
   coverageByDay,
   minutesByPerson,
   mondayOf,
@@ -126,15 +127,16 @@ export function RotaPlanner() {
           setOpen(null);
           const key =
             kind === 'copy'
-              ? next.shifts.length > data.shifts.length
-                ? 'copied'
-                : 'nothingToCopy'
+              ? copyOutcome(data.shifts.length, next)
               : kind === 'clear'
                 ? 'cleared'
                 : 'published';
-          showToast(t(`adminSettings.rota.toast.${key}`), {
-            tone: key === 'nothingToCopy' ? 'info' : 'success',
-          });
+          showToast(
+            key === 'copiedOnLeave' || key === 'allOnLeave'
+              ? t.plural(`adminSettings.rota.toast.${key}`, next.onLeave ?? 0)
+              : t(`adminSettings.rota.toast.${key}`),
+            { tone: key === 'nothingToCopy' || key === 'allOnLeave' ? 'info' : 'success' },
+          );
           // Published: offer to send each person their week on WhatsApp.
           if (kind === 'publish') setOpen({ kind: 'whatsapp' });
         },

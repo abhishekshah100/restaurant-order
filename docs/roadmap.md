@@ -377,7 +377,11 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   all branches and the Kitchen report compare today with the days before up to the same time
   ([staff-app.md](staff-app.md#sales-report)); "deliveries due" on Stock › Today counts orders without a
   day (API ADR-117).
-- Steps 2c, 2d and batch 3 wait for approval.
+- **Step 2c, rota and staff** (built 2026-12-28, not live yet; API and website, no migration):
+  approving leave can take the person's shifts off with it, Copy last week skips approved leave
+  ([staff-app.md](staff-app.md)), and Works at is in Add staff ([settings.md](settings.md))
+  (API ADR-118).
+- Step 2d and batch 3 wait for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08
 since 2026-12-18 (migration `20270101090000_repeat_keys`): an added round, a refund or a cash entry

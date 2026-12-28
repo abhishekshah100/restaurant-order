@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, useRotaRequests } from '@/api/hooks';
 import { useShiftSwap, useTimeOff } from '@/api/mutations';
-import { Button, Icon, Input, Tag } from '@/components/ui';
+import { Button, Icon, Input, OptionRow, Tag } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { daysLabel, atNoon } from '@/lib/dayRange';
 import { spanLabel } from '@/lib/rota';
@@ -23,18 +24,25 @@ const STATUS_TAG = {
   cancelled: 'plain',
 } as const;
 
-/** A request's yes or no, with an optional note for the person. */
+/**
+ * A request's yes or no, with an optional note for the person. Leave on days they're planned
+ * (`planned`) offers to take them off the rota with the yes, ticked to start with.
+ */
 function Decide({
   id,
   saving,
+  planned,
   onDecide,
 }: {
   id: string;
   saving: boolean;
-  onDecide: (approve: boolean, note?: string) => void;
+  planned?: TimeOffView['planned'];
+  onDecide: (approve: boolean, note?: string, removeShifts?: boolean) => void;
 }) {
   const t = useContent('common');
   const [note, setNote] = useState('');
+  const [remove, setRemove] = useState(true);
+  const shifts = planned?.shifts ?? 0;
   return (
     <div className={styles.decide}>
       <Input
@@ -45,6 +53,21 @@ function Decide({
         value={note}
         onChange={(event) => setNote(event.target.value)}
       />
+      {planned && shifts > 0 && (
+        <OptionRow
+          id={`remove-${id}`}
+          type="checkbox"
+          checked={remove}
+          onChange={() => setRemove((on) => !on)}
+          label={t.plural('adminSettings.rota.requests.removeShifts', shifts)}
+          sub={[
+            t.plural('adminSettings.rota.requests.planned', shifts),
+            ...(remove && planned.swaps > 0
+              ? [t.plural('adminSettings.rota.requests.swapsGo', planned.swaps)]
+              : []),
+          ].join(' ')}
+        />
+      )}
       <div className={styles.decideButtons}>
         <Button
           size="sm"
@@ -59,7 +82,7 @@ function Decide({
           size="sm"
           iconStart="check"
           loading={saving}
-          onClick={() => onDecide(true, note.trim() || undefined)}
+          onClick={() => onDecide(true, note.trim() || undefined, shifts > 0 && remove)}
         >
           {t('adminSettings.rota.requests.approve')}
         </Button>
@@ -85,12 +108,19 @@ export function RotaRequests() {
 
   const days = (from: string, to: string) => daysLabel(clock.date, from, to);
   const failed = (error?: unknown) =>
-    showToast(failedMessage(t, error, t('adminSettings.rota.toast.failed')), { tone: 'error' });
-  const decided = (approve: boolean) =>
     showToast(
-      approve
-        ? t('adminSettings.rota.requests.approved')
-        : t('adminSettings.rota.requests.declined'),
+      isApiError(error, 'conflict')
+        ? t('adminSettings.rota.requests.alreadyAnswered')
+        : failedMessage(t, error, t('adminSettings.rota.toast.failed')),
+      { tone: 'error' },
+    );
+  const decided = (approve: boolean, removed = 0) =>
+    showToast(
+      removed > 0
+        ? t.plural('adminSettings.rota.requests.approvedRemoved', removed)
+        : approve
+          ? t('adminSettings.rota.requests.approved')
+          : t('adminSettings.rota.requests.declined'),
       { tone: 'success' },
     );
   const swapLine = (s: SwapView) =>
@@ -153,10 +183,18 @@ export function RotaRequests() {
                     <Decide
                       id={r.id}
                       saving={timeOff.isPending}
-                      onDecide={(approve, note) =>
+                      planned={r.planned}
+                      onDecide={(approve, note, removeShifts) =>
                         timeOff.mutate(
-                          { branchId: branch.id, id: r.id, decide: { approve, note } },
-                          { onSuccess: () => decided(approve), onError: failed },
+                          {
+                            branchId: branch.id,
+                            id: r.id,
+                            decide: { approve, note, ...(removeShifts ? { removeShifts } : {}) },
+                          },
+                          {
+                            onSuccess: (answer) => decided(approve, answer.removedShifts),
+                            onError: failed,
+                          },
                         )
                       }
                     />

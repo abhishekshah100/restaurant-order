@@ -26,6 +26,12 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Roles = StaffResponse['roles'];
 
+/** Works at is only for a role of this branch that works the kitchen. */
+const canPickStations = (roles: Roles, roleId: string) => {
+  const role = roles.find((r) => r.id === roleId);
+  return role?.scope === 'branch' && role.kitchen === true;
+};
+
 /** "Manager", or "Admin · all branches" for a role over the whole restaurant. */
 function useRoleLabel() {
   const t = useContent('common');
@@ -92,14 +98,20 @@ function PasswordField({
   );
 }
 
-/** Someone new: name, email, mobile, role and a temporary password (made up to start with). */
+/**
+ * Someone new: name, email, mobile, role (with Works at for the kitchen) and a temporary password
+ * (made up to start with).
+ */
 export function AddStaffDialog({
   roles,
+  stations,
   saving,
   onSave,
   onClose,
 }: {
   roles: Roles;
+  /** As in EditStaffDialog. */
+  stations?: readonly { id: string; name: string }[];
   saving: boolean;
   onSave: (body: AddStaffRequest) => void;
   onClose: () => void;
@@ -112,7 +124,9 @@ export function AddStaffDialog({
   const [phone, setPhone] = useState('');
   const [roleId, setRoleId] = useState('');
   const [password, setPassword] = useState(() => temporaryPassword());
+  const [worksAt, setWorksAt] = useState<string[] | null>(null);
   const [tried, setTried] = useState(false);
+  const picksStations = stations !== undefined && canPickStations(roles, roleId);
   const errors = {
     name: name.trim() ? undefined : t('adminSettings.staff.dialog.nameRequired'),
     email: EMAIL.test(email.trim()) ? undefined : t('adminSettings.staff.dialog.emailInvalid'),
@@ -131,7 +145,14 @@ export function AddStaffDialog({
   const submit = () => {
     setTried(true);
     if (Object.values(errors).some(Boolean)) return;
-    onSave({ name: name.trim(), email: email.trim(), phone, roleId, password });
+    onSave({
+      name: name.trim(),
+      email: email.trim(),
+      phone,
+      roleId,
+      password,
+      ...(picksStations && worksAt ? { stations: worksAt } : {}),
+    });
   };
 
   return (
@@ -194,6 +215,7 @@ export function AddStaffDialog({
             </option>
           ))}
         </Select>
+        {picksStations && <WorksAt stations={stations} value={worksAt} onChange={setWorksAt} />}
         <PasswordField
           id="staff-password"
           value={password}
@@ -239,9 +261,7 @@ export function EditStaffDialog({
   const [roleId, setRoleId] = useState(member.role.id);
   const [worksAt, setWorksAt] = useState<string[] | null>(member.stations ?? null);
   const [tried, setTried] = useState(false);
-  // Works at: only for a role of this branch that works the kitchen.
-  const role = roles.find((r) => r.id === roleId);
-  const picksStations = stations !== undefined && role?.scope === 'branch' && role.kitchen === true;
+  const picksStations = stations !== undefined && canPickStations(roles, roleId);
   const errors = {
     name: name.trim() ? undefined : t('adminSettings.staff.dialog.nameRequired'),
     email: EMAIL.test(email.trim()) ? undefined : t('adminSettings.staff.dialog.emailInvalid'),
@@ -333,9 +353,7 @@ export function EditStaffDialog({
             ))}
           </Select>
         )}
-        {picksStations && stations && (
-          <WorksAt stations={stations} value={worksAt} onChange={setWorksAt} />
-        )}
+        {picksStations && <WorksAt stations={stations} value={worksAt} onChange={setWorksAt} />}
       </div>
     </Dialog>
   );

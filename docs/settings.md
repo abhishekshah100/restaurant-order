@@ -642,8 +642,8 @@ Rules:
   branch manager can't take over another branch's manager). Adding back someone who works at
   another restaurant since is refused too. The platform's staff aren't bound by this.
 - **Works at** (preparation stations, plan feature `prepStations`, backend only, more than the
-  main kitchen): in Edit, for branch staff whose role works the kitchen (`roles[].kitchen`),
-  **All stations** (the default) or the stations ticked (`stations` on `PATCH …/staff/:id`;
+  main kitchen): in Add and Edit, for branch staff whose role works the kitchen (`roles[].kitchen`),
+  **All stations** (the default) or the stations ticked (`stations` on `POST …/staff` and `PATCH …/staff/:id`;
   unticking the last, or ticking every one, is All again, `lib/staffStations.ts`). The list shows
   them after the role ("Kitchen · This branch · Bar"). Their kitchen screen offers only those
   stations (no All or Pass) and the server refuses work on any other station's dishes. A change

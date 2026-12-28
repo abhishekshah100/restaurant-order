@@ -917,14 +917,17 @@ who manage staff get a shortcut to Settings › Staff & roles. Backend only.
 - **Rota** (`rota.plan`, `RotaPlanner`): a week, Monday to Sunday, person by person; tap a day
   to plan a shift (a shift type or own hours), each person's weekly hours (warned over the limit)
   and how many are on each day. One next step at a time: Copy last week, Publish, Publish
-  changes, Send on WhatsApp. On a phone, one day at a time.
+  changes, Send on WhatsApp. On a phone, one day at a time. Copy last week leaves days of approved
+  leave empty and says how many shifts it left out (`copyOutcome`).
 - **Attendance** (`reports.view`, `staff.manage` or `attendance.fix`): who came and when, against
   the published rota, today or over a range; what needs a look first (a missing shift out,
   someone absent), then every shift. With `attendance.fix`: Fix times and Add a shift, each change
   shown as Edited. Excel.
 - **Requests** (`rota.plan`, `RotaRequests`): time off and swaps waiting for an answer, then
   swaps still with a colleague, then what was answered in the last 30 days. An approved swap
-  moves the shift on the rota.
+  moves the shift on the rota. Leave on days the person is planned has a tick, on to start with:
+  **Also take them off those days (3 shifts)**; it says when open swap requests go too. Shifts that
+  have started stay (API ADR-118).
 
 Staff shift in and out from Home (My shift) or the kitchen bar's shift button.
 

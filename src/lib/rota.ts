@@ -15,6 +15,16 @@ export const addDays = (key: string, days: number) =>
 export const mondayOf = (key: string) =>
   addDays(key, -((new Date(`${key}T00:00:00Z`).getUTCDay() + 6) % 7));
 
+/** What Copy last week did, as the toast says it (an older server: by the shifts there are now). */
+export function copyOutcome(
+  before: number,
+  after: { shifts: readonly unknown[]; copied?: number; onLeave?: number },
+): 'copied' | 'copiedOnLeave' | 'allOnLeave' | 'nothingToCopy' {
+  const copied = after.copied ?? after.shifts.length - before;
+  if (after.onLeave) return copied > 0 ? 'copiedOnLeave' : 'allOnLeave';
+  return copied > 0 ? 'copied' : 'nothingToCopy';
+}
+
 /** "HH:MM" as minutes since midnight. */
 const minutesOf = (clock: string) => {
   const [h = 0, m = 0] = clock.split(':').map(Number);

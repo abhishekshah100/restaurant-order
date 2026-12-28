@@ -1688,7 +1688,7 @@ Types in [`contracts/staff.ts`](../src/api/contracts/staff.ts).
   whose role works the kitchen (400 `field: stations`, `reason` `admin` / `notKitchen` /
   `unknownStation`; 403 `feature_disabled` without the feature). `GET …/staff` gives
   `staff[].stations` (absent: every station) and `roles[].kitchen`; `GET /admin/branches` gives
-  each branch's `stations` for the signed-in staff member. Kitchen steps, plated ticks and "can't
+  each branch's `stations` for the signed-in staff member. `POST …/staff` takes `stations` too. Kitchen steps, plated ticks and "can't
   make" outside them answer 403 `forbidden` with `reason: 'station'`.
 
 - **Renew:** the new end is the session length from now, never past `ADMIN_SESSION_MAX_HOURS`
@@ -2199,6 +2199,15 @@ Team › Rota, Attendance and Requests, and staff's own shifts. Backend only. `�
 | Rota        | `GET …/rota?week`, `GET …/rota/mine`, `POST …/rota/shifts`, `DELETE …/rota/shifts/:id`, `POST …/rota/copy`, `POST …/rota/clear`, `POST …/rota/publish`, `PATCH …/rota/settings`                        |
 | Shift types | `GET` and `POST …/rota/types`, `PATCH` and `DELETE …/rota/types/:id`                                                                                                                                   |
 | Requests    | `GET …/rota/requests`, `GET …/rota/colleagues`, `POST …/rota/time-off`, `POST …/rota/time-off/:id/cancel` and `/decide`, `POST …/rota/swaps`, `POST …/rota/swaps/:id/respond`, `/cancel` and `/decide` |
+
+Leave and the rota (restaurant-backend › ADR-118):
+
+- A pending request in `GET …/rota/requests` has `planned` `{ shifts, swaps }`: the person's shifts on
+  those days that haven't started, and the open swaps on them.
+- `POST …/rota/time-off/:id/decide` takes `{ approve, note?, removeShifts? }`. A yes with
+  `removeShifts` takes those shifts (and swaps) off with the answer; `removedShifts` says how many.
+  `409 conflict` once it's answered or cancelled.
+- `POST …/rota/copy` answers the week with `copied` and `onLeave` (shifts left out for approved leave).
 
 Errors: `shift_type_exists`, `shift_overlap`, `time_off_overlap`, `colleague_busy`,
 `swap_open`. Ending a shift releases the staff member's tables.

@@ -7182,6 +7182,14 @@
         "saved": "Shift saved",
         "removed": "Shift removed",
         "copied": "Last week copied into empty days",
+        "copiedOnLeave": {
+          "one": "Last week copied. 1 shift not copied: on leave",
+          "other": "Last week copied. {count} shifts not copied: on leave"
+        },
+        "allOnLeave": {
+          "one": "Nothing copied. 1 shift left out: on leave",
+          "other": "Nothing copied. {count} shifts left out: on leave"
+        },
         "nothingToCopy": "Nothing to copy: last week is empty, or those days are already planned",
         "cleared": "Week cleared",
         "published": "Week published. Staff can see their shifts now.",
@@ -7249,6 +7257,23 @@
         "note": "Note to them",
         "approve": "Approve",
         "decline": "Decline",
+        "removeShifts": {
+          "one": "Also take them off that day (1 shift)",
+          "other": "Also take them off those days ({count} shifts)"
+        },
+        "planned": {
+          "one": "Planned on 1 of these days.",
+          "other": "Planned on {count} of these days."
+        },
+        "swapsGo": {
+          "one": "1 swap request for these shifts goes too.",
+          "other": "{count} swap requests for these shifts go too."
+        },
+        "alreadyAnswered": "This request was already answered or cancelled.",
+        "approvedRemoved": {
+          "one": "Approved, and 1 shift taken off the rota.",
+          "other": "Approved, and {count} shifts taken off the rota."
+        },
         "approved": "Approved. They'll see it on their home page.",
         "declined": "Declined. They'll see your note.",
         "withColleague": "Waiting for the colleague",

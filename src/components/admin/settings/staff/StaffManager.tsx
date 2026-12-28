@@ -320,6 +320,7 @@ export function StaffManager() {
       {open?.kind === 'add' && (
         <AddStaffDialog
           roles={data.roles}
+          stations={prep?.stations}
           saving={save.isPending}
           onClose={() => setOpen(null)}
           onSave={(body) =>
