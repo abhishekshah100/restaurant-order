@@ -97,15 +97,22 @@ export interface ReorderLine {
 const variantNamed = (dish: Dish, name: string | undefined) =>
   dish.variants?.find((v) => v.name.split(' · ')[0] === name)?.id;
 
+/** What an item was ordered with: as recorded, or (from before it was) its usual one in its size. */
+export function recordedConfig(
+  item: Pick<OrderItem, 'config' | 'variant'>,
+  dish: Dish,
+): LineConfig {
+  if (item.config) return { ...item.config, dishSlug: dish.slug };
+  const fallback = defaultConfig(dish);
+  return { ...fallback, variantId: variantNamed(dish, item.variant) ?? fallback.variantId };
+}
+
 /**
  * The configuration an item was ordered with, made consistent with today's menu (choices no
  * longer offered fall back to the default); null when its size isn't offered any more.
  */
 function itemConfig(item: Pick<OrderItem, 'config' | 'variant'>, dish: Dish): LineConfig | null {
-  const fallback = defaultConfig(dish);
-  const recorded: LineConfig = item.config
-    ? { ...item.config, dishSlug: dish.slug }
-    : { ...fallback, variantId: variantNamed(dish, item.variant) ?? fallback.variantId };
+  const recorded = recordedConfig(item, dish);
   const variant = dish.variants?.find((v) => v.id === recorded.variantId);
   if (dish.variants?.length && (!variant || variant.available === false)) return null;
   const config = normaliseConfig(dish, recorded);

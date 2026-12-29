@@ -74,7 +74,7 @@ export function useCartAction(): { action: CartAction; payment: CartPayment } {
   const { lines, editing } = useCart();
   const { canCheckout } = useOrderBill();
   const { codes } = usePromotions();
-  const offerLines = useOfferLines(lines);
+  const offerLines = useOfferLines();
   const tab = useOpenTab();
   const { data: edited } = useOrder(editing?.orderId);
   const changes = useChangeWindow(edited);

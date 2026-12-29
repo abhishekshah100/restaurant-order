@@ -16,6 +16,7 @@ import { useCheckout } from '@/context/CheckoutContext';
 import { useCart } from '@/hooks/useCart';
 import { useCartAction } from '@/hooks/useCartAction';
 import { useOrderBill } from '@/hooks/useFulfilment';
+import { useCartRows } from '@/hooks/useOffers';
 import { useAfterConfirmed } from '@/hooks/usePlaceOrder';
 import { useOpenTab } from '@/hooks/useRunningOrder';
 import { cx } from '@/lib/cx';
@@ -41,6 +42,7 @@ const OrderPaymentDialog = dynamic(
 /** Cart (08 · w08) and empty cart (s06 · ws06); takeaway and delivery add their ETA, area, fee and minimum. */
 export function CartView() {
   const { lines, kitchenNote, setKitchenNote, hydrated } = useCart();
+  const rows = useCartRows();
   const { bill, mode, quote } = useOrderBill();
   const { action, payment } = useCartAction();
   const t = useContent('cart');
@@ -196,8 +198,8 @@ export function CartView() {
               </Link>
             </div>
             <ul className={styles.panel} aria-label={t('page.itemsLabel')}>
-              {lines.map((line) => (
-                <CartLineItem key={line.key} line={line} />
+              {rows.map((row) => (
+                <CartLineItem key={row.line.key} row={row} />
               ))}
             </ul>
           </section>

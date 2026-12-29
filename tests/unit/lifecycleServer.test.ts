@@ -288,6 +288,20 @@ describe('PATCH /orders/:id', () => {
     expect(changed.payment).toEqual({ method: 'counter', status: 'unpaid' });
   });
 
+  it('keeps happy hour on what was ordered in it; what is added after is at the full price', async () => {
+    now = START - 60 * SECOND; // 18:59, till 19:00
+    const session = await guest();
+    const order = await place(session, 'cold-coffee', 'counter', 2);
+    expect(order.items[0].offer?.discount).toBe(72);
+    now = START + 30 * SECOND;
+    const res = await change(session, order, linesOf('blr-indiranagar', 'cold-coffee', 3));
+    const { items } = (res.body as OrderChangeResponse).order;
+    expect(items.map((i) => [i.quantity, i.unitPrice, i.offer?.discount])).toEqual([
+      [2, 179, 72],
+      [1, 179, undefined],
+    ]);
+  });
+
   it('paid online: a lower total is refunded, a higher one needs the difference paid first', async () => {
     const session = await guest();
     const order = await place(session, 'dahi-kebab', 'online', 2);

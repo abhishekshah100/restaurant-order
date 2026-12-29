@@ -15,12 +15,14 @@ import {
   useTakeTableOrder,
 } from '@/api/mutations';
 import { branchPromotionsQuery } from '@/api/queries';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Button, Dialog, Icon, IconButton, PhoneInput } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { cartLineLabels } from '@/hooks/useCartLineLabels';
 import { useMinute } from '@/hooks/useOffers';
 import { defaultConfig } from '@/lib/cartLine';
 import { deliversTo, orderDetailsFrom, takeBack } from '@/lib/knownGuest';
+import { billedLines, keepOrderedPrices, type KeptRow } from '@/lib/keptPrices';
 import { reorderLines } from '@/lib/lifecycle';
 import {
   deliveryAreas,
@@ -125,7 +127,12 @@ export function OrderPad({
   onClose: () => void;
   onPhoneTaken?: (order: Order, paidNow: boolean) => void;
 }) {
+  const { region } = useAdminWorkspace();
+  const { loading } = useBranchMenu(region);
   if (!target) return null;
+  // A round's dishes are put on the pad from the menu as it opens: opened before the menu is in,
+  // it would be empty, and saving it would take them all off.
+  if (target.kind === 'edit' && loading) return <LoadingSignal />;
   return <Pad target={target} onClose={onClose} onPhoneTaken={onPhoneTaken} />;
 }
 
@@ -172,16 +179,21 @@ function Pad({
   const zone = mode === 'delivery' ? findZone(region.modes.delivery.zones, area) : undefined;
   const quoteFor = (some: CartLine[]) =>
     zone ? quoteDelivery(zone, area, itemTotal(some)) : undefined;
-  const price = (some: CartLine[]) => {
-    const offered: (CartLine & { offer?: AppliedOffer })[] = menu
+  /** The lines' bill. Changing a round, what `was` on it keeps the price it was ordered at. */
+  const price = (some: CartLine[], was: OrderRound['items'] = []) => {
+    const now: (CartLine & { offer?: AppliedOffer })[] = menu
       ? applyOffers(some, menu, offers)
       : some;
-    const discounts = offerDiscounts(offered, region.currency.minorUnit);
-    const quote = quoteFor(some);
+    const rows: KeptRow<(typeof now)[number]>[] = menu
+      ? keepOrderedPrices(now, was, menu)
+      : now.map((line) => ({ line, parts: [line] }));
+    const billed = billedLines(rows);
+    const discounts = offerDiscounts(billed, region.currency.minorUnit);
+    const quote = quoteFor(billed);
     const delivery = quote
       ? { fee: quote.fee, taxable: region.modes.delivery.feeTaxable }
       : undefined;
-    return { offered, bill: calculateBill(some, region, delivery, discounts) };
+    return { rows, quote, bill: calculateBill(billed, region, delivery, discounts) };
   };
   const labels = useMemo(() => cartLineLabels(cart, money), [cart, money]);
   const take = useTakeTableOrder();
@@ -332,7 +344,7 @@ function Pad({
   );
   const totals = padTotals(lines);
   // What the guest pays for these lines: offers off; taxes, service charge and round off in.
-  const priced = price(lines);
+  const priced = price(lines, target.kind === 'edit' ? target.round.items : undefined);
   const billTotal = priced.bill.total;
   // A phone order: the pickup time it will go with, what's missing, and the minimum order.
   const pickupAt =
@@ -344,7 +356,7 @@ function Pad({
       ? phoneDraftErrors(draft, target.mode, region.mobile, areas, pickupAt)
       : {};
   const short = phoneMode
-    ? minimumOrder(region, phoneMode, itemTotal(lines), quoteFor(lines))
+    ? minimumOrder(region, phoneMode, priced.bill.itemTotal, priced.quote)
     : null;
 
   const title =
@@ -581,7 +593,7 @@ function Pad({
         target={target}
         menu={menu}
         labels={labels}
-        lines={priced.offered}
+        rows={priced.rows}
         bill={priced.bill}
         onQuantity={(key, quantity) => setLines(setQuantity(lines, key, quantity))}
         removed={[...start.skipped, ...dropped]}

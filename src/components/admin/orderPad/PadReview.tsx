@@ -5,10 +5,12 @@ import { useContent } from '@/api/hooks';
 import { Icon, Input, OptionRow, QuantityStepper, Textarea, VegMark } from '@/components/ui';
 import { lineVeg } from '@/lib/vegMarks';
 import { describeInstructions, describeOptionsShort, type CartLineLabels } from '@/lib/cartLine';
+import { keptNote, partsTotal, type KeptRow } from '@/lib/keptPrices';
 import type { MenuCatalog } from '@/lib/menu';
 import type { Bill } from '@/lib/pricing';
 import type { CartLine } from '@/types/cart';
 import type { AppliedOffer } from '@/types/promotion';
+import { keptWords } from '@/hooks/useCartLineLabels';
 import { BillSummary, billRows } from '../../cart/PriceSummary';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import type { PadTarget } from './OrderPad';
@@ -20,13 +22,14 @@ import styles from './OrderPad.module.css';
  * stepper (down to 0 takes it off), a note for the kitchen and the bill: the item total, service
  * charge, taxes (CGST and SGST, or VAT) and round off, as the guest's cart lists them, and the
  * total. An offer on (happy hour) shows on each line it covers (its price, the menu price struck
- * through) and on the bill as a discount, as the server will take it off.
+ * through) and on the bill as a discount, as the server will take it off. Changing a round, a dish
+ * that keeps the price it was ordered at says so when the menu's is another now.
  */
 export function PadReview({
   target,
   menu,
   labels,
-  lines,
+  rows,
   bill,
   onQuantity,
   removed,
@@ -43,8 +46,8 @@ export function PadReview({
   target: PadTarget;
   menu: MenuCatalog;
   labels: CartLineLabels;
-  /** The lines, each with the offer on it now (happy hour), and their bill. */
-  lines: readonly (CartLine & { offer?: AppliedOffer })[];
+  /** The lines with the offer on each (happy hour) and what makes up their price, and their bill. */
+  rows: readonly KeptRow<CartLine & { offer?: AppliedOffer }>[];
   bill: Bill;
   onQuantity: (key: string, quantity: number) => void;
   /** Dishes on the round that can't be ordered now, so they come off. */
@@ -94,13 +97,16 @@ export function PadReview({
         </p>
       )}
 
-      {lines.length > 0 ? (
+      {rows.length > 0 ? (
         <ul className={styles.lines}>
-          {lines.map((line) => {
+          {rows.map((row) => {
+            const { line } = row;
             const dish = menu.getDish(line.dishSlug);
             if (!dish) return null;
             const options = describeOptionsShort(dish, line, labels);
             const note = describeInstructions(line);
+            const kept = keptNote(row);
+            const { price, was } = partsTotal(row.parts);
             return (
               <li key={line.key} className={styles.line}>
                 <VegMark veg={lineVeg(dish, line.variantId)} className={styles.veg} />
@@ -108,6 +114,9 @@ export function PadReview({
                   <span className={styles.dishName}>{dish.name}</span>
                   {options && <span className={styles.lineOptions}>{options}</span>}
                   {note && <span className={styles.lineNote}>{note}</span>}
+                  {kept && (
+                    <span className={styles.lineOptions}>{keptWords(kept, cart, money)}</span>
+                  )}
                 </span>
                 <span className={styles.lineEnd}>
                   <QuantityStepper
@@ -118,10 +127,7 @@ export function PadReview({
                     onChange={(next) => onQuantity(line.key, next)}
                   />
                   <span className={styles.linePrice}>
-                    <PadPrice
-                      price={line.unitPrice * line.quantity - (line.offer?.discount ?? 0)}
-                      was={line.unitPrice * line.quantity}
-                    />
+                    <PadPrice price={price} was={was} />
                   </span>
                 </span>
               </li>

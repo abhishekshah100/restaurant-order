@@ -671,6 +671,25 @@ describe('Changing an order and paying at any time (mock)', () => {
   const collectTable = (table: number, method = 'card') =>
     call('POST', `admin/branches/blr-indiranagar/tables/${table}/payment`, { method }, admin);
 
+  it('keeps the price a dish was ordered at when its round is changed (ADR-124)', async () => {
+    const placed = await place(await guest('blr-indiranagar', { mode: 'dineIn', table: 5 }));
+    const [was] = placed.items;
+    const price = was.unitPrice + 30;
+    const raised = await call(
+      'PATCH',
+      'admin/branches/blr-indiranagar/menu/prices',
+      { prices: [{ dish: was.dishSlug, was: was.unitPrice, price }] },
+      admin,
+    );
+    expect(raised.status).toBe(200);
+    const more = linesOf('blr-indiranagar', was.dishSlug, was.quantity + 1);
+    const { order } = (await change(placed.id, 1, { lines: more })).body as OrderChangeResponse;
+    expect(order.items.map((i) => [i.quantity, i.unitPrice])).toEqual([
+      [was.quantity, was.unitPrice],
+      [1, price],
+    ]);
+  });
+
   it('takes nothing when the bill changed after the form showed it (audit M3)', async () => {
     const atFive = await guest('blr-indiranagar', { mode: 'dineIn', table: 5 });
     const shown = await place(atFive);

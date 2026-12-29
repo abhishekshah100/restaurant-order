@@ -8,11 +8,12 @@ import {
 } from '@/lib/fulfilment';
 import { amountDue, changeWindow, paidAmount, type ChangeWindow } from '@/lib/lifecycle';
 import { isOnlineMethod, isPaymentMethodId } from '@/lib/payments';
+import { billedLines, keepOrderedPrices } from '@/lib/keptPrices';
 import { itemTotal } from '@/lib/pricing';
 import { findPromo } from '@/lib/promotions';
 import type { Branch } from '@/types/branch';
 import type { Price } from '@/types/menu';
-import type { Order, OrderRound } from '@/types/order';
+import type { Order, OrderItem, OrderRound } from '@/types/order';
 import type { BranchPromotions } from '@/types/promotion';
 import type { GuestSession } from '@/types/session';
 import type { OrderChangeResponse, Payment } from '../../contracts';
@@ -118,10 +119,17 @@ export function kitchenNoteOf(body: Record<string, unknown>): string {
   return kitchenNote.trim();
 }
 
-/** Items for priced lines (with the offers on when they're priced), or 422 empty_order. */
-function itemsOf(target: Target, body: Record<string, unknown>) {
+/**
+ * Items for priced lines (with the offers on when they're priced), or 422 empty_order. Changing
+ * a round, `was` (its items) keep the price they were ordered at (lib/keptPrices).
+ */
+function itemsOf(target: Target, body: Record<string, unknown>, was: readonly OrderItem[] = []) {
   const lines = offerLines(body, target.branch, target);
-  return toOrderItems(lines, target.menu, target.labels.lineLabels);
+  return toOrderItems(
+    billedLines(keepOrderedPrices(lines, was, target.menu)),
+    target.menu,
+    target.labels.lineLabels,
+  );
 }
 
 /** A succeeded, unused payment of this purpose for this order and amount, or 402 / 409. */
@@ -216,7 +224,7 @@ function planRound(target: Target, body: Record<string, unknown>, note?: string)
 function planChange(target: Target, body: Record<string, unknown>) {
   const { order, branch } = target;
   const window = openWindow(target, body);
-  const items = itemsOf(target, body);
+  const items = itemsOf(target, body, window.round.items);
   const kitchenNote = kitchenNoteOf(body) || undefined;
   const rounds = roundsOf(order).map((r) =>
     r.number === window.round.number ? { ...r, items, kitchenNote } : r,

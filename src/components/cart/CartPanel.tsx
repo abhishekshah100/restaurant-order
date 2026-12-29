@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui';
 import { useCart } from '@/hooks/useCart';
 import { useOrderBill } from '@/hooks/useFulfilment';
+import { useCartRows } from '@/hooks/useOffers';
 import { useOpenTab } from '@/hooks/useRunningOrder';
 import { useVisitLabel } from '@/hooks/useVisitLabel';
 import { cx } from '@/lib/cx';
@@ -19,7 +20,8 @@ export interface CartPanelProps {
 
 /** "Your order" column on desktop menu pages (w02) and the tablet slide-over. */
 export function CartPanel({ inDialog, onNavigate }: CartPanelProps) {
-  const { lines, count, hydrated, editing } = useCart();
+  const { count, hydrated, editing } = useCart();
+  const rows = useCartRows();
   const tab = useOpenTab();
   const { bill } = useOrderBill();
   const visit = useVisitLabel();
@@ -41,8 +43,8 @@ export function CartPanel({ inDialog, onNavigate }: CartPanelProps) {
           <>
             <div className={styles.body}>
               <ul>
-                {lines.map((line) => (
-                  <CartLineItem key={line.key} line={line} variant="panel" />
+                {rows.map((row) => (
+                  <CartLineItem key={row.line.key} row={row} variant="panel" />
                 ))}
               </ul>
             </div>

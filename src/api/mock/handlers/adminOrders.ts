@@ -9,6 +9,7 @@ import {
 } from '@/lib/adminPayments';
 import { isFinished, isToday } from '@/lib/orders';
 import { refundLineKey, refundNeedsItems, refundableLines, valueOfPicks } from '@/lib/refundItems';
+import { billedLines, keepOrderedPrices } from '@/lib/keptPrices';
 import { amountDue, paidAmount } from '@/lib/lifecycle';
 import { calculateBill } from '@/lib/pricing';
 import { discountsFor, findPromo } from '@/lib/promotions';
@@ -605,8 +606,12 @@ export const editStaffRound: Handler = async (ctx, { params, body: raw, headers 
   // Once the food is ready (or served), it can't be changed: add a round or cancel instead.
   if (status !== 'received' && status !== 'preparing') fail(409, 'window_closed');
 
+  // What was ordered keeps its price and offer; what's new takes today's (lib/keptPrices).
+  const was = roundsOf(order).find((r) => r.number === number)?.items ?? [];
   const items = toOrderItems(
-    offerLines(body, branch, { ...staff, pricedAt: now }),
+    billedLines(
+      keepOrderedPrices(offerLines(body, branch, { ...staff, pricedAt: now }), was, menu),
+    ),
     menu,
     labels.lineLabels,
   );

@@ -75,13 +75,18 @@ export interface OrderBill {
 export function useOrderBill(): OrderBill {
   const branch = useBranch();
   const sessionId = useGuestSession()?.id;
-  const { lines, bill: cartBill, promoCode: applied, editing } = useCart();
+  const { lines, bill: menuBill, promoCode: applied, editing } = useCart();
   const { mode, deliveryArea } = useVisit();
   const tab = useOpenTab();
   const area = mode === 'delivery' ? deliveryArea : undefined;
+  const offerLines = useOfferLines();
+  // Changing an order, what was on it keeps its price: the bill isn't the menu's.
+  const cartBill = useMemo(
+    () => (editing ? calculateBill(offerLines, branch) : menuBill),
+    [editing, offerLines, branch, menuBill],
+  );
   const { data: quote, isFetching } = useDeliveryQuote(area, cartBill.itemTotal);
   const current = quote && quote.area === area ? quote : undefined;
-  const offerLines = useOfferLines(lines);
   // A first order only: rounds and changes are priced with the order's own code. Without promo
   // codes in the package, a code kept from before is left alone (ADR-068).
   const codesOn = branch.promoCodes !== false;
@@ -106,7 +111,7 @@ export function useOrderBill(): OrderBill {
         : undefined;
     const bill =
       delivery || discounts.length > 0
-        ? calculateBill(lines, branch, delivery, discounts)
+        ? calculateBill(offerLines, branch, delivery, discounts)
         : cartBill;
     const minimum = minimumOrder(branch, mode, cartBill.itemTotal, current);
     const quoted = mode !== 'delivery' || current !== undefined;
@@ -132,7 +137,6 @@ export function useOrderBill(): OrderBill {
   }, [
     mode,
     current,
-    lines,
     offerLines,
     branch,
     cartBill,

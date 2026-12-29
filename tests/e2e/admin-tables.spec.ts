@@ -140,6 +140,37 @@ test('a waiter takes an order at a free table, then adds to it', async ({ page }
   await expect(details).toContainText('Kitchen note: Not too spicy');
 });
 
+test('a round changed after the prices went up keeps the ordered price', async ({ page }) => {
+  test.slow();
+  await adminSignIn(page);
+  await page.goto('/admin/dashboard/tables/view/?table=8');
+  await page.getByRole('button', { name: 'Take order' }).click();
+  const pad = page.getByRole('dialog');
+  await pad.getByRole('button', { name: 'Add Dahi Kebab' }).click();
+  await pad.getByRole('button', { name: 'Add one Dahi Kebab' }).click();
+  await pad.getByRole('button', { name: 'Add Hara Bhara Kebab' }).click();
+  await pad.getByRole('button', { name: /^Send to kitchen/ }).click();
+  await expect(pad).toHaveCount(0);
+
+  await page.goto('/admin/dashboard/menu/');
+  await page.getByRole('button', { name: 'Starters', exact: true }).click();
+  await page.getByRole('button', { name: 'Change prices' }).click();
+  await pad.getByLabel('New price of Dahi Kebab').fill('389');
+  await pad.getByRole('button', { name: 'Save 1 price' }).click();
+  await pad.getByRole('button', { name: 'Done' }).click();
+
+  await page.goto('/admin/dashboard/tables/view/?table=8');
+  const card = page.getByRole('article').filter({ hasText: 'Table 8 guest' });
+  await card.getByRole('button', { name: /^Change items on order/ }).click();
+  await pad.getByRole('button', { name: 'Remove one Hara Bhara Kebab' }).click();
+  // Two at ₹289 with GST, whatever the menu says now.
+  await expect(pad).toContainText('Ordered at ₹289. Now ₹389.');
+  await expect(pad.getByRole('button', { name: /^Save changes/ })).toContainText('₹607');
+  await pad.getByRole('button', { name: /^Save changes/ }).click();
+  await expect(pad).toHaveCount(0);
+  await expect(card).toContainText('₹607');
+});
+
 test('changing the order, paying first, adding more and paying the rest', async ({ page }) => {
   test.slow();
   // Its own table: the backend keeps the previous test's orders at table 6.

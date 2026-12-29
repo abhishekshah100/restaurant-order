@@ -400,6 +400,10 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   migration): many dish prices raised, lowered or typed together
   ([staff-app.md](staff-app.md#many-prices-at-once), API ADR-123); with it, the activity log names
   each size whose price changed, and an old dish window can't put an old price back.
+- **A changed round keeps its prices** (built 2026-12-29, not released; API first, then website, no
+  migration): what was ordered keeps its price and offer when its round is changed
+  ([staff-app.md](staff-app.md#many-prices-at-once), API ADR-124). Next, each needing approval: a
+  dish's own discount comes off when its round is changed; a dish sold out since comes off the bill.
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

@@ -679,7 +679,9 @@ Changes the items of the order's latest round within the change window.
 - **Rules:**
   - Only the latest round, while `received` and within `ordering.cancelWindowSeconds`; the server
     is the authority on the window. `round` must name that round.
-  - Re-priced from the menu; a delivery fee re-quoted; the minimum order checked.
+  - What the round already had keeps the price and automatic offer it was ordered with, up or down;
+    more of it, new dishes, and another size, add-on or paid choice take today's (API ADR-124). One
+    dish at two prices is two items. A delivery fee is re-quoted; the minimum order checked.
   - Paid online and the total rises: `paymentId` must be a succeeded `change` payment for the
     difference. The total falls: the difference is refunded (`refunded`).
 
@@ -1250,6 +1252,7 @@ A waiter changes what is on one round.
   - Only while the kitchen has not finished the round (`received` or `preparing`).
   - The lines replace the round's items; the tab is re-priced; anything paid beyond the new total
     is refunded. To remove everything, cancel the order.
+  - Prices: as [PATCH /orders/:id](#patch-ordersid): what was ordered keeps its price and offer.
 
 ### POST /admin/branches/:branchId/orders/:id/payment
 

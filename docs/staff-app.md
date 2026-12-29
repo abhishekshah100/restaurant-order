@@ -814,6 +814,10 @@ a search, a state) opens those dishes. For `menu.manage` (`ChangePrices`, sums i
   and what it costs now, and keeps what was typed. Afterwards **Put the old prices back** works
   until the window is closed.
 - **Not touched:** add-ons, choices, offers with a fixed price, orders already placed.
+- **A round changed later** (Change items) keeps what was ordered at its price and offer, happy hour
+  too; only more of a dish, or something new, takes today's. The pad says "Ordered at ₹299. Now
+  ₹399." or "2 at ₹299, 1 at ₹399" under the dish, and its total is the bill's
+  ([`src/lib/keptPrices.ts`](../src/lib/keptPrices.ts), API ADR-124).
 - The dish editor sends the prices it opened with: one changed meanwhile is shown in its box, the
   other edits stay, and staff save again.
 

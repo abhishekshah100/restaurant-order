@@ -182,6 +182,33 @@ test('change within the window updates the items and the total', async ({ page }
   await expect(page.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
 });
 
+test('a change keeps the price a dish was ordered at, and says so', async ({ page }) => {
+  test.slow();
+  await allowGuestChanges(page);
+  await scan(page, 'table=12');
+  await addDish(page, 'starters', 'Dahi Kebab');
+  await checkout(page, '9876543210', 'counter');
+  // As if the menu went up since: it was ordered at ₹250, and costs ₹289 now.
+  await page.evaluate(() => {
+    const stored = localStorage.getItem('olive.orders.v1') ?? '';
+    localStorage.setItem(
+      'olive.orders.v1',
+      stored.replaceAll('"unitPrice":289', '"unitPrice":250'),
+    );
+  });
+  await page.reload();
+  await visible(page, 'button', 'Change order').click();
+  await expect(page).toHaveURL(/\/cart\/$/);
+  await expect(text(page, 'Ordered at ₹250. Now ₹289.')).toBeVisible();
+  await visible(page, 'button', 'Add one Dahi Kebab').click();
+  await expect(text(page, '1 at ₹250, 1 at ₹289')).toBeVisible();
+  // ₹539 and 5% GST, on the cart as on the order.
+  await expect(text(page, '₹566')).toBeVisible();
+  await visible(page, 'button', 'Update order').click();
+  await expect(page).toHaveURL(/\/order\/track\/\?id=[A-Z]+-?\d+$/);
+  await expect(text(page, '₹566')).toBeVisible();
+});
+
 test('after the window the actions are gone', async ({ page }) => {
   await installClock(page);
   await scan(page, 'table=12');

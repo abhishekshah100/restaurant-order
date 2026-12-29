@@ -38,6 +38,8 @@
   },
   "line": {
     "each": "{price} each",
+    "kept": "Ordered at {price}. Now {now}.",
+    "keptPart": "{count} at {price}",
     "edit": "Edit",
     "editLabel": "Edit {dish}",
     "remove": "Remove",

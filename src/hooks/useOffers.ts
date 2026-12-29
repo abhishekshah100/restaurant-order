@@ -1,12 +1,16 @@
 'use client';
 
 import { useMemo, useSyncExternalStore } from 'react';
-import { useBranch, useMenu, useMenuIfNeeded, usePromotions } from '@/api/hooks';
+import { useBranch, useMenu, useMenuIfNeeded, useOrder, usePromotions } from '@/api/hooks';
 import { useDishCardShared } from '@/context/DishCardContext';
 import { useVisit } from '@/context/GuestSessionContext';
+import { billedLines, keepOrderedPrices, type KeptRow } from '@/lib/keptPrices';
+import type { MenuCatalog } from '@/lib/menu';
+import { itemTotal } from '@/lib/pricing';
 import { activeOffers, applyOffers, bestOffer, offerDiscounts } from '@/lib/promotions';
 import type { CartLine } from '@/types/cart';
 import type { Dish, Price } from '@/types/menu';
+import type { OrderItem } from '@/types/order';
 import type { AppliedOffer, AutoOffer } from '@/types/promotion';
 import { useCart } from './useCart';
 
@@ -97,11 +101,40 @@ export function useDishOffer(
   }, [offers, dish, unitPrice]);
 }
 
-/** Cart lines with the offer on each now. */
-export function useOfferLines(lines: readonly CartLine[]): (CartLine & { offer?: AppliedOffer })[] {
+type OfferLine = CartLine & { offer?: AppliedOffer };
+
+const NO_ITEMS: readonly OrderItem[] = [];
+
+/** While the guest changes an order: the round's items, whose prices it keeps (none otherwise). */
+function useOrderedItems(): readonly OrderItem[] {
+  const { editing } = useCart();
+  const { data: order } = useOrder(editing?.orderId);
+  return order?.rounds?.find((r) => r.number === editing?.round)?.items ?? NO_ITEMS;
+}
+
+const rowsOf = (
+  lines: readonly CartLine[],
+  menu: MenuCatalog,
+  offers: readonly AutoOffer[],
+  ordered: readonly OrderItem[],
+): KeptRow<OfferLine>[] => keepOrderedPrices(applyOffers(lines, menu, offers), ordered, menu);
+
+/**
+ * The cart's lines as they're billed: with the offer on each now and, while an order is being
+ * changed, what was already ordered at the price it had (lib/keptPrices).
+ */
+export function useCartRows(): KeptRow<OfferLine>[] {
+  const { lines } = useCart();
   const menu = useMenu();
   const offers = useActiveOffers();
-  return useMemo(() => applyOffers(lines, menu, offers), [lines, menu, offers]);
+  const ordered = useOrderedItems();
+  return useMemo(() => rowsOf(lines, menu, offers, ordered), [lines, menu, offers, ordered]);
+}
+
+/** `useCartRows` as the lines of a bill. */
+export function useOfferLines(): OfferLine[] {
+  const rows = useCartRows();
+  return useMemo(() => billedLines(rows), [rows]);
 }
 
 /** The cart's item total after the offers on now (major units): the cart bar and header button. */
@@ -112,15 +145,11 @@ export function useCartItemTotal(): Price {
   // never downloads it.
   const menu = useMenuIfNeeded(lines.length > 0);
   const offers = useActiveOffers();
-  const offMinor = useMemo(
-    () =>
-      menu
-        ? offerDiscounts(applyOffers(lines, menu, offers), minorUnit).reduce(
-            (n, d) => n + d.amountMinor,
-            0,
-          )
-        : 0,
-    [lines, menu, offers, minorUnit],
-  );
-  return bill.itemTotal - offMinor / minorUnit;
+  const ordered = useOrderedItems();
+  return useMemo(() => {
+    if (!menu) return bill.itemTotal;
+    const billed = billedLines(rowsOf(lines, menu, offers, ordered));
+    const offMinor = offerDiscounts(billed, minorUnit).reduce((n, d) => n + d.amountMinor, 0);
+    return itemTotal(billed) - offMinor / minorUnit;
+  }, [bill.itemTotal, lines, menu, offers, ordered, minorUnit]);
 }
