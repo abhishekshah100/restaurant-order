@@ -1745,8 +1745,9 @@ Backend only. Types in [`contracts/floor-service.ts`](../src/api/contracts/floor
   `404` for no such table.
 - **Move** answers the new table (`AdminTableDetail`). `409 table_occupied` (`status`) when the other table has guests,
   `409 nothing_to_move` when nobody is at the table, `409 table_taken` (`table`, `reservation`)
-  when the guests' seated booking would clash with another booking on the new table before it
-  ends (API ADR-114); nothing moves. Recorded in the audit log.
+  when the guests' booking would clash with another booking on the new table before it
+  ends (API ADR-114); nothing moves. Their booking and its advance move too, ordered or not (API
+  ADR-127). Recorded in the audit log.
 - `table_taken` from assigning a waiter means another waiter covers the table.
 
 ## Admin orders: history, extras and bills
@@ -2277,7 +2278,8 @@ Backend only.
   the same way; cash moves the difference in or out of the drawer). `409 no_deposit`,
   `deposit_changed`, `reservation_closed`.
 - A seated party's deposit is a balance across their bills (`deposit` on any bill's payment at
-  one of the booking's tables takes what's left, up to the bill); `deposit.used` says how much is
+  a table the party still sits at takes what's left, up to the bill; elsewhere, or once the table
+  is freed, `400 deposit`; `here` on a seated booking in today's list has those tables, API ADR-127); `deposit.used` says how much is
   used, and it's `applied` once all is. `POST …/reservations/:id/deposit/settle { outcome:
 'refunded' | 'kept' }` settles what's left (seated, held; cash refunds come out of the
   drawer).

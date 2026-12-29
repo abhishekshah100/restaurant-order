@@ -664,6 +664,11 @@ export interface Reservation {
    * Read it with bookingTables (lib/reservations): servers before it send `table` alone.
    */
   tables?: number[];
+  /**
+   * Seated, in today's list: the tables the party still sits at (not those freed since). Its
+   * advance pays bills only there (API ADR-127); servers before it send nothing.
+   */
+  here?: number[];
   guestName: string;
   /** National mobile digits (the branch's mobile rules), when the guest gave one. */
   phone?: string;

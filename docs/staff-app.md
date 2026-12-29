@@ -563,6 +563,7 @@ allows it):
   (`POST …/tables/:table/move { to }`) and the page follows them. A table taken meanwhile is
   refused (409 `table_occupied`). Seated booked guests can't move to a table booked before
   their booking ends: "Table 3 is booked for Asha at 8:15 PM…" (409 `table_taken`, ADR-114).
+  Their booking and its advance go with them, whether or not they have ordered (2026-12-29, ADR-127).
   Merging two parties is not supported.
 - **Guest note** (`TableNoteCard`): tags (VIP, allergy, birthday, regular, high chair) and a
   line, with who wrote it; cleared when the table is freed. An allergy also shows on the
@@ -936,6 +937,7 @@ Behaviour:
   included (2026-12-25). Once the party is seated it's a balance across their bills at any of the
   booking's tables ("Use booking deposit R1001: −₹314 (₹1,686 left for the party's other bills)"),
   applied once all used; a late cancel or no-show keeps it. What's left once they've paid
+  (once the table is freed it isn't offered to the next guests, ADR-127)
   (`DepositLeft`, on the table page when nothing is due there, and on the booking): **Refund ₹…**
   (cash out of the drawer) or **Keep it** (`POST …/reservations/:id/deposit/settle`).
 - **Reminders** (`RemindersPanel`): parties booked in the next 24 hours with a number, each
