@@ -390,7 +390,7 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 - **Cashier role** (live since 2026-12-29; API and website, no migration, `db:catalog`):
   a fifth ready-made role for the counter ([settings.md](settings.md#roles--permissions), API
   ADR-120).
-- **Blind count** (built 2026-12-29, not live yet; API and website, no migration): while a drawer
+- **Blind count** (live since 2026-12-29; API and website, no migration): while a drawer
   is open, whoever counts it blind gets the day's takings without cash
   ([staff-app.md](staff-app.md#counting-the-drawer-blind), API ADR-121).
 - Batch 3 waits for approval.
