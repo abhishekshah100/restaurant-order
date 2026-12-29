@@ -408,7 +408,7 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   ADR-125. With it, two discounts on one dish never take off more than it costs.
 - **A dish sold out since stays when its round is changed** (built and released 2026-12-29, with
   the one above): [staff-app.md](staff-app.md), API ADR-126.
-- **A booking and its advance stay with their party** (built 2026-12-29, not released; API first,
+- **A booking and its advance stay with their party** (built and released 2026-12-29; API first,
   then website, no migration): on a move after ordering, and once the party has left; API ADR-127.
 - The rest of batch 3 waits for approval.
 
