@@ -393,7 +393,7 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 - **Blind count** (live since 2026-12-29; API and website, no migration): while a drawer
   is open, whoever counts it blind gets the day's takings without cash
   ([staff-app.md](staff-app.md#counting-the-drawer-blind), API ADR-121).
-- **Petty cash** (batch 3; built 2026-12-29, not live yet; API and website, no migration): cash
+- **Petty cash** (batch 3; live since 2026-12-29; API and website, no migration): cash
   taken out for something bought is an expense in one step ([staff-app.md](staff-app.md#petty-cash),
   API ADR-122).
 - The rest of batch 3 waits for approval.
