@@ -1,4 +1,10 @@
-import type { AdminFloor, AdminFloorTable, FloorTableStatus, TableWaiter } from '@/types/admin';
+import type {
+  AdminFloor,
+  AdminFloorTable,
+  AdminTableDetail,
+  FloorTableStatus,
+  TableWaiter,
+} from '@/types/admin';
 
 /*
  * The floor plan's logic, pure: which area is open, the legend's five groups and their counts,
@@ -38,6 +44,18 @@ export function legendCounts(tables: readonly AdminFloorTable[]): Record<FloorLe
   for (const table of tables) counts[legendOf(table.status)] += 1;
   return counts;
 }
+
+/**
+ * With nothing owed at a table: the party seated there at `seatedAt` has paid a bill. One from
+ * before they sat down was somebody else's.
+ */
+export const paidSince = (
+  { paidAt, orders }: Pick<AdminTableDetail, 'paidAt' | 'orders'>,
+  seatedAt = '',
+): boolean =>
+  [paidAt, ...orders.map((o) => o.rounds?.at(-1)?.placedAt ?? o.placedAt)].some(
+    (at) => at !== undefined && at >= seatedAt,
+  );
 
 /** The area named in the address, else the first. */
 export const openFloor = (floors: readonly AdminFloor[], id: string | null) =>

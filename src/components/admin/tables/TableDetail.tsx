@@ -14,7 +14,7 @@ import { useHydrated } from '@/hooks/useHydrated';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { ADMIN_LINKS, floorPath, settingsPath, tableHistoryPath } from '@/lib/adminNav';
-import { legendOf } from '@/lib/adminTables';
+import { legendOf, paidSince } from '@/lib/adminTables';
 import { cx } from '@/lib/cx';
 import { dueOn, editableRound, readyRounds, roundChangeable } from '@/lib/adminOrders';
 import type { AdminTableDetail } from '@/types/admin';
@@ -406,8 +406,11 @@ function TableContent({ detail, now }: { detail: AdminTableDetail; now: Date | n
         </Banner>
       )}
 
-      {/* The party has paid here: what's left of their deposit, to refund or keep. */}
-      {detail.due === 0 && detail.reservations.map((r) => <DepositLeft key={r.id} booking={r} />)}
+      {/* What's left of their deposit: once they've paid here, to refund or keep. */}
+      {detail.due === 0 &&
+        detail.reservations.map((r) => (
+          <DepositLeft key={r.id} booking={r} done={paidSince(detail, r.seatedAt)} />
+        ))}
 
       <TableNoteCard detail={detail} />
 

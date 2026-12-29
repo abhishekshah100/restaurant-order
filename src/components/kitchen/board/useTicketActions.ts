@@ -5,16 +5,11 @@ import { useContent } from '@/api/hooks';
 import type { KitchenStep } from '@/api/contracts';
 import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
 import { useToast } from '@/context/ToastContext';
+import { DOUBLE_TAP_MS } from '@/lib/constants';
 import type { KitchenTicket } from '@/lib/kitchenBoard';
 import type { OrderItem } from '@/types/order';
 import { queueKitchenTap, useKitchenOutbox, waitingTickets } from '../useKitchenOutbox';
 import { useTicketWhere } from '../useTicketWhere';
-
-/**
- * A second tap this soon on the same ticket is a double tap: on a narrow screen Mark ready has
- * just taken the place of Start cooking, so it would mark a ticket ready nobody has cooked.
- */
-const DOUBLE_TAP_MS = 700;
 
 /**
  * Moving tickets on (Start cooking, Mark ready) and back (a recall), and dishes ticked off as
@@ -39,6 +34,8 @@ export function useTicketActions() {
     (ticket: KitchenTicket, next: KitchenStep, back = false) => {
       const at = Date.now();
       const before = lastTap.current;
+      // The second tap of a double tap: on a narrow screen Mark ready has just taken the place of
+      // Start cooking, so it would mark a ticket ready nobody has cooked.
       if (!back && before?.key === ticket.key && at - before.at < DOUBLE_TAP_MS) return;
       lastTap.current = back ? null : { key: ticket.key, at };
       // Its own function, so Undo (in the toast) can send the step back the same way.

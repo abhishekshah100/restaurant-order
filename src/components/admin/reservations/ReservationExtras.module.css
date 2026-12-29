@@ -143,7 +143,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Refund / Keep what's left of a seated party's deposit. */
+/* What's left of a seated party's deposit: its buttons go under the words when there's no room. */
+.depositLeft {
+  flex-wrap: wrap;
+}
+
+.depositLeft > div {
+  flex: 1 1 240px;
+}
+
 .depositLeftActions {
   display: flex;
   flex-wrap: wrap;

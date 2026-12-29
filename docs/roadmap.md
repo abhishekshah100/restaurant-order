@@ -413,6 +413,9 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 - **A freed table can be booked again at once** (built and released 2026-12-29; API first, then
   website, no migration): its booking no longer holds it for the rest of its time
   ([staff-app.md](staff-app.md#free-table), API ADR-128).
+- **An advance isn't refunded or kept by one wrong tap** (built 2026-12-29, not released yet; website
+  only): before a seated party has paid a bill, **Refund or keep it** asks first
+  ([staff-app.md](staff-app.md), Deposits).
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

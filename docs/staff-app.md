@@ -945,7 +945,11 @@ Behaviour:
   applied once all used; a late cancel or no-show keeps it. What's left once they've paid
   (once the table is freed it isn't offered to the next guests, ADR-127)
   (`DepositLeft`, on the table page when nothing is due there, and on the booking): **Refund ₹…**
-  (cash out of the drawer) or **Keep it** (`POST …/reservations/:id/deposit/settle`).
+  (cash out of the drawer) or **Keep it** (`POST …/reservations/:id/deposit/settle`). Those two take
+  one tap once the party has paid a bill (`paidSince`; the booking window knows it from the advance
+  being used) or has left. Before that (2026-12-29: just seated, nothing ordered) it says the advance
+  comes off their bill, and **Refund or keep it** asks first, with **Not yet** to go back, as after
+  either the advance can't be used on their bill; a double tap answers nothing (`DOUBLE_TAP_MS`).
 - **Reminders** (`RemindersPanel`): parties booked in the next 24 hours with a number, each
   reminded on WhatsApp or by SMS in a tap; reminded ones say so.
 - **History:** past days (the last 30 without, up to a year back), counted (bookings, seated,

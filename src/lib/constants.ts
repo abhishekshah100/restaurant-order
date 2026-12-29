@@ -12,6 +12,8 @@ export const CHOICE_TOAST_MS = 6000;
 export const ERROR_TOAST_MS = 4000;
 /** How long a table being freed waits for Undo before it's sent (and its toast stays up). */
 export const FREE_UNDO_MS = 5000;
+/** Two taps closer together than this are one, where the second would do something else. */
+export const DOUBLE_TAP_MS = 700;
 /** How long a floor alert (food ready, a call, the bill) stays up, with its Open. */
 export const SERVICE_ALERT_MS = 8000;
 /** A dismissed toast fades out over this long before it's gone. */

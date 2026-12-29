@@ -346,7 +346,7 @@ function ReservationFacts({
         )}
       </dl>
 
-      <DepositLeft booking={r} />
+      <DepositLeft booking={r} done={!clock.isSameDay(r.at, new Date(now))} />
 
       {r.status === 'booked' && !canSeat(r, now) && (
         <p className={styles.hint}>
