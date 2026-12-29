@@ -404,7 +404,7 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   migration): what was ordered keeps its price and offer when its round is changed
   ([staff-app.md](staff-app.md#many-prices-at-once), API ADR-124).
 - **A dish's discount stays when its round is changed** (built 2026-12-29, not released; API first,
-  then website, no migration; full test suites still to run): [staff-app.md](staff-app.md), API
+  then website, no migration; full test suites passed): [staff-app.md](staff-app.md), API
   ADR-125. With it, two discounts on one dish never take off more than it costs.
 - **A dish sold out since stays when its round is changed** (built 2026-12-29, not released; goes with
   the one above): [staff-app.md](staff-app.md), API ADR-126.
