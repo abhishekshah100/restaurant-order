@@ -5,7 +5,7 @@ import { useContent, useRegion } from '@/api/hooks';
 import type { ContentMap } from '@/api/queries';
 import type { Translator } from '@/api/translator';
 import type { CartLineLabels } from '@/lib/cartLine';
-import type { KeptNote } from '@/lib/keptPrices';
+import type { KeptNote, RowDiscount } from '@/lib/keptPrices';
 import type { Money } from '@/lib/money';
 
 /** The cart-line description words (lib/cartLine) from the cart content (cart › lineLabels), with the branch's prices. */
@@ -28,6 +28,20 @@ export const keptWords = (note: KeptNote, t: Translator<ContentMap['cart']>, mon
     : note.parts
         .map(({ count, price }) => t('line.keptPart', { count, price: money.formatExact(price) }))
         .join(', ');
+
+/** A discount staff gave on a dish: "50% discount", or "₹100 discount on 1" when not on all. */
+export const discountWords = (
+  { discount, count, amountMinor }: RowDiscount,
+  quantity: number,
+  t: Translator<ContentMap['cart']>,
+  money: Money,
+) => {
+  const off =
+    discount.percent !== undefined
+      ? `${discount.percent}%`
+      : money.formatExact(amountMinor / money.toMinor(1));
+  return count < quantity ? t('line.discountOn', { off, count }) : t('line.discount', { off });
+};
 
 /** Cart-line description words for components: pass them to describeOptions & co. */
 export function useCartLineLabels(): CartLineLabels {

@@ -135,12 +135,19 @@ export function useAuditText() {
           reason,
         };
       case 'order.roundCancelled':
-      case 'order.roundChanged':
+      case 'order.roundChanged': {
+        // Discounts on its dishes that the change took off: "Dal Makhani ₹150".
+        const off = Array.isArray(event.details?.discountsOff)
+          ? (event.details.discountsOff as { item: string; amount: number }[])
+              .map((d) => `${d.item} ${money.formatExact(d.amount)}`)
+              .join(', ')
+          : '';
         return {
           title: say(event.action.replace('.', '_'), { round: num('round') ?? '', order }),
-          detail: join(bill, refunded),
+          detail: join(bill, refunded, off && t('adminAudit.details.discountsOff', { items: off })),
           reason,
         };
+      }
       case 'order.itemUnavailable':
         return {
           title: say('order_itemUnavailable', {

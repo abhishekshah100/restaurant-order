@@ -4,14 +4,21 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { useBranch, useMenu, useMenuIfNeeded, useOrder, usePromotions } from '@/api/hooks';
 import { useDishCardShared } from '@/context/DishCardContext';
 import { useVisit } from '@/context/GuestSessionContext';
-import { billedLines, keepOrderedPrices, type KeptRow } from '@/lib/keptPrices';
+import {
+  billedLines,
+  dishDiscounts,
+  keepOrderedPrices,
+  keptDiscounts,
+  type KeptRow,
+  type RowDiscount,
+} from '@/lib/keptPrices';
 import type { MenuCatalog } from '@/lib/menu';
-import { itemTotal } from '@/lib/pricing';
+import { itemTotal, type BillDiscount } from '@/lib/pricing';
 import { activeOffers, applyOffers, bestOffer, offerDiscounts } from '@/lib/promotions';
 import type { CartLine } from '@/types/cart';
 import type { Dish, Price } from '@/types/menu';
 import type { OrderItem } from '@/types/order';
-import type { AppliedOffer, AutoOffer } from '@/types/promotion';
+import type { AppliedOffer, AutoOffer, ManualDiscount } from '@/types/promotion';
 import { useCart } from './useCart';
 
 const MINUTE_MS = 60_000;
@@ -103,21 +110,31 @@ export function useDishOffer(
 
 type OfferLine = CartLine & { offer?: AppliedOffer };
 
-const NO_ITEMS: readonly OrderItem[] = [];
+/** A round as it was ordered: its items, and the discounts staff gave on them. */
+interface Ordered {
+  items: readonly OrderItem[];
+  given: readonly ManualDiscount[];
+}
 
-/** While the guest changes an order: the round's items, whose prices it keeps (none otherwise). */
-function useOrderedItems(): readonly OrderItem[] {
+const NOTHING: Ordered = { items: [], given: [] };
+
+/** While the guest changes an order: the round as it was, whose prices it keeps (none otherwise). */
+function useOrdered(): Ordered {
   const { editing } = useCart();
   const { data: order } = useOrder(editing?.orderId);
-  return order?.rounds?.find((r) => r.number === editing?.round)?.items ?? NO_ITEMS;
+  const round = editing?.round;
+  return useMemo(() => {
+    const items = order?.rounds?.find((r) => r.number === round)?.items;
+    return items ? { items, given: dishDiscounts(order, round) } : NOTHING;
+  }, [order, round]);
 }
 
 const rowsOf = (
   lines: readonly CartLine[],
   menu: MenuCatalog,
   offers: readonly AutoOffer[],
-  ordered: readonly OrderItem[],
-): KeptRow<OfferLine>[] => keepOrderedPrices(applyOffers(lines, menu, offers), ordered, menu);
+  { items, given }: Ordered,
+): KeptRow<OfferLine>[] => keepOrderedPrices(applyOffers(lines, menu, offers), items, menu, given);
 
 /**
  * The cart's lines as they're billed: with the offer on each now and, while an order is being
@@ -127,8 +144,19 @@ export function useCartRows(): KeptRow<OfferLine>[] {
   const { lines } = useCart();
   const menu = useMenu();
   const offers = useActiveOffers();
-  const ordered = useOrderedItems();
+  const ordered = useOrdered();
   return useMemo(() => rowsOf(lines, menu, offers, ordered), [lines, menu, offers, ordered]);
+}
+
+/**
+ * While an order is being changed, the discounts staff gave on its dishes: each row's (as
+ * `useCartRows`), and as the bill has them.
+ */
+export function useCartDiscounts(): { rows: RowDiscount[][]; bill: BillDiscount[] } {
+  const rows = useCartRows();
+  const { given } = useOrdered();
+  const { minorUnit } = useBranch().currency;
+  return useMemo(() => keptDiscounts(rows, given, minorUnit), [rows, given, minorUnit]);
 }
 
 /** `useCartRows` as the lines of a bill. */
@@ -145,11 +173,15 @@ export function useCartItemTotal(): Price {
   // never downloads it.
   const menu = useMenuIfNeeded(lines.length > 0);
   const offers = useActiveOffers();
-  const ordered = useOrderedItems();
+  const ordered = useOrdered();
   return useMemo(() => {
     if (!menu) return bill.itemTotal;
-    const billed = billedLines(rowsOf(lines, menu, offers, ordered));
-    const offMinor = offerDiscounts(billed, minorUnit).reduce((n, d) => n + d.amountMinor, 0);
+    const rows = rowsOf(lines, menu, offers, ordered);
+    const billed = billedLines(rows);
+    const offMinor = [
+      ...offerDiscounts(billed, minorUnit),
+      ...keptDiscounts(rows, ordered.given, minorUnit).bill,
+    ].reduce((n, d) => n + d.amountMinor, 0);
     return itemTotal(billed) - offMinor / minorUnit;
   }, [bill.itemTotal, lines, menu, offers, ordered, minorUnit]);
 }

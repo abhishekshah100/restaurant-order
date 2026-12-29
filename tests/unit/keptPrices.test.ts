@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig, unitPrice } from '@/lib/cartLine';
-import { billedLines, keepOrderedPrices, keptNote, partsTotal } from '@/lib/keptPrices';
+import {
+  billedLines,
+  keepOrderedPrices,
+  keptDiscounts,
+  keptNote,
+  partsTotal,
+} from '@/lib/keptPrices';
 import type { CartLine, LineConfig } from '@/types/cart';
 import type { Dish } from '@/types/menu';
 import type { OrderItem } from '@/types/order';
-import type { AppliedOffer } from '@/types/promotion';
+import type { AppliedOffer, ManualDiscount } from '@/types/promotion';
 import { testMenu } from '../apiState';
 
 /*
@@ -111,5 +117,59 @@ describe('keepOrderedPrices', () => {
       ],
     });
     expect(partsTotal(row.parts)).toEqual({ was: 537, price: 465 });
+  });
+});
+
+describe('a discount staff gave on a dish of the round', () => {
+  const given = (position: number, off: { percent: number } | { amount: number }) =>
+    ({
+      kind: 'manual',
+      id: `d${position}`,
+      scope: 'item',
+      reason: 'regular',
+      at: '',
+      amount: 0,
+      item: { round: 1, position, name: '' },
+      ...off,
+    }) as ManualDiscount;
+  const kept = (lines: Line[], items: OrderItem[], discounts: ManualDiscount[]) =>
+    keptDiscounts(keepOrderedPrices(lines, items, menu, discounts), discounts, 100);
+
+  it('counts a percentage on the plates left, and keeps an amount whole up to what they cost', () => {
+    const items = [item('dahi-kebab', 2, 250)];
+    const one = [line('dahi-kebab', 1)];
+    expect(kept(one, items, [given(0, { percent: 50 })]).bill).toMatchObject([
+      { amountMinor: 12500 },
+    ]);
+    expect(kept(one, items, [given(0, { amount: 100 })]).bill).toMatchObject([
+      { amountMinor: 10000 },
+    ]);
+    expect(kept(one, items, [given(0, { amount: 400 })]).bill).toMatchObject([
+      { amountMinor: 25000 },
+    ]);
+  });
+
+  it('shares an amount between two rows, as the server does, and says one price for both', () => {
+    const noted = { ...line('dahi-kebab', 1, { note: 'less oil' }), key: 'noted' };
+    const now = line('dahi-kebab', 1).unitPrice;
+    const items = [item('dahi-kebab', 3, now)];
+    const { rows, bill } = kept([line('dahi-kebab', 2), noted], items, [given(0, { amount: 100 })]);
+    expect(rows.map(([r]) => [r.count, r.amountMinor])).toEqual([
+      [2, 6667],
+      [1, 3333],
+    ]);
+    expect(bill).toMatchObject([{ amountMinor: 10000 }]);
+    // One with the discount and two more at the same price: nothing to say about the price.
+    const [row] = keepOrderedPrices([line('dahi-kebab', 3)], [item('dahi-kebab', 1, now)], menu, [
+      given(0, { percent: 10 }),
+    ]);
+    expect(row.parts.map((p) => p.quantity)).toEqual([1, 2]);
+    expect(keptNote(row)).toBeNull();
+  });
+
+  it('comes off with its dish', () => {
+    const d = given(0, { percent: 50 });
+    const items = [item('dahi-kebab', 1, 250), item('butter-naan', 1, 60)];
+    expect(kept([line('butter-naan', 1)], items, [d])).toMatchObject({ bill: [], off: [d] });
   });
 });

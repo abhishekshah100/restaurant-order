@@ -9,6 +9,7 @@ import { defaultConfig } from '@/lib/cartLine';
 import type { AdminBranch } from '@/types/admin';
 import type { Dish } from '@/types/menu';
 import type { OrderItem } from '@/types/order';
+import type { ManualDiscount } from '@/types/promotion';
 import { ApiTestProvider, createApiState, testBranch, testMenu } from '../apiState';
 
 /*
@@ -49,14 +50,25 @@ const ordered = {
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const save = () => screen.getByRole('button', { name: /^Save changes/ }).textContent;
 
-const pad = (
+const complaint: ManualDiscount = {
+  kind: 'manual',
+  id: 'd1',
+  scope: 'item',
+  item: { round: 1, position: 0, name: kebab.name },
+  percent: 50,
+  reason: 'complaint',
+  at: '2026-12-29T12:00:00Z',
+  amount: 250,
+};
+
+const padFor = (order: object = {}) => (
   <ToastProvider>
     <AdminWorkspaceProvider branch={branch} region={region} canSwitch={false}>
       <OrderPad
         target={{
           kind: 'edit',
           table: 4,
-          order: { id: 'BLR-001', customerName: 'Asha' },
+          order: { id: 'BLR-001', customerName: 'Asha', ...order },
           round: { number: 1, items: [ordered] },
         }}
         onClose={() => {}}
@@ -64,6 +76,7 @@ const pad = (
     </AdminWorkspaceProvider>
   </ToastProvider>
 );
+const pad = padFor();
 
 describe('changing a round on the order pad', () => {
   it('keeps the ordered price, says so, and charges today’s only for more', () => {
@@ -78,6 +91,28 @@ describe('changing a round on the order pad', () => {
     press('Remove one Dahi Kebab');
     press('Remove one Dahi Kebab');
     expect(save()).toMatch(/₹26[23]/);
+  });
+
+  it('keeps a discount on its plates, none on more of them, and says when it comes off', () => {
+    render(<ApiTestProvider>{padFor({ discounts: [complaint] })}</ApiTestProvider>);
+    // Half of 500, and 5% GST.
+    expect(save()).toMatch(/₹26[23]/);
+    expect(screen.getByText('50% discount')).toBeTruthy();
+    expect(screen.getByText('Discount (sorry for the trouble)')).toBeTruthy();
+    expect(screen.queryByText(/whole bill/)).toBeNull();
+    press('Add one Dahi Kebab');
+    // 250 + 289 = 539, with GST 565.95.
+    expect(save()).toContain('₹566');
+    expect(screen.getByText('50% discount on 2')).toBeTruthy();
+    for (let i = 0; i < 3; i++) press('Remove one Dahi Kebab');
+    expect(screen.getByText(`The discount on ${kebab.name} comes off.`)).toBeTruthy();
+  });
+
+  it('says a discount on the whole bill is not in the amount', () => {
+    const { item: _item, ...whole } = { ...complaint, scope: 'bill' as const };
+    render(<ApiTestProvider>{padFor({ discounts: [whole] })}</ApiTestProvider>);
+    expect(save()).toContain('₹525');
+    expect(screen.getByText(/^The discount on the whole bill isn't in this amount/)).toBeTruthy();
   });
 
   it('waits for the menu: opened before it is in, the round would look empty', async () => {

@@ -13,7 +13,7 @@ import { offerDiscounts, PROMO_REFUSALS, type PromoRefusal } from '@/lib/promoti
 import type { OrderMode } from '@/types/branch';
 import type { Price } from '@/types/menu';
 import { useCart } from './useCart';
-import { useOfferLines } from './useOffers';
+import { useCartDiscounts, useOfferLines } from './useOffers';
 import { useOpenTab } from './useRunningOrder';
 
 /** Why the cart's promo code takes nothing off: the server's answer. */
@@ -80,6 +80,7 @@ export function useOrderBill(): OrderBill {
   const tab = useOpenTab();
   const area = mode === 'delivery' ? deliveryArea : undefined;
   const offerLines = useOfferLines();
+  const { bill: kept } = useCartDiscounts();
   // Changing an order, what was on it keeps its price: the bill isn't the menu's.
   const cartBill = useMemo(
     () => (editing ? calculateBill(offerLines, branch) : menuBill),
@@ -97,7 +98,7 @@ export function useOrderBill(): OrderBill {
   return useMemo(() => {
     const { minorUnit } = branch.currency;
     const promoQuote = code && !promoQuery.isError ? promoQuery.data : undefined;
-    const discounts: BillDiscount[] = offerDiscounts(offerLines, minorUnit);
+    const discounts: BillDiscount[] = [...offerDiscounts(offerLines, minorUnit), ...kept];
     if (promoQuote && promoQuote.discount > 0) {
       discounts.push({
         kind: 'code',
@@ -138,6 +139,7 @@ export function useOrderBill(): OrderBill {
     mode,
     current,
     offerLines,
+    kept,
     branch,
     cartBill,
     area,

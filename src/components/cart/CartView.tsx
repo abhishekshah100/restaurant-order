@@ -16,7 +16,7 @@ import { useCheckout } from '@/context/CheckoutContext';
 import { useCart } from '@/hooks/useCart';
 import { useCartAction } from '@/hooks/useCartAction';
 import { useOrderBill } from '@/hooks/useFulfilment';
-import { useCartRows } from '@/hooks/useOffers';
+import { useCartDiscounts, useCartRows } from '@/hooks/useOffers';
 import { useAfterConfirmed } from '@/hooks/usePlaceOrder';
 import { useOpenTab } from '@/hooks/useRunningOrder';
 import { cx } from '@/lib/cx';
@@ -43,6 +43,7 @@ const OrderPaymentDialog = dynamic(
 export function CartView() {
   const { lines, kitchenNote, setKitchenNote, hydrated } = useCart();
   const rows = useCartRows();
+  const discounts = useCartDiscounts().rows;
   const { bill, mode, quote } = useOrderBill();
   const { action, payment } = useCartAction();
   const t = useContent('cart');
@@ -198,8 +199,8 @@ export function CartView() {
               </Link>
             </div>
             <ul className={styles.panel} aria-label={t('page.itemsLabel')}>
-              {rows.map((row) => (
-                <CartLineItem key={row.line.key} row={row} />
+              {rows.map((row, i) => (
+                <CartLineItem key={row.line.key} row={row} discounts={discounts[i]} />
               ))}
             </ul>
           </section>

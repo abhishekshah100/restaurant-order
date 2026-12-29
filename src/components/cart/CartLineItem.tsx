@@ -8,22 +8,24 @@ import { useQuickAdd } from '@/context/QuickAddContext';
 import { useCartActions } from '@/hooks/useCart';
 import { describeInstructions, describeOptions, describeOptionsShort } from '@/lib/cartLine';
 import { cx } from '@/lib/cx';
-import { keptNote, partsTotal, type KeptRow } from '@/lib/keptPrices';
+import { keptNote, partsTotal, type KeptRow, type RowDiscount } from '@/lib/keptPrices';
 import { useContent, useMenu, useRegion } from '@/api/hooks';
 import { dishHref, dishImage, isCustomisable } from '@/lib/menu';
 import type { CartLine } from '@/types/cart';
 import type { AppliedOffer } from '@/types/promotion';
-import { keptWords, useCartLineLabels } from '@/hooks/useCartLineLabels';
+import { discountWords, keptWords, useCartLineLabels } from '@/hooks/useCartLineLabels';
 import styles from './CartLineItem.module.css';
 
 export interface CartLineItemProps {
   /** The line, and what makes up its price (an order being changed keeps the one it had). */
   row: KeptRow<CartLine & { offer?: AppliedOffer }>;
+  /** Discounts staff gave on it, while its order is being changed. */
+  discounts?: readonly RowDiscount[];
   /** page: cart page row · panel: compact desktop side panel. */
   variant?: 'page' | 'panel';
 }
 
-export function CartLineItem({ row, variant = 'page' }: CartLineItemProps) {
+export function CartLineItem({ row, discounts, variant = 'page' }: CartLineItemProps) {
   const { line, parts } = row;
   const { setQuantity, removeLine } = useCartActions();
   const { openQuickAdd } = useQuickAdd();
@@ -41,6 +43,7 @@ export function CartLineItem({ row, variant = 'page' }: CartLineItemProps) {
       : describeOptions(dish, line, labels);
   const instructions = describeInstructions(line);
   const kept = keptNote(row);
+  const oneEach = parts.every((p) => p.unitPrice === parts[0].unitPrice);
   const editable = isCustomisable(dish);
 
   return (
@@ -69,6 +72,11 @@ export function CartLineItem({ row, variant = 'page' }: CartLineItemProps) {
         {options && <p className={styles.opts}>{options}</p>}
         {instructions && variant === 'page' && <p className={styles.note}>{instructions}</p>}
         {kept && <p className={styles.opts}>{keptWords(kept, t, money)}</p>}
+        {discounts?.map((d) => (
+          <p key={d.discount.id} className={styles.opts}>
+            {discountWords(d, line.quantity, t, money)}
+          </p>
+        ))}
       </div>
       <QuantityStepper
         className={styles.qty}
@@ -81,7 +89,7 @@ export function CartLineItem({ row, variant = 'page' }: CartLineItemProps) {
       />
       <span className={styles.price}>
         {money.format(partsTotal(parts).was)}
-        {variant === 'page' && line.quantity > 1 && parts.length === 1 && (
+        {variant === 'page' && line.quantity > 1 && oneEach && (
           <span className={styles.each}>
             {t('line.each', { price: money.format(parts[0].unitPrice) })}
           </span>

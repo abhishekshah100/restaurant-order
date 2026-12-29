@@ -22,7 +22,13 @@ import { cartLineLabels } from '@/hooks/useCartLineLabels';
 import { useMinute } from '@/hooks/useOffers';
 import { defaultConfig } from '@/lib/cartLine';
 import { deliversTo, orderDetailsFrom, takeBack } from '@/lib/knownGuest';
-import { billedLines, keepOrderedPrices, type KeptRow } from '@/lib/keptPrices';
+import {
+  billedLines,
+  dishDiscounts,
+  keepOrderedPrices,
+  keptDiscounts,
+  type KeptRow,
+} from '@/lib/keptPrices';
 import { reorderLines } from '@/lib/lifecycle';
 import {
   deliveryAreas,
@@ -85,7 +91,8 @@ export type PadTarget =
       /** A phone order's mode, and a delivery's area (its fee and minimum follow it). */
       mode?: PhoneMode;
       area?: string;
-      order: Pick<Order, 'id' | 'customerName'>;
+      /** Its discounts show on the pad: a dish's stays with its plates, the bill's comes off after. */
+      order: Pick<Order, 'id' | 'customerName'> & Partial<Pick<Order, 'discounts' | 'promoCode'>>;
       round: Pick<OrderRound, 'number' | 'items' | 'kitchenNote'>;
     }
   /** A customer called: takeaway or delivery, no table. */
@@ -179,21 +186,28 @@ function Pad({
   const zone = mode === 'delivery' ? findZone(region.modes.delivery.zones, area) : undefined;
   const quoteFor = (some: CartLine[]) =>
     zone ? quoteDelivery(zone, area, itemTotal(some)) : undefined;
-  /** The lines' bill. Changing a round, what `was` on it keeps the price it was ordered at. */
-  const price = (some: CartLine[], was: OrderRound['items'] = []) => {
+  /** The discounts staff gave on the dishes of the round being changed. */
+  const given = target.kind === 'edit' ? dishDiscounts(target.order, target.round.number) : [];
+  /**
+   * The lines' bill. Changing a round, what `was` on it keeps the price it was ordered at, and
+   * the discounts given on its dishes.
+   */
+  const price = (some: CartLine[], was?: OrderRound['items']) => {
     const now: (CartLine & { offer?: AppliedOffer })[] = menu
       ? applyOffers(some, menu, offers)
       : some;
     const rows: KeptRow<(typeof now)[number]>[] = menu
-      ? keepOrderedPrices(now, was, menu)
+      ? keepOrderedPrices(now, was ?? [], menu, given)
       : now.map((line) => ({ line, parts: [line] }));
     const billed = billedLines(rows);
-    const discounts = offerDiscounts(billed, region.currency.minorUnit);
+    const { minorUnit } = region.currency;
+    const kept = keptDiscounts(rows, was ? given : [], minorUnit);
+    const discounts = [...offerDiscounts(billed, minorUnit), ...kept.bill];
     const quote = quoteFor(billed);
     const delivery = quote
       ? { fee: quote.fee, taxable: region.modes.delivery.feeTaxable }
       : undefined;
-    return { rows, quote, bill: calculateBill(billed, region, delivery, discounts) };
+    return { rows, kept, quote, bill: calculateBill(billed, region, delivery, discounts) };
   };
   const labels = useMemo(() => cartLineLabels(cart, money), [cart, money]);
   const take = useTakeTableOrder();
@@ -594,6 +608,7 @@ function Pad({
         menu={menu}
         labels={labels}
         rows={priced.rows}
+        discounts={priced.kept}
         bill={priced.bill}
         onQuantity={(key, quantity) => setLines(setQuantity(lines, key, quantity))}
         removed={[...start.skipped, ...dropped]}

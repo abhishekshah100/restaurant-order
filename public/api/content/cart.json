@@ -40,6 +40,8 @@
     "each": "{price} each",
     "kept": "Ordered at {price}. Now {now}.",
     "keptPart": "{count} at {price}",
+    "discount": "{off} discount",
+    "discountOn": "{off} discount on {count}",
     "edit": "Edit",
     "editLabel": "Edit {dish}",
     "remove": "Remove",

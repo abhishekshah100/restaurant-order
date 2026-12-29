@@ -11,13 +11,11 @@ import { Button, Icon } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
 import type { Order } from '@/types/order';
-import type { ManualDiscountReason, OrderDiscount } from '@/types/promotion';
+import type { ManualDiscount, ManualDiscountReason } from '@/types/promotion';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { usePaymentText } from './usePaymentText';
 import dialog from './PaymentDialogs.module.css';
 import styles from './CollectExtras.module.css';
-
-type Manual = Extract<OrderDiscount, { kind: 'manual' }>;
 
 const REASONS: readonly ManualDiscountReason[] = [
   'regular',
@@ -106,7 +104,7 @@ function Panel({
   // Every order's (a table's bill: each says which order it's on).
   const given = orders.flatMap((o) =>
     (o.discounts ?? [])
-      .filter((d): d is Manual => d.kind === 'manual')
+      .filter((d): d is ManualDiscount => d.kind === 'manual')
       .map((d) => ({ ...d, orderId: o.id })),
   );
   // Each item still on the bill, by its round and line ("2:0").
@@ -166,7 +164,7 @@ function Panel({
     }, failed);
   };
 
-  const reasonWords = (d: Manual) =>
+  const reasonWords = (d: ManualDiscount) =>
     cart('priceSummary.manual', { reason: cart(`priceSummary.manualReasons.${d.reason}`) });
 
   return (

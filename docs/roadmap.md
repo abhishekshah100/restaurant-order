@@ -402,8 +402,11 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   each size whose price changed, and an old dish window can't put an old price back.
 - **A changed round keeps its prices** (built and released 2026-12-29; API first, then website, no
   migration): what was ordered keeps its price and offer when its round is changed
-  ([staff-app.md](staff-app.md#many-prices-at-once), API ADR-124). Next, each needing approval: a
-  dish's own discount comes off when its round is changed; a dish sold out since comes off the bill.
+  ([staff-app.md](staff-app.md#many-prices-at-once), API ADR-124).
+- **A dish's discount stays when its round is changed** (built 2026-12-29, not released; API first,
+  then website, no migration; full test suites still to run): [staff-app.md](staff-app.md), API
+  ADR-125. Next, each needing approval: two discounts on one dish can take off more than it costs; a
+  dish sold out since comes off the bill.
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

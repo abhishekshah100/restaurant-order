@@ -1,18 +1,28 @@
 import type { CartLine, LineConfig } from '@/types/cart';
 import type { Dish, Price } from '@/types/menu';
-import type { OrderItem } from '@/types/order';
-import type { AppliedOffer } from '@/types/promotion';
+import type { Order, OrderItem } from '@/types/order';
+import type { AppliedOffer, ManualDiscount } from '@/types/promotion';
 import { recordedConfig } from './lifecycle';
+import type { BillDiscount } from './pricing';
 
 /*
  * An order's round being changed (restaurant-backend › ADR-124, orders › kept-prices.ts): what
  * was already ordered keeps the price and the automatic offer it was ordered with; what's new
  * takes the menu's price and the offers on now. The server's answer is the one that counts: the
  * order pad and the guest's cart work it out too, to show the amount the bill will have.
+ *
+ * A discount staff gave on one of its dishes stays with the plates it was given on (ADR-125, orders
+ * › kept-discounts.ts).
  */
 
 /** A line as it's priced now: what was chosen, one unit's price, how many, the offer on it. */
-type PricedLine = LineConfig & { unitPrice: Price; quantity: number; offer?: AppliedOffer };
+type PricedLine = LineConfig & {
+  unitPrice: Price;
+  quantity: number;
+  offer?: AppliedOffer;
+  /** Which of the round's items it was, when staff gave a discount on that one. */
+  discounted?: number;
+};
 
 /** A line, and what makes up its price: one part, or more when some of it keeps another price. */
 export interface KeptRow<L> {
@@ -68,6 +78,7 @@ const chosen = (c: LineConfig) =>
 
 /** The same price and offer each: one line on the bill (sums in floating point: 35.99… is 36). */
 const sameTerms = (a: PricedLine, b: PricedLine) =>
+  a.discounted === b.discounted &&
   a.unitPrice === b.unitPrice &&
   a.offer?.id === b.offer?.id &&
   a.offer?.name === b.offer?.name &&
@@ -82,19 +93,32 @@ const some = <L extends PricedLine>(line: L, quantity: number): L => ({
     : {}),
 });
 
+/** The discounts staff gave on a round's dishes. */
+export const dishDiscounts = (order: Pick<Order, 'discounts'> | undefined, round?: number) =>
+  (order?.discounts ?? []).filter(
+    (d): d is ManualDiscount =>
+      d.kind === 'manual' && d.scope === 'item' && d.item !== undefined && d.item.round === round,
+  );
+
 /**
  * A round's lines as the menu prices them now, with as many of each as `items` (the round as it
- * was) already had at the price they were ordered at, up or down.
+ * was) already had at the price they were ordered at, up or down. Items with one of the discounts
+ * `given` are used up first, and their parts say which item they were.
  */
 export function keepOrderedPrices<L extends PricedLine>(
   lines: readonly L[],
   items: readonly Ordered[],
   menu: { getDish(slug: string): Dish | undefined },
+  given: readonly ManualDiscount[] = [],
 ): KeptRow<L>[] {
-  const stored = items.flatMap((item) => {
-    const dish = menu.getDish(item.dishSlug);
-    return dish ? [{ item, dish, config: recordedConfig(item, dish), left: item.quantity }] : [];
-  });
+  const stored = items
+    .flatMap((item, position) => {
+      const dish = menu.getDish(item.dishSlug);
+      const discounted = given.some((d) => d.item?.position === position) ? position : undefined;
+      if (!dish) return [];
+      return [{ item, dish, config: recordedConfig(item, dish), left: item.quantity, discounted }];
+    })
+    .sort((a, b) => Number(b.discounted !== undefined) - Number(a.discounted !== undefined));
   const rows = lines.map((line) => ({ line, left: line.quantity, parts: [] as L[] }));
 
   const match = (same: (line: L, config: LineConfig, dish: Dish) => boolean) => {
@@ -107,6 +131,7 @@ export function keepOrderedPrices<L extends PricedLine>(
         const { unitPrice, offer } = was.item;
         const ordered: L = { ...row.line, quantity: was.item.quantity, unitPrice, offer };
         if (!offer) delete ordered.offer;
+        if (was.discounted !== undefined) ordered.discounted = was.discounted;
         row.parts.push(some(ordered, quantity));
       }
     }
@@ -132,6 +157,57 @@ export function keepOrderedPrices<L extends PricedLine>(
 /** The rows' parts one after another: the lines the bill is worked out from. */
 export const billedLines = <L>(rows: readonly KeptRow<L>[]): L[] => rows.flatMap((r) => r.parts);
 
+/** What a discount takes off one row: from how many of its plates. */
+export interface RowDiscount {
+  discount: ManualDiscount;
+  count: number;
+  amountMinor: number;
+}
+
+/**
+ * The discounts `given` on a round's dishes once it has these rows: a percentage counts on the
+ * plates left, an amount stays whole (shared when they're on two rows, never more than they
+ * cost). `rows`: each row's. `bill`: one line each. `off`: those whose plates are gone.
+ */
+export function keptDiscounts<L extends PricedLine>(
+  rows: readonly KeptRow<L>[],
+  given: readonly ManualDiscount[],
+  minorUnit: number,
+): { rows: RowDiscount[][]; bill: BillDiscount[]; off: ManualDiscount[] } {
+  const byRow: RowDiscount[][] = rows.map(() => []);
+  const bill: BillDiscount[] = [];
+  const off: ManualDiscount[] = [];
+  for (const discount of given) {
+    const parts = rows.flatMap((row, index) =>
+      row.parts.flatMap((part) =>
+        part.discounted !== undefined && part.discounted === discount.item?.position
+          ? [{ index, part }]
+          : [],
+      ),
+    );
+    if (parts.length === 0) {
+      off.push(discount);
+      continue;
+    }
+    const plates = parts.reduce((sum, { part }) => sum + part.quantity, 0);
+    const whole = Math.round(discount.amount * minorUnit);
+    const share = (quantity: number) => Math.floor((whole * quantity) / plates);
+    const rest = parts.slice(1).reduce((sum, { part }) => sum + share(part.quantity), 0);
+    let amountMinor = 0;
+    parts.forEach(({ index, part }, i) => {
+      const costs = Math.round(partsTotal([part]).price * minorUnit);
+      const takes =
+        discount.percent !== undefined
+          ? Math.round((costs * discount.percent) / 100)
+          : Math.min(costs, i === 0 ? whole - rest : share(part.quantity));
+      amountMinor += takes;
+      byRow[index].push({ discount, count: part.quantity, amountMinor: takes });
+    });
+    bill.push({ kind: 'manual', id: discount.id, reason: discount.reason, amountMinor });
+  }
+  return { rows: byRow, bill, off };
+}
+
 /** What one of a line costs with its offer on. */
 const each = (line: PricedLine) => line.unitPrice - (line.offer?.discount ?? 0) / line.quantity;
 
@@ -153,9 +229,17 @@ export function keptNote({ line, parts }: KeptRow<CartLine & { offer?: AppliedOf
   const now = each(line);
   const differ = parts.some((p) => Math.abs(each(p) - now) > 1e-6);
   if (!differ) return null;
+  // Some with a discount staff gave, some without: the same price all the same.
+  const prices: { count: number; price: Price }[] = [];
+  for (const part of parts) {
+    const price = each(part);
+    const same = prices.find((p) => Math.abs(p.price - price) < 1e-6);
+    if (same) same.count += part.quantity;
+    else prices.push({ count: part.quantity, price });
+  }
   const note: KeptNote =
-    parts.length === 1
-      ? { kind: 'kept', price: each(parts[0]), now }
-      : { kind: 'split', parts: parts.map((p) => ({ count: p.quantity, price: each(p) })) };
+    prices.length === 1
+      ? { kind: 'kept', price: prices[0].price, now }
+      : { kind: 'split', parts: prices };
   return note;
 }

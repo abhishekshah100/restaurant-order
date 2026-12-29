@@ -5,17 +5,23 @@ import { useContent } from '@/api/hooks';
 import { Icon, Input, OptionRow, QuantityStepper, Textarea, VegMark } from '@/components/ui';
 import { lineVeg } from '@/lib/vegMarks';
 import { describeInstructions, describeOptionsShort, type CartLineLabels } from '@/lib/cartLine';
-import { keptNote, partsTotal, type KeptRow } from '@/lib/keptPrices';
+import { keptNote, partsTotal, type KeptRow, type RowDiscount } from '@/lib/keptPrices';
 import type { MenuCatalog } from '@/lib/menu';
 import type { Bill } from '@/lib/pricing';
 import type { CartLine } from '@/types/cart';
-import type { AppliedOffer } from '@/types/promotion';
-import { keptWords } from '@/hooks/useCartLineLabels';
+import type { AppliedOffer, ManualDiscount } from '@/types/promotion';
+import { discountWords, keptWords } from '@/hooks/useCartLineLabels';
 import { BillSummary, billRows } from '../../cart/PriceSummary';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import type { PadTarget } from './OrderPad';
 import { PadPrice } from './PadMenu';
 import styles from './OrderPad.module.css';
+
+/** The order being changed has a discount or a promo code on its whole bill. */
+const billDiscounted = (target: PadTarget) =>
+  target.kind === 'edit' &&
+  (target.order.promoCode !== undefined ||
+    (target.order.discounts ?? []).some((d) => d.kind === 'manual' && d.scope === 'bill'));
 
 /**
  * The pad before it's sent: who it's for (a new order), each line with its choices and a
@@ -23,13 +29,15 @@ import styles from './OrderPad.module.css';
  * charge, taxes (CGST and SGST, or VAT) and round off, as the guest's cart lists them, and the
  * total. An offer on (happy hour) shows on each line it covers (its price, the menu price struck
  * through) and on the bill as a discount, as the server will take it off. Changing a round, a dish
- * that keeps the price it was ordered at says so when the menu's is another now.
+ * that keeps the price it was ordered at says so when the menu's is another now, and so does one
+ * with a discount staff gave; it's said when the change takes that discount off.
  */
 export function PadReview({
   target,
   menu,
   labels,
   rows,
+  discounts,
   bill,
   onQuantity,
   removed,
@@ -48,6 +56,8 @@ export function PadReview({
   labels: CartLineLabels;
   /** The lines with the offer on each (happy hour) and what makes up their price, and their bill. */
   rows: readonly KeptRow<CartLine & { offer?: AppliedOffer }>[];
+  /** Discounts staff gave on the round's dishes: each row's, and those that come off. */
+  discounts: { rows: RowDiscount[][]; off: ManualDiscount[] };
   bill: Bill;
   onQuantity: (key: string, quantity: number) => void;
   /** Dishes on the round that can't be ordered now, so they come off. */
@@ -97,9 +107,17 @@ export function PadReview({
         </p>
       )}
 
+      {discounts.off.length > 0 && (
+        <p className={styles.removed} role="status">
+          {t('adminOrderPad.discountOff', {
+            items: [...new Set(discounts.off.map((d) => d.item?.name))].join(', '),
+          })}
+        </p>
+      )}
+
       {rows.length > 0 ? (
         <ul className={styles.lines}>
-          {rows.map((row) => {
+          {rows.map((row, index) => {
             const { line } = row;
             const dish = menu.getDish(line.dishSlug);
             if (!dish) return null;
@@ -107,6 +125,8 @@ export function PadReview({
             const note = describeInstructions(line);
             const kept = keptNote(row);
             const { price, was } = partsTotal(row.parts);
+            const given = discounts.rows[index];
+            const givenMinor = given.reduce((sum, d) => sum + d.amountMinor, 0);
             return (
               <li key={line.key} className={styles.line}>
                 <VegMark veg={lineVeg(dish, line.variantId)} className={styles.veg} />
@@ -117,6 +137,11 @@ export function PadReview({
                   {kept && (
                     <span className={styles.lineOptions}>{keptWords(kept, cart, money)}</span>
                   )}
+                  {given.map((d) => (
+                    <span key={d.discount.id} className={styles.lineOptions}>
+                      {discountWords(d, line.quantity, cart, money)}
+                    </span>
+                  ))}
                 </span>
                 <span className={styles.lineEnd}>
                   <QuantityStepper
@@ -127,7 +152,10 @@ export function PadReview({
                     onChange={(next) => onQuantity(line.key, next)}
                   />
                   <span className={styles.linePrice}>
-                    <PadPrice price={price} was={was} />
+                    <PadPrice
+                      price={Math.max(0, price - givenMinor / region.currency.minorUnit)}
+                      was={was}
+                    />
                   </span>
                 </span>
               </li>
@@ -170,6 +198,9 @@ export function PadReview({
         </p>
       )}
 
+      {billDiscounted(target) && (
+        <p className={styles.lineOptions}>{t('adminOrderPad.billDiscount')}</p>
+      )}
       <BillSummary
         rows={billRows(bill, { t: cart, money, tax: region.tax })}
         totalLabel={t('adminOrderPad.total')}

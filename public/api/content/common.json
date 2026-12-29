@@ -388,6 +388,7 @@
     "details": {
       "fromTo": "{from} → {to}",
       "bill": "Bill {before} → {after}",
+      "discountsOff": "Discount came off: {items}",
       "was": "It was {before}",
       "expenseDay": "Expense of {day}",
       "supplierDay": "Paid on {day}",
@@ -1680,6 +1681,8 @@
     "subtitleEditPhone": "{name} · Phone order · {mode}",
     "addMore": "Add more dishes",
     "removed": "No longer available, so it comes off: {items}",
+    "discountOff": "The discount on {items} comes off.",
+    "billDiscount": "The discount on the whole bill isn't in this amount. It's taken off when you save.",
     "save": "Save changes",
     "saved": "Order {order} updated",
     "refund": "{amount} to give back to the guest",

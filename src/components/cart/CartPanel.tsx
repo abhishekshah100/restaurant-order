@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui';
 import { useCart } from '@/hooks/useCart';
 import { useOrderBill } from '@/hooks/useFulfilment';
-import { useCartRows } from '@/hooks/useOffers';
+import { useCartDiscounts, useCartRows } from '@/hooks/useOffers';
 import { useOpenTab } from '@/hooks/useRunningOrder';
 import { useVisitLabel } from '@/hooks/useVisitLabel';
 import { cx } from '@/lib/cx';
@@ -22,6 +22,7 @@ export interface CartPanelProps {
 export function CartPanel({ inDialog, onNavigate }: CartPanelProps) {
   const { count, hydrated, editing } = useCart();
   const rows = useCartRows();
+  const discounts = useCartDiscounts().rows;
   const tab = useOpenTab();
   const { bill } = useOrderBill();
   const visit = useVisitLabel();
@@ -43,8 +44,13 @@ export function CartPanel({ inDialog, onNavigate }: CartPanelProps) {
           <>
             <div className={styles.body}>
               <ul>
-                {rows.map((row) => (
-                  <CartLineItem key={row.line.key} row={row} variant="panel" />
+                {rows.map((row, i) => (
+                  <CartLineItem
+                    key={row.line.key}
+                    row={row}
+                    discounts={discounts[i]}
+                    variant="panel"
+                  />
                 ))}
               </ul>
             </div>

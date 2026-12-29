@@ -626,7 +626,7 @@ configures them; both demo branches use `endOfMeal` and 120 s.
 - **Change** loads the round into the cart in editing mode ("Editing order #UDY-001", **Cancel
   editing** restores the previous cart). What was ordered keeps its price and offer, and the line
   says so when the menu's is another now ([`src/lib/keptPrices.ts`](../src/lib/keptPrices.ts), the
-  server's rule). **Update order** sends `PATCH /orders/:id`. If it now costs
+  server's rule); a discount staff gave on it stays and is said too. **Update order** sends `PATCH /orders/:id`. If it now costs
   more than was paid online, the server answers `402 payment_required` with `amountDue` and the
   difference is collected first; if less, the difference is refunded.
 - Late requests are refused with `409 window_closed` and the order is re-read.

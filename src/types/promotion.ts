@@ -138,3 +138,6 @@ export type OrderDiscount =
       at: string;
       amount: Price;
     };
+
+/** A discount staff gave by hand. */
+export type ManualDiscount = Extract<OrderDiscount, { kind: 'manual' }>;

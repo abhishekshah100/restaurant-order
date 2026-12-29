@@ -1046,6 +1046,11 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
   percentage or an amount, with a reason (regular guest, sorry for the trouble, staff meal,
   manager's choice, other). It comes off before service charge and taxes; bills show it as
   "Discount (reason)". Above the role's discount limit the server refuses and a manager gives it.
+- **A round changed after that** (2026-12-29, API ADR-125): a dish's discount stays with the plates
+  it was given on. The pad says "50% discount" (or "50% discount on 1" when more are ordered, at
+  full price) and counts it in the total; when the change takes the dish off, "The discount on Dal
+  Makhani comes off." The activity log names it. A discount or promo code on the whole bill isn't
+  in the pad's amount, and the pad says so.
 - **Business customer** (`BusinessBuyer`): registered name, GSTIN or PAN and address for the tax
   invoice, set before payment.
 - **Cash needs an open register:** while the cash register is closed, cash is refused

@@ -681,7 +681,8 @@ Changes the items of the order's latest round within the change window.
     is the authority on the window. `round` must name that round.
   - What the round already had keeps the price and automatic offer it was ordered with, up or down;
     more of it, new dishes, and another size, add-on or paid choice take today's (API ADR-124). One
-    dish at two prices is two items. A delivery fee is re-quoted; the minimum order checked.
+    dish at two prices is two items. A discount staff gave on a dish stays with its plates, and
+    comes off with them; more of the dish is an item of its own (API ADR-125). A delivery fee is re-quoted; the minimum order checked.
   - Paid online and the total rises: `paymentId` must be a succeeded `change` payment for the
     difference. The total falls: the difference is refunded (`refunded`).
 
