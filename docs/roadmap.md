@@ -396,6 +396,10 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 - **Petty cash** (batch 3; live since 2026-12-29; API and website, no migration): cash
   taken out for something bought is an expense in one step ([staff-app.md](staff-app.md#petty-cash),
   API ADR-122).
+- **Change prices** (batch 3; built 2026-12-29, not released; API first, then website, no
+  migration): many dish prices raised, lowered or typed together
+  ([staff-app.md](staff-app.md#many-prices-at-once), API ADR-123); with it, the activity log names
+  each size whose price changed, and an old dish window can't put an old price back.
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

@@ -1,4 +1,4 @@
-import type { DishInput, SetAvailabilityRequest } from '@/api/contracts';
+import type { DishInput, PriceNow, SetAvailabilityRequest } from '@/api/contracts';
 import type {
   Allergen,
   CategoryId,
@@ -516,6 +516,26 @@ export function dishInputOf(form: DishForm, current?: DishAvailability): DishInp
     ...(form.image ? { image: form.image } : {}),
     ...(form.image && form.thumb ? { thumb: form.thumb } : {}),
     availability,
+  };
+}
+
+/** The prices an editor opens a dish with: sent along, so one changed meanwhile isn't put back. */
+export const openedPrices = (dish: Dish): NonNullable<DishInput['pricesWere']> =>
+  dish.variants && dish.variants.length > 0
+    ? dish.variants.map((v) => ({ size: v.id, price: v.price }))
+    : [{ price: dish.price }];
+
+/** The form with the prices someone changed meanwhile, everything else as staff left it. */
+export function withPricesNow(form: DishForm, prices: readonly PriceNow[]): DishForm {
+  const now = (size?: string) => prices.find((p) => p.size === size)?.price ?? null;
+  const own = now();
+  return {
+    ...form,
+    ...(own === null ? {} : { price: String(own) }),
+    sizes: form.sizes.map((s) => {
+      const price = s.id ? now(s.id) : null;
+      return price === null ? s : { ...s, price: String(price) };
+    }),
   };
 }
 

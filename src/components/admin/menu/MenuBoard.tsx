@@ -36,6 +36,10 @@ const CategoriesDialog = dynamic(
     loading: () => <LoadingSignal />,
   },
 );
+const ChangePrices = dynamic(() => import('./ChangePrices').then((m) => m.ChangePrices), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
 const SearchSuggestionsDialog = dynamic(
   () => import('./SearchSuggestionsDialog').then((m) => m.SearchSuggestionsDialog),
   {
@@ -57,6 +61,7 @@ type Open =
   | { kind: 'edit'; dish?: Dish }
   | { kind: 'recipe'; slug: string }
   | { kind: 'categories' }
+  | { kind: 'prices'; dishes: readonly Dish[] }
   | { kind: 'suggestions' }
   | { kind: 'more' }
   | null;
@@ -69,7 +74,8 @@ const STATES = ['available', 'soldOut', 'offToday'] as const;
  * dishes · 54 available · 1 sold out"; each state taps to show only those), Categories, More
  * (search suggestions, reorder a category's dishes) and Add dish; then search and the category
  * chips, and a row per dish: one switch (sold out, or back, in a tap) with its state in words,
- * tap the dish to edit. Narrowed to a few, they can be marked together. A simple menu (one
+ * tap the dish to edit. Narrowed to a few, they can be marked together, or their prices changed
+ * (More changes the whole menu's). A simple menu (one
  * category) shows no categories at all: one list. Changes reach guests' menus within a minute.
  * Read from GET /branches/:id/menu.
  */
@@ -124,6 +130,7 @@ export function MenuBoard() {
       : menuSections(menu, { status, category, query });
     const simple = menu.categories.length === 1;
     const narrowed = !order && (status !== 'all' || category !== 'all' || query.trim() !== '');
+    const listed = sections.flatMap((section) => section.dishes);
     const startReorder = (id: CategoryId) => {
       setStatus('all');
       setQuery('');
@@ -251,8 +258,20 @@ export function MenuBoard() {
 
           {narrowed && (
             <SeveralDishes
-              dishes={sections.flatMap((section) => section.dishes)}
+              dishes={listed}
               onChange={setAvailability}
+              extra={
+                manage && listed.length > 1 ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    iconStart="tag"
+                    onClick={() => setOpen({ kind: 'prices', dishes: listed })}
+                  >
+                    {t('adminMenu.prices.title')}
+                  </Button>
+                ) : undefined
+              }
             />
           )}
 
@@ -327,6 +346,9 @@ export function MenuBoard() {
         {open?.kind === 'categories' && (
           <CategoriesDialog menu={menu} onClose={() => setOpen(null)} />
         )}
+        {open?.kind === 'prices' && (
+          <ChangePrices menu={menu} dishes={open.dishes} onClose={() => setOpen(null)} />
+        )}
         {open?.kind === 'more' && (
           <Dialog
             open
@@ -337,6 +359,17 @@ export function MenuBoard() {
           >
             <OptionsList
               items={[
+                ...(menu.dishes.length > 0
+                  ? [
+                      {
+                        key: 'prices',
+                        icon: 'tag' as const,
+                        title: t('adminMenu.prices.title'),
+                        body: t('adminMenu.prices.moreBody'),
+                        onSelect: () => setOpen({ kind: 'prices', dishes: menu.dishes }),
+                      },
+                    ]
+                  : []),
                 {
                   key: 'suggestions',
                   icon: 'search',

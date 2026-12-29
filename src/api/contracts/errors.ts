@@ -2,6 +2,7 @@ import type { Reservation } from '@/types/admin';
 import type { Price } from '@/types/menu';
 import type { Expense } from './expenses';
 import type { SetupIssue } from './dev-setup';
+import type { PriceNow } from './menu';
 
 /*
  * The backend contract: every write and every server-owned read, with its request and
@@ -61,6 +62,8 @@ export type ApiErrorCode =
    * (a percentage of the bill, with discounts by hand); `allowance`, the small change anyone may.
    */
   | 'waive_limit'
+  /** 409: prices differ from what the screen showed (`prices`): nothing was saved. */
+  | 'prices_changed'
   /** 409: nothing paid on the order is left to refund. */
   | 'nothing_to_refund'
   | 'payment_not_fixable'
@@ -265,6 +268,8 @@ export interface ApiErrorBody {
   shortBy?: Price;
   /** payment_required on a change or round: the amount a payment must cover (major units). */
   amountDue?: Price;
+  /** prices_changed: each price that isn't what it was, as it is now. */
+  prices?: PriceNow[];
   /** item_unavailable: the dishes that can't be ordered now, by name. */
   items?: string[];
   /** table_taken: the booking holding the table then. */

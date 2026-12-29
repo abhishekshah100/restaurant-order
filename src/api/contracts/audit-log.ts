@@ -43,6 +43,8 @@ type AuditAction =
   | 'supplier.billChanged'
   | 'supplier.creditChanged'
   | 'menu.priceChanged'
+  /** Many prices at once (`count`, `changes`: dish, size?, before, after). */
+  | 'menu.pricesChanged'
   | 'menu.availabilityChanged'
   | 'menu.dishRemoved'
   | 'settings.changed'

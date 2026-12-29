@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useContent } from '@/api/hooks';
 import { Button, Chip, Dialog, DishVegMark } from '@/components/ui';
 import { menuStatus } from '@/lib/adminMenu';
@@ -24,10 +24,13 @@ const onMenu = (dish: Dish) => menuStatus(dish) === 'available';
 export function SeveralDishes({
   dishes,
   onChange,
+  extra,
 }: {
   /** The dishes listed. */
   dishes: readonly Dish[];
   onChange: OnChange;
+  /** Another button for the same dishes (Menu: Change prices). */
+  extra?: ReactNode;
 }) {
   const t = useContent('common');
   const [open, setOpen] = useState<Several | null>(null);
@@ -36,7 +39,7 @@ export function SeveralDishes({
 
   return (
     <>
-      {(on.length > 1 || off.length > 1) && (
+      {(on.length > 1 || off.length > 1 || extra) && (
         <div className={styles.bar}>
           {on.length > 1 && (
             <Button
@@ -58,6 +61,7 @@ export function SeveralDishes({
               {t('adminMenu.several.back', { count: off.length })}
             </Button>
           )}
+          {extra}
         </div>
       )}
       {open && <SeveralDialog {...open} onChange={onChange} onClose={() => setOpen(null)} />}

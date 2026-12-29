@@ -539,3 +539,58 @@ describe('cart suggestions (mock: pins, then the chosen categories)', () => {
     ).toBe(400);
   });
 });
+
+describe('many prices at once', () => {
+  const change = (prices: object[], headers = admin) =>
+    call('PATCH', 'admin/branches/blr-indiranagar/menu/prices', { prices }, headers);
+
+  it('changes dishes and sizes together, and nothing twice when sent again', async () => {
+    const prices = [
+      { dish: 'dahi-kebab', was: 289, price: 305 },
+      { dish: 'paneer-tikka', size: 'half', was: 329, price: 345 },
+    ];
+    expect((await change(prices)).status).toBe(200);
+    const again = await change(prices);
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual(await menu());
+    expect((await dish('dahi-kebab')).price).toBe(305);
+    const tikka = await dish('paneer-tikka');
+    expect([tikka.price, ...(tikka.variants ?? []).map((v) => v.price)]).toEqual([345, 345, 549]);
+  });
+
+  it('saves none when one differs from what the screen showed, or is no price', async () => {
+    const good = { dish: 'dahi-kebab', was: 289, price: 305 };
+    const res = await change([
+      good,
+      { dish: 'paneer-tikka', size: 'full', was: 500, price: 575 },
+      { dish: 'paneer-tikka', was: 329, price: 345 },
+    ]);
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({
+      error: 'prices_changed',
+      prices: [
+        { dish: 'paneer-tikka', size: 'full', price: 549 },
+        { dish: 'paneer-tikka', price: null },
+      ],
+    });
+    for (const wrong of [[], [good, good], [{ ...good, price: 0 }]]) {
+      expect((await change(wrong)).status).toBe(400);
+    }
+    expect((await change([good], {})).status).toBe(401);
+    expect((await dish('dahi-kebab')).price).toBe(289);
+  });
+
+  it('does not let an old editor put the old price back', async () => {
+    const opened = await dish('dahi-kebab');
+    await change([{ dish: 'dahi-kebab', was: 289, price: 305 }]);
+    const body = dishInputOf(dishForm(opened, opened.categoryId), opened.availability);
+    const path = 'admin/branches/blr-indiranagar/menu/dishes/dahi-kebab';
+    const res = await call('PATCH', path, { ...body, pricesWere: [{ price: 289 }] }, admin);
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({
+      error: 'prices_changed',
+      prices: [{ dish: 'dahi-kebab', price: 305 }],
+    });
+    expect((await dish('dahi-kebab')).price).toBe(305);
+  });
+});

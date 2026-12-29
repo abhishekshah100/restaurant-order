@@ -168,3 +168,37 @@ test("a thali's choices, the order of dishes, and removing a dish", async ({ pag
   await expect(page.getByText('Dahi Kebab').first()).toBeVisible();
   await expect(page.getByText('Crispy Corn Chaat')).toHaveCount(0);
 });
+
+test('a category raised by 5% in one go, as guests see it, and put back', async ({ page }) => {
+  await scan(page, 'table=5');
+  await adminSignIn(page);
+  await page.goto('/admin/dashboard/menu/');
+  await page.getByRole('button', { name: 'Starters', exact: true }).click();
+  await page.getByRole('button', { name: 'Change prices' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Change prices' });
+  await dialog.getByRole('button', { name: '+5%' }).click();
+  await expect(dialog.getByLabel('New price of Dahi Kebab')).toHaveValue('303');
+  // One typed by hand, one left alone.
+  await dialog.getByLabel('New price of Dahi Kebab').fill('310');
+  await dialog.getByRole('checkbox', { name: /Paneer Tikka$/ }).uncheck();
+  await dialog.getByRole('button', { name: /^Save \d+ prices$/ }).click();
+  await expect(dialog.getByText(/^\d+ prices changed$/)).toBeVisible();
+  const kebab = page.getByRole('listitem').filter({ hasText: 'Dahi Kebab' }).first();
+
+  await page.goto('/menu/starters/');
+  await expect(kebab).toContainText('₹310');
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'Paneer Tikka' }).first(),
+  ).toContainText('₹329');
+
+  // The whole menu's from More; lowered by hand, then put back.
+  await page.goto('/admin/dashboard/menu/');
+  await page.locator('main').getByRole('button', { name: 'More', exact: true }).click();
+  await page.getByRole('button', { name: /^Change prices/ }).click();
+  await dialog.getByLabel('New price of Dahi Kebab').fill('289');
+  await dialog.getByRole('button', { name: 'Save 1 price' }).click();
+  await dialog.getByRole('button', { name: 'Put the old prices back' }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto('/menu/starters/');
+  await expect(kebab).toContainText('₹310');
+});

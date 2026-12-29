@@ -1,6 +1,7 @@
 import type { MenuData } from '@/types/menu';
 import { apiDelete, apiGet, apiPatch, apiPost } from '../client';
 import type {
+  ChangePricesRequest,
   DishInput,
   DishResponse,
   ImageUploadRequest,
@@ -41,6 +42,8 @@ export const menuApi = {
     ),
   removeDish: (token: string, branchId: string, slug: string) =>
     apiDelete(`admin/branches/${seg(branchId)}/menu/dishes/${seg(slug)}`, bearer(token)),
+  changePrices: (token: string, branchId: string, body: ChangePricesRequest) =>
+    apiPatch<MenuData>(`admin/branches/${seg(branchId)}/menu/prices`, body, bearer(token)),
   reorderDishes: (
     token: string,
     branchId: string,

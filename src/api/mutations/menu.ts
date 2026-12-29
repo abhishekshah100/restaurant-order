@@ -5,6 +5,7 @@ import { useAdminToken } from '@/hooks/useAdminSession';
 import { withAvailability } from '@/lib/adminMenu';
 import type { DishAvailability, MenuData } from '@/types/menu';
 import type {
+  ChangePricesRequest,
   DishInput,
   ImageUploadRequest,
   UpdateSearchSuggestionsRequest,
@@ -138,6 +139,20 @@ export function useRemoveDish() {
   return useMutation({
     mutationFn: ({ branchId, slug }: { branchId: string; slug: string }) =>
       api.removeDish(requireToken(token), branchId, slug),
+    onSettled: (_data, _error, variables) =>
+      refreshAfter(client, 'menuChanged', branchOf(variables)),
+  });
+}
+
+/** PATCH …/menu/prices: many prices at once, all of them or none. */
+export function useChangePrices() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({ branchId, body }: { branchId: string; body: ChangePricesRequest }) =>
+      api.changePrices(requireToken(token), branchId, body),
+    onSuccess: (menu, { branchId }) =>
+      client.setQueryData(branchMenuQuery(branchId).queryKey, menu),
     onSettled: (_data, _error, variables) =>
       refreshAfter(client, 'menuChanged', branchOf(variables)),
   });

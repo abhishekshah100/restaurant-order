@@ -20,6 +20,20 @@ export interface AuditText {
   order?: string;
 }
 
+/** What a dish cost, as the log keeps it: its (cheapest) price, and each size's. */
+interface RecordedPrice {
+  price?: number;
+  sizes?: { name: string; price: number }[];
+}
+
+/** One of the prices changed together. */
+interface RecordedChange {
+  dish: string;
+  size?: string;
+  before: number;
+  after: number;
+}
+
 /** "kitchenIssue" → "Kitchen issue": a recorded code in words. */
 const words = (code: string) => {
   const spaced = code.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
@@ -368,18 +382,39 @@ export function useAuditText() {
         };
       }
       case 'menu.priceChanged': {
-        const priceOf = (side: unknown) =>
-          side &&
-          typeof side === 'object' &&
-          typeof (side as { price?: unknown }).price === 'number'
-            ? money.format((side as { price: number }).price)
-            : '–';
+        const [was, is] = [d.before, d.after] as (RecordedPrice | undefined)[];
+        const price = (n: unknown) => (typeof n === 'number' ? money.formatExact(n) : '–');
+        // With sizes, `price` is only the cheapest: name each size that changed.
+        const sizes = (is?.sizes ?? []).flatMap(({ name, price: after }) => {
+          const before = was?.sizes?.find((s) => s.name === name)?.price;
+          return before === after
+            ? []
+            : [{ label: name, before: price(before), after: price(after) }];
+        });
+        if (was?.sizes && sizes.length > 1) {
+          return {
+            title: say('menu_sizePricesChanged', { dish: str('dish') }),
+            changes: sizes,
+          };
+        }
+        const [size] = was?.sizes ? sizes : [];
         return {
           title: say('menu_priceChanged', {
-            dish: str('dish'),
-            before: priceOf(d.before),
-            after: priceOf(d.after),
+            dish: size ? `${str('dish')}, ${size.label}` : str('dish'),
+            before: size?.before ?? price(was?.price),
+            after: size?.after ?? price(is?.price),
           }),
+        };
+      }
+      case 'menu.pricesChanged': {
+        const changes = Array.isArray(d.changes) ? (d.changes as RecordedChange[]) : [];
+        return {
+          title: t.plural('adminAudit.actions.menu_pricesChanged', num('count') ?? changes.length),
+          changes: changes.map(({ dish, size, before, after }) => ({
+            label: size ? `${dish}, ${size}` : dish,
+            before: money.formatExact(before),
+            after: money.formatExact(after),
+          })),
         };
       }
       case 'menu.availabilityChanged': {

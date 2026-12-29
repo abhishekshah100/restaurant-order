@@ -94,6 +94,28 @@ export interface DishInput {
   /** The small copy uploaded with a new picture (rows, cart, orders); absent: the picture. */
   thumb?: DishImage;
   availability: DishAvailability;
+  /**
+   * The prices the editor opened with (one, or each size's). One that someone changed meanwhile
+   * isn't put back: 409 prices_changed.
+   */
+  pricesWere?: { size?: string; price: Price }[];
+}
+
+/**
+ * `PATCH /admin/branches/:branchId/menu/prices` — many prices at once, all of them or none: each
+ * dish's (or size's) new `price`, with what the screen showed it `was`. 200 → the menu. Sent
+ * again after a lost answer, it changes nothing twice. Errors: 400 (no price, the same one
+ * twice), 409 prices_changed (`prices`: those that aren't `was` any more; API ADR-123).
+ */
+export interface ChangePricesRequest {
+  prices: { dish: string; size?: string; was: Price; price: Price }[];
+}
+
+/** A price that changed meanwhile: what it is now, null when that dish or size is off the menu. */
+export interface PriceNow {
+  dish: string;
+  size?: string;
+  price: Price | null;
 }
 
 /**

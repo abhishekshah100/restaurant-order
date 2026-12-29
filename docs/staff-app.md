@@ -787,14 +787,35 @@ Behaviour:
 
 - **Route:** `/admin/dashboard/menu/` (also a shortcut in the shell header on every page).
 - **Components:** [`src/components/admin/menu/`](../src/components/admin/menu/): `MenuBoard`,
-  `MenuDishRow`, `AvailabilityDialog`, `CategoriesDialog`, `DishEditor`, `Switch`,
+  `MenuDishRow`, `AvailabilityDialog`, `CategoriesDialog`, `ChangePrices`, `DishEditor`, `Switch`,
   `SearchSuggestionsDialog`, `CartSuggestionsPanel`, and the editor sections in
   [`menu/editor/`](../src/components/admin/menu/editor/). Logic in
   [`src/lib/adminMenu.ts`](../src/lib/adminMenu.ts).
 - **Endpoints:** `GET /branches/:id/menu`; under `/admin/branches/:branchId/menu/`:
   `PATCH dishes/:slug/availability`, `POST dishes`, `PATCH dishes/:slug`, `DELETE dishes/:slug`,
-  `PATCH categories/:categoryId/order`, `PATCH categories`, `POST images`, and the suggestion
-  settings.
+  `PATCH prices`, `PATCH categories/:categoryId/order`, `PATCH categories`, `POST images`, and the
+  suggestion settings.
+
+### Many prices at once
+
+**More › Change prices** opens the whole menu; **Change prices** above a narrowed list (a category,
+a search, a state) opens those dishes. For `menu.manage` (`ChangePrices`, sums in
+[`src/lib/menuPrices.ts`](../src/lib/menuPrices.ts)).
+
+- **How much:** +5%, +10%, +15%, or Other: raise or lower by a percentage or an amount, rounded to
+  1, 5 or 10 (5 to start with when every price ends in 0 or 5). Always from the price on the menu,
+  so pressed twice it counts once. Rounding never turns a price the other way; a change too small
+  to show says so.
+- **The list:** every dish and size, old price beside a box with the new one. A typed price stays
+  when the percentage changes; emptied, it goes back. A dish or a category unticked stays as it is.
+- **Checks:** a price that moves by more than half is marked, and Save asks once more. A meal that
+  says what it saves gets a reminder. Closing with unsaved prices asks first.
+- **Save** changes all of them or none. If someone changed one meanwhile, the window says which
+  and what it costs now, and keeps what was typed. Afterwards **Put the old prices back** works
+  until the window is closed.
+- **Not touched:** add-ons, choices, offers with a fixed price, orders already placed.
+- The dish editor sends the prices it opened with: one changed meanwhile is shown in its box, the
+  other edits stay, and staff save again.
 
 ### Availability
 

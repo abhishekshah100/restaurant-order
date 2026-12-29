@@ -1,0 +1,225 @@
+/*
+ * Many prices at once: a side panel (the whole screen on a phone). How much on top, then every
+ * dish by category, each price on a line: old → a box with the new one.
+ */
+
+.panel {
+  width: min(640px, 100vw);
+}
+
+/* Positioned, so the boxes' hidden labels scroll with the list and don't stretch the panel. */
+.body {
+  position: relative;
+  display: grid;
+  gap: 18px;
+}
+
+.moved {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+.rule {
+  display: grid;
+  gap: 12px;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 6px;
+}
+
+.choiceLabel {
+  flex: 0 0 66px;
+  color: var(--ink-2);
+  font: var(--font-small-strong);
+}
+
+.other {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.by {
+  width: 88px;
+}
+
+.hint,
+.note {
+  color: var(--ink-3);
+  font: var(--font-meta);
+}
+
+.category {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink);
+  font: var(--font-label);
+  cursor: pointer;
+}
+
+.category input,
+.name input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--brand-600);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A dish with one price is a single line; its sizes go underneath. */
+.dish {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.name {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font: var(--font-small-strong);
+  cursor: pointer;
+}
+
+.name > span:last-child,
+.size {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.price {
+  display: grid;
+  grid-template-columns: auto 16px 92px;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.dish:has(.price[data-sized]) > .name,
+.price[data-sized],
+.dish > .note {
+  grid-column: 1 / -1;
+}
+
+.price[data-sized] {
+  grid-template-columns: minmax(0, 1fr) auto 16px 92px;
+  padding-left: 30px;
+}
+
+.size {
+  color: var(--ink-2);
+  font: var(--font-small);
+}
+
+.was {
+  color: var(--ink-3);
+  font: var(--font-small);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.arrow {
+  color: var(--ink-3);
+}
+
+.new input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.new input[data-changed] {
+  border-color: var(--brand-600);
+  font-weight: 700;
+}
+
+.new input[data-wrong] {
+  border-color: var(--error);
+}
+
+.dish[data-off] {
+  color: var(--ink-3);
+}
+
+.dish[data-off] .name {
+  color: var(--ink-3);
+}
+
+.price > .note,
+.price > .bad {
+  grid-column: 1 / -1;
+  max-width: 100%;
+  text-align: right;
+}
+
+.price > .note {
+  color: var(--warn);
+}
+
+.bad {
+  color: var(--error);
+  font: var(--font-meta);
+}
+
+.actions {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actions > * {
+  flex: 1 1 auto;
+}
+
+.bigList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bigList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bigList strong {
+  flex: none;
+}
+
+.done {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 40px 12px;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.doneIcon {
+  color: var(--success);
+}
+
+.doneTitle {
+  color: var(--ink);
+  font: var(--font-h3);
+}

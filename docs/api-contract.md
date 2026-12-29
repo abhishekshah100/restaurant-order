@@ -119,6 +119,7 @@ sections further down. The full list the backend serves is `BACKEND_ROUTES` in
 | PATCH  | [`/admin/branches/:branchId/menu/dishes/:slug/availability`](#patch-adminbranchesbranchidmenudishesslugavailability)                              | Admin menu                       |
 | POST   | [`/admin/branches/:branchId/menu/dishes`](#post-adminbranchesbranchidmenudishes)                                                                  | Admin menu                       |
 | PATCH  | [`/admin/branches/:branchId/menu/dishes/:slug`](#patch-adminbranchesbranchidmenudishesslug)                                                       | Admin menu                       |
+| PATCH  | [`/admin/branches/:branchId/menu/prices`](#patch-adminbranchesbranchidmenuprices)                                                                 | Admin menu                       |
 | DELETE | [`/admin/branches/:branchId/menu/dishes/:slug`](#delete-adminbranchesbranchidmenudishesslug)                                                      | Admin menu                       |
 | PATCH  | [`/admin/branches/:branchId/menu/categories/:categoryId/order`](#patch-adminbranchesbranchidmenucategoriescategoryidorder)                        | Admin menu                       |
 | PATCH  | [`/admin/branches/:branchId/menu/categories`](#patch-adminbranchesbranchidmenucategories)                                                         | Admin menu                       |
@@ -1440,6 +1441,17 @@ Adds a dish.
   - A new size, group, add-on or ingredient may bring its own id (`a-z`, `0-9`, `-`).
   - A size may carry `veg`; it is kept only when it differs from the dish's `veg`.
 
+### PATCH /admin/branches/:branchId/menu/prices
+
+Many prices at once (`menu.manage`), all of them or none.
+
+- **Body:** `{ "prices": [{ "dish": "paneer-tikka", "size": "full", "was": 549, "price": 575 }] }`,
+  1 to 1,000, each dish or size once. `size` only for a dish with sizes; `was` is what the screen
+  showed.
+- **200:** the menu. Sent again after a lost answer, it changes nothing twice.
+- **Errors:** 400 (no price, the same one twice); 409 `prices_changed` with
+  `prices: [{ dish, size?, price }]`, those that aren't `was` any more (`price` null: off the menu).
+
 ### PATCH /admin/branches/:branchId/menu/dishes/:slug
 
 Saves a dish as staff left it.
@@ -1450,6 +1462,8 @@ Saves a dish as staff left it.
 - **Errors:** `400 invalid_request`, `401 unauthorized`, `403 forbidden`, `404 not_found`.
 - **Rules:**
   - Same validation as create. Moved to another category: last there.
+  - `pricesWere` (optional, `[{ size?, price }]`): the prices the editor opened with. One changed
+    meanwhile isn't put back: 409 `prices_changed`, as above.
 
 ### DELETE /admin/branches/:branchId/menu/dishes/:slug
 

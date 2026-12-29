@@ -22,6 +22,7 @@ import type {
   AdminSearchSuggestions,
   CartSuggestion,
   ImageUploadResponse,
+  PriceNow,
   SearchSuggestions,
 } from '../../contracts';
 import { fail, isObject, ok, type Handler, type MockContext } from '../context';
@@ -461,6 +462,18 @@ export const updateDish: Handler = async (ctx, { params, body, headers }) => {
   const { branch, menu } = await staffMenu(ctx, headers, params.branchId);
   const dish = dishIn(menu, params.slug);
   const input = dishInput(body, menu, ctx.now(), branch);
+  // A price someone changed since the editor opened isn't put back (sizes there on both sides).
+  const were = isObject(body) ? list(body.pricesWere) : [];
+  const meanwhile = were.flatMap((w): PriceNow[] => {
+    if (!isObject(w)) return bad();
+    const size = typeof w.size === 'string' ? w.size : undefined;
+    const now = priceNow(dish, size);
+    const sent = priceNow(input, size);
+    return now === null || sent === null || now === w.price || now === sent
+      ? []
+      : [{ dish: dish.slug, ...(size ? { size } : {}), price: now }];
+  });
+  if (meanwhile.length > 0) fail(409, 'prices_changed', { prices: meanwhile });
   // The same picture as before keeps its own alt text and thumbnail.
   const samePicture = input.image !== undefined && input.image.src === dish.image?.src;
   // Availability left as it was stays as it was (its sold-out time or off day included).
@@ -499,6 +512,50 @@ export const removeDish: Handler = async (ctx, { params, headers }) => {
     return { ...changes, dishes, removed: [...changes.removed, slug] };
   });
   return ok(undefined, 204);
+};
+
+/** What a dish without sizes, or one of a dish's sizes, costs; null when there's no such price. */
+function priceNow(
+  dish: Pick<Dish, 'price' | 'variants'> | undefined,
+  size: string | undefined,
+): number | null {
+  if (size) return dish?.variants?.find((v) => v.id === size)?.price ?? null;
+  return dish && !dish.variants ? dish.price : null;
+}
+
+/** PATCH /admin/branches/:branchId/menu/prices: all of them, or none. */
+export const changePrices: Handler = async (ctx, { params, body, headers }) => {
+  const { branch, menu } = await staffMenu(ctx, headers, params.branchId);
+  const seen = new Set<string>();
+  const sent = (isObject(body) ? list(body.prices, 1000) : bad()).map((p) => {
+    if (!isObject(p) || typeof p.dish !== 'string' || !isPrice(p.price)) return bad();
+    const size = typeof p.size === 'string' ? p.size : undefined;
+    const key = `${p.dish}/${size ?? ''}`;
+    if (seen.has(key)) bad();
+    seen.add(key);
+    return { dish: p.dish, size, was: p.was, price: p.price };
+  });
+  if (sent.length === 0) bad();
+  const dishes = new Map(menu.dishes.map((d) => [d.slug, d]));
+  const inTheWay: PriceNow[] = [];
+  for (const { dish: slug, size, was, price } of sent) {
+    const dish = dishes.get(slug);
+    const now = priceNow(dish, size);
+    if (now === price) continue;
+    if (!dish || now === null || now !== was) {
+      inTheWay.push({ dish: slug, ...(size ? { size } : {}), price: now });
+      continue;
+    }
+    const variants = dish.variants?.map((v) => (v.id === size ? { ...v, price } : v));
+    dishes.set(slug, {
+      ...dish,
+      ...(variants ? { variants, price: Math.min(...variants.map((v) => v.price)) } : { price }),
+    });
+  }
+  if (inTheWay.length > 0) fail(409, 'prices_changed', { prices: inTheWay });
+  const changed = new Set(sent.map((p) => p.dish));
+  changeMenu(ctx, branch.id, keepDishes([...dishes.values()].filter((d) => changed.has(d.slug))));
+  return ok(await ctx.seed.menuData(branch.id));
 };
 
 /** PATCH /admin/branches/:branchId/menu/categories/:categoryId/order */
