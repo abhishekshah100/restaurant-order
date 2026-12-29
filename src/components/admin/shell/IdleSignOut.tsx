@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useContent } from '@/api/hooks';
 import { Button, Dialog } from '@/components/ui';
-import { adminSession, selectedAdminBranchId, staffKey } from '@/lib/adminAuth';
+import { useAdminPinSet, useLockAdmin } from '@/hooks/useAdminSession';
+import { adminSession, lockedStaff, selectedAdminBranchId, staffKey } from '@/lib/adminAuth';
 import {
   ACTIVITY_THROTTLE_MS,
   clearPlace,
@@ -25,16 +26,19 @@ const TICK_MS = 1_000;
 /**
  * Signs the staff screen out when nobody has used it for a while (lib/idleSignOut): "Still
  * there?" a minute before, then the sign-in page, which says why and takes the same person back
- * to the page they were on. Any use on any staff tab of this device keeps it signed in; so does
+ * to the page they were on. Someone with a PIN is locked instead (backend ADR-130). Any use on any staff tab of this device keeps it signed in; so does
  * coming back to the warning.
  */
-export function IdleSignOut() {
+export function IdleSignOut({ branchName }: { branchName: string }) {
   const t = useContent('common');
   const { signOut } = useShellActions();
-  const signOutRef = useRef(signOut);
+  const lock = useLockAdmin();
+  const locks = useAdminPinSet() === true;
+  /** What the limit does, and the warning's button at once: lock with a PIN, else sign out. */
+  const leaveRef = useRef(signOut);
   useEffect(() => {
-    signOutRef.current = signOut;
-  }, [signOut]);
+    leaveRef.current = locks ? () => lock(branchName) : signOut;
+  }, [branchName, lock, locks, signOut]);
   const [state, setState] = useState<IdleState>({ kind: 'active' });
   /** Marks a use now (the warning's buttons and Esc go through here too). */
   const usedRef = useRef<() => void>(() => undefined);
@@ -54,8 +58,11 @@ export function IdleSignOut() {
       const next = idleState(Date.now(), lastUse());
       if (next.kind === 'expired') {
         done = true;
-        noteIdleSignOut(storage);
         const session = adminSession();
+        // Locked from another tab already, or by the PIN they have.
+        if (!session && lockedStaff().length > 0) return;
+        if (session?.pinSet) return leaveRef.current();
+        noteIdleSignOut(storage);
         const branch = selectedAdminBranchId();
         // Signed out from another tab already: that one kept its page.
         if (session && branch) {
@@ -67,7 +74,7 @@ export function IdleSignOut() {
             at: Date.now(),
           });
         }
-        signOutRef.current();
+        leaveRef.current();
         return;
       }
       setState((prev) =>
@@ -113,14 +120,16 @@ export function IdleSignOut() {
       onClose={() => usedRef.current()}
       presentation="modal"
       title={t('adminIdle.title')}
-      description={t('adminIdle.body', { seconds: state.secondsLeft })}
+      description={t(locks ? 'adminIdle.lockBody' : 'adminIdle.body', {
+        seconds: state.secondsLeft,
+      })}
       footer={
         <div className={styles.actions}>
-          <Button variant="secondary" onClick={() => signOutRef.current()}>
-            {t('adminIdle.signOut')}
+          <Button variant="secondary" onClick={() => leaveRef.current()}>
+            {t(locks ? 'adminIdle.lock' : 'adminIdle.signOut')}
           </Button>
           <Button iconStart="check" onClick={() => usedRef.current()}>
-            {t('adminIdle.stay')}
+            {t(locks ? 'adminIdle.stayOpen' : 'adminIdle.stay')}
           </Button>
         </div>
       }

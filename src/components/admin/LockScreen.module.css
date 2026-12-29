@@ -1,0 +1,181 @@
+/* The locked staff screen: the names, then a keypad. Inside the sign-in page's card. */
+
+.people {
+  display: grid;
+  gap: 8px;
+  max-height: 46svh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.person {
+  width: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-round);
+  background: var(--brand-600);
+  color: var(--on-brand);
+  font: var(--font-label);
+}
+
+.personText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.name,
+.email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font: var(--font-label);
+}
+
+.email {
+  color: var(--ink-2);
+  font: var(--font-meta);
+}
+
+.chev {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.other {
+  margin-top: 16px;
+}
+
+/* ---------- The PIN ---------- */
+
+.pad {
+  display: grid;
+  gap: 16px;
+  outline: none;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.dot {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--r-round);
+}
+
+.filled {
+  border-color: var(--brand-600);
+  background: var(--brand-600);
+}
+
+.busy {
+  opacity: 0.5;
+}
+
+.keys {
+  width: min(100%, 300px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-inline: auto;
+}
+
+.key {
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 22px/26px var(--f-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.zero {
+  grid-column: 2;
+}
+
+.erase {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-2);
+}
+
+.key:active {
+  background: var(--brand-tint);
+}
+
+.person:focus-visible,
+.key:focus-visible,
+.link:focus-visible {
+  box-shadow: var(--focus-inset);
+}
+
+@media (hover: hover) {
+  .person:hover,
+  .key:hover {
+    background: var(--brand-tint-2);
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 12px;
+}
+
+.link {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--brand-700);
+  font: var(--font-small-strong);
+  cursor: pointer;
+}
+
+/* Short phones: everything without scrolling. */
+@media (max-height: 740px) {
+  .pad {
+    gap: 10px;
+  }
+
+  .key {
+    height: 48px;
+  }
+
+  .other {
+    margin-top: 8px;
+  }
+}

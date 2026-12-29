@@ -222,7 +222,8 @@
 
 .link:focus-visible,
 .switch:focus-visible,
-.signOut:focus-visible {
+.signOut:focus-visible,
+.lockButton:focus-visible {
   box-shadow:
     0 0 0 2px var(--ink),
     0 0 0 4px var(--brand-on-dark);
@@ -230,6 +231,31 @@
 
 .badge {
   flex: none;
+}
+
+/* ---------- Lock screen, my PIN ---------- */
+
+.lock {
+  display: flex;
+  gap: 8px;
+  margin-bottom: -8px;
+}
+
+.lockButton {
+  min-height: 44px;
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--on-dark) 22%, transparent);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--on-dark);
+  font: var(--font-small-strong);
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 /* ---------- Account ---------- */
@@ -294,6 +320,7 @@
     background: color-mix(in srgb, var(--on-dark) 8%, transparent);
   }
 
+  .lockButton:hover,
   .signOut:hover {
     background: color-mix(in srgb, var(--on-dark) 8%, transparent);
     color: var(--white);

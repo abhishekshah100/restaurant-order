@@ -13,6 +13,10 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['DELETE', 'admin/sessions/current'],
   ['POST', 'admin/sessions/current/renew'],
   ['PATCH', 'admin/sessions/current/password'],
+  ['POST', 'admin/sessions/current/pin'],
+  ['DELETE', 'admin/sessions/current/pin'],
+  ['POST', 'admin/sessions/current/lock'],
+  ['POST', 'admin/sessions/current/unlock'],
   // Settings › Staff.
   ['GET', 'admin/branches/:branchId/staff'],
   ['POST', 'admin/branches/:branchId/staff'],

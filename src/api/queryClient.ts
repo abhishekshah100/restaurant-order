@@ -5,7 +5,7 @@ import {
   isServer,
   notifyManager,
 } from '@tanstack/react-query';
-import { signOutAdmin } from '@/lib/adminAuth';
+import { lockAdmin, signOutAdmin } from '@/lib/adminAuth';
 import { guestSessionEnded } from '@/lib/guestSessionEnd';
 import { ApiError, isApiError } from './client';
 
@@ -23,6 +23,11 @@ const retryOnce = (failures: number, error: Error) =>
  */
 function endStaffSessionOn(error: Error) {
   if (isApiError(error, 'unauthorized')) signOutAdmin();
+  // Locked, though this device didn't know (its lock arrived late): the PIN opens it.
+  if (isApiError(error, 'session_locked')) {
+    const { pathname, search } = window.location;
+    lockAdmin({ path: `${pathname}${search}`, at: Date.now() });
+  }
   // The guest's session ended (expired, or staff freed the table): a new visit starts.
   if (isApiError(error, 'session_not_found')) guestSessionEnded();
 }

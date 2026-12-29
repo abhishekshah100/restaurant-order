@@ -540,6 +540,9 @@ export function useAuditText() {
       }
       case 'session.signedIn':
       case 'session.signedOut':
+      case 'session.pinSet':
+      case 'session.pinRemoved':
+      case 'session.pinBlocked':
         return { title: say(event.action.replace('.', '_')) };
       default:
         return { title: words(String(event.action)), reason };

@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useContent } from '@/api/hooks';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Icon } from '@/components/ui';
@@ -11,6 +11,7 @@ import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from './AdminWorkspace';
 import { NavBadge } from './NavBadge';
 import { usePhoneTabs } from './usePhoneTabs';
+import type { LockControls } from './Sidebar';
 import styles from './MobileNav.module.css';
 
 // Downloaded the first time it opens.
@@ -18,7 +19,8 @@ const EditTabsDialog = dynamic(() => import('./EditTabsDialog').then((m) => m.Ed
   ssr: false,
   loading: () => <LoadingSignal />,
 });
-const MobileNavMore = dynamic(() => import('./MobileNavMore').then((m) => m.MobileNavMore), {
+const loadMore = () => import('./MobileNavMore');
+const MobileNavMore = dynamic(() => loadMore().then((m) => m.MobileNavMore), {
   ssr: false,
   loading: () => <LoadingSignal />,
 });
@@ -30,6 +32,7 @@ export interface MobileNavProps {
   moreOpen: boolean;
   onMoreOpenChange: (open: boolean) => void;
   onSwitchBranch: () => void;
+  lock?: LockControls;
   onChangePassword: () => void;
   onSignOut: () => void;
 }
@@ -47,6 +50,7 @@ export function MobileNav({
   moreOpen,
   onMoreOpenChange,
   onSwitchBranch,
+  lock,
   onChangePassword,
   onSignOut,
 }: MobileNavProps) {
@@ -59,6 +63,11 @@ export function MobileNav({
   // A page in More with something waiting (its badge): a dot on More, so it isn't missed.
   const waitingInMore = more.some((item) => (item.badge?.(counts) ?? 0) > 0);
   const close = () => onMoreOpenChange(false);
+  // Lock is in More: downloaded ahead, so the screen can be locked without internet.
+  const canLock = lock !== undefined;
+  useEffect(() => {
+    if (canLock) void loadMore().catch(() => undefined);
+  }, [canLock]);
 
   return (
     <>
@@ -111,6 +120,7 @@ export function MobileNav({
           onClose={close}
           onSwitchBranch={onSwitchBranch}
           onEditTabs={() => setEditing(true)}
+          lock={lock}
           onChangePassword={onChangePassword}
           onSignOut={onSignOut}
         />

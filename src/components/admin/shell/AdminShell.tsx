@@ -13,7 +13,12 @@ import {
   useRotaRequests,
 } from '@/api/hooks';
 import { isBackendEnabled } from '@/api/backend';
-import { useAdminName, useSelectedAdminBranchId } from '@/hooks/useAdminSession';
+import {
+  useAdminName,
+  useAdminPinSet,
+  useLockAdmin,
+  useSelectedAdminBranchId,
+} from '@/hooks/useAdminSession';
 import { useNow } from '@/hooks/useNow';
 import { branchConfigQuery, branchesQuery } from '@/api/queries';
 import { INVENTORY_READERS, activeNavId, landingFor, pageNeeds } from '@/lib/adminNav';
@@ -42,6 +47,11 @@ const ChangePasswordDialog = dynamic(
   () => import('../ChangePasswordDialog').then((m) => m.ChangePasswordDialog),
   { ssr: false, loading: () => <LoadingSignal /> },
 );
+
+const PinDialog = dynamic(() => import('../PinDialog').then((m) => m.PinDialog), {
+  ssr: false,
+  loading: () => <LoadingSignal />,
+});
 
 /** The frame inside the workspace: navigation for every screen size, the bar and the page. */
 function ShellFrame({ children }: { children: ReactNode }) {
@@ -77,6 +87,18 @@ function ShellFrame({ children }: { children: ReactNode }) {
   const now = useNow();
   const [moreOpen, setMoreOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  // Lock and the PIN, for those who can have one; Lock without one asks for it first.
+  const [pinOpen, setPinOpen] = useState(false);
+  const pinSet = useAdminPinSet();
+  const lockAdmin = useLockAdmin();
+  const lock =
+    pinSet === undefined
+      ? undefined
+      : {
+          pinSet,
+          onLock: () => (pinSet ? lockAdmin(branch.shortName) : setPinOpen(true)),
+          onPin: () => setPinOpen(true),
+        };
   const active = activeNavId(pathname);
   const time = now ? clock.time(now) : null;
   // A page opened by its link that their role here doesn't include.
@@ -104,13 +126,14 @@ function ShellFrame({ children }: { children: ReactNode }) {
   return (
     <ShellBackProvider>
       <div className={styles.shell}>
-        <IdleSignOut />
+        <IdleSignOut branchName={branch.shortName} />
         <Sidebar
           active={active}
           counts={counts}
           time={time}
           adminName={adminName}
           onSwitchBranch={switchBranch}
+          lock={lock}
           onChangePassword={() => setPasswordOpen(true)}
           onSignOut={signOut}
         />
@@ -145,9 +168,11 @@ function ShellFrame({ children }: { children: ReactNode }) {
           moreOpen={moreOpen}
           onMoreOpenChange={setMoreOpen}
           onSwitchBranch={switchBranch}
+          lock={lock}
           onChangePassword={() => setPasswordOpen(true)}
           onSignOut={signOut}
         />
+        {pinOpen && <PinDialog onClose={() => setPinOpen(false)} />}
         {passwordOpen && <ChangePasswordDialog onClose={() => setPasswordOpen(false)} />}
       </div>
     </ShellBackProvider>

@@ -105,3 +105,52 @@ describe('Change password', () => {
     expect(change).toHaveBeenCalledOnce();
   });
 });
+
+describe('Lock screen and the PIN', () => {
+  const lock = () => ({ pinSet: false, onLock: vi.fn(), onPin: vi.fn() });
+  const sidebar = (controls?: ReturnType<typeof lock>) => (
+    <Sidebar
+      active={undefined}
+      counts={counts}
+      time={null}
+      adminName="Asha"
+      onSwitchBranch={vi.fn()}
+      lock={controls}
+      onChangePassword={vi.fn()}
+      onSignOut={vi.fn()}
+    />
+  );
+  const sheet = (controls?: ReturnType<typeof lock>) => (
+    <MobileNavMore
+      active={undefined}
+      counts={counts}
+      adminName="Asha"
+      onClose={vi.fn()}
+      onSwitchBranch={vi.fn()}
+      onEditTabs={vi.fn()}
+      lock={controls}
+      onChangePassword={vi.fn()}
+      onSignOut={vi.fn()}
+    />
+  );
+
+  it.each([
+    ['the sidebar', sidebar],
+    ["the phone's More sheet", sheet],
+  ])('are in %s', (_where, menu) => {
+    const controls = lock();
+    show(menu(controls));
+    fireEvent.click(screen.getByRole('button', { name: 'Lock screen', hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set a PIN', hidden: true }));
+    expect(controls.onLock).toHaveBeenCalledOnce();
+    expect(controls.onPin).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['the sidebar', sidebar],
+    ["the phone's More sheet", sheet],
+  ])("aren't in %s for a login that can't have a PIN", (_where, menu) => {
+    show(menu());
+    expect(screen.queryByRole('button', { name: /Lock screen|PIN/, hidden: true })).toBeNull();
+  });
+});

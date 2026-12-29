@@ -1685,6 +1685,10 @@ Types in [`contracts/staff.ts`](../src/api/contracts/staff.ts).
 | ------ | --------------------------------------------------- | --------------------------------------------- |
 | POST   | `/admin/sessions/current/renew`                     | A sign-in in use lasts on (`{ expiresAt }`)   |
 | PATCH  | `/admin/sessions/current/password`                  | Staff change their own password               |
+| POST   | `/admin/sessions/current/pin`                       | Set their PIN (`SetPinRequest`)               |
+| DELETE | `/admin/sessions/current/pin`                       | Remove it                                     |
+| POST   | `/admin/sessions/current/lock`                      | Lock this sign-in                             |
+| POST   | `/admin/sessions/current/unlock`                    | Open it with the PIN (`UnlockRequest`)        |
 | GET    | `/admin/branches/:branchId/staff`                   | The branch's staff (`StaffResponse`)          |
 | POST   | `/admin/branches/:branchId/staff`                   | Add a staff member (`AddStaffRequest`)        |
 | PATCH  | `/admin/branches/:branchId/staff/:staffId`          | Change roles, name, contact or stations       |
@@ -1718,6 +1722,10 @@ Types in [`contracts/staff.ts`](../src/api/contracts/staff.ts).
 - **Renew:** the new end is the session length from now, never past `ADMIN_SESSION_MAX_HOURS`
   (24) after sign-in. The app calls it every 30 minutes while a sign-in is in use
   (`SessionRenewal`). `401` once the session has ended.
+- **The PIN lock** (backend ADR-130): signing in, renewing and unlocking answer `pinSet` (absent for
+  the platform's logins, which can't have a PIN). A locked sign-in answers `403 session_locked`
+  everywhere but lock, unlock and `DELETE /admin/sessions/current`. Unlock: `401 wrong_pin`
+  (`attemptsLeft`; at 0 the sign-in has ended), `409 pin_not_set`. Lock: `409 pin_not_set`.
 - **Errors:** `role_system` and `role_in_use` (`staff`), `staff_exists` (`field`),
   `account_elsewhere` (the login also works at another restaurant or is the platform's: not added,
   brought back, or its password, name, email, mobile or sign-in changed here; ADR-066),

@@ -65,7 +65,10 @@ type AuditAction =
   | 'role.changed'
   | 'role.removed'
   | 'session.signedIn'
-  | 'session.signedOut';
+  | 'session.signedOut'
+  | 'session.pinSet'
+  | 'session.pinRemoved'
+  | 'session.pinBlocked';
 
 /** The log's areas, as the page filters them. */
 export type AuditArea =

@@ -17,6 +17,14 @@ import { BranchStatusControl } from './BranchStatusControl';
 import { NavBadge } from './NavBadge';
 import styles from './Sidebar.module.css';
 
+/** Locking this screen, and the PIN that opens it (backend ADR-130). */
+export interface LockControls {
+  pinSet: boolean;
+  /** Locks it; asks for a PIN first when there's none. */
+  onLock: () => void;
+  onPin: () => void;
+}
+
 export interface SidebarProps {
   active: AdminNavId | undefined;
   counts: NavCounts;
@@ -24,6 +32,8 @@ export interface SidebarProps {
   time: string | null;
   adminName: string | undefined;
   onSwitchBranch: () => void;
+  /** Absent for those who can't have a PIN. */
+  lock?: LockControls;
   onChangePassword: () => void;
   onSignOut: () => void;
 }
@@ -31,7 +41,7 @@ export interface SidebarProps {
 /**
  * The desktop navigation (1024px and up): brand, current branch, then the pages — Home, the
  * groups under small headings (Service, Money, Manage, Reports), Settings at the foot — and the
- * signed-in admin (Change password, Sign out).
+ * signed-in admin (Lock screen, their PIN, Change password, Sign out).
  */
 export function Sidebar({
   active,
@@ -39,6 +49,7 @@ export function Sidebar({
   time,
   adminName,
   onSwitchBranch,
+  lock,
   onChangePassword,
   onSignOut,
 }: SidebarProps) {
@@ -112,6 +123,17 @@ export function Sidebar({
         {settings.length > 0 && <ul className={styles.foot}>{settings.map(link)}</ul>}
       </nav>
 
+      {lock && (
+        <div className={styles.lock}>
+          <button type="button" className={styles.lockButton} onClick={lock.onLock}>
+            <Icon name="lock" size="sm" />
+            {t('adminShell.account.lock')}
+          </button>
+          <button type="button" className={styles.lockButton} onClick={lock.onPin}>
+            {t(lock.pinSet ? 'adminShell.account.pinChange' : 'adminShell.account.pin')}
+          </button>
+        </div>
+      )}
       {adminName && (
         <div className={styles.account}>
           <span className={styles.avatar} aria-hidden="true">
@@ -130,7 +152,7 @@ export function Sidebar({
             aria-label={t('adminShell.account.password')}
             title={t('adminShell.account.password')}
           >
-            <Icon name="lock" size="sm" />
+            <Icon name="pencil" size="sm" />
           </button>
           <button
             type="button"

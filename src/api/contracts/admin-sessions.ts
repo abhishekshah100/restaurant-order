@@ -23,6 +23,32 @@ export type AdminSignInResponse = AdminSession;
  */
 export interface RenewSessionResponse {
   expiresAt: number;
+  /** As in `AdminSession`: it may have been set or removed on another device. */
+  pinSet?: boolean;
+}
+
+/**
+ * The PIN that opens a locked screen (backend ADR-130; backend only).
+ *
+ * `POST /admin/sessions/current/pin` (`SetPinRequest`) — sets it, or a new one. 204. Errors: 401
+ * wrong_password, 403 forbidden (the platform's logins), 400 (not four digits, or an easy one:
+ * lib/staffPin). `DELETE` on the same path removes it (204): their locked screens elsewhere end.
+ *
+ * `POST /admin/sessions/current/lock` — every staff request then answers 403 session_locked, but
+ * unlock and signing out. 204. Errors: 409 pin_not_set.
+ *
+ * `POST /admin/sessions/current/unlock` (`UnlockRequest`) → `RenewSessionResponse`. Errors: 401
+ * wrong_pin (`attemptsLeft`: tries before the sign-in ends; 0: it has ended), 401 unauthorized (it ended
+ * before), 409 pin_not_set.
+ */
+export interface SetPinRequest {
+  currentPassword: string;
+  /** Four digits. */
+  pin: string;
+}
+
+export interface UnlockRequest {
+  pin: string;
 }
 
 /**

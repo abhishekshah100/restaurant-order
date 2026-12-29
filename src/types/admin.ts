@@ -22,6 +22,11 @@ export interface AdminSession {
   /** Epoch ms; after this the admin signs in again. */
   expiresAt: number;
   /**
+   * Whether they have a PIN, so this device can lock instead of signing them out (lib/adminAuth);
+   * absent for those who can't have one (the platform's logins, the mock's demo account).
+   */
+  pinSet?: boolean;
+  /**
    * Signed in with a password an admin set (new, or reset): they choose their own before going
    * on (every other request answers 403 password_change_required until then).
    */

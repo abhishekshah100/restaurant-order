@@ -109,6 +109,9 @@ place (`MovedTo`).
   straight in their branch when they work at one, otherwise on the branch picker.
 - After an idle sign-out (see [Idle sign-out](#idle-sign-out)) the sign-in page says why, and the
   same person goes back to the page they were on.
+- Backend only: right after signing in, someone without a PIN is offered one, once per person on a
+  device ([The PIN lock](#the-pin-lock)). While people are locked on the device, this page shows
+  their names first.
 - **Demo account (mock only):** [`src/api/mock/demoAdmin.ts`](../src/api/mock/demoAdmin.ts)
   defines the single account the mock signs in. It manages `blr-indiranagar` (Udyog Vihar,
   Gurgaon) and `ktm-thamel` (Thamel, Kathmandu). While the mock API is on, `useDemoAdminAccount`
@@ -375,6 +378,30 @@ the kitchen out.
 signs in within 6 hours (`PLACE_KEPT_MS`) and still works at that branch, `adminLanding` takes them
 straight there, past the branch picker. Anyone else starts as usual. Signing out by hand keeps
 nothing, and opening any staff screen forgets it.
+
+### The PIN lock
+
+Backend only (API ADR-130; built 2026-12-30). Someone with a 4-digit PIN is **locked** where they
+would be signed out for being idle, and can lock at once with **Lock screen** (the sidebar, or More
+on a phone; without a PIN it asks for one first). The server then refuses everything from that
+sign-in but the PIN and signing out.
+
+- **The locked screen** ([`LockScreen`](../src/components/admin/LockScreen.tsx)) shows in the page's
+  place (`AdminAccess`), so the same person's PIN brings every tab back where it was. Several people
+  signed in on the device: their names first; one: the keypad at once. Someone else's page loads
+  from scratch (`loadStaffPage`), so nothing of the last person is left; other open tabs start afresh
+  on their Home, a kitchen tab on the kitchen screen.
+- **On the device** ([`src/lib/adminAuth.ts`](../src/lib/adminAuth.ts)): one open session at most;
+  locked ones are set aside in `olive.admin.locked.v1` with their branch and page.
+- **Without internet** the screen locks at once and the server is told when it's back
+  ([`src/api/staffLock.ts`](../src/api/staffLock.ts)); opening it needs the server.
+- **Wrong PINs:** the fifth in a row ends that sign-in; the sign-in page opens with the email filled
+  in, and goes back to the page they were on.
+- **Setting it** ([`PinDialog`](../src/components/admin/PinDialog.tsx)): **Set a PIN** / **Change
+  PIN** beside Lock screen, with the password; an easy one (1111, 1234) is refused
+  ([`src/lib/staffPin.ts`](../src/lib/staffPin.ts)). **Remove PIN**: signed out when idle again.
+- **Not for** the platform's logins, or the kitchen screen: it never locks by itself, and kitchen
+  staff aren't offered a PIN. Locking an admin tab locks a kitchen tab of the same browser too.
 
 ### Live updates and polling
 
@@ -1862,6 +1889,8 @@ calls are in [`src/api/endpoints/`](../src/api/endpoints/); backend-only routes 
 | `POST /admin/sessions`                                           | Sign-in                   | `adminSessions`     |
 | `DELETE /admin/sessions/current`                                 | Sign-out                  | `adminSessions`     |
 | `POST /admin/sessions/current/renew`                             | Session renewal           | backend only        |
+| `POST, DELETE /admin/sessions/current/pin`                       | The PIN lock              | backend only        |
+| `POST /admin/sessions/current/lock`, `/unlock`                   | The PIN lock              | backend only        |
 | `GET /admin/branches`                                            | Guard, picker, shell      | `adminSessions`     |
 | `PATCH /admin/branches/:id/status`                               | Branch status control     | `adminSessions`     |
 | `GET /admin/branches/:id/service`                                | Home, Requests, Payments  | `adminService`      |

@@ -24,15 +24,17 @@ export function SessionRenewal() {
       const lastUse = readLastActive(localStore());
       if (!session || lastUse === null || Date.now() - lastUse > IDLE_LIMIT_MS) return;
       try {
-        const { expiresAt } = await api.renewAdminSession(session.token);
-        extendAdminSession(session.token, expiresAt);
+        const { expiresAt, pinSet } = await api.renewAdminSession(session.token);
+        extendAdminSession(session.token, expiresAt, pinSet);
       } catch {
         // Offline, or the sign-in has ended: the next try, or the sign-in page, follows.
       }
     };
-    // Opened late in a sign-in (under an hour left): renewed at once, not in half an hour.
+    // Opened late in a sign-in (under an hour left): renewed at once, not in half an hour. So is
+    // one that doesn't say whether they have a PIN (from before PINs), to know.
     const session = adminSession();
-    if (session && session.expiresAt - Date.now() < 2 * RENEW_EVERY_MS) void renew();
+    const late = session !== null && session.expiresAt - Date.now() < 2 * RENEW_EVERY_MS;
+    if (late || (session && session.pinSet === undefined)) void renew();
     const timer = setInterval(() => void renew(), RENEW_EVERY_MS);
     return () => clearInterval(timer);
   }, []);

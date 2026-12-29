@@ -19,7 +19,8 @@ export function NewPasswordStep({
 }: {
   /** The password they signed in with: the current one. */
   given: string;
-  onDone: () => void;
+  /** With the password they chose. */
+  onDone: (password: string) => void;
 }) {
   const t = useContent('common');
   const change = useChangeOwnPassword();
@@ -37,7 +38,10 @@ export function NewPasswordStep({
     event.preventDefault();
     setTried(true);
     if (problem || mismatch) return;
-    change.mutate({ currentPassword: given, newPassword: password }, { onSuccess: onDone });
+    change.mutate(
+      { currentPassword: given, newPassword: password },
+      { onSuccess: () => onDone(password) },
+    );
   };
 
   return (
@@ -92,6 +96,7 @@ export function PasswordInput({
   value,
   error,
   autoComplete = 'new-password',
+  inputMode,
   onChange,
 }: {
   id: string;
@@ -100,6 +105,8 @@ export function PasswordInput({
   value: string;
   error?: string;
   autoComplete?: 'new-password' | 'current-password';
+  /** 'numeric' for a PIN: the phone's number keys, and no password saved for it. */
+  inputMode?: 'numeric';
   onChange: (value: string) => void;
 }) {
   const [visible, setVisible] = useState(false);
@@ -109,7 +116,8 @@ export function PasswordInput({
         id={id}
         type={visible ? 'text' : 'password'}
         icon="lock"
-        autoComplete={autoComplete}
+        autoComplete={inputMode ? 'off' : autoComplete}
+        inputMode={inputMode}
         label={label}
         value={value}
         error={error}

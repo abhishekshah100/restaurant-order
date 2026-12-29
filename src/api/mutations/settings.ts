@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminToken } from '@/hooks/useAdminSession';
+import { setAdminPin } from '@/lib/adminAuth';
 import type { PlanKeep } from '@/types/admin';
 import type {
   AddStaffRequest,
@@ -13,6 +14,7 @@ import type {
   PromoRulesRequest,
   RoleInput,
   SetBranchStatusRequest,
+  SetPinRequest,
   StationAssignRequest,
   UpdateBranchSettingsRequest,
   UpdateStaffRequest,
@@ -165,6 +167,24 @@ export function useChangeOwnPassword() {
   const token = useAdminToken();
   return useMutation({
     mutationFn: (body: ChangePasswordRequest) => api.changeOwnPassword(requireToken(token), body),
+  });
+}
+
+/** POST /admin/sessions/current/pin: one's own PIN (the first, or a new one). */
+export function useSetPin() {
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: (body: SetPinRequest) => api.setPin(requireToken(token), body),
+    onSuccess: () => setAdminPin(true),
+  });
+}
+
+/** DELETE /admin/sessions/current/pin */
+export function useRemovePin() {
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: () => api.removePin(requireToken(token)),
+    onSuccess: () => setAdminPin(false),
   });
 }
 

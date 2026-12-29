@@ -242,6 +242,12 @@ export type ApiErrorCode =
   | 'last_admin'
   | 'wrong_password'
   | 'password_change_required'
+  /** 403: the screen was locked: only its PIN, or signing out, is answered. */
+  | 'session_locked'
+  /** 401: not the PIN (`attemptsLeft`). */
+  | 'wrong_pin'
+  /** 409: they have no PIN to lock with. */
+  | 'pin_not_set'
   /** 403: a table scan's QR token is missing, forged or for another table: scan the code again. */
   | 'qr_invalid'
   /** 409: the table is out of service (Settings › Floor plan): nobody can order at it or book it. */
@@ -262,7 +268,7 @@ export interface ApiErrorBody {
   warnings?: string[];
   /** invalid_request from the backend's request checks: each wrong field ("phone"), and why. */
   fields?: { in: string; path: string; message: string }[];
-  /** otp_wrong_code / otp_locked: tries left on the current code. */
+  /** otp_wrong_code / otp_locked: tries left on the current code. wrong_pin: before the sign-in ends. */
   attemptsLeft?: number;
   /** otp_resend_too_soon: epoch ms when a new code can be sent. */
   resendAt?: number;

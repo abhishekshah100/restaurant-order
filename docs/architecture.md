@@ -390,7 +390,9 @@ The app's own device state is listed in `STORAGE_KEYS`
 | `olive.staff-alerts.v1`   | local   | Floor staff alerts on this device: on or off     |
 
 Staff keys are in [`src/lib/adminAuth.ts`](../src/lib/adminAuth.ts): `olive.admin.session.v1`
-(the session from `POST /admin/sessions`) and `olive.admin.branch.v1` (the selected branch);
+(the session from `POST /admin/sessions`), `olive.admin.locked.v1` (people locked on this device) and
+`olive.admin.branch.v1` (the selected branch); `olive.admin.pinOffered.v1` (`lib/staffPin`) says who
+answered the offer of a PIN;
 the idle sign-out keeps its keys in [`src/lib/idleSignOut.ts`](../src/lib/idleSignOut.ts). The
 mock server's tables use their own keys, listed in `MOCK_KEYS` in
 [`src/api/mock/db.ts`](../src/api/mock/db.ts) (for example `olive.orders.v1`,
@@ -414,6 +416,9 @@ A few details that matter when you change these stores:
   ([staff-app.md](staff-app.md#idle-sign-out)). `IdleSignOut` is mounted in `AdminShell` only: the
   kitchen display is never signed out for being idle, and an open, visible kitchen screen writes the
   stamp every minute (`useKitchenKeepAlive`) so an admin tab on the same device doesn't sign it out.
+- **PIN lock.** Someone with a PIN is locked instead of signed out: the open session moves to
+  `olive.admin.locked.v1`, every tab shows the locked screen, and the server refuses it until the PIN
+  ([staff-app.md](staff-app.md#the-pin-lock)).
 - **Renewal.** A sign-in in use is renewed every 30 minutes (`SessionRenewal` in
   `WorkspaceGate` → `POST /admin/sessions/current/renew`), up to the server's daily cap.
 

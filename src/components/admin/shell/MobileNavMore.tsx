@@ -16,6 +16,7 @@ import { useAdminWorkspace } from './AdminWorkspace';
 import { BranchStatusControl } from './BranchStatusControl';
 import { NavBadge } from './NavBadge';
 import { usePhoneTabs } from './usePhoneTabs';
+import type { LockControls } from './Sidebar';
 import styles from './MobileNav.module.css';
 
 /**
@@ -30,6 +31,7 @@ export function MobileNavMore({
   onClose: close,
   onSwitchBranch,
   onEditTabs,
+  lock,
   onChangePassword,
   onSignOut,
 }: {
@@ -39,6 +41,8 @@ export function MobileNavMore({
   onClose: () => void;
   onSwitchBranch: () => void;
   onEditTabs: () => void;
+  /** Absent for those who can't have a PIN. */
+  lock?: LockControls;
   onChangePassword: () => void;
   onSignOut: () => void;
 }) {
@@ -97,6 +101,23 @@ export function MobileNavMore({
           )}
         </section>
 
+        {/* First, no scrolling: handing the device over is done in a hurry. */}
+        {lock && (
+          <button
+            type="button"
+            className={styles.row}
+            onClick={() => {
+              close();
+              lock.onLock();
+            }}
+          >
+            <span className={styles.rowIcon}>
+              <Icon name="lock" size="sm" />
+            </span>
+            <span className={styles.rowLabel}>{t('adminShell.account.lock')}</span>
+          </button>
+        )}
+
         {groups.map(({ group, items }) => (
           <section
             key={group}
@@ -151,6 +172,23 @@ export function MobileNavMore({
           </span>
           <span className={styles.rowLabel}>{t('adminShell.tabs.edit')}</span>
         </button>
+        {lock && (
+          <button
+            type="button"
+            className={styles.row}
+            onClick={() => {
+              close();
+              lock.onPin();
+            }}
+          >
+            <span className={styles.rowIcon}>
+              <Icon name="shield" size="sm" />
+            </span>
+            <span className={styles.rowLabel}>
+              {t(lock.pinSet ? 'adminShell.account.pinChange' : 'adminShell.account.pin')}
+            </span>
+          </button>
+        )}
         <button
           type="button"
           className={styles.row}
@@ -160,7 +198,7 @@ export function MobileNavMore({
           }}
         >
           <span className={styles.rowIcon}>
-            <Icon name="lock" size="sm" />
+            <Icon name="pencil" size="sm" />
           </span>
           <span className={styles.rowLabel}>{t('adminShell.account.password')}</span>
         </button>

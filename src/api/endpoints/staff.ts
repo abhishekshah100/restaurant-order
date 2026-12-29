@@ -12,6 +12,8 @@ import type {
   RolesResponse,
   StaffResponse,
   RenewSessionResponse,
+  SetPinRequest,
+  UnlockRequest,
   UpdateStaffRequest,
 } from '../contracts';
 import { bearer, seg } from './shared';
@@ -25,6 +27,13 @@ export const staffApi = {
     apiPost<RenewSessionResponse>('admin/sessions/current/renew', {}, bearer(token)),
   changeOwnPassword: (token: string, body: ChangePasswordRequest) =>
     apiPatch<void>('admin/sessions/current/password', body, bearer(token)),
+  setPin: (token: string, body: SetPinRequest) =>
+    apiPost<void>('admin/sessions/current/pin', body, bearer(token)),
+  removePin: (token: string) => apiDelete('admin/sessions/current/pin', bearer(token)),
+  lockAdminSession: (token: string) =>
+    apiPost<void>('admin/sessions/current/lock', {}, bearer(token)),
+  unlockAdminSession: (token: string, body: UnlockRequest) =>
+    apiPost<RenewSessionResponse>('admin/sessions/current/unlock', body, bearer(token)),
   staff: (token: string, branchId: string) =>
     apiGet<StaffResponse>(`admin/branches/${seg(branchId)}/staff`, bearer(token)),
   addStaff: (token: string, branchId: string, body: AddStaffRequest) =>

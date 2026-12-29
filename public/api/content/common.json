@@ -219,7 +219,55 @@
     "title": "Still there?",
     "body": "Nobody has used this screen for a while. To keep the account safe, you'll be signed out in {seconds} seconds.",
     "stay": "Stay signed in",
-    "signOut": "Sign out now"
+    "signOut": "Sign out now",
+    "lockBody": "Nobody has used this screen for a while. To keep the account safe, it locks in {seconds} seconds. Your PIN opens it again.",
+    "lock": "Lock now",
+    "stayOpen": "Keep it open"
+  },
+  "adminLock": {
+    "title": "{branch} is locked",
+    "titlePlain": "This screen is locked",
+    "who": "Who is using this device?",
+    "typePin": "Type your PIN, {name}.",
+    "typed": {
+      "one": "{count} of 4 digits typed",
+      "other": "{count} of 4 digits typed"
+    },
+    "delete": "Delete the last digit",
+    "wrong": {
+      "one": "Wrong PIN. {count} try left, then your password is needed.",
+      "other": "Wrong PIN. {count} tries left."
+    },
+    "tooMany": "5 wrong PINs, so this sign-in has ended. Sign in with your password.",
+    "ended": "Your sign-in on this device has ended. Sign in with your password.",
+    "failed": "That didn't work. Try again.",
+    "back": "Back to the names",
+    "other": "Sign in as someone else",
+    "forgot": "Forgot your PIN? Use your password",
+    "signOut": "Sign out {name}"
+  },
+  "adminPin": {
+    "offer": {
+      "title": "Set a PIN for this device?",
+      "body": "When this screen locks, 4 digits open it again. No need to type your password each time.",
+      "later": "Not now"
+    },
+    "title": "Your PIN",
+    "hint": "4 digits that open this screen when it's locked. They work on any device where you've signed in with your password that day.",
+    "changeHint": "You have a PIN. Choose a new one, or remove it.",
+    "current": "Your password",
+    "pin": "4-digit PIN",
+    "again": "Type it again",
+    "show": "Show PIN",
+    "short": "Type 4 digits",
+    "easy": "Too easy to guess. Avoid 4 of the same, or 4 in a row like 1234",
+    "mismatch": "The two PINs don't match",
+    "save": "Save PIN",
+    "cancel": "Cancel",
+    "remove": "Remove PIN",
+    "done": "PIN saved. Lock is in the menu",
+    "removed": "PIN removed. This screen signs out when nobody uses it",
+    "failed": "Couldn't save your PIN. Try again."
   },
   "countryNames": {
     "IN": "India",
@@ -381,6 +429,9 @@
       "role_removed": "Deleted the role {name}",
       "session_signedIn": "Signed in",
       "session_signedOut": "Signed out",
+      "session_pinSet": "Set a PIN",
+      "session_pinRemoved": "Removed their PIN",
+      "session_pinBlocked": "Signed out by 5 wrong PINs",
       "table_qrShown": "Showed the QR code for table {table}",
       "table_qrRenewed": "Made a new QR code for table {table}",
       "table_qrRenewedAll": "Made new QR codes for every table"
@@ -716,6 +767,9 @@
       "label": "Signed in as {name}",
       "signOut": "Sign out",
       "password": "Change password",
+      "lock": "Lock screen",
+      "pin": "Set a PIN",
+      "pinChange": "Change PIN",
       "menu": "Account and more"
     },
     "password": {

@@ -420,6 +420,10 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   `20270104090000_delivery_price_accepted` first, then API, then website): one tap takes it off
   Prices to check, and a price a manager types from the bill isn't asked about again
   ([staff-app.md](staff-app.md), Purchasing; API ADR-129).
+- **A PIN opens a locked staff screen** (built 2026-12-30, not released; migration
+  `20270105090000_staff_pin_lock` first, then API, then website): a shared device locks instead of
+  signing out, and is handed over with a name and 4 digits
+  ([staff-app.md](staff-app.md#the-pin-lock), API ADR-130).
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08
