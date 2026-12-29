@@ -410,7 +410,7 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   the one above): [staff-app.md](staff-app.md), API ADR-126.
 - **A booking and its advance stay with their party** (built and released 2026-12-29; API first,
   then website, no migration): on a move after ordering, and once the party has left; API ADR-127.
-- **A freed table can be booked again at once** (built 2026-12-29, not released yet; API first, then
+- **A freed table can be booked again at once** (built and released 2026-12-29; API first, then
   website, no migration): its booking no longer holds it for the rest of its time
   ([staff-app.md](staff-app.md#free-table), API ADR-128).
 - The rest of batch 3 waits for approval.
