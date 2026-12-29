@@ -16,6 +16,7 @@ import {
   canSeat,
   canSeatLate,
   clashWith,
+  tablesHeld,
 } from '@/lib/reservations';
 import type { Reservation, ReservationStatus } from '@/types/admin';
 import type { Branch } from '@/types/branch';
@@ -64,13 +65,35 @@ function findReservation(list: readonly Reservation[], id: string | undefined) {
   return found;
 }
 
+/** Its party has left a table staff last freed then: they had sat down before. */
+export const hasLeft = (r: Reservation, freedAt: string | undefined) =>
+  r.status === 'seated' &&
+  r.seatedAt !== undefined &&
+  freedAt !== undefined &&
+  freedAt >= r.seatedAt;
+
+/** As the server's list: a seated party's tables, less those freed since it sat down (`here`). */
+function withHere(ctx: MockContext, branch: Branch, list: readonly Reservation[]): Reservation[] {
+  const freed = ctx.db.tablesFreed.read();
+  return list.map((r) =>
+    r.status === 'seated'
+      ? { ...r, here: bookingTables(r).filter((n) => !hasLeft(r, freed[`${branch.id}:${n}`])) }
+      : r,
+  );
+}
+
 /** 409 table_taken when another booking holds any of the tables then, naming which. */
-function assertFree(list: readonly Reservation[], booking: Reservation) {
+function assertFree(
+  ctx: MockContext,
+  branch: Branch,
+  list: readonly Reservation[],
+  booking: Reservation,
+) {
   const tables = bookingTables(booking);
-  const clash = clashWith(list, { ...booking, tables }, booking.id);
+  const clash = clashWith(withHere(ctx, branch, list), { ...booking, tables }, booking.id);
   if (clash) {
     fail(409, 'table_taken', {
-      table: bookingTables(clash).find((t) => tables.includes(t)),
+      table: tablesHeld(clash).find((t) => tables.includes(t)),
       reservation: { id: clash.id, guestName: clash.guestName, at: clash.at },
     });
   }
@@ -151,8 +174,9 @@ export const listReservations: Handler = async (ctx, { params, query, headers })
       fail(400, 'invalid_request');
     }
   }
+  const all = branchReservations(ctx, branch);
   const response: ReservationsResponse = {
-    reservations: branchReservations(ctx, branch)
+    reservations: (asked ? all : withHere(ctx, branch, all))
       .filter((r) =>
         asked
           ? clock.dayKey(r.at) >= from && clock.dayKey(r.at) <= to
@@ -177,7 +201,7 @@ export const createReservation: Handler = async (ctx, { params, body, headers })
     createdAt: new Date(ctx.now()).toISOString(),
     createdBy: name,
   };
-  assertFree(list, booking);
+  assertFree(ctx, branch, list, booking);
   saveReservations(ctx, branch, [...list, booking]);
   return ok(booking, 201);
 };
@@ -192,7 +216,7 @@ export const updateReservation: Handler = async (ctx, { params, body, headers })
   // A field left out of the body is cleared (the form sends the booking whole).
   const { phone: _phone, note: _note, ...kept } = current;
   const booking: Reservation = { ...kept, ...fields };
-  assertFree(list, booking);
+  assertFree(ctx, branch, list, booking);
   saveReservations(
     ctx,
     branch,
@@ -233,7 +257,7 @@ export const setReservationStatus: Handler = async (ctx, { params, body, headers
     updatedAt: at,
     updatedBy: name,
   };
-  if (next === 'booked' || current.status === 'noShow') assertFree(list, booking);
+  if (next === 'booked' || current.status === 'noShow') assertFree(ctx, branch, list, booking);
   saveReservations(
     ctx,
     branch,

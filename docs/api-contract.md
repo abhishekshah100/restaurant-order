@@ -1096,6 +1096,8 @@ The guests have left: the table becomes available.
     with the next order or request at the table.
   - Unpaid earlier orders stay on `GET …/orders` to collect.
   - Its guests' open waiter calls and bill requests close; the kitchen's messages stay.
+  - Their booking lets the table go: it can be booked again at once, for the rest of their time too
+    (API ADR-128). The booking stays `seated` and still names the table; one still to come keeps it.
   - With the branch's `services.cleanTables` (on by default) the table answers `cleaning`
     (`cleaningSince`) until `POST …/tables/:table/clean` (`service.respond`, no body, 200 the
     table): it's then `available`. An order, request or seated booking there first counts as
@@ -1550,7 +1552,8 @@ A booking taken by phone or at the door.
     more than 60 days ahead, `minutes` not 60, 90, 120, 150 or 180 (default 90), a note over 200
     characters.
   - The table must be free for `minutes` from `at`: an overlapping booked or seated booking
-    refuses it. Back to back is allowed.
+    refuses it (a seated one only at the tables its party still sits at, `here`; API ADR-128).
+    Back to back is allowed.
   - Records who created it.
 
 ### PATCH /admin/branches/:branchId/reservations/:id
@@ -2279,7 +2282,8 @@ Backend only.
   `deposit_changed`, `reservation_closed`.
 - A seated party's deposit is a balance across their bills (`deposit` on any bill's payment at
   a table the party still sits at takes what's left, up to the bill; elsewhere, or once the table
-  is freed, `400 deposit`; `here` on a seated booking in today's list has those tables, API ADR-127); `deposit.used` says how much is
+  is freed, `400 deposit`; `here` on a seated booking in today's list has those tables, API ADR-127,
+  the only ones it still holds, ADR-128); `deposit.used` says how much is
   used, and it's `applied` once all is. `POST …/reservations/:id/deposit/settle { outcome:
 'refunded' | 'kept' }` settles what's left (seated, held; cash refunds come out of the
   drawer).

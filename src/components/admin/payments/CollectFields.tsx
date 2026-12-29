@@ -11,7 +11,7 @@ import { dueOn } from '@/lib/adminOrders';
 import { WAIVE_REASONS, changeDue, splitShares } from '@/lib/adminPayments';
 import { cx } from '@/lib/cx';
 import { paidAmount } from '@/lib/lifecycle';
-import { bookingTables } from '@/lib/reservations';
+import { tablesHeld } from '@/lib/reservations';
 import { orderBill } from '@/lib/orders';
 import {
   canAddPart,
@@ -86,7 +86,7 @@ export function useCollectChoice(orders: readonly Order[]) {
       r.deposit?.status === 'held' &&
       r.deposit.amount > (r.deposit.used ?? 0) &&
       // Not a party that has left: what's left of its advance isn't the next guests'.
-      (r.here ?? bookingTables(r)).some((n) => tables.has(n)),
+      tablesHeld(r).some((n) => tables.has(n)),
   );
   const [useDeposit, setUseDeposit] = useState(true);
   // Several ways and photos are kept by the backend (the mock takes one way, no photos); several

@@ -19,7 +19,7 @@ import type { Branch } from '@/types/branch';
 import type { Order } from '@/types/order';
 import type { TableInUse, TableQrCodesResponse } from '../../contracts';
 import { fail, isObject, ok, type Handler, type MockContext } from '../context';
-import { branchReservations } from './adminReservations';
+import { branchReservations, hasLeft } from './adminReservations';
 import { adminBranch, signedInAccount } from './adminSessions';
 import { closeRequests, floorActivity } from './adminService';
 
@@ -440,6 +440,7 @@ function tablesInUse(
       (r) =>
         bookingTables(r).includes(number) &&
         (r.status === 'booked' || r.status === 'seated') &&
+        !hasLeft(r, input.freedAt?.[number]) &&
         Date.parse(r.at) + r.minutes * MINUTE > input.now,
     );
     return booked ? [{ number, reason: 'booking', change }] : [];

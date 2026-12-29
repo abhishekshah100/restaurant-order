@@ -12,9 +12,34 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
 /**
  * Tables being freed, by branch and table: each is sent when its Undo time is up. Kept outside
  * any page, so moving to another page neither loses it nor sends it early; Undo on the toast
- * still works there.
+ * still works there. `sending`: on its way, until it's answered.
  */
-const waiting = new Map<string, number>();
+const waiting = new Map<
+  string,
+  { timer: number; send: () => Promise<void>; sending?: Promise<void> }
+>();
+
+/** Sends a table's Free, once. */
+const sendFree = (key: string) => {
+  const free = waiting.get(key);
+  if (!free) return undefined;
+  window.clearTimeout(free.timer);
+  free.sending ??= free.send().finally(() => waiting.delete(key));
+  return free.sending;
+};
+
+/**
+ * The next party is being seated at these tables: one just freed, its Undo time still running, is
+ * freed first. Freed after, the server would take the new party for the one that left. Undefined
+ * when none is waiting.
+ */
+export function freeFirst(
+  branchId: string,
+  tables: readonly number[],
+): Promise<unknown> | undefined {
+  const sent = tables.flatMap((table) => sendFree(`${branchId}:${table}`) ?? []);
+  return sent.length > 0 ? Promise.all(sent) : undefined;
+}
 
 /**
  * Free a paid table in one tap: "Freeing Table 5 · Undo" shows for 5 seconds, then the table is
@@ -37,7 +62,6 @@ export function useFreeWithUndo() {
       const key = `${branch.id}:${table}`;
       if (waiting.has(key)) return;
       const send = async () => {
-        waiting.delete(key);
         try {
           const freed = await freeAsync({ branchId: branch.id, table });
           if (alsoClean && freed.status === 'cleaning') {
@@ -70,10 +94,10 @@ export function useFreeWithUndo() {
           );
         }
       };
-      waiting.set(
-        key,
-        window.setTimeout(() => void send(), FREE_UNDO_MS),
-      );
+      waiting.set(key, {
+        timer: window.setTimeout(() => void sendFree(key), FREE_UNDO_MS),
+        send,
+      });
       showToast(
         t(alsoClean ? 'adminTables.detail.free.freeingClean' : 'adminTables.detail.free.freeing', {
           table,
@@ -82,9 +106,9 @@ export function useFreeWithUndo() {
           duration: FREE_UNDO_MS,
           actionLabel: t('adminTables.detail.free.undo'),
           onAction: () => {
-            const timer = waiting.get(key);
-            if (timer === undefined) return;
-            window.clearTimeout(timer);
+            const freeing = waiting.get(key);
+            if (!freeing || freeing.sending) return;
+            window.clearTimeout(freeing.timer);
             waiting.delete(key);
             showToast(t('adminTables.detail.free.undone', { table }));
           },

@@ -666,7 +666,8 @@ export interface Reservation {
   tables?: number[];
   /**
    * Seated, in today's list: the tables the party still sits at (not those freed since). Its
-   * advance pays bills only there (API ADR-127); servers before it send nothing.
+   * advance pays bills only there (API ADR-127), and it holds only those (API ADR-128); servers
+   * before it send nothing. Read it with tablesHeld (lib/reservations).
    */
   here?: number[];
   guestName: string;

@@ -63,6 +63,13 @@ export const bookingTables = (r: Pick<Reservation, 'table' | 'tables'>): number[
   r.tables && r.tables.length > 0 ? r.tables : [r.table];
 
 /**
+ * The tables a booking holds now: all of them; once its party is seated, the ones it still sits
+ * at. One staff have freed since can be booked again at once (API ADR-128).
+ */
+export const tablesHeld = (r: Pick<Reservation, 'table' | 'tables' | 'here'>): number[] =>
+  r.here ?? bookingTables(r);
+
+/**
  * The booking (other than `ignoreId`) holding any of `tables` for any part of `minutes` from
  * `at`: the clash that stops a new or changed booking. Undefined when they're all free then.
  */
@@ -76,7 +83,7 @@ export function clashWith(
   return reservations.find(
     (r) =>
       r.id !== ignoreId &&
-      bookingTables(r).some((t) => slot.tables.includes(t)) &&
+      tablesHeld(r).some((t) => slot.tables.includes(t)) &&
       holdsTable(r) &&
       startOf(r) < end &&
       start < endOf(r),

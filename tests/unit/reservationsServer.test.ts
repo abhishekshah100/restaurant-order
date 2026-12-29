@@ -355,6 +355,33 @@ describe('reservations on the floor plan (mock)', () => {
     expect(await tableOnFloor(6)).toMatchObject({ status: 'available', freed: true });
   });
 
+  it('lets a freed table be booked again; a booking to come keeps its own (ADR-128)', async () => {
+    await book({ table: 6, tables: [6, 7], partySize: 8 }); // R1001, 7:00–8:30 PM
+    await book({ table: 6, guestName: 'Later', at: '2026-10-15T15:30:00.000Z' }); // R1002, 9:00 PM
+    await setStatus('R1001', 'seated');
+    const isha = { guestName: 'Isha', at: '2026-10-15T14:00:00.000Z', minutes: 60 }; // 7:30 PM
+    expect((await book({ ...isha, table: 6 })).body).toMatchObject({
+      error: 'table_taken',
+      table: 6,
+    });
+    now += 20 * 60_000;
+    await call('POST', `${BASE}/tables/6/free`, undefined, admin);
+    // Left table 6, still at 7: only 6 is let go, and the list says where they are.
+    expect((await list()).find((r) => r.id === 'R1001')).toMatchObject({
+      status: 'seated',
+      tables: [6, 7],
+      here: [7],
+    });
+    expect((await book({ ...isha, table: 7 })).body).toMatchObject({
+      error: 'table_taken',
+      table: 7,
+    });
+    expect((await book({ ...isha, table: 6 })).status).toBe(201);
+    // Tonight's later booking keeps the table it was given.
+    const late = await book({ table: 6, at: '2026-10-15T15:30:00.000Z' });
+    expect((late.body as ApiErrorBody).reservation).toMatchObject({ id: 'R1002' });
+  });
+
   it("lists a no-show on the table's page while the late party can still be seated", async () => {
     await book(); // 7:00 PM at table 6
     now = Date.parse('2026-10-15T14:05:00Z'); // 7:35 PM

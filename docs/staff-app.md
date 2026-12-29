@@ -587,7 +587,9 @@ Order cards show the order number and the day's token.
 - **One tap, with Undo** (2026-12-25, `useFreeWithUndo` in `FreeTableButton.tsx`): a paid table with
   no open order is freed 5 seconds after the tap (`FREE_UNDO_MS`); **Undo** in that time sends
   nothing, also from another page. Closing or reloading the browser within the 5 seconds leaves the
-  table as it was. Anything owing or still cooking opens the dialog instead.
+  table as it was. Anything owing or still cooking opens the dialog instead. Seating the next booked
+  party there within the 5 seconds sends the Free first (`freeFirst`), so they aren't taken for the
+  party that left.
 - **Collect and free** (2026-12-25): with a bill open, the dialog offers "Collect ₹X and free": the
   collect form, then the table is freed. If only the payment went through, the message says so.
 - Freeing closes the waiter calls and bill requests still open there (API ADR-116); the kitchen's
@@ -599,6 +601,9 @@ Order cards show the order number and the day's token.
   cleared, and a seated booking seated before the table was freed leaves its **Bookings today**
   list (with its note): the party has gone, though the booking itself stays Seated. The mock
   stores a freed timestamp per table.
+- **It can be booked again at once** (2026-12-29, API ADR-128), for the rest of that party's time
+  too: a new booking, a changed one, a booked party moving there, or taking the table out of
+  service. A party on two tables keeps the one not freed; a booking still to come keeps its table.
 - **Needs cleaning (2026-12-09, user's rules):** with Settings › How guests order › **Clean
   tables before the next guests** (on for every branch), a freed table (and the table guests
   move away from) is `cleaning`: amber, "Needs cleaning · Waiting N min", counted as "N to
@@ -920,7 +925,8 @@ Behaviour:
   needing a waiter, or paid and still seated) say "Guests at it now" and aren't suggested; they can
   still be picked, since the guests may leave. Bookings later in the day ignore who sits there now.
 - Overlapping a booked or seated booking returns 409 `table_taken` with the clashing booking.
-  Back-to-back bookings are fine.
+  Back-to-back bookings are fine. A seated booking holds only the tables its party still sits at
+  (`tablesHeld`): one staff have freed is offered again.
 - Status changes: seat (booked, from an hour before; or a no-show that came late, while its
   booked time still runs and the tables are free, ADR-113), no-show (booked, after its time),
   cancel (booked), restore (from cancelled or no-show, before its time only; a kept advance is

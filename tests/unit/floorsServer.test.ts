@@ -173,6 +173,21 @@ describe('GET and PATCH /admin/branches/:branchId/floors (mock)', () => {
       tables: [{ number: 5, reason: 'openOrder', change: 'disabled' }],
     });
 
+    // With a booked party at it, not until staff free it (ADR-128).
+    const at = '2026-10-15T13:00:00.000Z';
+    await call(
+      'POST',
+      `${BASE}/reservations`,
+      { table: 3, guestName: 'Isha', partySize: 2, at },
+      admin,
+    );
+    await call('PATCH', `${BASE}/reservations/R1001/status`, { status: 'seated' }, admin);
+    expect((await saveLayout(off(await layout(), 3))).body as ApiErrorBody).toMatchObject({
+      tables: [{ number: 3, reason: 'booking', change: 'disabled' }],
+    });
+    now += 20 * 60_000;
+    await call('POST', `${BASE}/tables/3/free`, undefined, admin);
+
     expect((await saveLayout(off(await layout(), 3))).status).toBe(200);
     const plan = (await call('GET', `${BASE}/tables`, undefined, admin)).body as AdminFloorPlan;
     expect(plan.floors[0].tables.find((tb) => tb.table === 3)).toMatchObject({

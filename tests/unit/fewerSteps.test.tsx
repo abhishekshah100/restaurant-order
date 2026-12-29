@@ -4,11 +4,12 @@ import { ApiError } from '@/api/client';
 import { OrderPad } from '@/components/admin/orderPad/OrderPad';
 import { OrderDetailDialog } from '@/components/admin/orders/OrderDetailDialog';
 import { BillActions } from '@/components/admin/requests/BillActions';
+import { useReservationStatus } from '@/components/admin/reservations/useReservationStatus';
 import { AdminWorkspaceProvider } from '@/components/admin/shell/AdminWorkspace';
 import { FreeTableButton } from '@/components/admin/tables/FreeTableButton';
 import { TableCollectDialog } from '@/components/admin/tables/TableCollectDialog';
 import { FREE_UNDO_MS } from '@/lib/constants';
-import type { AdminBranch, AdminTableDetail } from '@/types/admin';
+import type { AdminBranch, AdminTableDetail, Reservation } from '@/types/admin';
 import type { Order } from '@/types/order';
 import { ApiTestProvider, testBranch, testMenu } from '../apiState';
 
@@ -46,6 +47,7 @@ vi.mock('@/api/mutations', async (original) => ({
   useCollectPayment: () => mutation('collect', { id: 'A105' }),
   useCollectTablePayment: () => mutation('collectTable', { orders: [] }),
   useMarkServed: () => mutation('serve'),
+  useSetReservationStatus: () => mutation('reservation'),
 }));
 vi.mock('@/api/adminDashboard', async (original) => ({
   ...(await original<object>()),
@@ -208,6 +210,18 @@ describe('the order pad', () => {
   });
 });
 
+/** The Seat button of a booking at `tables`, as the pages showing one have it. */
+function SeatButton({ tables }: { tables: number[] }) {
+  const { set, busy } = useReservationStatus();
+  const booking = { id: 'R1001', table: tables[0], tables, guestName: 'Isha' } as Reservation;
+  return (
+    <button type="button" disabled={busy(booking)} onClick={() => set(booking, 'seated')}>
+      Seat
+    </button>
+  );
+}
+const renderSeat = (tables: number[]) => show(<SeatButton tables={tables} />);
+
 describe('freeing a paid table', () => {
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
   afterEach(() => vi.useRealTimers());
@@ -234,6 +248,31 @@ describe('freeing a paid table', () => {
     await act(() => vi.advanceTimersByTimeAsync(FREE_UNDO_MS * 2));
     expect(calls).toEqual([]);
     expect(toasts.at(-1)?.message).toBe('Table 5 stays as it was');
+  });
+
+  it('is freed first when the next party is seated there within the Undo time', async () => {
+    await tap();
+    const seated = renderSeat([5]);
+    fireEvent.click(button('Seat'));
+    await waitFor(() => expect(names()).toEqual(['free', 'reservation']));
+    expect(calls[1]?.variables).toMatchObject({ id: 'R1001', body: { status: 'seated' } });
+    // Sent already: Undo can't take it back, and it isn't sent again.
+    toasts[0]?.onAction?.();
+    await act(() => vi.advanceTimersByTimeAsync(FREE_UNDO_MS * 2));
+    expect(names()).toEqual(['free', 'reservation']);
+    expect(toasts.map((t) => t.message)).not.toContain('Table 5 stays as it was');
+    seated.unmount();
+  });
+
+  it('is left its Undo time when a party is seated at another table', async () => {
+    await tap();
+    const seated = renderSeat([7]);
+    fireEvent.click(button('Seat'));
+    await waitFor(() => expect(names()).toEqual(['reservation']));
+    toasts[0]?.onAction?.();
+    await act(() => vi.advanceTimersByTimeAsync(FREE_UNDO_MS * 2));
+    expect(names()).toEqual(['reservation']);
+    seated.unmount();
   });
 });
 

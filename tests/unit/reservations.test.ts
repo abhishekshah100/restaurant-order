@@ -32,6 +32,7 @@ import {
   sameTimeIn,
   suggestTables,
   tableChoices,
+  tablesHeld,
   timesByHour,
   timeSlots,
 } from '@/lib/reservations';
@@ -85,6 +86,24 @@ describe('reservation rules', () => {
     const party = [reservation({ id: 'R1004', table: 6, tables: [6, 9] })];
     expect(clashWith(party, { tables: [9], at: reservation().at, minutes: 60 })?.id).toBe('R1004');
     expect(clashWith(party, { tables: [5, 7], at: reservation().at, minutes: 60 })).toBeUndefined();
+  });
+
+  it('holds only the tables a seated party still sits at (ADR-128)', () => {
+    const party = (fields: Partial<Reservation>) =>
+      reservation({ status: 'seated', table: 6, tables: [6, 9], ...fields });
+    const taken = (r: Reservation, table: number) =>
+      clashWith([r], { tables: [table], at: r.at, minutes: 60 }) !== undefined;
+    // Table 6 freed, still at 9.
+    expect(tablesHeld(party({ here: [9] }))).toEqual([9]);
+    expect(taken(party({ here: [9] }), 6)).toBe(false);
+    expect(taken(party({ here: [9] }), 9)).toBe(true);
+    // Both freed: gone.
+    expect(taken(party({ here: [] }), 6)).toBe(false);
+    expect(taken(party({ here: [] }), 9)).toBe(false);
+    // Not said (a booking still to come, or a server before it): all its tables.
+    expect(tablesHeld(party({}))).toEqual([6, 9]);
+    expect(tablesHeld(reservation())).toEqual([6]);
+    expect(taken(party({}), 6)).toBe(true);
   });
 
   it('is due from an hour before until half an hour after; seated from an hour before', () => {
@@ -397,6 +416,12 @@ describe('the booking form and table picker', () => {
       'R1001',
     );
     expect(own.tables.find((c) => c.table === 6)).toMatchObject({ bestFit: true });
+    // Its party has come and gone, the table freed: it can be booked again.
+    const [left] = tableChoices(floors, [reservation({ status: 'seated', here: [] })], form);
+    expect(left.tables.find((c) => c.table === 6)).toMatchObject({
+      clash: undefined,
+      bestFit: true,
+    });
   });
 
   it('suggests the fewest free tables in one area for a party no table seats alone', () => {
