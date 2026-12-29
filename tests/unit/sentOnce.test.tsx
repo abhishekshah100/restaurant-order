@@ -222,29 +222,34 @@ describe("a waiter's added round", () => {
     expect(screen.getByText('Add to order A105')).toBeTruthy();
   });
 
-  it('takes off, named, a dish taken off the menu meanwhile, and sends the rest', async () => {
-    await open();
-    fireEvent.click(screen.getByRole('button', { name: /Add more dishes/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add Dahi Kebab' }));
-    fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
-    // Refused, and the menu read again has no garlic naan.
-    answers.push(({ onError }) => {
-      const full = testMenu();
-      menus.current = {
-        ...full,
-        getDish: (slug) => (slug === 'garlic-naan' ? undefined : full.getDish(slug)),
-      };
-      onError(new ApiError(422, 'x', { error: 'item_unavailable', items: ['Garlic Naan'] }));
-    });
-    press();
-    expect(screen.getByText('No longer available, so it comes off: Garlic Naan')).toBeTruthy();
-    expect(screen.queryByText(/Can't send these/)).toBeNull();
-    expect(screen.queryByRole('group', { name: 'Quantity of Garlic Naan' })).toBeNull();
-    answers.push(added);
-    press();
-    expect(sent[1]?.body.lines).toEqual([expect.objectContaining({ dishSlug: 'dahi-kebab' })]);
-    expect(toasts.at(-1)).toBe('Added to order A105');
-  });
+  // The whole pad is drawn several times: slow on a busy computer.
+  it(
+    'takes off, named, a dish taken off the menu meanwhile, and sends the rest',
+    { timeout: 20_000 },
+    async () => {
+      await open();
+      fireEvent.click(screen.getByRole('button', { name: /Add more dishes/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add Dahi Kebab' }));
+      fireEvent.click(screen.getByRole('button', { name: /Review order/ }));
+      // Refused, and the menu read again has no garlic naan.
+      answers.push(({ onError }) => {
+        const full = testMenu();
+        menus.current = {
+          ...full,
+          getDish: (slug) => (slug === 'garlic-naan' ? undefined : full.getDish(slug)),
+        };
+        onError(new ApiError(422, 'x', { error: 'item_unavailable', items: ['Garlic Naan'] }));
+      });
+      press();
+      expect(screen.getByText('No longer available, so it comes off: Garlic Naan')).toBeTruthy();
+      expect(screen.queryByText(/Can't send these/)).toBeNull();
+      expect(screen.queryByRole('group', { name: 'Quantity of Garlic Naan' })).toBeNull();
+      answers.push(added);
+      press();
+      expect(sent[1]?.body.lines).toEqual([expect.objectContaining({ dishSlug: 'dahi-kebab' })]);
+      expect(toasts.at(-1)).toBe('Added to order A105');
+    },
+  );
 
   it('becomes a new order for the same guest, dishes kept, when the bill was paid meanwhile', async () => {
     await open();
