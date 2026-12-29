@@ -1,3 +1,4 @@
+import type { KeptRow } from '@/lib/keptPrices';
 import {
   findZone,
   isPickupSlot,
@@ -178,13 +179,14 @@ export function offerLines(
   body: Record<string, unknown>,
   branch: Branch,
   { menu, promotions, pricedAt }: Pick<OrderPricing, 'menu' | 'promotions' | 'pricedAt'>,
-  { orderable = true }: { orderable?: boolean } = {},
+  /** `changing` a round: what it had can stay though it sold out since (assertMoreOrderable). */
+  { orderable = true, changing = false }: { orderable?: boolean; changing?: boolean } = {},
 ): PricedLine[] {
   const sent = orderLines(body);
   if (orderable) assertSendable(sent, menu);
   const lines = priceLines(sent, menu);
   if (lines.length === 0) fail(422, 'empty_order');
-  if (orderable) assertOrderable(lines, menu);
+  if (orderable && !changing) assertOrderable(lines, menu);
   return applyOffers(lines, menu, activeOffers(promotions.offers, pricedAt, branch.timezone));
 }
 
@@ -228,6 +230,13 @@ function assertOrderable(lines: readonly OrderLineRequest[], menu: MenuCatalog) 
   }
   if (unavailable.size > 0) fail(422, 'item_unavailable', { items: [...unavailable] });
 }
+
+/** The same for a round being changed: only what goes beyond what it had must be on sale. */
+export const assertMoreOrderable = (rows: readonly KeptRow<PricedLine>[], menu: MenuCatalog) =>
+  assertOrderable(
+    rows.filter((row) => row.line.quantity > row.ordered).map((row) => row.line),
+    menu,
+  );
 
 /** Prices a body's lines, promo code and fulfilment for the session (POST /orders and POST /payments). */
 export function priceOrder(

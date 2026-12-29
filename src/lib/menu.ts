@@ -88,6 +88,12 @@ export function dishHref(slug: string, editLine?: string): string {
 
 export const isAvailable = (dish: Dish) => dish.availability.status === 'available';
 
+/** Whether a dish in this size can be ordered now, as the server checks it. */
+export const isOnSale = (dish: Dish, variantId?: string) =>
+  isAvailable(dish) &&
+  !dish.planLocked &&
+  dish.variants?.find((v) => v.id === variantId)?.available !== false;
+
 /** Something to choose: more than one size, an option group or add-ons. A single size alone isn't a choice. */
 export const isCustomisable = (dish: Dish) =>
   Boolean(

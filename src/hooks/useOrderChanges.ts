@@ -112,20 +112,29 @@ export function useCancelOrderAction(order: Order) {
   return { cancel, cancelling: isPending };
 }
 
-/** "Change order": the latest round's items go into the cart in editing mode, then the cart opens. */
+/**
+ * "Change order": the latest round's items go into the cart in editing mode, then the cart opens.
+ * What sold out since stays; what left the menu can't, and is named.
+ */
 export function useEditOrder() {
   const router = useRouter();
   const menu = useMenu();
   const { startEditing } = useCartActions();
+  const { showToast } = useToast();
+  const t = useContent('orders');
   return useCallback(
     (order: Order) => {
       const round = latestRound(order);
       if (!round) return;
-      const { lines } = reorderLines(round.items, menu);
+      const { lines, skipped } = reorderLines(round.items, menu, { ordered: true });
+      if (skipped.length > 0) {
+        showToast(t('change.comesOff', { names: skipped.join(', ') }), { tone: 'info' });
+      }
+      if (lines.length === 0) return;
       startEditing({ orderId: order.id, round: round.number }, lines, round.kitchenNote ?? '');
       router.push('/cart/');
     },
-    [menu, startEditing, router],
+    [menu, startEditing, router, showToast, t],
   );
 }
 

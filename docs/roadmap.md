@@ -405,8 +405,9 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   ([staff-app.md](staff-app.md#many-prices-at-once), API ADR-124).
 - **A dish's discount stays when its round is changed** (built 2026-12-29, not released; API first,
   then website, no migration; full test suites still to run): [staff-app.md](staff-app.md), API
-  ADR-125. With it, two discounts on one dish never take off more than it costs. Next, needing
-  approval: a dish sold out since comes off the bill.
+  ADR-125. With it, two discounts on one dish never take off more than it costs.
+- **A dish sold out since stays when its round is changed** (built 2026-12-29, not released; goes with
+  the one above): [staff-app.md](staff-app.md), API ADR-126.
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

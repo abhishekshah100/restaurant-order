@@ -630,6 +630,9 @@ configures them; both demo branches use `endOfMeal` and 120 s.
   more than was paid online, the server answers `402 payment_required` with `amountDue` and the
   difference is collected first; if less, the difference is refunded.
 - Late requests are refused with `409 window_closed` and the order is re-read.
+- A dish sold out since stays in the cart with a note, and + stops at what was ordered (2026-12-29,
+  API ADR-126). One no longer on the guest's menu comes off and is named in a toast
+  (`change.comesOff`).
 
 ### Order again
 

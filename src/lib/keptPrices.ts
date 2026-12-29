@@ -3,6 +3,7 @@ import type { Dish, Price } from '@/types/menu';
 import type { Order, OrderItem } from '@/types/order';
 import type { AppliedOffer, ManualDiscount } from '@/types/promotion';
 import { recordedConfig } from './lifecycle';
+import { isOnSale } from './menu';
 import type { BillDiscount } from './pricing';
 
 /*
@@ -12,7 +13,7 @@ import type { BillDiscount } from './pricing';
  * order pad and the guest's cart work it out too, to show the amount the bill will have.
  *
  * A discount staff gave on one of its dishes stays with the plates it was given on (ADR-125, orders
- * › kept-discounts.ts).
+ * › kept-discounts.ts). A dish sold out since can stay, not more of it (ADR-126).
  */
 
 /** A line as it's priced now: what was chosen, one unit's price, how many, the offer on it. */
@@ -29,6 +30,8 @@ export interface KeptRow<L> {
   line: L;
   /** In the order they were ordered, today's last; their quantities add up to the line's. */
   parts: L[];
+  /** The most of it the round had: beyond that it's a new order (none when nothing's changed). */
+  ordered: number;
 }
 
 /** An order's item, as much of it as its price needs. */
@@ -142,6 +145,18 @@ export function keepOrderedPrices<L extends PricedLine>(
       line.dishSlug === config.dishSlug && pricedBy(line, dish) === pricedBy(config, dish),
   );
 
+  /** What the round had more of, the same as this line, and no line has now. */
+  const spare = (line: L) =>
+    stored.reduce(
+      (sum, { left, config, dish }) =>
+        left > 0 &&
+        line.dishSlug === config.dishSlug &&
+        pricedBy(line, dish) === pricedBy(config, dish)
+          ? sum + left
+          : sum,
+      0,
+    );
+
   return rows.map(({ line, left, parts }) => {
     const all = left > 0 ? [...parts, some(line, left)] : parts;
     const merged: L[] = [];
@@ -150,7 +165,7 @@ export function keepOrderedPrices<L extends PricedLine>(
       if (at === -1) merged.push(part);
       else merged[at] = some(merged[at], merged[at].quantity + part.quantity);
     }
-    return { line, parts: merged };
+    return { line, parts: merged, ordered: line.quantity - left + spare(line) };
   });
 }
 
@@ -210,6 +225,14 @@ export function keptDiscounts<L extends PricedLine>(
     bill.push({ kind: 'manual', id: discount.id, reason: discount.reason, amountMinor });
   }
   return { rows: byRow, bill, off };
+}
+
+/**
+ * The most a row can have when its dish can't be ordered now (sold out since): what the round had
+ * of it. Undefined when it's on sale, or wasn't on the round.
+ */
+export function keptAtMost({ line, ordered }: KeptRow<LineConfig>, dish: Dish): number | undefined {
+  return ordered > 0 && !isOnSale(dish, line.variantId) ? ordered : undefined;
 }
 
 /** What one of a line costs with its offer on. */

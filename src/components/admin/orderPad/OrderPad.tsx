@@ -166,7 +166,9 @@ function Pad({
   const { showToast } = useToast();
   const client = useQueryClient();
   // Dishes over the package's (ADR-056) can't be sold: the pad leaves them out.
-  const { sellable: menu } = useBranchMenu(region);
+  const { menu: whole, sellable } = useBranchMenu(region);
+  // What's on a round being changed can stay on it, so there the pad knows them all.
+  const menu = target.kind === 'edit' ? whole : sellable;
   // Happy hour: the server takes the dine-in offers on now off a waiter's order, so the pad
   // shows them too (offer price, menu price struck through, the discount on the bill).
   const promotions = useQuery(branchPromotionsQuery(region.id)).data;
@@ -198,7 +200,7 @@ function Pad({
       : some;
     const rows: KeptRow<(typeof now)[number]>[] = menu
       ? keepOrderedPrices(now, was ?? [], menu, given)
-      : now.map((line) => ({ line, parts: [line] }));
+      : now.map((line) => ({ line, parts: [line], ordered: 0 }));
     const billed = billedLines(rows);
     const { minorUnit } = region.currency;
     const kept = keptDiscounts(rows, was ? given : [], minorUnit);
@@ -244,10 +246,10 @@ function Pad({
   // What an added round without a clear answer had in it: the server may have added that.
   const unansweredRound = useRef<string | null>(null);
 
-  // A change starts from the round's items as they can be ordered today (the rest come off).
+  // A change starts from the round's items; those no longer on the menu come off.
   const [start] = useState(() =>
     target.kind === 'edit' && menu
-      ? reorderLines(target.round.items, menu)
+      ? reorderLines(target.round.items, menu, { ordered: true })
       : { lines: [], skipped: [] },
   );
   const [lines, setLines] = useState<CartLine[]>(() =>
@@ -654,9 +656,9 @@ function Pad({
       </Button>
     );
   } else {
-    body = menu && (
+    body = sellable && (
       <PadMenu
-        menu={menu}
+        menu={sellable}
         offers={offers}
         lines={lines}
         query={query}

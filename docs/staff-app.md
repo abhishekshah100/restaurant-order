@@ -1052,6 +1052,9 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
   full price) and counts it in the total; when the change takes the dish off, "The discount on Dal
   Makhani comes off." The activity log names it. A discount or promo code on the whole bill isn't
   in the pad's amount, and the pad says so.
+- **A dish sold out since** (2026-12-29, API ADR-126) stays when its round is changed, at its price:
+  "Not available now. You can keep what was ordered, or take it off." + stops at what was ordered.
+  A dish removed from the menu still comes off, and the pad names it.
 - **Business customer** (`BusinessBuyer`): registered name, GSTIN or PAN and address for the tax
   invoice, set before payment.
 - **Cash needs an open register:** while the cash register is closed, cash is refused

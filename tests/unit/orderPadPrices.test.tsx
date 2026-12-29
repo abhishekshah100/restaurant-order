@@ -7,7 +7,7 @@ import { AdminWorkspaceProvider } from '@/components/admin/shell/AdminWorkspace'
 import { ToastProvider } from '@/context/ToastContext';
 import { defaultConfig } from '@/lib/cartLine';
 import type { AdminBranch } from '@/types/admin';
-import type { Dish } from '@/types/menu';
+import type { Dish, MenuData } from '@/types/menu';
 import type { OrderItem } from '@/types/order';
 import type { ManualDiscount } from '@/types/promotion';
 import { ApiTestProvider, createApiState, testBranch, testMenu } from '../apiState';
@@ -106,6 +106,32 @@ describe('changing a round on the order pad', () => {
     expect(screen.getByText('50% discount on 2')).toBeTruthy();
     for (let i = 0; i < 3; i++) press('Remove one Dahi Kebab');
     expect(screen.getByText(`The discount on ${kebab.name} comes off.`)).toBeTruthy();
+  });
+
+  it('keeps a dish sold out since, and lets nobody add more of it', () => {
+    const state = createApiState();
+    const { queryKey } = branchMenuQuery(region.id);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    hydrate(client, state);
+    const data = client.getQueryData(queryKey) as MenuData;
+    client.setQueryData(queryKey, {
+      ...data,
+      dishes: data.dishes.map((d) =>
+        d.slug === kebab.slug ? { ...d, availability: { status: 'sold-out' as const } } : d,
+      ),
+    });
+    render(<QueryClientProvider client={client}>{pad}</QueryClientProvider>);
+    const more = () =>
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Add one Dahi Kebab' });
+    expect(save()).toContain('₹525');
+    expect(screen.getByText(/^Not available now/)).toBeTruthy();
+    expect(screen.queryByText(/so it comes off/)).toBeNull();
+    expect(more().disabled).toBe(true);
+    press('Remove one Dahi Kebab');
+    expect(more().disabled).toBe(false);
+    press('Add one Dahi Kebab');
+    expect(save()).toContain('₹525');
+    expect(more().disabled).toBe(true);
   });
 
   it('says a discount on the whole bill is not in the amount', () => {

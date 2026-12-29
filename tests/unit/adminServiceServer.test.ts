@@ -690,6 +690,25 @@ describe('Changing an order and paying at any time (mock)', () => {
     ]);
   });
 
+  it('lets a dish sold out since stay when its round is changed, not more of it (ADR-126)', async () => {
+    const atFive = await guest('blr-indiranagar', { mode: 'dineIn', table: 5 });
+    const placed = await place(atFive);
+    const [was] = placed.items;
+    const lines = (quantity: number) => linesOf('blr-indiranagar', was.dishSlug, quantity);
+    await call(
+      'PATCH',
+      `admin/branches/blr-indiranagar/menu/dishes/${was.dishSlug}/availability`,
+      { availability: { status: 'sold-out' } },
+      admin,
+    );
+    const kept = await change(placed.id, 1, { lines: lines(was.quantity) });
+    expect((kept.body as OrderChangeResponse).order.total).toBe(placed.total);
+    expect(await change(placed.id, 1, { lines: lines(was.quantity + 1) })).toMatchObject({
+      status: 422,
+      body: { error: 'item_unavailable', items: [was.name] },
+    });
+  });
+
   it('takes nothing when the bill changed after the form showed it (audit M3)', async () => {
     const atFive = await guest('blr-indiranagar', { mode: 'dineIn', table: 5 });
     const shown = await place(atFive);

@@ -111,10 +111,14 @@ export function recordedConfig(
  * The configuration an item was ordered with, made consistent with today's menu (choices no
  * longer offered fall back to the default); null when its size isn't offered any more.
  */
-function itemConfig(item: Pick<OrderItem, 'config' | 'variant'>, dish: Dish): LineConfig | null {
+function itemConfig(
+  item: Pick<OrderItem, 'config' | 'variant'>,
+  dish: Dish,
+  ordered: boolean,
+): LineConfig | null {
   const recorded = recordedConfig(item, dish);
   const variant = dish.variants?.find((v) => v.id === recorded.variantId);
-  if (dish.variants?.length && (!variant || variant.available === false)) return null;
+  if (dish.variants?.length && (!variant || (variant.available === false && !ordered))) return null;
   const config = normaliseConfig(dish, recorded);
   return isValidConfig(dish, config) ? config : null;
 }
@@ -123,16 +127,18 @@ function itemConfig(item: Pick<OrderItem, 'config' | 'variant'>, dish: Dish): Li
  * An order's items as cart lines on today's menu: the same size, choices, add-ons, removals and
  * instructions, priced by the cart from the current menu. Items that can't be ordered now (not
  * on this menu, sold out, unavailable today, or their size gone) are skipped and named.
+ * `ordered`: to change the round they're on, where what sold out since can stay (ADR-126).
  */
 export function reorderLines(
   items: readonly Pick<OrderItem, 'dishSlug' | 'name' | 'quantity' | 'config' | 'variant'>[],
   menu: MenuCatalog,
+  { ordered = false }: { ordered?: boolean } = {},
 ): { lines: ReorderLine[]; skipped: string[] } {
   const lines: ReorderLine[] = [];
   const skipped = new Set<string>();
   for (const item of items) {
     const dish = menu.getDish(item.dishSlug);
-    const config = dish && isAvailable(dish) ? itemConfig(item, dish) : null;
+    const config = dish && (ordered || isAvailable(dish)) ? itemConfig(item, dish, ordered) : null;
     if (dish && config) lines.push({ dish, config, quantity: item.quantity });
     else skipped.add(item.name);
   }

@@ -270,6 +270,7 @@
     "openHint": "After that, the kitchen starts on it.",
     "change": "Change order",
     "changeRound": "Change round {round}",
+    "comesOff": "No longer on the menu, so it can't stay: {names}",
     "cancel": "Cancel order",
     "cancelRound": "Cancel round {round}",
     "closed": {

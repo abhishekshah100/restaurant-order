@@ -34,7 +34,7 @@ import {
 import { closeBillRequests, floorActivity } from './adminService';
 import { adminBranch, signedInAccount } from './adminSessions';
 import { kitchenNoteOf } from './orderChanges';
-import { offerLines } from './orderPricing';
+import { assertMoreOrderable, offerLines } from './orderPricing';
 import { branchOrders, madeBefore, placedOrders, rememberMade } from './orders';
 
 /*
@@ -608,13 +608,13 @@ export const editStaffRound: Handler = async (ctx, { params, body: raw, headers 
 
   // What was ordered keeps its price and offer; what's new takes today's (lib/keptPrices).
   const was = roundsOf(order).find((r) => r.number === number)?.items ?? [];
-  const items = toOrderItems(
-    billedLines(
-      keepOrderedPrices(offerLines(body, branch, { ...staff, pricedAt: now }), was, menu),
-    ),
+  const rows = keepOrderedPrices(
+    offerLines(body, branch, { ...staff, pricedAt: now }, { changing: true }),
+    was,
     menu,
-    labels.lineLabels,
   );
+  assertMoreOrderable(rows, menu);
+  const items = toOrderItems(billedLines(rows), menu, labels.lineLabels);
   const kitchenNote = kitchenNoteOf(body) || undefined;
   const rounds = roundsOf(order).map((r) =>
     r.number === number ? { ...r, items, kitchenNote } : r,

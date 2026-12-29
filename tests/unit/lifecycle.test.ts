@@ -186,5 +186,8 @@ describe('reorderLines', () => {
     // At today's menu prices, in this branch's currency.
     expect(lines[0].dish.price).toBe(160);
     expect(skipped).toEqual(['Wild Mushroom Risotto', 'Chicken Malai Tikka', 'Mystery Dish']);
+    // Changing the round they're on: what sold out since can stay.
+    const change = reorderLines(items, testMenu('ktm-thamel'), { ordered: true });
+    expect(change.skipped).toEqual(['Mystery Dish']);
   });
 });

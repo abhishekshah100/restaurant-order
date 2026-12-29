@@ -38,7 +38,7 @@ import {
   withRounds,
   withTransaction,
 } from '../tab';
-import { offerLines } from './orderPricing';
+import { assertMoreOrderable, offerLines } from './orderPricing';
 import { madeBefore, rememberMade } from './orders';
 
 /*
@@ -124,12 +124,10 @@ export function kitchenNoteOf(body: Record<string, unknown>): string {
  * a round, `was` (its items) keep the price they were ordered at (lib/keptPrices).
  */
 function itemsOf(target: Target, body: Record<string, unknown>, was: readonly OrderItem[] = []) {
-  const lines = offerLines(body, target.branch, target);
-  return toOrderItems(
-    billedLines(keepOrderedPrices(lines, was, target.menu)),
-    target.menu,
-    target.labels.lineLabels,
-  );
+  const lines = offerLines(body, target.branch, target, { changing: true });
+  const rows = keepOrderedPrices(lines, was, target.menu);
+  assertMoreOrderable(rows, target.menu);
+  return toOrderItems(billedLines(rows), target.menu, target.labels.lineLabels);
 }
 
 /** A succeeded, unused payment of this purpose for this order and amount, or 402 / 409. */

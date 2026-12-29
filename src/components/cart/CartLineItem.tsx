@@ -8,7 +8,7 @@ import { useQuickAdd } from '@/context/QuickAddContext';
 import { useCartActions } from '@/hooks/useCart';
 import { describeInstructions, describeOptions, describeOptionsShort } from '@/lib/cartLine';
 import { cx } from '@/lib/cx';
-import { keptNote, partsTotal, type KeptRow, type RowDiscount } from '@/lib/keptPrices';
+import { keptAtMost, keptNote, partsTotal, type KeptRow, type RowDiscount } from '@/lib/keptPrices';
 import { useContent, useMenu, useRegion } from '@/api/hooks';
 import { dishHref, dishImage, isCustomisable } from '@/lib/menu';
 import type { CartLine } from '@/types/cart';
@@ -43,6 +43,7 @@ export function CartLineItem({ row, discounts, variant = 'page' }: CartLineItemP
       : describeOptions(dish, line, labels);
   const instructions = describeInstructions(line);
   const kept = keptNote(row);
+  const most = keptAtMost(row, dish);
   const oneEach = parts.every((p) => p.unitPrice === parts[0].unitPrice);
   const editable = isCustomisable(dish);
 
@@ -72,6 +73,7 @@ export function CartLineItem({ row, discounts, variant = 'page' }: CartLineItemP
         {options && <p className={styles.opts}>{options}</p>}
         {instructions && variant === 'page' && <p className={styles.note}>{instructions}</p>}
         {kept && <p className={styles.opts}>{keptWords(kept, t, money)}</p>}
+        {most !== undefined && <p className={styles.opts}>{t('line.soldOut')}</p>}
         {discounts?.map((d) => (
           <p key={d.discount.id} className={styles.opts}>
             {discountWords(d, line.quantity, t, money)}
@@ -84,6 +86,7 @@ export function CartLineItem({ row, discounts, variant = 'page' }: CartLineItemP
         size={variant === 'page' ? 'sm' : 'md'}
         value={line.quantity}
         min={0}
+        max={most}
         onChange={(q) => setQuantity(line.key, q)}
         itemName={dish.name}
       />

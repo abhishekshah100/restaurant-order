@@ -5,7 +5,7 @@ import { useContent } from '@/api/hooks';
 import { Icon, Input, OptionRow, QuantityStepper, Textarea, VegMark } from '@/components/ui';
 import { lineVeg } from '@/lib/vegMarks';
 import { describeInstructions, describeOptionsShort, type CartLineLabels } from '@/lib/cartLine';
-import { keptNote, partsTotal, type KeptRow, type RowDiscount } from '@/lib/keptPrices';
+import { keptAtMost, keptNote, partsTotal, type KeptRow, type RowDiscount } from '@/lib/keptPrices';
 import type { MenuCatalog } from '@/lib/menu';
 import type { Bill } from '@/lib/pricing';
 import type { CartLine } from '@/types/cart';
@@ -30,7 +30,7 @@ const billDiscounted = (target: PadTarget) =>
  * total. An offer on (happy hour) shows on each line it covers (its price, the menu price struck
  * through) and on the bill as a discount, as the server will take it off. Changing a round, a dish
  * that keeps the price it was ordered at says so when the menu's is another now, and so does one
- * with a discount staff gave; it's said when the change takes that discount off.
+ * with a discount staff gave, or one sold out since (it can stay, not more of it); it's said when the change takes that discount off.
  */
 export function PadReview({
   target,
@@ -124,6 +124,7 @@ export function PadReview({
             const options = describeOptionsShort(dish, line, labels);
             const note = describeInstructions(line);
             const kept = keptNote(row);
+            const most = keptAtMost(row, dish);
             const { price, was } = partsTotal(row.parts);
             const given = discounts.rows[index];
             const givenMinor = given.reduce((sum, d) => sum + d.amountMinor, 0);
@@ -137,6 +138,9 @@ export function PadReview({
                   {kept && (
                     <span className={styles.lineOptions}>{keptWords(kept, cart, money)}</span>
                   )}
+                  {most !== undefined && (
+                    <span className={styles.lineOptions}>{cart('line.soldOut')}</span>
+                  )}
                   {given.map((d) => (
                     <span key={d.discount.id} className={styles.lineOptions}>
                       {discountWords(d, line.quantity, cart, money)}
@@ -147,6 +151,7 @@ export function PadReview({
                   <QuantityStepper
                     value={line.quantity}
                     min={0}
+                    max={most}
                     size="sm"
                     itemName={dish.name}
                     onChange={(next) => onQuantity(line.key, next)}
