@@ -393,7 +393,10 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 - **Blind count** (live since 2026-12-29; API and website, no migration): while a drawer
   is open, whoever counts it blind gets the day's takings without cash
   ([staff-app.md](staff-app.md#counting-the-drawer-blind), API ADR-121).
-- Batch 3 waits for approval.
+- **Petty cash** (batch 3; built 2026-12-29, not live yet; API and website, no migration): cash
+  taken out for something bought is an expense in one step ([staff-app.md](staff-app.md#petty-cash),
+  API ADR-122).
+- The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08
 since 2026-12-18 (migration `20270101090000_repeat_keys`): an added round, a refund or a cash entry

@@ -1,6 +1,8 @@
 import { apiGet, apiPatch, apiPost, backendBlob } from '../client';
 import type {
   AddExpenseRequest,
+  DrawerExpenseOptions,
+  DrawerExpenseRequest,
   EditExpenseRequest,
   Expense,
   ExpenseCategoriesResponse,
@@ -20,6 +22,10 @@ export const expensesApi = {
     apiGet<ExpensesResponse>(`${expenses(branchId)}${searchOf({ ...filter })}`, bearer(token)),
   addExpense: (token: string, branchId: string, body: AddExpenseRequest) =>
     apiPost<Expense>(expenses(branchId), body, bearer(token)),
+  drawerExpenseOptions: (token: string, branchId: string) =>
+    apiGet<DrawerExpenseOptions>(`${expenses(branchId)}/from-drawer`, bearer(token)),
+  addDrawerExpense: (token: string, branchId: string, body: DrawerExpenseRequest) =>
+    apiPost<Expense>(`${expenses(branchId)}/from-drawer`, body, bearer(token)),
   editExpense: (token: string, branchId: string, id: string, body: EditExpenseRequest) =>
     apiPatch<Expense>(`${expenses(branchId)}/${seg(id)}`, body, bearer(token)),
   cancelExpense: (token: string, branchId: string, id: string, reason: string) =>

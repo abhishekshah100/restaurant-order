@@ -99,6 +99,8 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['POST', 'admin/branches/:branchId/expenses'],
   ['PATCH', 'admin/branches/:branchId/expenses/:id'],
   ['POST', 'admin/branches/:branchId/expenses/:id/cancel'],
+  ['GET', 'admin/branches/:branchId/expenses/from-drawer'],
+  ['POST', 'admin/branches/:branchId/expenses/from-drawer'],
   ['GET', 'admin/branches/:branchId/expenses/categories'],
   ['POST', 'admin/branches/:branchId/expenses/categories'],
   ['PATCH', 'admin/branches/:branchId/expenses/categories/:id'],

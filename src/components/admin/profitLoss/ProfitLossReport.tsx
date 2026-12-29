@@ -317,6 +317,7 @@ function Statement({ data, compared, paper }: SectionProps) {
 const GAPS: ReadonlySet<ProfitCheck['key']> = new Set([
   'noFood',
   'noRunning',
+  'onlyDrawer',
   'absent',
   'lowFood',
   'unpriced',

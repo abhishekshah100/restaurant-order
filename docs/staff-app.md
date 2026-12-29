@@ -1197,6 +1197,16 @@ package has the **Cash register** feature (`cashRegister`, 2026-12-02: not in Ba
 owner can tick it for any client). Without it the page, its menu link and the `cash.*`
 permissions are hidden, and Collect takes cash with no drawer.
 
+### Petty cash
+
+**Take cash out › Bought something** asks what it bought: an expense category (what this drawer pays
+for most first) or **Food for the kitchen**. A category makes an expense paid from the drawer, today,
+in the same step (`CashMoveDialog`, backend ADR-122), so it counts in Profit & loss and nobody types
+it again; who was paid and a note are optional. For everyone who runs the drawer; they see only the
+names, and a manager corrects or cancels it in Expenses. Where stock counts the food, food stays cash
+taken out and the dialog says to add it in Purchases; without Inventory it's an expense (Food). A
+package without Expenses keeps **Bought supplies**, cash taken out only.
+
 ## Expenses
 
 What the restaurant pays for besides stock: rent, electricity, salaries, repairs. Sidebar **Money ›
@@ -1480,7 +1490,7 @@ role only, until it's ticked for another role), where the package has **Expenses
 - **No profit without costs:** until food and running costs both have something recorded, it says "No
   figure yet" and what to record.
 - **Check these first** (`profitChecks`): only what applies, each with a link to the page that fixes it:
-  nothing recorded for a cost, a month still running, a cost the month before had, food cost under half
+  nothing recorded for a cost, only small costs paid from the drawer, a month still running, a cost the month before had, food cost under half
   the branch's target, deliveries without a price, dishes without a recipe and ingredients without a
   cost (food used), cash paid out by hand, unpaid bills, the drawer's difference.
 - **On paper:** print and PDF as in Sales, the statement on one page when it fits and cut only between

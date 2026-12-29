@@ -143,9 +143,10 @@ export function useProfitLossText(days: DayRange) {
             source: basis === 'used' ? source('inventory', stockTabPath('today')) : purchases,
           };
         case 'noRunning':
+        case 'onlyDrawer':
           return {
-            title: t('adminProfitLoss.checks.noRunning.title'),
-            body: t('adminProfitLoss.checks.noRunning.body'),
+            title: t(`adminProfitLoss.checks.${check.key}.title`),
+            body: t(`adminProfitLoss.checks.${check.key}.body`),
             source: expenses,
           };
         case 'unfinished':

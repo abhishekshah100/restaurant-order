@@ -100,3 +100,26 @@ export interface EditExpenseRequest {
 export interface AddExpenseRequest extends EditExpenseRequest {
   entryId: string;
 }
+
+/**
+ * GET …/expenses/from-drawer (`cash.manage`): what cash taken out of the drawer can be for, the
+ * ones it pays for most first. Kitchen food is counted by `stock` (recorded as cash taken out) or,
+ * without it, as an `expense`.
+ */
+export interface DrawerExpenseOptions {
+  categories: { id: string; name: string }[];
+  food: 'stock' | 'expense';
+}
+
+/**
+ * POST …/expenses/from-drawer (`cash.manage`): bought today with cash from the open drawer, for a
+ * category or `food` (backend ADR-122). 409 `register_closed`, `entry_changed`.
+ */
+export interface DrawerExpenseRequest {
+  entryId: string;
+  amount: Price;
+  categoryId?: string;
+  food?: true;
+  paidTo?: string;
+  note?: string;
+}

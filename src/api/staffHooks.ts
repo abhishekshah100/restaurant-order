@@ -439,6 +439,18 @@ export function useExpenses(
   });
 }
 
+/** GET …/expenses/from-drawer: what cash taken out can be for; not asked while `enabled` is false. */
+export const useDrawerExpenseOptions = (branchId: string | undefined, enabled: boolean) => {
+  const token = useAdminToken();
+  return useQuery({
+    queryKey: ['admin', 'expenses', branchId, 'from-drawer', token] as const,
+    queryFn:
+      token && branchId && enabled ? () => api.drawerExpenseOptions(token, branchId) : skipToken,
+    // Without an answer cash is still taken out as before: no waiting for tries.
+    retry: false,
+  });
+};
+
 /** GET …/expenses/categories: the restaurant's own list, hidden ones too. Backend only. */
 export const useExpenseCategories = (branchId: string | undefined, enabled = true) =>
   useQuery({ ...expenseCategoriesQuery(useAdminToken(), branchId), enabled });

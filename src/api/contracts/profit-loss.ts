@@ -92,6 +92,8 @@ export interface ProfitLossReport {
     unpaid: { count: number; amount: Price };
     /** Cash staff paid out of the drawer for supplies or other reasons: in no cost here. */
     paidOut: { count: number; amount: Price };
+    /** Every running cost was paid from the cash drawer: the big bills may be missing. */
+    onlyDrawerCosts?: boolean;
     /** What closed drawers held against what they should have (short: negative). */
     drawerDifference: Price;
     /** Deliveries with a price still to confirm. */

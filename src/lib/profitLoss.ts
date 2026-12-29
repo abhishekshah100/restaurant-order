@@ -217,7 +217,7 @@ export function profitLines(
 
 export type ProfitCheck =
   /** A cost nothing was recorded for: no profit figure without it. */
-  | { key: 'noFood' | 'noRunning' }
+  | { key: 'noFood' | 'noRunning' | 'onlyDrawer' }
   | { key: 'unfinished' }
   /** Costs the months before had and these days don't, the largest first. */
   | { key: 'absent'; categories: { name: string; amount: number }[] }
@@ -243,6 +243,7 @@ export function profitChecks(
   const list: ProfitCheck[] = [];
   if (now.missing.includes('food')) list.push({ key: 'noFood' });
   if (now.missing.includes('running')) list.push({ key: 'noRunning' });
+  if (now.checks.onlyDrawerCosts) list.push({ key: 'onlyDrawer' });
   if (now.unfinished) list.push({ key: 'unfinished' });
 
   if (before && running.recorded) {

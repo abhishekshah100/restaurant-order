@@ -2049,6 +2049,11 @@
       "titleOut": "Take cash out of the drawer",
       "amount": "How much?",
       "reason": "What is it for?",
+      "bought": "Bought something",
+      "item": "What did it buy?",
+      "food": "Food for the kitchen",
+      "foodHint": "Add the food in Purchases too, so stock and food cost are right.",
+      "paidTo": "Who was paid",
       "note": "Note",
       "notePlaceholder": "For example: milk and bread from the shop",
       "confirmIn": "Add {amount}",
@@ -2213,6 +2218,7 @@
     },
     "errors": {
       "amount": "Enter an amount above 0.",
+      "item": "Choose what it bought.",
       "reason": "Pick what it is for.",
       "why": "Write why this entry is wrong.",
       "drawer": "Enter the cash in the drawer (0 if it's empty), or count the notes.",
@@ -8272,6 +8278,10 @@
         "title": "No running costs recorded",
         "body": "Add rent, salaries, electricity and your other bills for these days."
       },
+      "onlyDrawer": {
+        "title": "Only small drawer costs are recorded",
+        "body": "Add rent, salaries and your other bills for these days."
+      },
       "unfinished": {
         "title": "Not finished yet",
         "body": "These days run up to today. Rent, salaries and other bills may still be missing."
@@ -8309,7 +8319,7 @@
       },
       "paidOut": {
         "title": "{amount} was taken out of the drawer by hand",
-        "body": "It isn't counted here. If it paid for something that isn't recorded yet, add it in Expenses as Other cash, so the drawer isn't reduced twice."
+        "body": "It isn't counted here. If it paid for something that isn't recorded yet, add it in Expenses as Other cash, so the drawer isn't reduced twice. Kitchen food goes in Purchases instead."
       },
       "unpaid": {
         "title": {

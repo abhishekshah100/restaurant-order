@@ -3,7 +3,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAdminToken } from '@/hooks/useAdminSession';
 import { ApiError, isApiError } from '../client';
-import type { AddExpenseRequest, EditExpenseRequest, PaymentProofRequest } from '../contracts';
+import type {
+  AddExpenseRequest,
+  DrawerExpenseRequest,
+  EditExpenseRequest,
+  PaymentProofRequest,
+} from '../contracts';
 import { api } from '../endpoints';
 import { branchOf, refreshAfter } from '../refreshAfter';
 import { requireToken } from './shared';
@@ -27,6 +32,13 @@ function useExpenseMutation<V extends { branchId: string }, R>(
 export const useAddExpense = () =>
   useExpenseMutation((token, { branchId, body }: { branchId: string; body: AddExpenseRequest }) =>
     api.addExpense(token, branchId, body),
+  );
+
+/** POST …/expenses/from-drawer */
+export const useAddDrawerExpense = () =>
+  useExpenseMutation(
+    (token, { branchId, body }: { branchId: string; body: DrawerExpenseRequest }) =>
+      api.addDrawerExpense(token, branchId, body),
   );
 
 /** One of several expenses sent: saved, or what stopped it. */

@@ -1923,7 +1923,12 @@ One drawer per branch. Backend only. Types in
 ## Expenses
 
 Backend only. Types in [`contracts/expenses.ts`](../src/api/contracts/expenses.ts). `…` stands for
-`/admin/branches/:branchId/expenses`. All need `expenses.manage` and the `expenses` feature.
+`/admin/branches/:branchId/expenses`. All need the `expenses` feature, and
+`expenses.manage` except `…/from-drawer` (`cash.manage`, backend ADR-122): `GET` answers
+`{ categories: [{ id, name }], food: 'stock' | 'expense' }`; `POST` `{ entryId, amount,
+categoryId | food: true, paidTo?, note? }` records an expense of today and takes its cash out of the
+open drawer (201 → `Expense`; 400 `food` where stock counts it, 409 `register_closed`,
+`entry_changed`).
 
 | Method | Path               | What it does                                                                |
 | ------ | ------------------ | --------------------------------------------------------------------------- |

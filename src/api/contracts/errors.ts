@@ -1,5 +1,6 @@
 import type { Reservation } from '@/types/admin';
 import type { Price } from '@/types/menu';
+import type { Expense } from './expenses';
 import type { SetupIssue } from './dev-setup';
 
 /*
@@ -278,6 +279,8 @@ export interface ApiErrorBody {
   tables?: TableInUse[];
   /** entry_changed: what the refund, or the cash in or out, was recorded with. */
   amount?: Price;
+  /** entry_changed: the expense, as it was recorded. */
+  expense?: Pick<Expense, 'amount'>;
   /** payment_exceeds: what the supplier is owed for what the payment is for. */
   owed?: Price;
   /** bill_open: what the table still owes. bill_changed: what's due now (not what was shown). */

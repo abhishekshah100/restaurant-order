@@ -297,6 +297,13 @@ describe('check these first', () => {
     expect(list.at(-1)).toEqual({ key: 'drawer', amount: -40 });
   });
 
+  it('says when only small drawer costs are recorded, so the profit is not trusted', () => {
+    const only = report();
+    const list = profitChecks({ ...only, checks: { ...only.checks, onlyDrawerCosts: true } });
+    expect(keys(list)).toContain('onlyDrawer');
+    expect(keys(profitChecks(only))).not.toContain('onlyDrawer');
+  });
+
   it('names the costs the month before had and this one has not', () => {
     const before = report({
       running: {
