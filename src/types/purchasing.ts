@@ -102,7 +102,10 @@ interface ReceiptLineView {
   price?: number;
   expectedPrice?: number;
   taxRate: number;
+  /** Far above the expected price, and nobody has accepted it. */
   flagged?: boolean;
+  /** That far above, and accepted: when, and by whom. */
+  accepted?: { at: string; by?: string };
   pricePending: boolean;
   /** Items that track expiry: the batch's last good day and the supplier's code. */
   expiresOn?: string;

@@ -16,6 +16,8 @@ import type { Receipt, ReturnReason } from '@/types/purchasing';
 import { hasFeature } from '@/lib/adminPlan';
 import { DateInput } from '../DateInput';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { AcceptPriceButton } from './AcceptPriceButton';
+import { PriceNote } from './PriceNote';
 import { Qty } from './Qty';
 import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
@@ -169,9 +171,17 @@ function ReturnForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void 
 
 /**
  * Prices to confirm (counted at the door without them) or put right: each item's price per pack,
- * with what was expected; only what changed is saved.
+ * with what was expected, and how far above it a typed one is; only what changed is saved.
  */
-function PricesForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void }) {
+function PricesForm({
+  receipt,
+  alert,
+  onDone,
+}: {
+  receipt: Receipt;
+  alert: number | undefined;
+  onDone: () => void;
+}) {
   const t = useContent('common');
   const { branch } = useAdminWorkspace();
   const text = usePurchasingText();
@@ -219,6 +229,7 @@ function PricesForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void 
                   .filter(Boolean)
                   .join(' · ')}
               </span>
+              <PriceNote typed={prices[l.id] ?? ''} expected={l.expectedPrice} alert={alert} />
             </span>
             <Input
               id={`price-${l.id}`}
@@ -244,26 +255,26 @@ function PricesForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void 
           onClick={() => {
             setTried(true);
             if (!valid) return;
-            confirm.mutate(
-              {
+            // The new prices start the form afresh: the promise still answers, for the message.
+            void confirm
+              .mutateAsync({
                 branchId: branch.id,
                 id: receipt.id,
                 lines: changed.map((l) => ({
                   lineId: l.id,
                   price: parseCost(prices[l.id] ?? '') ?? 0,
                 })),
-              },
-              {
-                onSuccess: () => {
+              })
+              .then(
+                () => {
                   showToast(t('adminPurchasing.receipts.pricesSaved'), { tone: 'success' });
                   onDone();
                 },
-                onError: (error) =>
+                (error: unknown) =>
                   showToast(failedMessage(t, error, t('adminInventory.errors.failed')), {
                     tone: 'error',
                   }),
-              },
-            );
+              );
           }}
         >
           {t('adminPurchasing.receipts.confirmPrices')}
@@ -367,8 +378,9 @@ function BillForm({ receipt, onDone }: { receipt: Receipt; onDone: () => void })
  * One delivery: from whom, against which order, when and who took it in, the bill's number and
  * photo; each item with what came, what was refused (and why) and sent back, its price (flagged
  * when far above what was expected, or still to confirm); the total. Managers confirm or correct
- * prices (opened by itself while some are to confirm) and send items back; where supplier payments
- * are tracked, its bill (total, day to pay) too.
+ * prices (opened by itself while some are to confirm), accept a raised one (it then says by whom,
+ * and what was expected) and send items back; where supplier payments are tracked, its bill
+ * (total, day to pay) too.
  */
 export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useContent('common');
@@ -379,7 +391,8 @@ export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void
   const receipt = useReceipt(branch.id, id).data;
   const manage = can('purchase.manage');
   // Where supplier payments are tracked, its bill can be put right.
-  const tracked = usePurchaseOrders(branch.id, {}).data?.paymentsFrom !== undefined;
+  const settings = usePurchaseOrders(branch.id, {}).data;
+  const tracked = settings?.paymentsFrom !== undefined;
   const setsBill = tracked && can('purchase.pay', 'purchase.manage');
   const [mode, setMode] = useState<'view' | 'prices' | 'return' | 'bill' | null>(null);
   const pending = receipt?.lines.some((l) => l.pricePending) ?? false;
@@ -475,6 +488,7 @@ export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void
             <PricesForm
               key={receipt.lines.map((l) => l.price).join()}
               receipt={receipt}
+              alert={settings?.priceAlert}
               onDone={() => setMode('view')}
             />
           )}
@@ -513,6 +527,15 @@ export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void
                             })}
                           </span>
                         )}
+                        {l.accepted && (
+                          <span className={styles.rowMeta}>
+                            {t('adminPurchasing.receipts.accepted', {
+                              expected: text.money(l.expectedPrice ?? 0),
+                              name: l.accepted.by ?? '—',
+                              date: clock.date(l.accepted.at),
+                            })}
+                          </span>
+                        )}
                       </td>
                       <td className={styles.num}>{text.packs(l.quantity, l.pack)}</td>
                       {receipt.total !== undefined && (
@@ -524,6 +547,14 @@ export function ReceiptDialog({ id, onClose }: { id: string; onClose: () => void
                                 expected: text.money(l.expectedPrice ?? 0),
                               })}
                             </span>
+                          )}
+                          {l.flagged && manage && (
+                            <AcceptPriceButton
+                              receiptId={receipt.id}
+                              lineId={l.id}
+                              name={l.name}
+                              price={l.price ?? 0}
+                            />
                           )}
                           {l.pricePending && (
                             <span className={styles.badge} data-tone="warn">

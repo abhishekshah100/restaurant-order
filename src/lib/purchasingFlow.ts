@@ -24,6 +24,21 @@ export const RETURN_REASONS: readonly ReturnReason[] = [
   'other',
 ];
 
+/**
+ * How far above the expected price a typed one is, in percent, once that's more than the branch's
+ * price warning; null below it, or with no price to compare with. `double`: twice as much or more,
+ * which is often a typing mistake (restaurant-backend › purchasing-rules, ADR-129).
+ */
+export function priceRise(
+  price: number | null,
+  expected: number | undefined,
+  alert: number | undefined,
+): { percent: number; double: boolean } | null {
+  if (price === null || !expected || alert === undefined) return null;
+  if (price <= expected * (1 + alert / 100)) return null;
+  return { percent: Math.round((price / expected - 1) * 100), double: price >= expected * 2 };
+}
+
 /** The list's views: what needs doing (approve or send), what's on its way, what's over. */
 export type OrderView = 'todo' | 'waiting' | 'done' | 'all';
 export const ORDER_VIEWS: readonly OrderView[] = ['todo', 'waiting', 'done', 'all'];

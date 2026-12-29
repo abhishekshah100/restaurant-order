@@ -201,6 +201,8 @@ export type ApiErrorCode =
   | 'supplier_in_use'
   /** 409: an item sent with `keepPack` isn't on the supplier's list any more (`ingredients`). */
   | 'supplier_item_gone'
+  /** 409: the delivered price isn't the one shown any more, or is still to confirm. */
+  | 'price_changed'
   /** 409: nothing the supplier sells is low. */
   /** 403: the restaurant doesn't have this feature (`feature`): the platform switches it on. */
   | 'feature_disabled'

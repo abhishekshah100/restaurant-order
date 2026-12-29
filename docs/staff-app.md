@@ -1457,9 +1457,9 @@ batches are written off with one tap, never automatically.
   (`deliveriesPath`, up to 92 days). Backend only, and only while inventory is on.
 - **Components:** [`src/components/admin/purchasing/`](../src/components/admin/purchasing/):
   `Purchasing`, `TodayTab`, `OrdersTab`, `OrderEditor`, `OrderDialog`, `ReceiptsTab`,
-  `ReceiveDialog`, `ReceiptDialog`, `SuppliersTab`, `SupplierDialog`, `SettingsDialog`, `OrderPrint`,
-  `useSendOrder`, `PaymentsTab`, `SupplierAccountDialog`, `PaySupplierDialog`, `AccountForms`,
-  `usePaymentsExcel`. Logic in [`src/lib/purchasingFlow.ts`](../src/lib/purchasingFlow.ts),
+  `ReceiveDialog`, `ReceiptDialog`, `AcceptPriceButton`, `PriceNote`, `SuppliersTab`,
+  `SupplierDialog`, `SettingsDialog`, `OrderPrint`, `useSendOrder`, `PaymentsTab`,
+  `SupplierAccountDialog`, `PaySupplierDialog`, `AccountForms`, `usePaymentsExcel`. Logic in [`src/lib/purchasingFlow.ts`](../src/lib/purchasingFlow.ts),
   [`src/lib/purchasingToday.ts`](../src/lib/purchasingToday.ts) and
   [`src/lib/supplierPayments.ts`](../src/lib/supplierPayments.ts).
 
@@ -1484,6 +1484,17 @@ Tabs:
   deliveries with badges (price to confirm, refused, returned, bill photo), then **returns** to
   suppliers. The kitchen receives deliveries too (`purchase.receive`), without prices: ordered items
   take the order's prices, anything else waits for a manager.
+- **Prices to check** (Today and Deliveries, `purchase.manage`; 2026-12-29, API ADR-129): prices to
+  confirm, and those further above the expected one than the branch's price warning.
+  - **Accept price** (`AcceptPriceButton`, on the row and in the delivery) says a raised one is right:
+    one tap, with Undo, and no amount changes. Corrected by someone just before, it isn't accepted
+    and the list shows the new price. A double tap accepts one: the next item has then just moved up
+    under the finger (`DOUBLE_TAP_MS` from the server's answer).
+  - A price typed from the bill by someone who buys isn't asked about again: while they type,
+    `PriceNote` says how far above the expected one it is. From double on it's asked about all the
+    same, as that's often a typing mistake.
+  - The delivery keeps "Up from … · accepted by …, and when", and its badge "Price went up" turns
+    from red to blue. An item ordered without a price has nothing to compare with.
 - **Suppliers:** cards with call and WhatsApp; Details and What they sell (searchable, pack,
   price, preferred supplier). With Inventory Advanced, Details has **Add to other branches**
   (`CopySupplierDialog`): tick branches in the same currency where you manage buying; the

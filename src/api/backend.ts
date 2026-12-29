@@ -171,6 +171,7 @@ const BACKEND_ROUTES: readonly (readonly [HttpMethod, string])[] = [
   ['POST', 'admin/branches/:branchId/purchasing/receipts'],
   ['GET', 'admin/branches/:branchId/purchasing/receipts/:id'],
   ['POST', 'admin/branches/:branchId/purchasing/receipts/:id/prices'],
+  ['PATCH', 'admin/branches/:branchId/purchasing/receipts/:id/prices'],
   ['GET', 'admin/branches/:branchId/purchasing/price-changes'],
   ['PATCH', 'admin/branches/:branchId/purchasing/receipts/:id/bill'],
   ['PATCH', 'admin/branches/:branchId/purchasing/returns/:id/credit'],

@@ -10,6 +10,7 @@ import type { Receipt } from '@/types/purchasing';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { InfoTip } from '../inventory/InfoTip';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { AcceptPriceButton } from './AcceptPriceButton';
 import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
 
@@ -39,6 +40,8 @@ export function ReceiptsTab({ today, onOpen }: { today: string; onOpen: (id: str
     const returned = r.lines.some((l) => l.returned > 0);
     const pending = r.lines.some((l) => l.pricePending);
     const flagged = r.lines.some((l) => l.flagged);
+    // Accepted, so nothing to do: still said, for whoever looks through the deliveries.
+    const accepted = r.lines.some((l) => l.accepted);
     return (
       <span className={styles.badges}>
         {pending && (
@@ -46,8 +49,8 @@ export function ReceiptsTab({ today, onOpen }: { today: string; onOpen: (id: str
             {t('adminPurchasing.receipts.toConfirm')}
           </span>
         )}
-        {flagged && !pending && (
-          <span className={styles.badge} data-tone="err">
+        {(flagged || accepted) && !pending && (
+          <span className={styles.badge} data-tone={flagged ? 'err' : 'info'}>
             {t('adminPurchasing.receipts.priceUp')}
           </span>
         )}
@@ -116,6 +119,14 @@ export function ReceiptsTab({ today, onOpen }: { today: string; onOpen: (id: str
                           expected: text.money(c.expectedPrice ?? 0),
                         })}
                   </span>
+                  {c.flagged && (
+                    <AcceptPriceButton
+                      receiptId={c.receiptId}
+                      lineId={c.lineId}
+                      name={c.name}
+                      price={c.price}
+                    />
+                  )}
                 </span>
               </li>
             ))}

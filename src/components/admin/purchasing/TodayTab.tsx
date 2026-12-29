@@ -21,6 +21,7 @@ import { suppliersToPay } from '@/lib/supplierPayments';
 import type { PurchaseOrder } from '@/types/purchasing';
 import { InfoTip } from '../inventory/InfoTip';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { AcceptPriceButton } from './AcceptPriceButton';
 import { useEntryIds } from './useEntryIds';
 import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
@@ -50,8 +51,9 @@ export interface TodayActions {
  * steps (ingredients in Inventory, a supplier, what they sell, a first order) with the next one
  * to do. Then, as cards: what's running low by supplier (one tap makes the order, quantities
  * filled in), orders to approve, to send, arriving today, late or sent without a day (to
- * receive), delivered prices to check and suppliers to pay (late or within a week); each opens
- * where it's dealt with. "All caught up" when nothing waits.
+ * receive), delivered prices to check (a raised one is accepted here, in one tap) and suppliers to
+ * pay (late or within a week); each opens where it's dealt with. "All caught up" when nothing
+ * waits.
  */
 export function TodayTab(actions: TodayActions) {
   const t = useContent('common');
@@ -329,7 +331,16 @@ export function TodayTab(actions: TodayActions) {
                     .join(' · ')}
                 </span>
               </button>
-              <Icon name="chev" size="sm" className={styles.rowChev} />
+              {p.flagged ? (
+                <AcceptPriceButton
+                  receiptId={p.receiptId}
+                  lineId={p.lineId}
+                  name={p.name}
+                  price={p.price}
+                />
+              ) : (
+                <Icon name="chev" size="sm" className={styles.rowChev} />
+              )}
             </li>
           ))}
         </ul>

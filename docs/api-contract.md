@@ -2168,7 +2168,7 @@ Backend only. Types in [`src/types/purchasing.ts`](../src/types/purchasing.ts), 
 | Suppliers       | `GET` and `POST …/suppliers`, `PATCH` and `DELETE …/suppliers/:id`, `PATCH …/suppliers/:id/items` |
 | Purchase orders | `GET` and `POST …/orders`, `GET` and `PATCH …/orders/:id`, `POST …/orders/:id/:step`              |
 | Deliveries      | `GET` and `POST …/receipts`, `GET …/receipts/:id`, `POST …/receipts/:id/prices`                   |
-| Prices          | `GET …/price-changes`                                                                             |
+| Prices          | `GET …/price-changes`, `PATCH …/receipts/:id/prices` (a raised price accepted)                    |
 | Returns         | `GET` and `POST …/returns`                                                                        |
 | Invoice photos  | `POST …/proofs`, `GET …/proofs/:key` (bytes)                                                      |
 | Settings        | `PATCH …/settings`                                                                                |
@@ -2182,12 +2182,22 @@ yet are added (`merged: true`). Preferred only where no other supplier is. 400 n
 staff member can't manage buying.
 
 Errors: `po_not_editable` and `po_closed` (`status`), `po_not_approved`, `return_exceeds`
-(`lines`), `supplier_in_use` (`orders`), `supplier_item_gone` (`ingredients`).
+(`lines`), `supplier_in_use` (`orders`), `supplier_item_gone` (`ingredients`), `price_changed`.
 `PATCH …/suppliers/:id/items` replaces the whole list. An item nobody changed is sent with
 `keepPack: true` and no `packId` or `unit`: its pack stays as kept, whatever its name or size, and
 so does its price when `price` is left out. If it's no longer on the list, the save is refused with
 `supplier_item_gone`. Correcting a delivery's price (`POST …/receipts/:id/prices`) moves the
 supplier's price only for their newest delivery of that item, in the pack size on their list.
+
+A delivered line is `flagged` when its price is more than `priceAlert` percent above
+`expectedPrice` and nobody has accepted it; `price-changes` lists those of the last 90 days with the
+ones to confirm. `PATCH …/receipts/:id/prices` `{ lineId, price, accepted }` (`purchase.manage`)
+accepts one, or puts it back (`accepted: false`), and answers the delivery: the line then has
+`accepted: { at, by? }` instead. `price` is the one shown: `409 price_changed` when it's another by
+now, or still to confirm. Typed by someone with `purchase.manage` (receiving, or `POST
+…/prices`), a price under double the expected one is accepted as it's saved. `expectedPrice` is
+left out for an item ordered without a price: nothing to compare with (ADR-129).
+
 A delivery puts stock in at once (weighted average cost).
 Supplier lists fill themselves: an item ordered at a price (`POST`/`PATCH …/orders`) that the
 supplier's list lacks joins it at that price and pack; a delivery keeps each listed price current.

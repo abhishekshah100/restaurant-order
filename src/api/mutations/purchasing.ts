@@ -6,6 +6,7 @@ import type {
   BillInput,
   OrderInput,
   PurchasingSettings,
+  Receipt,
   ReceiptInput,
   ReturnInput,
   SupplierInput,
@@ -15,6 +16,7 @@ import type {
 import type { PaymentProofRequest } from '../contracts';
 import { api } from '../endpoints';
 import { branchOf, refreshAfter } from '../refreshAfter';
+import { priceChangesQuery, receiptQuery } from '../staffQueries';
 import { requireToken } from './shared';
 
 /* ---------- Purchasing ---------- */
@@ -99,10 +101,47 @@ export function useReceive() {
   });
 }
 
+/**
+ * A delivery's prices changed or accepted: the server's answer shows at once, and what's settled in
+ * it leaves Prices to check; everything loads again behind it.
+ */
+function useDeliveryPrices<V extends { branchId: string }>(
+  call: (token: string, variables: V) => Promise<Receipt>,
+) {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: (variables: V) => call(requireToken(token), variables),
+    onSuccess: (receipt, { branchId }) => {
+      const toCheck = receipt.lines.filter((l) => l.flagged || l.pricePending).map((l) => l.id);
+      client.setQueryData(receiptQuery(token, branchId, receipt.id).queryKey, receipt);
+      client.setQueryData(
+        priceChangesQuery(token, branchId).queryKey,
+        (list) =>
+          list && {
+            changes: list.changes.filter(
+              (c) => c.receiptId !== receipt.id || toCheck.includes(c.lineId),
+            ),
+          },
+      );
+    },
+    onSettled: (_data, _error, { branchId }) => {
+      void refreshAfter(client, 'purchasingChanged', branchId);
+    },
+  });
+}
+
 export const useConfirmPrices = () =>
-  usePurchasingMutation(
+  useDeliveryPrices(
     (token, v: { branchId: string; id: string; lines: { lineId: string; price: number }[] }) =>
       api.confirmPrices(token, v.branchId, v.id, v.lines),
+  );
+
+/** A raised price accepted, or put back (Undo). */
+export const useAcceptPrice = () =>
+  useDeliveryPrices(
+    (token, v: { branchId: string; id: string; body: Parameters<typeof api.acceptPrice>[3] }) =>
+      api.acceptPrice(token, v.branchId, v.id, v.body),
   );
 
 export const useCreatePurchaseReturn = () =>

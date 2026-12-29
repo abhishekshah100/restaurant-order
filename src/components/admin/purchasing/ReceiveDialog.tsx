@@ -22,6 +22,7 @@ import { Qty } from './Qty';
 import { usePurchasingText } from './usePurchasingText';
 import { NewIngredientButton } from '../inventory/NewIngredientButton';
 import { NewSupplierButton } from './NewSupplierButton';
+import { PriceNote } from './PriceNote';
 import styles from './Purchasing.module.css';
 import { ReceivePicker } from './ReceivePicker';
 import { RETURN_REASONS } from '@/lib/purchasingFlow';
@@ -79,7 +80,8 @@ const orderLines = (order: PurchaseOrder): Line[] =>
  * first), or something bought without an order. Against an order, its items as a checklist,
  * ticked as ordered (untick what didn't come; "Everything came as ordered" ticks them all again);
  * an item that was different says how many came (more than is still to come is pointed out),
- * how many were refused at the door and why (reason chips), and the price on the bill. Without
+ * how many were refused at the door and why (reason chips), and the price on the bill (how far
+ * above the expected one it is, when that's a lot). Without
  * an order: the supplier, then how many of each of their items came, and anything else. Then a
  * photo of the supplier's bill (a big button), with its number and a note under "More". Items
  * that track expiry ask for their last good day (filled from their shelf life). The orders are
@@ -359,6 +361,9 @@ export function ReceiveDialog({
             />
           )}
         </div>
+        {prices && (
+          <PriceNote typed={l.price} expected={l.expectedPrice} alert={purchasing?.priceAlert} />
+        )}
         {rejected > 0 && (
           <div
             className={styles.reasons}

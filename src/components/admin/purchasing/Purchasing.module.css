@@ -633,9 +633,13 @@ button.rowMain:hover .rowTitle {
   vertical-align: top;
 }
 
-.table td:first-child {
-  display: grid;
-  gap: 2px;
+/* One under the other, in a cell as tall as its row. */
+.table td:first-child > span {
+  display: block;
+}
+
+.table td:first-child > span + span {
+  margin-top: 2px;
 }
 
 .num {
@@ -1130,6 +1134,10 @@ button.rowMain:hover .rowTitle {
   margin-top: 4px;
   display: flex;
   margin-left: auto;
+}
+
+.table .badge + button {
+  margin-top: 6px;
 }
 
 .priceSide {

@@ -5,6 +5,7 @@ import {
   lowSuggestions,
   matchesOrder,
   nextAction,
+  priceRise,
   progressOf,
   supplierItemInput,
   viewCounts,
@@ -141,6 +142,29 @@ describe('changing an order', () => {
       { ingredientId: 'milk', measure: 'l', quantity: 6 },
       { ingredientId: 'ghee', measure: '', quantity: 10 },
     ]);
+  });
+});
+
+describe('a price typed from the bill', () => {
+  it('says how far above the expected one it is, past the branch’s warning', () => {
+    expect(priceRise(462, 420, 10)).toBeNull();
+    expect(priceRise(463, 420, 10)).toEqual({ percent: 10, double: false });
+    expect(priceRise(500, 420, 10)).toEqual({ percent: 19, double: false });
+    expect(priceRise(500, 420, 20)).toBeNull();
+    expect(priceRise(400, 420, 10)).toBeNull();
+  });
+
+  it('asks for another look from double on', () => {
+    expect(priceRise(839.99, 420, 10)).toMatchObject({ double: false });
+    expect(priceRise(840, 420, 10)).toEqual({ percent: 100, double: true });
+    expect(priceRise(4200, 420, 10)).toEqual({ percent: 900, double: true });
+  });
+
+  it('says nothing with no price to compare with, or none typed yet', () => {
+    expect(priceRise(500, undefined, 10)).toBeNull();
+    expect(priceRise(500, 0, 10)).toBeNull();
+    expect(priceRise(null, 420, 10)).toBeNull();
+    expect(priceRise(500, 420, undefined)).toBeNull();
   });
 });
 

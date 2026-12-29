@@ -93,6 +93,13 @@ export const purchasingApi = {
       { lines },
       bearer(token),
     ),
+  /** A raised price said to be right, or put back (Undo); `price` is the one on the screen. */
+  acceptPrice: (
+    token: string,
+    branchId: string,
+    id: string,
+    body: { lineId: string; price: number; accepted: boolean },
+  ) => apiPatch<Receipt>(`${purchasing(branchId)}/receipts/${seg(id)}/prices`, body, bearer(token)),
   priceChanges: (token: string, branchId: string) =>
     apiGet<PriceChangesResponse>(`${purchasing(branchId)}/price-changes`, bearer(token)),
   purchaseReturns: (token: string, branchId: string, range: { from?: string; to?: string }) =>

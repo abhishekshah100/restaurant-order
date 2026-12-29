@@ -416,6 +416,10 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 - **An advance isn't refunded or kept by one wrong tap** (built and released 2026-12-29; website
   only): before a seated party has paid a bill, **Refund or keep it** asks first
   ([staff-app.md](staff-app.md), Deposits).
+- **A supplier's new price can be accepted** (built 2026-12-29, not released yet; migration
+  `20270104090000_delivery_price_accepted` first, then API, then website): one tap takes it off
+  Prices to check, and a price a manager types from the bill isn't asked about again
+  ([staff-app.md](staff-app.md), Purchasing; API ADR-129).
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08
