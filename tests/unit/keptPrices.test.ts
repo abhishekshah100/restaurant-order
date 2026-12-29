@@ -167,6 +167,19 @@ describe('a discount staff gave on a dish of the round', () => {
     expect(keptNote(row)).toBeNull();
   });
 
+  it('counts a second one on what the first left, never past what the dish costs', () => {
+    const items = [item('dahi-kebab', 1, 250)];
+    const off = (...all: ({ percent: number } | { amount: number })[]) =>
+      kept(
+        [line('dahi-kebab', 1)],
+        items,
+        all.map((o, i) => ({ ...given(0, o), id: `d${i}` })),
+      ).bill.map((d) => d.amountMinor);
+    expect(off({ percent: 60 }, { percent: 60 })).toEqual([15000, 6000]);
+    expect(off({ percent: 60 }, { amount: 200 })).toEqual([15000, 10000]);
+    expect(off({ percent: 100 }, { percent: 100 })).toEqual([25000, 0]);
+  });
+
   it('comes off with its dish', () => {
     const d = given(0, { percent: 50 });
     const items = [item('dahi-kebab', 1, 250), item('butter-naan', 1, 60)];

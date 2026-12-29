@@ -167,7 +167,7 @@ export interface RowDiscount {
 /**
  * The discounts `given` on a round's dishes once it has these rows: a percentage counts on the
  * plates left, an amount stays whole (shared when they're on two rows, never more than they
- * cost). `rows`: each row's. `bill`: one line each. `off`: those whose plates are gone.
+ * cost). Two on one dish: the second counts on what the first left. `rows`: each row's. `bill`: one line each. `off`: those whose plates are gone.
  */
 export function keptDiscounts<L extends PricedLine>(
   rows: readonly KeptRow<L>[],
@@ -177,6 +177,8 @@ export function keptDiscounts<L extends PricedLine>(
   const byRow: RowDiscount[][] = rows.map(() => []);
   const bill: BillDiscount[] = [];
   const off: ManualDiscount[] = [];
+  /** What the discounts before took off each part. */
+  const taken = new Map<L, number>();
   for (const discount of given) {
     const parts = rows.flatMap((row, index) =>
       row.parts.flatMap((part) =>
@@ -195,11 +197,13 @@ export function keptDiscounts<L extends PricedLine>(
     const rest = parts.slice(1).reduce((sum, { part }) => sum + share(part.quantity), 0);
     let amountMinor = 0;
     parts.forEach(({ index, part }, i) => {
-      const costs = Math.round(partsTotal([part]).price * minorUnit);
+      const before = taken.get(part) ?? 0;
+      const costs = Math.max(0, Math.round(partsTotal([part]).price * minorUnit) - before);
       const takes =
         discount.percent !== undefined
           ? Math.round((costs * discount.percent) / 100)
           : Math.min(costs, i === 0 ? whole - rest : share(part.quantity));
+      taken.set(part, before + takes);
       amountMinor += takes;
       byRow[index].push({ discount, count: part.quantity, amountMinor: takes });
     });
