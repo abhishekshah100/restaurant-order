@@ -357,7 +357,8 @@ only the backend serves (no mock), follow
 
 9. **Backend route.** Once `restaurant-backend` serves it, add `[method, path]` to
    `BACKEND_ROUTES` in [`src/api/backend.ts`](../src/api/backend.ts) so a backend build sends it
-   there; if the backend's answer differs from the contract's shape, adapt it per route in
+   there; if the backend's answer differs from the contract's shape, list the route in
+   [`src/api/adaptedRoutes.ts`](../src/api/adaptedRoutes.ts) and adapt it in
    [`src/api/backendAnswers.ts`](../src/api/backendAnswers.ts). If the change should reach other
    staff screens at once, have the backend publish a branch event; `liveEvents.ts` invalidates
    by event kind.

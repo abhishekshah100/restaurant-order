@@ -52,7 +52,6 @@ export function AdminHome() {
   if (service.data) {
     content = (
       <>
-        {owner && seesMoney && <TakenToday now={now} first />}
         <ServiceCounters
           counts={service.data.counts}
           extras={now ? counterExtras(service.data, now) : null}
@@ -102,6 +101,8 @@ export function AdminHome() {
   return (
     <div className={styles.home}>
       <HomeHeader now={now} adminName={adminName} />
+      {/* Outside the floor's part: an owner's money doesn't wait for the floor to be read. */}
+      {owner && seesMoney && <TakenToday now={now} first />}
       {content}
     </div>
   );

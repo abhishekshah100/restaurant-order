@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 // Global CSS first, so component modules always come after it in the cascade.
 import '@/styles/globals.css';
 import { dehydrate } from '@tanstack/react-query';
+import { earlyReadsScript } from '@/api/earlyReadsScript';
 import { makeQueryClient } from '@/api/queryClient';
 import { getContent, prefetchAppData } from '@/api/server';
 import { AppProviders } from '@/context/AppProviders';
@@ -31,8 +32,19 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const queryClient = makeQueryClient();
   await prefetchAppData(queryClient);
   const t = await getContent('common');
+  const early = earlyReadsScript();
   return (
     <html lang="en" className={fontVariables}>
+      {/* The server is reached, and asked for what the page starts with, while the app's scripts
+          still download (api/earlyReads). */}
+      <head>
+        {early && (
+          <>
+            <link rel="preconnect" href={early.origin} crossOrigin="anonymous" />
+            <script dangerouslySetInnerHTML={{ __html: early.script }} />
+          </>
+        )}
+      </head>
       {/* Browser extensions (e.g. ColorZilla's cz-shortcut-listen) add attributes to <body>
           before React hydrates; ignore those attribute differences on this element only. */}
       <body suppressHydrationWarning>

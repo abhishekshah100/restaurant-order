@@ -102,6 +102,24 @@ describe('the backend transport', () => {
     await expect(apiDelete('admin/branches/blr')).resolves.toBeUndefined();
   });
 
+  it('downloads the code that words orders for orders only, so other answers never wait', async () => {
+    const downloaded = vi.fn();
+    vi.doMock('@/api/backendAnswers', () => {
+      downloaded();
+      return { adaptBackendAnswer: (_request: unknown, data: unknown) => Promise.resolve(data) };
+    });
+    vi.resetModules();
+    const { apiGet: get } = await import('@/api/client');
+    fetchMock.mockImplementation(() => Promise.resolve(json({ success: true, data: { a: 1 } })));
+    expect(await get('branches/blr/menu')).toEqual({ a: 1 });
+    await get('admin/branches/blr/orders/history?from=2026-12-01');
+    await get('admin/branches/blr/service/summary');
+    expect(downloaded).not.toHaveBeenCalled();
+    await get('orders/A105?sessionId=x');
+    expect(downloaded).toHaveBeenCalledOnce();
+    vi.doUnmock('@/api/backendAnswers');
+  });
+
   it("turns an error into the contract's ApiError, with its extras", async () => {
     const tables = [{ number: 3, reason: 'openOrder', change: 'removed' }];
     fetchMock.mockResolvedValueOnce(

@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -278,6 +279,8 @@ export function GuestSessionProvider({ children }: { children: ReactNode }) {
     });
   }, [restart]);
   useEffect(() => onGuestSessionEnded(recheck), [recheck]);
+  /** The kept session already checked in this visit. */
+  const checkedId = useRef<string | null>(null);
 
   useEffect(() => {
     // A branch opened since this page was built (the session's, or the outlet last visited): the
@@ -309,6 +312,8 @@ export function GuestSessionProvider({ children }: { children: ReactNode }) {
       'change' in outcome ? outcome.change.session : 'keep' in outcome ? outcome.keep : null;
     if (kept) {
       writeJSON(STORAGE_KEYS.lastOutlet, kept.branchId);
+      if (checkedId.current === kept.id) return;
+      checkedId.current = kept.id;
       recheck();
     }
   }, [branches, live, defaultBranchId, open, recheck, update]);

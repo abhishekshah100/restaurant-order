@@ -1,6 +1,8 @@
+import { answerKind } from './adaptedRoutes';
 import type { ApiErrorBody, ApiErrorCode } from './contracts';
 import { backendUrl, isBackendRequest } from './backend';
 import { REQUEST_TIMEOUT_MS, apiUrl, isMockApi } from './config';
+import { takeEarlyRead, type Answer } from './earlyReads';
 import { deviceClockOffset, toDeviceTimes } from './serverClock';
 
 /**
@@ -67,6 +69,8 @@ export interface ApiResponse {
   body?: unknown;
   /** The server's `Date` header, when the answer came over HTTP. */
   date?: string | null;
+  /** When it came, on the device's clock. */
+  at?: number;
 }
 
 const isErrorBody = (v: unknown): v is ApiErrorBody =>
@@ -87,9 +91,9 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
  * shapes the screens use: `{ success: true, data }` → `data`; `{ success: false, error: { code,
  * details } }` → an ApiError whose body is the contract's `{ error: code, ...extras }`.
  */
-function unwrapEnvelope<T>({ status, body, date }: ApiResponse, url: string): T {
+function unwrapEnvelope<T>({ status, body, date, at }: ApiResponse, url: string): T {
   // Its times on the device's clock (api/serverClock), as the screens compare them with it.
-  const offset = deviceClockOffset(date, Date.now());
+  const offset = deviceClockOffset(date, at ?? Date.now());
   if (status >= 200 && status <= 299) {
     return toDeviceTimes((isObject(body) ? body.data : undefined) as T, offset);
   }
@@ -114,19 +118,15 @@ function parseJson(text: string): unknown {
   }
 }
 
-/**
- * One HTTP request. It gives up after REQUEST_TIMEOUT_MS unless the caller passed its own
- * signal; no answer at all (offline, unreachable, timed out) is an ApiError with status 0.
- */
-async function http<T>(
+/** Sends the request, and reads its answer to the end. */
+async function ask(
   url: string,
-  { method, body }: ApiRequest,
+  { method, body }: Pick<ApiRequest, 'method' | 'body'>,
   init: RequestInit | undefined,
-  read: (response: ApiResponse, url: string) => T,
-): Promise<T> {
-  let res: Response;
+): Promise<Answer> {
+  let response: Response;
   try {
-    res = await fetch(url, {
+    response = await fetch(url, {
       method,
       ...init,
       signal: init?.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -140,8 +140,27 @@ async function http<T>(
   } catch {
     throw new ApiError(0, url);
   }
-  const text = res.status === 204 ? '' : await res.text().catch(() => '');
-  return read({ status: res.status, body: parseJson(text), date: res.headers.get('date') }, url);
+  const { status, headers } = response;
+  const at = Date.now();
+  const text = status === 204 ? '' : await response.text().catch(() => '');
+  return { status, text, date: headers.get('date'), at };
+}
+
+/**
+ * One HTTP request. It gives up after REQUEST_TIMEOUT_MS unless the caller passed its own
+ * signal; no answer at all (offline, unreachable, timed out) is an ApiError with status 0. A read
+ * the page asked for as it opened is answered with that (api/earlyReads).
+ */
+async function http<T>(
+  url: string,
+  { method, body }: ApiRequest,
+  init: RequestInit | undefined,
+  read: (response: ApiResponse, url: string) => T,
+): Promise<T> {
+  const signIn = new Headers(init?.headers).get('Authorization') ?? '';
+  const early = method === 'GET' ? await takeEarlyRead(url, signIn) : null;
+  const { text, ...answer } = early ?? (await ask(url, { method, body }, init));
+  return read({ ...answer, body: parseJson(text) }, url);
 }
 
 /** The dummy JSON (or a server answering the contract's bare shapes). */
@@ -167,7 +186,9 @@ async function send<T>(request: ApiRequest, init?: RequestInit): Promise<T> {
   if (isBackendRequest(request)) {
     const data = await viaBackend<T>(request, init);
     // Orders come back as data; the app words them (loaded on first use, like the mock).
-    return (await import('./backendAnswers')).adaptBackendAnswer(request, data);
+    return answerKind(request)
+      ? (await import('./backendAnswers')).adaptBackendAnswer(request, data)
+      : data;
   }
   if (isMockApi()) {
     const { handleMockRequest } = await import('./mock/server');

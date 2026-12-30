@@ -6,7 +6,13 @@ import { TABLE_SESSION_HOURS } from '@/api/mock/rules';
 import { branchesQuery } from '@/api/queries';
 import { STORAGE_KEYS } from '@/lib/storage';
 import type { GuestSession } from '@/types/session';
-import { ApiTestProvider, seedGuestSession, testBranch } from '../apiState';
+import {
+  ApiTestProvider,
+  createApiState,
+  seedGuestSession,
+  testBranch,
+  testBranches,
+} from '../apiState';
 
 const { id: defaultBranchId } = testBranch();
 
@@ -259,5 +265,51 @@ describe('GuestSessionProvider', () => {
     });
     expect(result.current.session).toMatchObject({ mode: 'takeaway', branchId: defaultBranchId });
     expect(stored()).toMatchObject({ mode: 'takeaway' });
+  });
+
+  it('asks the server once whether the kept session is still open, as the branches come in', async () => {
+    const BACKEND = 'http://localhost:4000/v1';
+    vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', BACKEND);
+    const saved = seedGuestSession({ table: 3 });
+    const checks = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const path = url.replace(`${BACKEND}/`, '');
+        if (path === `sessions/${saved.id}`) checks();
+        // The server's list isn't quite the one the page was built with.
+        const branches = testBranches().map((b) => ({ ...b, shortName: `${b.shortName} (now)` }));
+        const data = path.startsWith('branches?of=') ? branches : saved;
+        return Promise.resolve(new Response(JSON.stringify({ success: true, data })));
+      }),
+    );
+    const state = createApiState();
+    const builtIn = {
+      ...state,
+      queries: state.queries.map((q) =>
+        q.queryKey.length === 1 && q.queryKey[0] === 'branches'
+          ? { ...q, state: { ...q.state, dataUpdatedAt: 0 } }
+          : q,
+      ),
+    };
+    window.history.replaceState(null, '', '/menu/');
+    vi.resetModules();
+    const [{ GuestSessionProvider }, { useBranchList }, { QueryProvider }] = await Promise.all([
+      import('@/context/GuestSessionContext'),
+      import('@/api/hooks'),
+      import('@/api/QueryProvider'),
+    ]);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryProvider state={builtIn}>
+        <GuestSessionProvider>{children}</GuestSessionProvider>
+      </QueryProvider>
+    );
+    const { result } = renderHook(() => useBranchList(), { wrapper });
+    expect(result.current.live).toBe(false);
+    await waitFor(() => expect(result.current.branches[0]?.shortName).toMatch(/now/));
+    await act(async () => {});
+    expect(checks).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 });

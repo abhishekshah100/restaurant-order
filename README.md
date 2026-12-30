@@ -156,7 +156,8 @@ Run workflow). It holds a deploy back only once Vercel › Deployment Checks req
   the same headers, and `Strict-Transport-Security` (Vercel sends it already).
 - `vercel.json` also publishes `out/` itself (`framework: null`, `outputDirectory: out`), not
   Next's own output.
-- Cache `/_next/static/*` as immutable; keep HTML short-lived.
+- `/_next/static/*` is kept for a year (`vercel.json`): a file's name changes with its content.
+  Keep HTML short-lived.
 
 ## Status
 

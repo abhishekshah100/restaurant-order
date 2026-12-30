@@ -447,6 +447,11 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   migration; API first, then website), and once more if nobody has started it after 5 minutes
   ([staff-app.md](staff-app.md#live-updates-and-polling), API ADR-133). Step 2, notifications on phones
   and computers when the app is locked or closed, waits for approval.
+- **Lighter and faster website** (approved 2026-12-31, built step by step, not live yet; website
+  first, no migration). Step 1, faster start: pages ask for their first answers before the app's
+  scripts arrive ([data-and-api.md](data-and-api.md#early-reads), API ADR-134), the next page's
+  files download ahead, and devices keep scripts and styles for a year. Next: step 2, unused and
+  repeated code; step 3, each page with its own styles.
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

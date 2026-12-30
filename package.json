@@ -7,7 +7,7 @@
   ],
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/add-csp.mjs && node scripts/drop-demo-pages.mjs",
+    "build": "next build && node scripts/fetch-next-page.mjs && node scripts/add-csp.mjs && node scripts/drop-demo-pages.mjs",
     "start": "serve out -l 3000",
     "lint": "eslint --max-warnings=0 .",
     "format": "prettier --write .",

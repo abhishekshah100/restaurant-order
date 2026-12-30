@@ -13,6 +13,8 @@ const BRANCH_KEY = 'olive.admin.branch.v1';
 /** The people whose sign-in on this device is locked, latest first (below). */
 const LOCKED_KEY = 'olive.admin.locked.v1';
 const KEYS: readonly (string | null)[] = [null, SESSION_KEY, BRANCH_KEY, LOCKED_KEY];
+/** Where the page's own script finds them, before the app runs (api/earlyReadsScript). */
+export const ADMIN_KEYS = { session: SESSION_KEY, branch: BRANCH_KEY } as const;
 
 const isString = (v: unknown): v is string => typeof v === 'string';
 

@@ -86,7 +86,8 @@ Test files fall into three groups, by naming convention:
 - A few tests guard wiring rather than a module: `refreshAfter.test.ts` (every change names known
   reads), `globalErrorCopy.test.ts` (`src/app/global-error-copy.json` equals `common › error`),
   `backendTransport.test.ts` and `backendAnswers.test.ts` (the backend's envelope and order
-  adapter), `masters.test.ts`.
+  adapter), `earlyReads.test.ts` (what a page's own script asks for is what the app then asks
+  for), `masters.test.ts`.
 - **`<area>Server.test.ts`** tests mock-server endpoints end to end through the router
   (`floorsServer.test.ts`, `branchSettingsServer.test.ts`, `promosServer.test.ts`).
 - **`<Name>.test.tsx`** tests a component, context or hook inside the app providers

@@ -11,6 +11,7 @@ Query hooks components use. The endpoint-by-endpoint contract for backend develo
 - [Reference data](#reference-data)
 - [Who answers each endpoint](#who-answers-each-endpoint)
 - [Transport](#transport)
+- [Early reads](#early-reads)
 - [Configuration](#configuration)
 - [Queries and read hooks](#queries-and-read-hooks)
 - [Mutations](#mutations)
@@ -177,6 +178,31 @@ updates reach components in a microtask instead of one `setTimeout(0)` per flush
 every dish subscribed (the menu: each dish card reads the branch's queries) makes thousands of
 those flushes on load, and under Playwright's fake clock (`page.clock`) some were never run after
 a navigation, so screens never showed the answer. Keep it when changing the client.
+
+## Early reads
+
+A device knows its outlet before the app runs: from the scanned link, the kept session or the
+staff's chosen branch. So with a backend, every page's `<head>` has a small script
+([`earlyReadsScript.ts`](../src/api/earlyReadsScript.ts), added in `app/layout.tsx`) that asks for
+what the page starts with while the app's scripts still download:
+
+| Pages                                              | Asked for early                                      |
+| -------------------------------------------------- | ---------------------------------------------------- |
+| Guest pages                                        | the outlet and its siblings, its rules, offers, menu |
+| `/` and `/start/`                                  | the same; the menu only after a table's QR code      |
+| `/admin/dashboard/…`, `/admin/kitchen-dashboard/…` | the staff member's branches, the chosen one's rules  |
+| Others, or no outlet known, or the sign-in is over | nothing                                              |
+
+`http()` in `client.ts` takes such an answer instead of asking again
+([`earlyReads.ts`](../src/api/earlyReads.ts)): for the very same address and sign-in only, once,
+and within 30 seconds. No answer (offline, too slow) means the app asks as usual, so a page works
+the same without the script. If the address of one of these reads changes in the app
+(`api/queries.ts`, `endpoints/branches.ts`), change it in the script too, or it's asked
+for twice. The outlet is found as the app finds it (`knownBranchId`); `earlyReads.test.ts` compares
+the two.
+
+`readEarly` is turned into text and runs on its own: it can use the browser's functions and its
+`setup` argument, nothing imported.
 
 ## Configuration
 
@@ -586,8 +612,10 @@ cash register, shifts and the rota, inventory, purchasing, history pages and the
 codes (restaurant-backend › docs/decisions.md › ADR-018). One adapter turns them into the
 screens' `Order` with the app's own words, as the mock wrote them: option lines from the
 branch's menu, times on its clock, notes and payment names from content
-([`orderAdapter.ts`](../src/api/orderAdapter.ts), applied per route in
-[`backendAnswers.ts`](../src/api/backendAnswers.ts)). Screens, hooks and mutations read one shape
+([`orderAdapter.ts`](../src/api/orderAdapter.ts), applied per route:
+[`adaptedRoutes.ts`](../src/api/adaptedRoutes.ts) says which,
+[`backendAnswers.ts`](../src/api/backendAnswers.ts) does it and is only downloaded for those).
+Screens, hooks and mutations read one shape
 whichever server answers. An order's `sessionId` is the asking guest's own token only on orders
 from their session (theirs to pay); the backend never shows another guest's.
 
