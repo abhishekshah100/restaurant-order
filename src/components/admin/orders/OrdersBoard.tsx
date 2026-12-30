@@ -8,6 +8,7 @@ import { useBranchOrders, useContent } from '@/api/hooks';
 import { useMarkServed } from '@/api/mutations';
 import { Button, Chip, EmptyState, Icon, SearchField } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
+import { useAskedParam } from '@/hooks/useAskedParam';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { orderHistoryPath, ordersPath } from '@/lib/adminNav';
@@ -76,6 +77,8 @@ export function OrdersBoard({ routeView }: { routeView?: OrderView }) {
   const modeFilters = planModeFilters(branch);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<{ id: string; view: OrderDialogView } | null>(null);
+  // From an alert's Open: that order at once.
+  useAskedParam('order', (id) => setOpen({ id, view: 'details' }));
   const [pad, setPad] = useState<PadTarget | null>(null);
   const { showToast } = useToast();
   const serve = useMarkServed();

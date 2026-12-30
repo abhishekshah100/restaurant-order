@@ -178,6 +178,21 @@ export interface AdminReadyRound {
   station?: { id: string; name: string };
 }
 
+/** A round a guest sent from their phone that nobody has started making: the staff screens ring. */
+export interface AdminNewRound {
+  /** The order's id. */
+  id: string;
+  mode: OrderMode;
+  /** Dine-in only. */
+  table?: number;
+  /** The round's number: above 1, dishes added to an order. */
+  round: number;
+  /** ISO: when making it should start: once sent, or in time for a later pickup. */
+  startAt: string;
+  /** Every station's slip is printed: the kitchen has it on paper, marked started or not. */
+  printed?: true;
+}
+
 /** A round of an order (cancelled ones left out) and where it is. */
 interface AdminRoundState {
   number: number;

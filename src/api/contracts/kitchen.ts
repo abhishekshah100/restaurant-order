@@ -90,6 +90,11 @@ export interface TicketSlipRef {
  */
 export interface ClaimTicketsRequest {
   slips: (TicketSlipRef & { version: string })[];
+  /**
+   * Printed by someone's tap: only noted (`byHand` on the slip), so nobody is reminded to start
+   * what the kitchen has on paper. None are granted: a device that prints by itself still does.
+   */
+  byHand?: true;
 }
 
 export interface ClaimTicketsResponse {

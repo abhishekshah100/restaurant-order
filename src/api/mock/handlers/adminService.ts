@@ -5,6 +5,7 @@ import { fromSaved, isSavedSession } from '@/lib/session';
 import { STORAGE_KEYS, readJSON } from '@/lib/storage';
 import type {
   AdminBranchService,
+  AdminNewRound,
   AdminOrderSummary,
   AdminReadyRound,
   AdminServiceCounts,
@@ -36,6 +37,7 @@ import {
 } from '../demoFloor';
 import { fail, isObject, ok, type Handler, type MockContext } from '../context';
 import { liveOrder, readyAt } from '../kitchen';
+import { MINUTE_MS } from '../rules';
 import { adminBranch, signedInAccount } from './adminSessions';
 import { allOrders, branchOrders, placedOrders } from './orders';
 import { isPending, isRecent } from './serviceRequests';
@@ -81,6 +83,27 @@ function readyRounds(order: Order, branch: Branch): AdminReadyRound[] {
       ),
     }))
     .sort((a, b) => a.readyAt.localeCompare(b.readyAt));
+}
+
+/** What guests on this device ordered that the kitchen hasn't started, the first to start first. */
+function newRounds(orders: readonly Order[], branch: Branch): AdminNewRound[] {
+  const prep = branch.modes.takeaway.prepMinutes * MINUTE_MS;
+  return orders
+    .filter((order) => order.sessionId && order.status !== 'cancelled')
+    .flatMap((order) => {
+      const { id, mode, table, pickup } = order;
+      const due = pickup ? Date.parse(pickup.at) - prep : 0;
+      return roundsNow(order)
+        .filter((round) => round.status === 'received')
+        .map((round) => ({
+          id,
+          mode,
+          ...(table !== undefined ? { table } : {}),
+          round: round.number,
+          startAt: iso(Math.max(Date.parse(round.placedAt), due)),
+        }));
+    })
+    .sort((a, b) => a.startAt.localeCompare(b.startAt));
 }
 
 function orderSummary(order: Order, branch: Branch): AdminOrderSummary {
@@ -242,33 +265,36 @@ export async function floorActivity(ctx: MockContext, branch: Branch) {
   };
 }
 
-/** GET /admin/branches/:branchId/service */
-export const branchService: Handler = async (ctx, { params, headers }) => {
-  const branch = await adminBranch(ctx, headers, params.branchId);
+/** The branch's board now, with the orders it's worked out from. */
+async function boardNow(ctx: MockContext, branch: Branch) {
   // The mock has no kitchen messages.
   const activity = await floorActivity(ctx, branch);
   const guests = (requests: typeof activity.requests) =>
     requests.filter((r): r is ServiceRequest => r.kind !== 'kitchen');
-  return ok(
-    floorService({
-      ...activity,
-      requests: guests(activity.requests),
-      done: guests(activity.done),
-      branch,
-    }),
-  );
-};
+  const board = floorService({
+    ...activity,
+    requests: guests(activity.requests),
+    done: guests(activity.done),
+    branch,
+  });
+  return { board, orders: activity.orders };
+}
+
+/** GET /admin/branches/:branchId/service */
+export const branchService: Handler = async (ctx, { params, headers }) =>
+  ok((await boardNow(ctx, await adminBranch(ctx, headers, params.branchId))).board);
 
 /** GET /admin/branches/:branchId/service/summary: the board's counts and what alerts need. */
-export const serviceSummary: Handler = async (ctx, args) => {
-  const board = await branchService(ctx, args);
-  if (board.status !== 200) return board;
-  const { requests, orders, sections, counts, generatedAt } = board.body as AdminBranchService;
+export const serviceSummary: Handler = async (ctx, { params, headers }) => {
+  const branch = await adminBranch(ctx, headers, params.branchId);
+  const { board, orders } = await boardNow(ctx, branch);
+  const { requests, sections, counts, generatedAt } = board;
   return ok({
     requests,
-    orders: orders
+    orders: board.orders
       .filter((o) => o.readyRounds.length > 0)
       .map(({ id, table, readyRounds }) => ({ id, table, readyRounds })),
+    newRounds: newRounds(orders, branch),
     ...(sections ? { sections } : {}),
     counts,
     generatedAt,

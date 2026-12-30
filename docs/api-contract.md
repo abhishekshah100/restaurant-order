@@ -1035,8 +1035,11 @@ and what its alerts name, without the rest of the board.
 - **Auth:** bearer token, like the board.
 - **Request:** none.
 - **Response:** `200` [`ServiceSummaryResponse`](../src/api/contracts.ts): the board's
-  `requests`, `sections`, `counts` and `generatedAt`, and `orders` cut to those with something
-  ready to serve (`id`, `table`, `readyRounds`).
+  `requests`, `sections`, `counts` and `generatedAt`; `orders` cut to those with something
+  ready to serve (`id`, `table`, `readyRounds`); and `newRounds` (API ADR-133), what guests sent
+  that nobody has started, the first to start first: `id` (the order's), `mode`, `table`, `round`,
+  `startAt` (when it was sent; for a later pickup, its time less the branch's preparation time) and
+  `printed` once every station's slip is.
 - **Errors:** `401 unauthorized`, `403 forbidden`.
 - **Rules:** the same floor as the board, read at the same moment (the server builds it once for
   every screen reading after a change).
@@ -1933,6 +1936,9 @@ the station sees (its dishes, or the kitchen note), or cancelled. `POST …/orde
 { slips: [{ order, round, station, version }] }` (1–50, `kitchen.update` or `orders.take`) →
 `{ granted: [{ order, round, station }] }`: the first device to claim a slip's current version
 prints it; an old version, one printed already, or a cancelled round never printed is left out.
+With `byHand: true` (someone printed them with a tap) the slips are only noted, none granted: the
+station's `printing` gets `byHand: true` while no device printed it, `newRounds` counts it as
+printed, and a device that prints by itself still prints it.
 Staff table orders, phone orders, added rounds and round changes take `printHere: true`: the
 device sending them prints the slips, so they're marked printed as they're saved (a change marks
 only the slips it changed).

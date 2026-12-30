@@ -1,6 +1,7 @@
 import type {
   AdminBranchService,
   AdminFloorPlan,
+  AdminNewRound,
   AdminTableDetail,
   AdminTableQrCodes,
   TableQrCode,
@@ -27,14 +28,17 @@ export type BranchServiceResponse = AdminBranchService;
 
 /**
  * `GET /admin/branches/:branchId/service/summary` — what the staff bar needs on every page: the
- * board's counts (its badges), the open requests, the sections and the orders with something
- * ready to serve (its alerts), without the rest of the board. Authorised like the board.
+ * board's counts (its badges), the open requests, the sections, the orders with something ready
+ * to serve and what guests ordered that nobody has started (its alerts), without the rest of the
+ * board. Authorised like the board.
  */
 export interface ServiceSummaryResponse extends Pick<
   AdminBranchService,
   'requests' | 'sections' | 'counts' | 'generatedAt'
 > {
   orders: Pick<AdminBranchService['orders'][number], 'id' | 'table' | 'readyRounds'>[];
+  /** The first to start first (missing from a server older than 2026-12-31). */
+  newRounds?: AdminNewRound[];
 }
 
 /**

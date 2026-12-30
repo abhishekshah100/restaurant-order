@@ -13,7 +13,9 @@ const CLAIM_BATCH = 50;
 
 /**
  * Printing station slips on this device, one print at a time (useKotPrint: slips that come
- * while the print dialog is open wait for it to close). `print(slips)` prints them as they are (a cook's tap);
+ * while the print dialog is open wait for it to close). `print(slips)` prints them as they are (a
+ * cook's tap), and tells the server of those never printed: nobody is reminded to start what the
+ * kitchen has on paper, and a print desk still prints them.
  * `printClaimed(slips)` first claims them (POST …/orders/tickets/claim) and prints only those
  * this device is first to: a print desk and a station screen never both print a slip. A slip
  * without a version (no backend) prints as it is; if the claim can't be sent (offline) every
@@ -24,7 +26,23 @@ export function useSlipPrinter(dishOf: (slug: string) => Dish | undefined, headi
   const kot = useKotPrint(dishOf, heading);
   const { branch } = useAdminWorkspace();
   const { mutateAsync: claim } = useClaimTickets();
-  const { print } = kot;
+  const { print: send } = kot;
+
+  const print = useCallback(
+    (slips: readonly KotSlip[]) => {
+      send(slips);
+      const first = slips.flatMap((slip) => {
+        const state = slip.ticket.printing?.[slip.station];
+        return state?.printed === null && !state.byHand ? (claimOf(slip) ?? []) : [];
+      });
+      if (first.length === 0) return;
+      // Only a note: printed all the same when it can't be sent.
+      claim({ branchId: branch.id, slips: first.slice(0, CLAIM_BATCH), byHand: true }).catch(
+        () => {},
+      );
+    },
+    [branch.id, claim, send],
+  );
 
   const printClaimed = useCallback(
     async (slips: readonly KotSlip[], { orCopy = false } = {}): Promise<KotSlip[]> => {
@@ -46,10 +64,10 @@ export function useSlipPrinter(dishOf: (slug: string) => Dish | undefined, headi
         if (!ref || !granted || granted.has(refKey(ref))) return [slip];
         return orCopy ? [{ ...slip, copy: true }] : [];
       });
-      print(mine);
+      send(mine);
       return mine;
     },
-    [branch.id, claim, print],
+    [branch.id, claim, send],
   );
 
   return { print, printClaimed, sheet: kot.sheet };

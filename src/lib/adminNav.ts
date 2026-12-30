@@ -475,6 +475,9 @@ export function ordersPath(view: OrderView): string {
   return view === 'active' ? section('orders') : `${section('orders')}?view=${view}`;
 }
 
+/** The Orders page with one of today's orders open (?order=BLR-014). */
+export const orderPath = (id: string) => `${section('orders')}?order=${encodeURIComponent(id)}`;
+
 /** Orders › History: the days picked (none: the last 7 days), and a status to show. */
 export function orderHistoryPath(days?: DayRange, status: OrderHistoryStatus = 'all'): string {
   const search = new URLSearchParams();

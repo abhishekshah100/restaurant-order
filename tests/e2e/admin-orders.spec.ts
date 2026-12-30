@@ -64,6 +64,33 @@ test('an order from Active to paid to cancelled, as the guest sees it', async ({
   await expect(page.getByText('An item ran out in the kitchen').first()).toBeVisible();
 });
 
+test("a guest's order rings on a staff page already open, and Open goes to it", async ({
+  page,
+  context,
+}) => {
+  test.slow();
+  const staff = await context.newPage();
+  await adminSignIn(staff);
+  await expect(staff.getByRole('button', { name: /^Alerts on: .*guests' orders/ })).toBeVisible();
+
+  await scan(page, 'table=5');
+  await addDish(page, 'starters', 'Dahi Kebab');
+  const orderId = await orderAtCounter(page);
+  // The staff page reads the floor again on coming back to it (or within 15 seconds).
+  await staff.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await expect(staff.getByRole('status').filter({ hasText: 'New order at Table 5' })).toBeVisible({
+    timeout: 20_000,
+  });
+  await staff.getByRole('button', { name: 'Open', exact: true }).click();
+  await expect(staff).toHaveURL(/\/admin\/dashboard\/tables\/view\/\?table=5$/);
+  await expect(staff.getByText(`Order ${orderId}`).filter({ visible: true }).first()).toBeVisible();
+
+  // One without a table opens on the Orders page, once: the address lets go of it.
+  await staff.goto(`/admin/dashboard/orders/?order=${orderId}`);
+  await expect(staff.getByRole('dialog')).toContainText(`Order ${orderId}`);
+  await expect(staff).toHaveURL(/\/admin\/dashboard\/orders\/$/);
+});
+
 test('Phone order opens its pad when tapped (downloaded then, not with the page)', async ({
   page,
 }) => {

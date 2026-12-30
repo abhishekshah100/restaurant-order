@@ -74,7 +74,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
   // The floor's counts and live changes, for those who may see the floor: just what the bar
   // needs, not the whole board (pages that show the board read it themselves).
   const floorId = can('orders.view') ? branch.id : undefined;
-  const service = useServiceSummary(floorId).data;
+  const { data: service, refetch: readService } = useServiceSummary(floorId);
   // What's low or out, for staff with inventory, where the package has it (backend only: the
   // mock keeps no stock).
   const stock = useInventoryAlerts(
@@ -92,9 +92,9 @@ function ShellFrame({ children }: { children: ReactNode }) {
   );
   // What changes at the branch is read again at once (and the pages poll rarely meanwhile).
   useBranchEvents(can('orders.view', 'inventory.view') ? branch.id : undefined);
-  // A chime, a vibration and a toast for what's new on the floor (food ready, a call, the bill).
+  // A chime, a vibration and a toast for what's new on the floor (an order, food ready, a call…).
   const [alertsOn, setAlertsOn] = useAlertsSetting();
-  const alertsNeedTap = useServiceAlerts(service, alertsOn);
+  const alertsNeedTap = useServiceAlerts(service, alertsOn, readService);
   const now = useNow();
   const [moreOpen, setMoreOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);

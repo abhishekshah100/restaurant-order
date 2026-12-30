@@ -458,8 +458,9 @@ Polling stays as the safety net. The query options live in
 [`src/api/queries.ts`](../src/api/queries.ts).
 
 **Floor alerts** (`useServiceAlerts` in `components/admin/shell/useServiceAlerts.ts`, run by
-`AdminShell`): when the service board shows something new (a round ready to serve or hand over,
-a waiter call, a bill request, a kitchen message), the device plays a three-note chime
+`AdminShell`): when the service board shows something new (a guest's order or dishes added to one,
+a round ready to serve or hand over, a waiter call, a bill request, a kitchen message), the device
+plays a three-note chime
 (`playChime('service')`, distinct from the kitchen's), vibrates where the browser can (Android;
 iPhones don't allow it) and shows a toast naming it ("Table 6 · round 2 ready to serve"). What's
 already there when a page opens doesn't alert. The bell in the bar switches it per device
@@ -468,6 +469,16 @@ until then the bell pulses.
 The toast stays 8 seconds (`SERVICE_ALERT_MS`) and has **Open** (2026-12-25): the table's page, the
 ready orders for a takeaway, else Requests. On phones, More carries a dot while something waits
 behind it.
+
+**A guest's order** (API ADR-133) rings on every open staff screen: "New order at Table 5", "Table
+5 ordered more", "New takeaway order BLR-014" (**Open** shows that order:
+`/admin/dashboard/orders/?order=BLR-014`). One staff typed in doesn't. If nobody has started it 5
+minutes later (`NOT_STARTED_MS`; for a later pickup, 5 minutes after cooking should start), it
+rings once more: "Table 5's order is not started yet". Never once its kitchen slip is printed, by a
+print desk or with **Print tickets**. The time is the server's, and the floor is read again 5
+seconds after that (the server shares a reading that long), so a wrong clock or a computer that
+slept doesn't ring for nothing. As for calls, a waiter with their own tables hears theirs, the
+tables nobody covers, takeaway and delivery.
 
 - Service, floor plan, table, today's orders and reservations: every 15 s
   (`BRANCH_SERVICE_REFRESH_MS`) and on window focus; while the events are connected only every

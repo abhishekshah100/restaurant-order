@@ -866,7 +866,7 @@
       "failed": "Couldn't change the status. Try again."
     },
     "alerts": {
-      "on": "Alerts on: sound and vibration for food ready, waiter calls and bills. Tap to turn off.",
+      "on": "Alerts on: sound and vibration for guests' orders, food ready, waiter calls and bills. Tap to turn off.",
       "off": "Alerts off on this device. Tap to turn on.",
       "needsTap": "Alerts on: tap anywhere once so the browser lets the sound play.",
       "readyTable": "Table {table} · round {round} ready to serve",
@@ -876,6 +876,12 @@
       "waiter": "Table {table} needs a waiter",
       "bill": "Table {table} wants the bill",
       "kitchen": "Message from the kitchen about order {order}",
+      "newTable": "New order at Table {table}",
+      "moreTable": "Table {table} ordered more",
+      "newTakeaway": "New takeaway order {order}",
+      "newDelivery": "New delivery order {order}",
+      "lateTable": "Table {table}'s order is not started yet",
+      "lateOrder": "Order {order} is not started yet",
       "many": "{first} · and {count} more",
       "open": "Open"
     },

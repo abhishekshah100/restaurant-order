@@ -443,6 +443,10 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   page a tap away ([settings.md](settings.md#overview-menu-and-find-a-setting)). Step 2: one switch
   per way to pay ([settings.md](settings.md#ways-to-pay)), and the same hours every day
   ([settings.md](settings.md#opening-hours)).
+- **A guest's order rings on every open staff screen** (built 2026-12-31, not live yet; no
+  migration; API first, then website), and once more if nobody has started it after 5 minutes
+  ([staff-app.md](staff-app.md#live-updates-and-polling), API ADR-133). Step 2, notifications on phones
+  and computers when the app is locked or closed, waits for approval.
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

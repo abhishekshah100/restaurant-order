@@ -272,6 +272,8 @@ export interface OrderRound {
 export interface TicketPrinting {
   version: string;
   printed: string | null;
+  /** No device printed it by itself, but someone did with a tap. */
+  byHand?: true;
 }
 
 /** A station's part of a round: its own New, Cooking, Ready, then handed over to a waiter. */
