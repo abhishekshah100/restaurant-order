@@ -1,8 +1,13 @@
-/* A settings page: its header, cards of settings, and the save bar once something changed. */
+/* A settings page: its heading, cards of settings, and the save bar once something changed. */
 
 .page {
   display: grid;
   gap: 16px;
+}
+
+/* A part a link opens the page on (?at=): below the bar at the top, its label in view. */
+.page [id] {
+  scroll-margin-top: 140px;
 }
 
 /* Room under the last card for the save bar. */
@@ -10,21 +15,16 @@
   padding-bottom: 96px;
 }
 
-/* ---------- Header ---------- */
+/* ---------- Heading ---------- */
 
 .head {
-  padding: 20px;
+  padding: 0 4px;
   display: grid;
-  gap: 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-panel);
-  background:
-    radial-gradient(circle at 100% 0%, var(--brand-tint-2), transparent 260px), var(--surface);
-  box-shadow: var(--sh-1);
+  gap: 2px;
 }
 
 .title {
-  font: var(--font-h1);
+  font: var(--font-h2);
 }
 
 .subtitle {
@@ -43,6 +43,10 @@
   border-radius: var(--r-panel);
   background: var(--surface);
   box-shadow: var(--sh-1);
+}
+
+.asked {
+  border-color: var(--brand-600);
 }
 
 .cardHead {

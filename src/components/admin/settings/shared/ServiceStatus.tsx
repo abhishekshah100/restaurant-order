@@ -7,7 +7,7 @@ import type { OrderMode } from '@/types/branch';
 import { SettingsNote } from './SettingsEditor';
 import styles from './SettingsEditor.module.css';
 
-/** Whether a service is on, on its own settings page; it's switched in Settings › Services. */
+/** Whether a service is on, on its own settings page; it's switched in Settings › Ways to order. */
 export function ServiceStatus({ mode, on }: { mode: OrderMode; on: boolean }) {
   const t = useContent('common');
   return (

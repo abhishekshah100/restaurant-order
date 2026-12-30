@@ -25,7 +25,7 @@ const EVENING = Date.parse('2026-10-08T19:30:00+05:30');
 const HAPPY_HOUR = Date.parse('2026-10-08T17:00:00+05:30');
 const MINUTE = 60_000;
 let now = EVENING;
-// Guests may change their order here (Settings › Services; off by default).
+// Guests may change their order here (Settings › Ways to order; off by default).
 const server = createTestServer(
   () => now,
   (branches) => branches.map((b) => ({ ...b, ordering: { ...b.ordering, guestChanges: true } })),

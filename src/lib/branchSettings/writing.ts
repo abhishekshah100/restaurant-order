@@ -160,6 +160,12 @@ export function splitRate(rateBp: number, parts: number): number[] {
   return [rateBp - share * (parts - 1), ...Array.from({ length: parts - 1 }, () => share)];
 }
 
+/** What the branch's tax is called (content: adminSettings.tax.taxNames): its first tax. */
+export function taxNameKey({ lines }: Pick<TaxSettings, 'lines'>): 'gst' | 'vat' | 'tax' {
+  const first = lines[0]?.labelKey;
+  return first === 'gst' || first === 'vat' ? first : 'tax';
+}
+
 /**
  * What bills are called and their one-line summary under these settings, as the server words
  * them: the region's with tax; without, "Bill of supply" (India) or "Bill", and the summary

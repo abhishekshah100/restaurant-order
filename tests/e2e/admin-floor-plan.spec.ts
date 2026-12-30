@@ -19,7 +19,7 @@ test('add an area and tables, change them, save; the Tables page follows', async
   await adminSignIn(page);
   await page.goto('/admin/dashboard/settings/');
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
-  const card = page.getByRole('link', { name: /^Floor plan/ }).last();
+  const card = page.getByRole('link', { name: /^Tables & kitchen/ }).last();
   await expect(card).toContainText('3 areas · 18 tables');
   await card.click();
   await expect(page).toHaveURL(/\/settings\/floor-plan\/$/);

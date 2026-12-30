@@ -37,7 +37,7 @@ export type ChangeWindowView = ChangeWindow & {
  */
 export function useChangeWindow(order: Order | undefined): ChangeWindowView | null {
   const sessionId = useGuestSession()?.id;
-  // Off at the branch (Settings › Services): only staff change or cancel; nothing to offer.
+  // Off at the branch (Settings › Ways to order): only staff change or cancel; nothing to offer.
   const allowed = useBranch().ordering.guestChanges === true;
   const round = order && latestRound(order);
   const closesAt = round ? Date.parse(round.changeableUntil) : null;

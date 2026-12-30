@@ -447,7 +447,7 @@ there).
     charge tax), rounding, `invoiceKey` (what the bill is called: `gst`, `vat`, or
     `billOfSupply` / `bill` with tax off), and `taxId` / `taxIdKey` (GSTIN, PAN).
   - `ordering.cleanTables` (2026-12-11): the branch's **Clean tables before the next guests**
-    (Settings › How guests order). Staff screens read it to offer **Free and mark clean**.
+    (Settings › Ways to order). Staff screens read it to offer **Free and mark clean**.
   - `ordering.phoneCode: false` (2026-12-14, before SMS goes live; backend `OTP_SKIP_CODE`,
     ADR-076): numbers are confirmed without a code, so checkout's button reads **Continue** (not
     **Send OTP**) and the phone hint doesn't promise an SMS. Missing: codes are texted.

@@ -1,11 +1,16 @@
 # Settings
 
 Settings (`/admin/dashboard/settings/*`) is where staff configure the selected branch: its details
-and region, the guests' Help page, hours, floor plan, taxes and invoices, payment methods,
-services, delivery, pickup and offers; and for the restaurant its staff, roles, branches and
+and region, the guests' Help page, hours, floor plan, ways to order and to pay, taxes and
+invoices, delivery, pickup and offers; and for the restaurant its staff, roles, branches and
 optional modules. Each page shows only to staff whose role allows it. Every branch page edits a
 draft and saves one section at a time; the same validation rules run in the page and on the
 server, and saved settings reach guest screens through `GET /branches`.
+
+Made simpler on 2026-12-30: eight sections instead of ten, each saying what it's set to now; a
+box to find any setting; what needs fixing first; and on each page the everyday things first,
+with the rest a tap away and its value shown. Every setting, saved value, permission and page
+address stayed as it was.
 
 A few settings live on the page they belong to, not here: see
 [Settings kept elsewhere](#settings-kept-elsewhere).
@@ -13,7 +18,7 @@ A few settings live on the page they belong to, not here: see
 ## Contents
 
 - [Page index](#page-index)
-- [Frame and menu](#frame-and-menu)
+- [Overview, menu and Find a setting](#overview-menu-and-find-a-setting)
 - [The shared editor pattern](#the-shared-editor-pattern)
 - [Validation shared by UI and server](#validation-shared-by-ui-and-server)
 - [How saved settings reach guests](#how-saved-settings-reach-guests)
@@ -23,9 +28,9 @@ A few settings live on the page they belong to, not here: see
 - [Floor plan](#floor-plan)
 - [Kitchen stations](#kitchen-stations)
 - [Tax and service charge](#tax-and-service-charge)
-- [Payment methods](#payment-methods)
+- [Ways to pay](#ways-to-pay)
 - [Offers](#offers)
-- [Services](#services)
+- [Ways to order](#ways-to-order)
 - [Delivery zones](#delivery-zones)
 - [Pickup](#pickup)
 - [Staff & roles](#staff--roles)
@@ -38,58 +43,78 @@ A few settings live on the page they belong to, not here: see
 ## Page index
 
 Routes are under `/admin/dashboard/settings/`; components under
-[`src/components/admin/settings/`](../src/components/admin/settings/). The menu has three groups
-of sections; a section with several pages shows them as tabs.
+[`src/components/admin/settings/`](../src/components/admin/settings/). A section with several
+pages shows them as tabs.
 
-| Group             | Section          | Tab (page)           | Route          | Component                       | Needs                    | Saves via            |
-| ----------------- | ---------------- | -------------------- | -------------- | ------------------------------- | ------------------------ | -------------------- |
-| Your branch       | Restaurant info  | Details              | `branch/`      | `details/BranchDetailsEditor`   | `branch.settings.manage` | `details`            |
-| Your branch       | Restaurant info  | Guest info           | `help-page/`   | `help/HelpPageEditor`           | `branch.settings.manage` | `help`               |
-| Your branch       | Restaurant info  | Privacy & terms      | `legal/`       | `legal/LegalSettings`           | `branches.manage`        | `.../legal/:doc`     |
-| Your branch       | Opening hours    | Opening hours        | `hours/`       | `hours/OpeningHoursEditor`      | `branch.settings.manage` | `hours`              |
-| Your branch       | Floor plan       | Floor plan           | `floor-plan/`  | `floorPlan/FloorPlanEditor`     | `tables.manage`          | `PATCH .../floors`   |
-| Your branch       | Kitchen stations | Kitchen stations     | `stations/`    | `stations/StationsManager`      | `branch.settings.manage` | `.../stations`       |
-| Orders & money    | How guests order | Overview             | `services/`    | `services/ServicesEditor`       | `branch.settings.manage` | `services`           |
-| Orders & money    | How guests order | Takeaway             | `pickup/`      | `pickup/PickupEditor`           | `branch.settings.manage` | `pickup`             |
-| Orders & money    | How guests order | Delivery             | `delivery/`    | `delivery/DeliveryZonesEditor`  | `branch.settings.manage` | `delivery`           |
-| Orders & money    | Bills & payments | Tax & service charge | `tax/`         | `tax/TaxEditor`                 | `branch.settings.manage` | `tax`                |
-| Orders & money    | Bills & payments | Payment methods      | `payments/`    | `payments/PaymentMethodsEditor` | `branch.settings.manage` | `payments`           |
-| Orders & money    | Bills & payments | Payment QR codes     | `payment-qr/`  | `payments/PaymentQrEditor`      | `branch.settings.manage` | `paymentQrs`         |
-| Orders & money    | Bills & payments | Proof photos         | `photos/`      | `PhotosSettings`                | `branches.manage`        | `photos`             |
-| Orders & money    | Offers           | Offers               | `offers/`      | `offers/OffersManager`          | `branch.settings.manage` | `.../offers`         |
-| Orders & money    | Offers           | Promo codes          | `promo-codes/` | `offers/PromoCodesManager`      | `branch.settings.manage` | `.../promo-codes`    |
-| People & branches | Staff & roles    | Staff                | `staff/`       | `staff/StaffManager`            | `staff.manage`           | `.../staff`          |
-| People & branches | Staff & roles    | Roles & permissions  | `roles/`       | `roles/RolesManager`            | `staff.manage`           | `.../roles`          |
-| People & branches | Branches         | Branches             | `branches/`    | `branches/BranchesManager`      | `branches.manage`        | POST / DELETE        |
-| People & branches | Branches         | Modules              | `modules/`     | `ModulesSettings`               | super admins only        | `PATCH .../features` |
-| People & branches | My plan          | My plan              | `plan/`        | `PlanSettings`                  | `branches.manage`        | read only            |
+| Section          | Tab (page)           | Route          | Component                       | Needs                    | Saves via            |
+| ---------------- | -------------------- | -------------- | ------------------------------- | ------------------------ | -------------------- |
+| Restaurant info  | Details              | `branch/`      | `details/BranchDetailsEditor`   | `branch.settings.manage` | `details`            |
+| Restaurant info  | Guest info           | `help-page/`   | `help/HelpPageEditor`           | `branch.settings.manage` | `help`               |
+| Restaurant info  | Privacy & terms      | `legal/`       | `legal/LegalSettings`           | `branches.manage`        | `.../legal/:doc`     |
+| Opening hours    | Opening hours        | `hours/`       | `hours/OpeningHoursEditor`      | `branch.settings.manage` | `hours`              |
+| Tables & kitchen | Floor plan           | `floor-plan/`  | `floorPlan/FloorPlanEditor`     | `tables.manage`          | `PATCH .../floors`   |
+| Tables & kitchen | Kitchen stations     | `stations/`    | `stations/StationsManager`      | `branch.settings.manage` | `.../stations`       |
+| Ways to order    | Ways to order        | `services/`    | `services/ServicesEditor`       | `branch.settings.manage` | `services`           |
+| Ways to order    | Takeaway             | `pickup/`      | `pickup/PickupEditor`           | `branch.settings.manage` | `pickup`             |
+| Ways to order    | Delivery             | `delivery/`    | `delivery/DeliveryZonesEditor`  | `branch.settings.manage` | `delivery`           |
+| Bills & payments | Ways to pay          | `payments/`    | `payments/PaymentMethodsEditor` | `branch.settings.manage` | `payments`           |
+| Bills & payments | Tax & service charge | `tax/`         | `tax/TaxEditor`                 | `branch.settings.manage` | `tax`                |
+| Bills & payments | QR codes             | `payment-qr/`  | `payments/PaymentQrEditor`      | `branch.settings.manage` | `paymentQrs`         |
+| Bills & payments | Proof photos         | `photos/`      | `PhotosSettings`                | `branches.manage`        | `photos`             |
+| Offers           | Offers               | `offers/`      | `offers/OffersManager`          | `branch.settings.manage` | `.../offers`         |
+| Offers           | Promo codes          | `promo-codes/` | `offers/PromoCodesManager`      | `branch.settings.manage` | `.../promo-codes`    |
+| Staff & roles    | Staff                | `staff/`       | `staff/StaffManager`            | `staff.manage`           | `.../staff`          |
+| Staff & roles    | Roles & permissions  | `roles/`       | `roles/RolesManager`            | `staff.manage`           | `.../roles`          |
+| Branches & plan  | Branches             | `branches/`    | `branches/BranchesManager`      | `branches.manage`        | POST / DELETE        |
+| Branches & plan  | My plan              | `plan/`        | `PlanSettings`                  | `branches.manage`        | read only            |
+| Branches & plan  | Modules              | `modules/`     | `ModulesSettings`               | super admins only        | `PATCH .../features` |
 
 "Saves via" names the section of `PATCH /admin/branches/:branchId/settings` unless an endpoint is
 given. The old `rota/` and `shifts/` addresses point to Staff (see
 [staff-app.md › Staff](staff-app.md#staff-shifts-and-attendance)).
 
-## Frame and menu
+## Overview, menu and Find a setting
 
-- [`src/lib/adminSettings.ts`](../src/lib/adminSettings.ts) defines `SETTINGS_GROUPS`: three
-  groups (`branch`, `money`, `restaurant`), each with its sections (`topics`: `info`, `hours`,
-  `tables`, `kitchen`, `ordering`, `billing`, `offers`, `team`, `branches`), each with its pages
-  in tab order. A page names the permission its server routes check (`needs`); `platformOnly`
-  marks Modules; `backendOnly` a page the mock can't serve (Kitchen stations: hidden without
-  `NEXT_PUBLIC_BACKEND_URL`). Labels are content keys under `common › adminSettings.groups`, `.topics`, `.tabs` and
+- [`src/lib/adminSettings.ts`](../src/lib/adminSettings.ts) defines `SETTINGS_TOPICS`: the eight
+  sections (`info`, `hours`, `tables`, `ordering`, `billing`, `offers`, `team`, `branches`), each
+  with its pages in tab order. A page names the permission its server routes check (`needs`);
+  `platformOnly` marks Modules; `backendOnly` a page the mock can't serve (Kitchen stations:
+  hidden without `NEXT_PUBLIC_BACKEND_URL`). Words are content keys under `common ›
+adminSettings.topics` (a section's title, what it's for, and its value now), `.tabs` and
   `.sections`.
-- `settingsFor(can, platform)` returns only the groups, sections and pages a staff member may
-  open; a section opens on its first page they may open. `canOpenPage` checks one page.
+- `settingsFor(can, platform, has)` returns only the sections and pages a staff member may open; a
+  section opens on its first page they may open. `canOpenPage` checks one page.
 - `settingsHref(id)` returns a page's address; `activeSettingsSection(pathname)` returns the page
   a path is on.
+- [`SettingsHome`](../src/components/admin/settings/SettingsHome.tsx) (`/settings/`), the overview:
+  - **Find a setting** (see below).
+  - **What to put right first** ([`ToFix`](../src/components/admin/settings/ToFix.tsx),
+    `lib/setupChecklist › settingsToFix`): tax charged without its number, ways to pay by scanning
+    with no QR code yet. Each opens where it's done, and is gone once it is.
+  - A row per section (cards from 768px) with what it's set to now
+    ([`useSectionValues`](../src/components/admin/settings/useSectionValues.ts): "5 ways to pay ·
+    VAT (13%) · service charge 10%"), or what it's for until that's read.
 - [`SettingsFrame`](../src/components/admin/settings/SettingsFrame.tsx), mounted by
   [`src/app/admin/dashboard/settings/layout.tsx`](../src/app/admin/dashboard/settings/layout.tsx),
-  shows the settings menu beside the page from 1024px, and the section's tabs above the page. On
-  phones each page has Back to Settings instead, and the overview acts as the menu. A page the
-  staff member may not open shows `NoAccess`.
-- [`SettingsHome`](../src/components/admin/settings/SettingsHome.tsx) (`/settings/`) shows every
-  section they may open by group, as a card summarising its current value.
-- Adding a settings page: a route under `src/app/admin/dashboard/settings/`, an entry in its
-  section in `SETTINGS_GROUPS`, and its content keys.
+  shows the sections in a menu beside an open page from 1024px (never beside the overview, which
+  is that menu), and the section's tabs above the page. The back arrow in the top bar goes to the
+  overview. A page the staff member may not open shows `NoAccess`.
+
+**Find a setting.** [`src/lib/findSettings.ts`](../src/lib/findSettings.ts) lists what can be found:
+every page, the parts of a page staff look for by name ("service charge", "last order"), and the
+settings kept on the page they're about ([Settings kept elsewhere](#settings-kept-elsewhere)). Each
+has its name and the other words for it in `common › adminSettings.find.items`. The box on the
+overview and the search box at the top of every page (Ctrl+K) use the same list
+([`useFindableSettings`](../src/components/admin/settings/useFindableSettings.ts)), so both show a
+person only what they may open.
+
+A part of a page is linked with `?at=<element id>`:
+[`AskedPart`](../src/components/admin/settings/shared/AskedPart.tsx) (inside `SettingsEditor`)
+brings it into view with the focus on it, opens it if it's folded away, and takes `at` out of the
+address. `tests/unit/settingsParts.test.tsx` checks that every part linked to is on its page.
+
+Adding a settings page: a route under `src/app/admin/dashboard/settings/`, an entry in its section
+in `SETTINGS_TOPICS`, one in `ON_PAGES` (findSettings), and its content keys.
 
 ## The shared editor pattern
 
@@ -136,11 +161,16 @@ Supporting pieces:
   `undefined`, anything else invalid is `NaN`, so the page's checks catch it. The text is kept
   while typing (`useNumberText`), and re-formatted only when the value changes from outside, for
   example on Discard.
+- [`SettingsFolds` and `SettingsFold`](../src/components/admin/settings/shared/SettingsFold.tsx):
+  settings changed less often, in one panel with a row each: its name and what it's set to now,
+  opened with a tap. A part opens by itself, and stays open, while it holds a mistake (`hold`), and
+  when a link asks for it (`?at=<id>`). What was typed stays when it's closed.
 - [`ServiceStatus`](../src/components/admin/settings/shared/ServiceStatus.tsx): a read-only note on
-  the Delivery zones and Pickup pages saying whether that service is on, linking to Services where
-  it is switched.
+  the Delivery zones and Pickup pages saying whether that way to order is on, linking to Ways to
+  order where it is switched.
 - `SettingsCard`, `FieldGrid`, `ToggleRow` and `SettingsNote` (same file as `SettingsEditor`) give
-  every page the same layout.
+  every page the same layout. A card goes without a title when the page's own says it all, and has
+  an `id` when Find a setting links to it.
 
 Floor plan uses the same draft, save bar behaviour and leave guard, but keeps its own state
 because it saves through `PATCH .../floors`. Offers, Staff, Roles, Branches and Modules act
@@ -156,16 +186,16 @@ and the mock handler
 shows the first problem; the server refuses the same draft with 400 `invalid_request`. Length and
 range limits are in `LIMITS`.
 
-| Function         | Page            | Server applies it to                  |
-| ---------------- | --------------- | ------------------------------------- |
-| `detailsErrors`  | Branch details  | `details`, and `POST /admin/branches` |
-| `helpErrors`     | Help page       | `help`                                |
-| `hoursErrors`    | Opening hours   | `hours`                               |
-| `taxErrors`      | Tax             | `tax`                                 |
-| `paymentErrors`  | Payment methods | `payments`                            |
-| `servicesErrors` | Services        | `services` (after applying)           |
-| `deliveryErrors` | Delivery zones  | `delivery` (uses `zoneErrors`)        |
-| `pickupErrors`   | Pickup          | `pickup`                              |
+| Function         | Page           | Server applies it to                  |
+| ---------------- | -------------- | ------------------------------------- |
+| `detailsErrors`  | Branch details | `details`, and `POST /admin/branches` |
+| `helpErrors`     | Help page      | `help`                                |
+| `hoursErrors`    | Opening hours  | `hours`                               |
+| `taxErrors`      | Tax            | `tax`                                 |
+| `paymentErrors`  | Ways to pay    | `payments`                            |
+| `servicesErrors` | Ways to order  | `services` (after applying)           |
+| `deliveryErrors` | Delivery zones | `delivery` (uses `zoneErrors`)        |
+| `pickupErrors`   | Pickup         | `pickup`                              |
 
 Key rules:
 
@@ -276,16 +306,18 @@ Fields:
 - Name, short name (how staff and guests tell branches apart), city, address and phone. Where a
   table is comes from the floor plan: the welcome screen shows the table's area (`floor` from
   `POST /sessions`).
+- **Photo:** JPEG, PNG or WebP, resized in the browser, then uploaded
+  (`POST /admin/branches/:branchId/settings/image`). It shows on the staff branch picker; without
+  one, the short name's first letter.
+- A changed address gets a new maps link (`mapUrlFor`); the phone is stored without spaces.
+- The guest Wi-Fi, social links and FAQs are on the [Guest info](#help-page) tab.
+
+Folded away, as they're set once:
+
 - **Tagline** (optional, up to 120 characters): one line under the brand on the guest welcome
   and start screens (desktop). It is the restaurant's, so every branch shows the same one; the
   server stores it on the restaurant. Left out of a save (a new branch), it is kept. Empty: no
   line is shown. (The mock keeps it per branch.)
-- **Restaurant image:** JPEG, PNG or WebP, resized in the browser, then uploaded
-  (`POST /admin/branches/:branchId/settings/image`). It shows on the staff branch picker; without
-  one, the short name's first letter.
-- The guest Wi-Fi, social links and FAQs moved to the [Help page](#help-page); this page links
-  there.
-- A changed address gets a new maps link (`mapUrlFor`); the phone is stored without spaces.
 - **Order numbers** (shown once the server sends `orderPrefix` and `orderStart`): the prefix
   (1 to 5 capital letters, typed in any case) and the number new orders count up from, with an
   example (`orderCodeOf`: `UDY` and 1 give `UDY-001`). A new prefix starts at the start number
@@ -294,7 +326,8 @@ Fields:
   another branch has is named under the box ("THA is already used by Thamel. Choose another.";
   "a removed branch" for one removed), and a new branch gets one of its own (THA, else THAL…).
 
-Region (editable):
+**Country, time and currency** (folded; it opens by itself when something in it is wrong or the
+country or currency changed):
 
 - **Country:** a select. Choosing one resets time zone, locale and currency to that country's
   defaults (`COUNTRY_DEFAULTS` in
@@ -454,15 +487,18 @@ Rules:
 
 - **Charge GST / Charge VAT** (`enabled`; the switch is named after the region's tax): on means
   the branch is registered for it. Off, new bills have no tax lines (the rates are kept for
-  switching back on and the rates card is hidden), and the bill is called "Bill of supply" in
+  switching back on and their part is hidden), and the bill is called "Bill of supply" in
   India or "Bill" elsewhere (Nepal) instead of "GST invoice" / "VAT invoice". Orders billed that
   way carry `taxCharged: false`.
+- On the page: the tax switch with the number, the service charge, and the example bill. Folded
+  away: the business name and invoice numbers, the rates (only while tax is charged), and
+  discounts and rounding.
 - **Registration number** (`taxId`): GSTIN in India, "PAN / VAT number" in Nepal, printed on
   bills. Its label and hint follow the country (`taxIdKey`). Needed while tax is charged (the
   message shows under the box as soon as the page opens, for branches set up before the rule);
   optional with tax off. Moving a branch to another country clears it, so tax goes off too.
-- **Tax invoices** card (shown when the server sends these fields; the mock has none): printed on
-  every invoice, and invoices already issued keep what they had.
+- **Business name and invoice numbers** (shown when the server sends these fields; the mock has
+  none): printed on every invoice, and invoices already issued keep what they had.
   - **Registered business name** (`legalName`): as on the tax registration; empty uses the
     branch name.
   - **Invoice number prefix** (`invoicePrefix`): 1 to 5 capital letters, for example `OLV` for
@@ -483,7 +519,7 @@ Rules:
   (to the currency's minor unit, with a round-off line).
 - An example bill previews the result. Orders already placed keep their taxes.
 
-## Payment methods
+## Ways to pay
 
 Purpose: which methods guests are offered on each screen, and in what order.
 
@@ -545,7 +581,7 @@ empty), and whether it's shown in the cart. Each card says how often it was used
 - **Pause, not remove:** once an order has it, a code can only be paused. Its name never changes.
 - Adding, changing, pausing and removing are in the Activity log, with what changed.
 
-## Services
+## Ways to order
 
 Purpose: which ways of ordering the branch offers.
 
@@ -558,14 +594,14 @@ Rules:
 
 - Dine-in covers table QR codes and waiter orders at tables; takeaway and delivery are separate.
 - At least one service must stay on. Delivery can be switched on only with at least one zone.
-- Each service links to where it is configured (Floor plan, Pickup, Delivery zones).
-- Guests see only the services that are on.
-- **Tables › Clean tables before the next guests** (`cleanTables`, dine-in on, 2026-12-09; on
-  by default): Free table makes a table **Needs cleaning** until staff tap **Mark clean**; off,
+- Guests see only the ways that are on. Takeaway and Delivery each have a tab beside this page.
+- **Guests changing orders** (folded): whether guests may change or cancel an order
+  themselves, and until when.
+- **Cleaning tables** (folded, `cleanTables`, dine-in on, 2026-12-09; on by default): Free table makes a table **Needs cleaning** until staff tap **Mark clean**; off,
   it's available at once. Mock: `branch.ordering.cleanTables` (missing = on).
 - Takeaway and delivery are listed only when the package has them (`planModes`); one it leaves
-  out is hidden here, from the Services summary, and from Payment methods (its card), and
-  isn't checked on save.
+  out is hidden here, from the overview's row, and from Ways to pay (its screen), and isn't
+  checked on save.
 - **Ordering links** (`OrderingLinks`, 2026-12-10): for takeaway and delivery as saved, the
   guest link (`/?branch=<id>&mode=…`, `lib/scan › orderingLink`) with **Copy link** and **QR
   code** (a PNG with the restaurant's name and the service, for the counter or a flyer, drawn
@@ -587,7 +623,7 @@ Rules:
 - Per zone: name, areas (one per line or comma-separated, none shared with another zone), fee,
   free-above item total, minimum order, and minutes to the door.
 - New zones get ids derived from their names on the server (`uniqueId`).
-- Whether delivery is on is shown by `ServiceStatus` and switched in Services.
+- Whether delivery is on is shown by `ServiceStatus` and switched in Ways to order.
 
 ## Pickup
 
@@ -602,7 +638,7 @@ Rules:
 - Kitchen time, slot interval (counted from opening), "as soon as possible" on or off, and the
   minimum order.
 - A preview lists today's slots a guest ordering now would see, computed from the draft.
-- Whether takeaway is on is shown by `ServiceStatus` and switched in Services.
+- Whether takeaway is on is shown by `ServiceStatus` and switched in Ways to order.
 
 ## Staff & roles
 
@@ -752,7 +788,7 @@ Purpose: the branch's QR for each way guests pay staff by scanning, shown while 
 Rules:
 
 - One card for each way the branch takes at the table that is paid by scanning: eSewa, Khalti
-  and Fonepay in Nepal, UPI in India. None turned on under Payment methods: a note says so.
+  and Fonepay in Nepal, UPI in India. None turned on under Ways to pay: a note says so.
 - The QR is prepared with `prepareImage(file, 'qr')`: 1024 px, lossless PNG on white so it scans
   (a photographed QR too heavy as PNG is compressed like a photo). A screenshot from the merchant
   app works best.
@@ -783,16 +819,17 @@ Rules:
 
 ## Settings kept elsewhere
 
-Some settings sit on the page they belong to, for the staff who use it:
+Some settings sit on the page they belong to, for the staff who use it. Find a setting and the
+search box at the top know them too:
 
-| Setting                                                  | Where                                  | Needs                 |
-| -------------------------------------------------------- | -------------------------------------- | --------------------- |
-| Cash difference allowed at close                         | Cash register › Reports                | `cash.review`         |
-| Purchase approval (off by default) and price-rise alerts | Purchasing › Settings (page head)      | `purchase.approve`    |
-| No-show grace, deposits and refund window                | Reservations › Booking rules           | `reservations.manage` |
-| Discount limit per role                                  | Settings › Staff & roles › Roles       | `staff.manage`        |
-| Kitchen screen (sound, text size, station, auto-print)   | Kitchen › Screen settings (per device) | `kitchen.update`      |
-| Shift types and the rota                                 | Staff › Rota                           | `rota.plan`           |
+| Setting                                                  | Where                                  | Needs                    |
+| -------------------------------------------------------- | -------------------------------------- | ------------------------ |
+| Cash difference allowed at close                         | Cash register › Reports                | `cash.review`            |
+| Purchase approval (off by default) and price-rise alerts | Purchasing › Settings (page head)      | `purchase.approve`       |
+| No-show grace, deposits and refund window                | Reservations › Booking rules           | `branch.settings.manage` |
+| Discount limit per role                                  | Settings › Staff & roles › Roles       | `staff.manage`           |
+| Kitchen screen (sound, text size, station, auto-print)   | Kitchen › Screen settings (per device) | `kitchen.update`         |
+| Shift types and the rota                                 | Staff › Rota                           | `rota.plan`              |
 
 Fiscal years (This FY and Last FY in reports and the sales register) are not a setting: the
 server works them out from the branch's country (India April–March; Nepal Shrawan–Asar, from

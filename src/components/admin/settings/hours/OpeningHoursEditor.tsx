@@ -125,6 +125,7 @@ export function OpeningHoursEditor() {
 
             {OWN_HOURS.some((m) => region.modes[m].enabled) && (
               <SettingsCard
+                id="mode-hours"
                 title={t('adminSettings.hours.modes')}
                 hint={t('adminSettings.hours.modesHint')}
               >
@@ -168,6 +169,7 @@ export function OpeningHoursEditor() {
             )}
 
             <SettingsCard
+              id="special-dates"
               title={t('adminSettings.hours.special')}
               hint={t('adminSettings.hours.specialHint')}
               action={

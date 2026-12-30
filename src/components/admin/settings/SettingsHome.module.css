@@ -1,79 +1,60 @@
-/* The Settings overview: a title, then each group's settings as cards. */
+/* The Settings overview: find a setting, what to fix, then a row per section (cards from 768px). */
 
 .home {
   display: grid;
-  gap: 20px;
-}
-
-.head {
-  display: grid;
-  gap: 4px;
+  gap: 16px;
 }
 
 .title {
   font: var(--font-h1);
 }
 
-.subtitle {
-  max-width: 60ch;
+.branch {
   color: var(--ink-2);
   font: var(--font-body);
 }
 
-.group {
-  display: grid;
-  gap: 10px;
-}
-
-.groupTitle {
-  color: var(--ink-3);
-  font: var(--font-caption);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.cards {
-  display: grid;
-  gap: 12px;
-  list-style: none;
-}
-
-.card {
-  min-height: 96px;
-  padding: 16px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
+.rows {
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-panel);
   background: var(--surface);
   box-shadow: var(--sh-1);
-  color: var(--ink);
-  text-decoration: none;
-  transition:
-    border-color var(--dur-fast) ease,
-    transform var(--dur-fast) ease;
 }
 
-.card:focus-visible {
-  box-shadow: var(--focus);
+/* Nothing found: no empty panel. */
+.rows:empty {
+  display: none;
+}
+
+.rows > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  min-height: 68px;
+  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.row:focus-visible {
+  box-shadow: var(--focus-inset);
 }
 
 @media (hover: hover) {
-  .card:hover {
-    border-color: var(--line-strong);
-    transform: translateY(-1px);
-  }
-
-  .card:hover .open {
-    color: var(--brand-700);
+  .row:hover {
+    background: var(--ink-a04);
   }
 }
 
 .icon {
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
   border-radius: var(--r-md);
@@ -81,37 +62,60 @@
   color: var(--brand-600);
 }
 
-.body {
+.text {
+  min-width: 0;
   display: grid;
   gap: 2px;
-  min-width: 0;
 }
 
-.cardTitle {
+.name {
   font: var(--font-h3);
 }
 
-.description {
+.line {
+  overflow-wrap: anywhere;
   color: var(--ink-2);
   font: var(--font-small);
 }
 
-.summary {
-  margin-top: 4px;
-  color: var(--ink-3);
-  font: var(--font-meta-strong);
+.arrow {
+  color: var(--brand-600);
 }
 
-.open {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--brand-600);
-  font: var(--font-small-strong);
+.none {
+  color: var(--ink-2);
+  font: var(--font-body);
 }
 
 @media (min-width: 768px) {
-  .cards {
+  .rows {
+    overflow: visible;
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .rows > li + li {
+    border-top: 0;
+  }
+
+  .row {
+    height: 100%;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--sh-1);
+  }
+}
+
+@media (min-width: 768px) and (hover: hover) {
+  .row:hover {
+    border-color: var(--line-strong);
+    background: var(--surface);
   }
 }

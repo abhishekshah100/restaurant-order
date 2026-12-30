@@ -10,8 +10,6 @@ import { Button, Dialog, Icon, SearchField } from '@/components/ui';
 import type { IconName } from '@/components/ui';
 import { menuStatus } from '@/lib/adminMenu';
 import { ADMIN_LINKS, navFor, orderHistoryPath, tablePath } from '@/lib/adminNav';
-import { hasFeature } from '@/lib/adminPlan';
-import { settingsFor } from '@/lib/adminSettings';
 import { reportsFor } from '@/lib/reports';
 import {
   BOOKING_FINDERS,
@@ -27,7 +25,7 @@ import {
   type PageFound,
 } from '@/lib/staffSearch';
 import { usePaymentText } from '../payments/usePaymentText';
-import { usePlatformAdmin } from '../settings/usePlatformAdmin';
+import { useFindableSettings } from '../settings/useFindableSettings';
 import { useAdminWorkspace } from './AdminWorkspace';
 import styles from './SearchWindow.module.css';
 
@@ -36,7 +34,7 @@ const PAUSE_MS = 300;
 
 interface PageResult extends PageFound {
   icon: IconName;
-  /** The part of the app it's in ("Settings", "Reports"); none for a page of the nav. */
+  /** The part of the app it's in ("Reports"); none for a page of the nav. */
   part?: string;
 }
 
@@ -44,11 +42,8 @@ interface PageResult extends PageFound {
 function usePages(): PageResult[] {
   const t = useContent('common');
   const { branch, can, isOff } = useAdminWorkspace();
-  const platform = usePlatformAdmin();
+  const settings = useFindableSettings();
   return useMemo(() => {
-    const settings: Record<string, { title: string; description?: string } | undefined> =
-      t.get('adminSettings.sections');
-    const tabs: Record<string, string | undefined> = t.get('adminSettings.tabs');
     // What a page is about, its former name included (Staff was Shifts & attendance).
     const about: Record<string, string | undefined> = t.get('adminShell.nav.about');
     return [
@@ -58,17 +53,7 @@ function usePages(): PageResult[] {
         name: t(`adminShell.nav.${item.id}`),
         about: about[item.id],
       })),
-      ...settingsFor(can, platform, (f) => hasFeature(branch, f)).flatMap((group) =>
-        group.topics.flatMap((topic) =>
-          topic.pages.map((page) => ({
-            href: page.href,
-            icon: topic.icon,
-            name: settings[page.id]?.title ?? tabs[page.id] ?? '',
-            about: settings[page.id]?.description,
-            part: t('adminShell.nav.settings'),
-          })),
-        ),
-      ),
+      ...settings,
       ...reportsFor(can, branch).flatMap(({ reports }) =>
         reports.map((report) => ({
           href: report.href,
@@ -79,7 +64,7 @@ function usePages(): PageResult[] {
         })),
       ),
     ];
-  }, [t, branch, can, isOff, platform]);
+  }, [t, branch, can, isOff, settings]);
 }
 
 /** One answer: a link to its page, or a button that opens it here. */

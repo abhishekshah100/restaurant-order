@@ -32,7 +32,7 @@ export function FreeTableDialog({
   const clean = useCleanTable();
   // Which button was tapped, for its spinner.
   const [cleanToo, setCleanToo] = useState(false);
-  // Freed tables wait to be cleaned (Settings › Services): one tap can do both (audit 3d).
+  // Freed tables wait to be cleaned (Settings › Ways to order): one tap can do both (audit 3d).
   const cleaning = region.ordering.cleanTables !== false;
   const owing = detail.due > 0;
   const amount = money.format(detail.due);

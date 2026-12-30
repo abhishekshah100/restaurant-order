@@ -76,6 +76,8 @@ export function ReservationsBoard() {
   useAskedParam('booking', setOpenId);
   const [editor, setEditor] = useState<EditorTarget | null>(null);
   const [editingRules, setEditingRules] = useState(false);
+  // From Find a setting (Settings).
+  useAskedParam('rules', () => setEditingRules(can('branch.settings.manage')));
   const status = useReservationStatus();
   const backend = isBackendEnabled();
 

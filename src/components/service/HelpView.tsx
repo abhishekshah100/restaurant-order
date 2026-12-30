@@ -285,7 +285,7 @@ function RowContent({
 }
 
 /**
- * "Allergens & FAQs" for this branch: staff's own questions (Settings › Help page; the help.json
+ * "Allergens & FAQs" for this branch: staff's own questions (Settings › Guest info; the help.json
  * ones stand in without the server's), then today's hours and the address from its settings, so
  * they're never out of date.
  */

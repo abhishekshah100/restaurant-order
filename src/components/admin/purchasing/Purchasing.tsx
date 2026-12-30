@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import { useContent, usePurchaseOrders } from '@/api/hooks';
 import { Button } from '@/components/ui';
+import { useAskedParam } from '@/hooks/useAskedParam';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import styles from '../inventory/Inventory.module.css';
@@ -58,6 +59,8 @@ export function Purchasing() {
   // A supplier to pay, from Today.
   const [paying, setPaying] = useState<string | undefined>();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // From Find a setting (Settings).
+  useAskedParam('settings', () => setSettingsOpen(true));
   const approves = can('purchase.approve');
   const settings = usePurchaseOrders(branch.id, {}, backend && approves).data;
   const [order, setOrder] = useState<string | 'new' | null>(null);

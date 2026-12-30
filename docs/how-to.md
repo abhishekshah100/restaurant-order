@@ -163,7 +163,7 @@ Kitchen pages follow the same pattern under `src/app/admin/kitchen-dashboard/`, 
 ## Add a Settings page
 
 A Settings page edits one section of the branch's settings: it holds a draft, checks it, and saves
-it with `PATCH /admin/branches/:branchId/settings`. The Services page is the most recent and
+it with `PATCH /admin/branches/:branchId/settings`. The Ways to order page (`services`) is the
 smallest example; this recipe follows how it was added. Replace `services` with your section id.
 
 **Types and logic**
@@ -173,7 +173,7 @@ smallest example; this recipe follows how it was added. Replace `services` with 
    `UpdateBranchSettingsRequest` is `Partial<BranchSettings>`, so both follow.
 
    ```ts
-   /** Settings › Services: the ways guests can order at the branch (at least one). */
+   /** Settings › Ways to order: how guests can order at the branch (at least one). */
    export type ServicesSettings = Record<OrderMode, boolean>;
    ```
 
@@ -200,11 +200,12 @@ smallest example; this recipe follows how it was added. Replace `services` with 
 
 **Page**
 
-5. Add the section id to `SettingsSectionId` and an entry to `SETTINGS_GROUPS` in
-   [`src/lib/adminSettings.ts`](../src/lib/adminSettings.ts):
+5. Add the page's id to `SettingsSectionId` and an entry to its section in `SETTINGS_TOPICS`, in
+   [`src/lib/adminSettings.ts`](../src/lib/adminSettings.ts), and one to `ON_PAGES` in
+   [`src/lib/findSettings.ts`](../src/lib/findSettings.ts), so staff can find it:
 
    ```ts
-   { id: 'services', href: settingsPath('services'), icon: 'cutlery' },
+   { id: 'services', href: settingsPath('services'), needs: MANAGE },
    ```
 
 6. Create the editor in `src/components/admin/settings/<page>/` using `SettingsEditor` from
@@ -220,16 +221,18 @@ smallest example; this recipe follows how it was added. Replace `services` with 
      subtitle={t('adminSettings.services.subtitle')}
      check={(value, data) => servicesErrors(value, data.settings.delivery.zones.length)}
    >
-     {({ value, set }) => <SettingsCard title={t('adminSettings.services.card')}>…</SettingsCard>}
+     {({ value, set }) => <SettingsCard>…</SettingsCard>}
    </SettingsEditor>
    ```
 
    The editor handles loading, the save bar, the first error message, saving through
    `useUpdateBranchSettings` and the leave guard. Reuse `SettingsCard`, `ToggleRow`, `FieldGrid`,
-   `SettingsNote` and the number helpers from the same file.
+   `SettingsNote` and the number helpers from the same file. What staff change every week goes
+   first; what's set once goes in a `SettingsFold` (its name and its value now, open while it holds
+   a mistake).
 
 7. Create `src/app/admin/dashboard/settings/<page>/page.tsx`; the settings layout wraps it in
-   `SettingsFrame`, which lists `SETTINGS_GROUPS` beside the page:
+   `SettingsFrame`, which lists the sections beside the page:
 
    ```tsx
    export const generateMetadata = () => adminMetadata('services');
@@ -240,14 +243,15 @@ smallest example; this recipe follows how it was added. Replace `services` with 
    ```
 
 8. Add the page id to `AdminPage` in `adminMetadata.ts`.
-9. Optionally add a one-line summary for the overview card in `useSummaries` in
-   [`src/components/admin/settings/SettingsHome.tsx`](../src/components/admin/settings/SettingsHome.tsx).
+9. If the overview's row should say what it's set to now, add it to its section's line in
+   [`src/components/admin/settings/useSectionValues.ts`](../src/components/admin/settings/useSectionValues.ts).
 
 **Copy** (all in [`public/api/content/common.json`](../public/api/content/common.json))
 
 10. Add:
     - `adminShell.meta.<page>` (browser title);
-    - `adminSettings.sections.<id>.title`, `.description` and any summary strings;
+    - `adminSettings.sections.<id>.title` and the tab's label, `adminSettings.tabs.<id>`;
+    - `adminSettings.find.items.<id>`: its name and the other words staff may type for it;
     - `adminSettings.<id>.*` for the page's own words;
     - `adminSettings.errors.<code>` for each new `SettingsError`.
 

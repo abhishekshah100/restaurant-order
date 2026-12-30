@@ -185,7 +185,7 @@ Gotchas:
 
 Each branch says which modes it offers and their rules (`modes` on `GET /branches`,
 `BranchModes` in [`src/types/branch.ts`](../src/types/branch.ts)). Staff switch modes on and off
-in Settings › Services (at least one must stay on; delivery needs a zone); guests then see only the
+in Settings › Ways to order (at least one must stay on; delivery needs a zone); guests then see only the
 enabled ones, and the server refuses the others with `409 mode_unavailable`.
 
 Where it lives:
@@ -216,7 +216,7 @@ Where it lives:
   menu-only one (package without ordering, suspended, or locked over the package's branches)
   shows why, as the menu banner does, and offers no way to order (P2e, 2026-12-10).
 - Staff share each outlet's takeaway and delivery link (`?branch=<id>&mode=takeaway|delivery`,
-  `lib/scan › orderingLink`) and its QR code from Settings › Services › Ordering links. Such a
+  `lib/scan › orderingLink`) and its QR code from Settings › Ways to order › Ordering links. Such a
   link goes straight to the menu once the server has the visit (audit Phase 3b, 2026-12-11; the
   welcome screen only shows while it opens): the header's mode pill says how they're ordering,
   with Change, and delivery's area is picked in the cart.

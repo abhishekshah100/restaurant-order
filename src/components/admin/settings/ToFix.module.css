@@ -1,0 +1,37 @@
+/* What to put right first in Settings: a gold panel, a row each with where to do it. */
+
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--gold-tint-2);
+  border-radius: var(--r-panel);
+  background: color-mix(in srgb, var(--gold-tint) 45%, var(--surface));
+}
+
+.row {
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--gold-tint-2);
+}
+
+.icon {
+  color: var(--gold-ink);
+}
+
+.title {
+  font: var(--font-label);
+}
+
+.body {
+  color: var(--ink-2);
+  font: var(--font-small);
+}
+
+.action {
+  white-space: nowrap;
+}

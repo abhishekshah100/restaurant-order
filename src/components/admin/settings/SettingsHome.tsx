@@ -1,145 +1,110 @@
 'use client';
 
 import Link from 'next/link';
-import { useAdminBranches, useBranchSettings, useContent, useFloorLayout } from '@/api/hooks';
-import { Icon } from '@/components/ui';
-import { settingsFor, type SettingsSectionId } from '@/lib/adminSettings';
-import { layoutTotals } from '@/lib/floorLayout';
-import { formatRate } from '@/lib/pricing';
-import { WEEKDAYS } from '@/types/branch';
-import { hasFeature, planModes } from '@/lib/adminPlan';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { useContent } from '@/api/hooks';
+import { Icon, SearchField, type IconName } from '@/components/ui';
+import { hasFeature } from '@/lib/adminPlan';
+import { settingsFor } from '@/lib/adminSettings';
+import { SEARCH_MAX, SEARCH_MIN, findPages } from '@/lib/staffSearch';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { ToFix } from './ToFix';
+import { useFindableSettings } from './useFindableSettings';
 import { usePlatformAdmin } from './usePlatformAdmin';
+import { useSectionValues } from './useSectionValues';
 import styles from './SettingsHome.module.css';
-import { useBranchTimes } from '@/hooks/useBranchTimes';
 
 /**
- * /admin/dashboard/settings/: every setting by group, each as a card with what it holds now
- * (the floor plan's areas, tables and seats; today's hours; the taxes…) that opens its page.
+ * /admin/dashboard/settings/: Find a setting, what to put right first, and the sections, a row
+ * each with what it's set to now. While something is being looked for, what was found takes
+ * their place; Enter opens the first.
  */
 export function SettingsHome() {
   const t = useContent('common');
   const { branch, can } = useAdminWorkspace();
   const platform = usePlatformAdmin();
-  const summaries = useSummaries();
+  const router = useRouter();
+  const settings = useFindableSettings();
+  const [typed, setTyped] = useState('');
+  const query = typed.trim();
+  const looking = query.length >= SEARCH_MIN;
+  const found = findPages(settings, query, settings.length);
+  const sections = settingsFor(can, platform, (f) => hasFeature(branch, f));
+  const values = useSectionValues(sections);
 
   return (
     <div className={styles.home}>
-      <header className={styles.head}>
+      <header>
         <h1 className={styles.title}>{t('adminSettings.title')}</h1>
-        <p className={styles.subtitle}>
-          {t('adminSettings.subtitle', { branch: branch.shortName })}
-        </p>
+        <p className={styles.branch}>{branch.shortName}</p>
       </header>
-      {settingsFor(can, platform, (f) => hasFeature(branch, f)).map((group) => (
-        <section key={group.id} className={styles.group} aria-labelledby={`settings-${group.id}`}>
-          <h2 id={`settings-${group.id}`} className={styles.groupTitle}>
-            {t(`adminSettings.groups.${group.id}`)}
-          </h2>
-          <ul className={styles.cards}>
-            {group.topics.map((topic) => {
-              // A section's line: what its first page holds now (its other pages are tabs).
-              const summary = topic.pages.map((p) => summaries[p.id]).find(Boolean);
-              return (
-                <li key={topic.id}>
-                  <Link href={topic.href} className={styles.card}>
-                    <span className={styles.icon} aria-hidden="true">
-                      <Icon name={topic.icon} size="md" />
-                    </span>
-                    <span className={styles.body}>
-                      <span className={styles.cardTitle}>
-                        {t(`adminSettings.topics.${topic.id}.title`)}
-                      </span>
-                      <span className={styles.description}>
-                        {t(`adminSettings.topics.${topic.id}.description`)}
-                      </span>
-                      {summary && <span className={styles.summary}>{summary}</span>}
-                    </span>
-                    <span className={styles.open}>
-                      {t('adminSettings.open')}
-                      <Icon name="chev" size="xs" />
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+      <SearchField
+        id="find-setting"
+        value={typed}
+        onChange={(value) => setTyped(value.slice(0, SEARCH_MAX))}
+        onSubmit={() => found[0] && router.push(found[0].href)}
+        onEscape={() => setTyped('')}
+        label={t('adminSettings.find.label')}
+        placeholder={t('adminSettings.find.placeholder')}
+        clearLabel={t('adminSettings.find.clear')}
+      />
+      {!looking && <ToFix />}
+      <ul className={styles.rows}>
+        {looking
+          ? found.map((setting) => (
+              <Row
+                key={setting.href}
+                href={setting.href}
+                icon={setting.icon}
+                title={setting.name}
+                line={setting.part}
+              />
+            ))
+          : sections.map((section) => (
+              <Row
+                key={section.id}
+                href={section.href}
+                icon={section.icon}
+                title={t(`adminSettings.topics.${section.id}.title`)}
+                line={values[section.id] || t(`adminSettings.topics.${section.id}.line`)}
+              />
+            ))}
+      </ul>
+      <p className={looking && found.length === 0 ? styles.none : 'visually-hidden'} role="status">
+        {looking &&
+          (found.length > 0
+            ? t.plural('adminSettings.find.count', found.length)
+            : t('adminSettings.find.none', { query }))}
+      </p>
     </div>
   );
 }
 
-/** What each setting holds now, in a line, once it's read. */
-function useSummaries(): Partial<Record<SettingsSectionId, string>> {
-  const t = useContent('common');
-  const cart = useContent('cart');
-  const { branch, region, can } = useAdminWorkspace();
-  const hoursToday = useBranchTimes(region)?.hoursToday ?? '';
-  const layout = useFloorLayout(branch.id).data;
-  // Read only by those who may change them (the server answers 403 to anyone else).
-  const settings = useBranchSettings(can('branch.settings.manage') ? branch.id : undefined).data
-    ?.settings;
-  const branches = useAdminBranches().data;
-  const summaries: Partial<Record<SettingsSectionId, string>> = {};
-
-  if (layout) {
-    const totals = layoutTotals(layout);
-    summaries.floorPlan = t('adminSettings.sections.floorPlan.summary', {
-      areas: t.plural('adminSettings.counts.areas', totals.areas),
-      tables: t.plural('adminSettings.counts.tables', totals.tables),
-      seats: t.plural('adminSettings.counts.seats', totals.seats),
-    });
-  }
-  if (settings) {
-    const { details, help, services, hours, tax, payments, delivery, pickup } = settings;
-    summaries.help = t('adminSettings.sections.help.summary', {
-      faqs: t.plural('adminSettings.sections.help.faqs', help.faqs.length),
-      links: t.plural('adminSettings.sections.help.links', Object.keys(help.social).length),
-    });
-    const on = planModes(branch)
-      .filter((m) => services[m])
-      .map((m) => t(`modes.${m}`));
-    summaries.services = on.length
-      ? t('adminSettings.sections.services.summary', { modes: on.join(' · ') })
-      : t('adminSettings.sections.services.none');
-    const openDays = WEEKDAYS.filter((d) => hours.days[d].length > 0).length;
-    summaries.details = t('adminSettings.sections.details.summary', {
-      area: details.shortName,
-      city: details.city,
-    });
-    summaries.hours = t('adminSettings.sections.hours.summary', {
-      days: t.plural('adminSettings.counts.openDays', openDays),
-      today: hoursToday,
-    });
-    summaries.tax = t('adminSettings.sections.tax.summary', {
-      taxes: tax.enabled
-        ? tax.lines
-            .map((l) => cart(`priceSummary.lines.${l.labelKey}`, { rate: formatRate(l.rateBp) }))
-            .join(', ')
-        : t('adminSettings.sections.tax.noTax'),
-      service:
-        tax.serviceChargeBp === null
-          ? t('adminSettings.sections.tax.serviceNone')
-          : t('adminSettings.sections.tax.serviceRate', { rate: formatRate(tax.serviceChargeBp) }),
-    });
-    summaries.payments = t('adminSettings.sections.payments.summary', {
-      count: t.plural('adminSettings.counts.methods', payments.checkout.methods.length),
-      bill: t.plural('adminSettings.counts.methods', payments.bill.methods.length),
-    });
-    summaries.delivery = delivery.enabled
-      ? t('adminSettings.sections.delivery.summaryOn', {
-          zones: t.plural('adminSettings.counts.zones', delivery.zones.length),
-        })
-      : t('adminSettings.sections.delivery.summaryOff');
-    summaries.pickup = pickup.enabled
-      ? t('adminSettings.sections.pickup.summaryOn', { minutes: pickup.slotMinutes })
-      : t('adminSettings.sections.pickup.summaryOff');
-  }
-  if (branches) {
-    summaries.branches = t('adminSettings.sections.branches.summary', {
-      branches: t.plural('adminSettings.counts.branches', branches.length),
-    });
-  }
-  return summaries;
+/** A section with what it's set to now, or a setting found with where it is. */
+function Row({
+  href,
+  icon,
+  title,
+  line,
+}: {
+  href: string;
+  icon: IconName;
+  title: string;
+  line: string;
+}) {
+  return (
+    <li>
+      <Link href={href} className={styles.row}>
+        <span className={styles.icon} aria-hidden="true">
+          <Icon name={icon} size="sm" />
+        </span>
+        <span className={styles.text}>
+          <span className={styles.name}>{title}</span>
+          <span className={styles.line}>{line}</span>
+        </span>
+        <Icon name="chev" size="sm" className={styles.arrow} />
+      </Link>
+    </li>
+  );
 }

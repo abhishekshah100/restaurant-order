@@ -21,7 +21,7 @@ const NETWORK_ICON = {
 } as const;
 
 /**
- * Settings › Help page: what the guests' Help page offers, three cards in the order guests see
+ * Settings › Guest info: what the guests' Help page offers, three cards in the order guests see
  * them. Guest Wi-Fi (name and password; only seated guests see them), social media links (one
  * field per network; shared by all branches; an empty one hides its icon), and the questions
  * and answers under "Allergens & FAQs". Anything empty isn't shown.
@@ -83,6 +83,7 @@ export function HelpPageEditor() {
             </SettingsCard>
 
             <SettingsCard
+              id="social-links"
               title={t('adminSettings.help.social')}
               hint={t('adminSettings.help.socialHint')}
             >
@@ -130,6 +131,7 @@ export function HelpPageEditor() {
             </SettingsCard>
 
             <SettingsCard
+              id="faqs"
               title={t('adminSettings.help.faqs')}
               hint={t('adminSettings.help.faqsHint')}
             >

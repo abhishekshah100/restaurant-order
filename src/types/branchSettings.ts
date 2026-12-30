@@ -71,7 +71,7 @@ export interface BranchDetails {
 }
 
 /**
- * Settings › Services: the ways guests can order at the branch (at least one), and whether they
+ * Settings › Ways to order: the ways guests can order at the branch (at least one), and whether they
  * may change or cancel an order for a short while after placing it (off: only staff can).
  */
 export type ServicesSettings = Record<OrderMode, boolean> & {
@@ -132,7 +132,7 @@ export interface PaymentChannelSettings {
   recommended: PaymentMethodId | null;
 }
 
-/** Settings › Payment methods. */
+/** Settings › Ways to pay. */
 export interface PaymentSettings {
   /** Dine-in checkout. */
   checkout: PaymentChannelSettings;
@@ -151,7 +151,7 @@ export type DeliverySettings = Omit<DeliveryMode, 'payments'>;
 export type PickupSettings = Omit<TakeawayMode, 'payments'>;
 
 /**
- * Settings › Help page: the guests' Help page. Wi-Fi name (also in the details) and password
+ * Settings › Guest info: the guests' Help page. Wi-Fi name (also in the details) and password
  * (only seated guests see it), the brand's social links (shared by every branch), and the
  * branch's questions and answers. Empty: not shown.
  */

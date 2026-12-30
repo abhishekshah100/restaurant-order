@@ -302,8 +302,8 @@ shapes the shell, from [`src/lib/adminPlan.ts`](../src/lib/adminPlan.ts):
   nav and the phone bar for everyone (`offFeature`, `navFor(can, isOff)`); opened by its link, it
   goes back to where they start. Settings pages with a `feature` (Offers, Pickup, Delivery) are
   hidden from Settings the same way, and My plan lists only the features included.
-- **Order types:** takeaway and delivery the package leaves out are hidden from Settings ›
-  Services and Payment methods, and from the order-type chips on Orders, Order history and the
+- **Order types:** takeaway and delivery the package leaves out are hidden from Settings › Ways
+  to order and Ways to pay, and from the order-type chips on Orders, Order history and the
   kitchen board (`planModes`, `planModeFilters`), and from the branch picker's cards. Guests' checkout and phone orders already
   lose them: GET /branches turns the mode off without the feature.
 - **Reservations:** without it, besides the Reservations page, Home's New booking and Arriving
@@ -428,7 +428,9 @@ this branch (API ADR-131; built 2026-12-30). On a phone under 480 px, Menu besid
 
 - **Found on the device** ([`src/lib/staffSearch.ts`](../src/lib/staffSearch.ts)): tables by number,
   dishes by name (for who has the Menu page), and every page, setting and report the person may open,
-  by its name, then by what it's about ("Wi-Fi" finds Help page).
+  by its name, then by the words for what it's about, then by each word typed ("add table"). A
+  setting opens its page on it: the same list as Find a setting on the Settings page
+  ([settings.md](settings.md#overview-menu-and-find-a-setting)).
 - **Found by the server** (`POST …/search`, after a 300 ms pause, from 2 characters; not in the mock):
   orders, by an invoice's number too, and bookings.
 - [`SearchWindow`](../src/components/admin/shell/SearchWindow.tsx) shows five of each at most. Arrow
@@ -669,8 +671,8 @@ Order cards show the order number and the day's token.
 - **It can be booked again at once** (2026-12-29, API ADR-128), for the rest of that party's time
   too: a new booking, a changed one, a booked party moving there, or taking the table out of
   service. A party on two tables keeps the one not freed; a booking still to come keeps its table.
-- **Needs cleaning (2026-12-09, user's rules):** with Settings › How guests order › **Clean
-  tables before the next guests** (on for every branch), a freed table (and the table guests
+- **Needs cleaning (2026-12-09, user's rules):** with Settings › Ways to order › **Cleaning
+  tables** (on for every branch), a freed table (and the table guests
   move away from) is `cleaning`: amber, "Needs cleaning · Waiting N min", counted as "N to
   clean" on the home's floor, neither free nor busy. **Mark clean** (`CleanTableButton`, staff
   who free tables, `service.respond`) under its home tile and on its page: `POST

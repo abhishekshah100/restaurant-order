@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { setupPending, setupSteps, type SetupInput } from '@/lib/setupChecklist';
+import { settingsToFix, setupPending, setupSteps, type SetupInput } from '@/lib/setupChecklist';
 import type { BranchSettingsChoices } from '@/types/branchSettings';
 
 /* Home's setup checklist (audit Phase 3e): which steps apply, which are done, when it shows. */
@@ -77,5 +77,21 @@ describe('setup checklist', () => {
     });
     expect(setupSteps(ready).find((s) => s.id === 'printQr')?.done).toBe(false);
     expect(setupPending(setupSteps(ready))).toBe(false);
+  });
+});
+
+describe('what Settings asks to put right first', () => {
+  const fix = (change?: Parameters<typeof settings>[0]) => settingsToFix(settings(change), choices);
+
+  it('is a missing tax number, only while tax is charged', () => {
+    expect(fix({ qrs: 1 }).taxId).toBe(true);
+    expect(fix({ qrs: 1, taxId: '601234567' }).taxId).toBe(false);
+    expect(fix({ qrs: 1, taxOn: false }).taxId).toBe(false);
+  });
+
+  it('is the ways to pay by scanning, until one of them has a QR code', () => {
+    expect(fix({ atTable: ['fonepay', 'cash', 'upi'] }).paymentQrs).toEqual(['fonepay', 'upi']);
+    expect(fix({ qrs: 1 }).paymentQrs).toEqual([]);
+    expect(fix({ atTable: ['cash', 'card'] }).paymentQrs).toEqual([]);
   });
 });

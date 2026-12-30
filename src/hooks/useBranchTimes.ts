@@ -25,6 +25,8 @@ export interface BranchTimeLabels {
   pausedForMinutes: number;
   /** Today's sessions: "12:00 PM – 3:30 PM, 7:00 PM – 11:30 PM", or "Closed today". */
   hoursToday: string;
+  /** No sessions today at all. */
+  closedToday: boolean;
   /** "30 min before close". */
   lastOrdersNote: string;
   /**
@@ -95,6 +97,7 @@ export function useBranchTimes(
       ...(reopens && reopens.daysAhead > 1 ? { reopensOn: reopens.day } : {}),
       pausedForMinutes: pausedMinutes,
       hoursToday: today.length ? today.map((s) => range(s)).join(', ') : t('hours.closedToday'),
+      closedToday: today.length === 0,
       lastOrdersNote: t('hours.lastOrdersNote', {
         minutes: branch.schedule.lastOrdersMinutes,
       }),

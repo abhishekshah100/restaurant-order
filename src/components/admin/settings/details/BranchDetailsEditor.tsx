@@ -2,8 +2,7 @@
 
 import { useMemo } from 'react';
 import { useBranches, useContent } from '@/api/hooks';
-import { Button, Input, Select, Textarea } from '@/components/ui';
-import { settingsPath } from '@/lib/adminNav';
+import { Input, Select, Textarea } from '@/components/ui';
 import {
   COUNTRY_CODES,
   COUNTRY_DEFAULTS,
@@ -36,10 +35,11 @@ import {
   SettingsNote,
   usePrefixWords,
 } from '../shared/SettingsEditor';
+import { SettingsFold, SettingsFolds } from '../shared/SettingsFold';
 import { BranchPhotoField } from './BranchPhotoField';
 
 /** The details typed into a text field. */
-type TextField = 'name' | 'shortName' | 'city' | 'address' | 'phone' | 'wifiName';
+type TextField = 'name' | 'shortName' | 'city' | 'address' | 'phone';
 
 /** Which field each problem belongs to, to show it there. */
 const FIELD_OF: Partial<Record<SettingsError, keyof BranchDetails>> = {
@@ -68,10 +68,10 @@ const FIELD_OF: Partial<Record<SettingsError, keyof BranchDetails>> = {
 
 /**
  * Settings › Branch details: the branch's name, the short name staff and guests tell it apart
- * by, its city, address and phone, the restaurant's tagline (shared by its branches), its photo, and what guests at the table are told (the Wi-Fi, where the
- * tables are); how its orders are numbered (prefix and starting number, "BLR-001"); and its
- * region — country, time zone, locale and currency. Another country brings its phone rules,
- * taxes and payment methods on saving.
+ * by, its city, address, phone and photo. Folded away, as they're set once: the restaurant's
+ * tagline (shared by its branches), how its orders are numbered (prefix and starting number,
+ * "BLR-001"), and its region — country, time zone, locale and currency. Another country brings
+ * its phone rules, taxes and payment methods on saving.
  */
 export function BranchDetailsEditor() {
   const t = useContent('common');
@@ -121,10 +121,7 @@ export function BranchDetailsEditor() {
         });
         return (
           <>
-            <SettingsCard
-              title={t('adminSettings.details.about')}
-              hint={t('adminSettings.details.aboutHint')}
-            >
+            <SettingsCard>
               <FieldGrid>
                 <Input
                   {...field('name')}
@@ -162,19 +159,10 @@ export function BranchDetailsEditor() {
                 maxLength={LIMITS.address + 20}
                 autoComplete="street-address"
               />
-              <Input
-                id="branch-tagline"
-                value={value.tagline ?? ''}
-                error={errorFor('tagline')}
-                onChange={(event) => set({ ...value, tagline: event.target.value })}
-                label={t('adminSettings.details.tagline')}
-                hint={t('adminSettings.details.taglineHint')}
-                maxLength={LIMITS.tagline + 10}
-                autoComplete="off"
-              />
             </SettingsCard>
 
             <SettingsCard
+              id="branch-photo"
               title={t('adminSettings.details.photo')}
               hint={t('adminSettings.details.photoHint')}
             >
@@ -186,66 +174,81 @@ export function BranchDetailsEditor() {
               />
             </SettingsCard>
 
-            {/* The guest Wi-Fi is edited with the rest of the Help page, in one place. */}
-            <SettingsCard title={t('adminSettings.details.guests')}>
-              <p className="t-small c2">{t('adminSettings.details.wifiMoved')}</p>
-              <Button
-                href={settingsPath('help-page')}
-                variant="secondary"
-                size="sm"
-                iconEnd="arrow"
+            <SettingsFolds>
+              <SettingsFold
+                id="tagline"
+                title={t('adminSettings.details.tagline')}
+                value={value.tagline?.trim() || t('adminSettings.details.taglineNone')}
+                hold={errorFor('tagline') !== undefined}
               >
-                {t('adminSettings.details.wifiMovedLink')}
-              </Button>
-            </SettingsCard>
-
-            {value.orderPrefix !== undefined && value.orderStart !== undefined && (
-              <SettingsCard
-                title={t('adminSettings.details.orders')}
-                hint={t('adminSettings.details.ordersHint')}
-              >
-                <FieldGrid>
-                  <Input
-                    id="branch-orderPrefix"
-                    label={t('adminSettings.details.orderPrefix')}
-                    hint={t('adminSettings.details.orderPrefixHint')}
-                    value={value.orderPrefix}
-                    error={errorFor('orderPrefix')}
-                    maxLength={5}
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={(event) =>
-                      set({
-                        ...value,
-                        orderPrefix: event.target.value.toUpperCase().replace(/[^A-Z]/g, ''),
-                      })
-                    }
-                  />
-                  <Input
-                    id="branch-orderStart"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={LIMITS.orderStart}
-                    step={1}
-                    label={t('adminSettings.details.orderStart')}
-                    hint={t('adminSettings.details.orderStartHint')}
-                    value={Number.isNaN(value.orderStart) ? '' : value.orderStart}
-                    error={errorFor('orderStart')}
-                    onChange={(event) => set({ ...value, orderStart: event.target.valueAsNumber })}
-                  />
-                </FieldGrid>
-                {value.orderPrefix && (
-                  <p className="t-small c2">
-                    {t('adminSettings.details.orderExample', {
-                      example: orderCodeOf(value.orderPrefix, value.orderStart || 1),
-                    })}
-                  </p>
-                )}
-              </SettingsCard>
-            )}
-
-            <RegionCard value={value} saved={saved} set={set} errorFor={errorFor} />
+                <Input
+                  id="branch-tagline"
+                  value={value.tagline ?? ''}
+                  error={errorFor('tagline')}
+                  onChange={(event) => set({ ...value, tagline: event.target.value })}
+                  label={t('adminSettings.details.tagline')}
+                  hint={t('adminSettings.details.taglineHint')}
+                  optional
+                  maxLength={LIMITS.tagline + 10}
+                  autoComplete="off"
+                />
+              </SettingsFold>
+              {value.orderPrefix !== undefined && value.orderStart !== undefined && (
+                <SettingsFold
+                  id="order-numbers"
+                  title={t('adminSettings.details.orders')}
+                  value={t('adminSettings.details.ordersNow', {
+                    example: orderCodeOf(value.orderPrefix, value.orderStart || 1),
+                  })}
+                  hint={t('adminSettings.details.ordersHint')}
+                  hold={
+                    errorFor('orderPrefix') !== undefined || errorFor('orderStart') !== undefined
+                  }
+                >
+                  <FieldGrid>
+                    <Input
+                      id="branch-orderPrefix"
+                      label={t('adminSettings.details.orderPrefix')}
+                      hint={t('adminSettings.details.orderPrefixHint')}
+                      value={value.orderPrefix}
+                      error={errorFor('orderPrefix')}
+                      maxLength={5}
+                      autoComplete="off"
+                      spellCheck={false}
+                      onChange={(event) =>
+                        set({
+                          ...value,
+                          orderPrefix: event.target.value.toUpperCase().replace(/[^A-Z]/g, ''),
+                        })
+                      }
+                    />
+                    <Input
+                      id="branch-orderStart"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={LIMITS.orderStart}
+                      step={1}
+                      label={t('adminSettings.details.orderStart')}
+                      hint={t('adminSettings.details.orderStartHint')}
+                      value={Number.isNaN(value.orderStart) ? '' : value.orderStart}
+                      error={errorFor('orderStart')}
+                      onChange={(event) =>
+                        set({ ...value, orderStart: event.target.valueAsNumber })
+                      }
+                    />
+                  </FieldGrid>
+                  {value.orderPrefix && (
+                    <p className="t-small c2">
+                      {t('adminSettings.details.orderExample', {
+                        example: orderCodeOf(value.orderPrefix, value.orderStart || 1),
+                      })}
+                    </p>
+                  )}
+                </SettingsFold>
+              )}
+              <RegionFold value={value} saved={saved} set={set} errorFor={errorFor} />
+            </SettingsFolds>
           </>
         );
       }}
@@ -254,7 +257,7 @@ export function BranchDetailsEditor() {
 }
 
 /** Where the branch is: country, time zone, locale and currency, with what changing them does. */
-function RegionCard({
+function RegionFold({
   value,
   saved,
   set,
@@ -296,10 +299,23 @@ function RegionCard({
         }).format(1234.5)
       : '';
 
+  const wrong = (['country', 'timezone', 'locale', 'currency'] as const).some(
+    (f) => errorFor(f) !== undefined,
+  );
+  // Another country or currency changes more than this page: its warning stays in view.
+  const moved = value.country !== saved.country || value.currency !== saved.currency;
+
   return (
-    <SettingsCard
+    <SettingsFold
+      id="region"
       title={t('adminSettings.details.region')}
+      value={[
+        t(`countryNames.${value.country}`),
+        value.currency,
+        ...(calendars ? [t(`adminSettings.details.calendars.${calendar}`)] : []),
+      ].join(' · ')}
       hint={t('adminSettings.details.regionHint')}
+      hold={wrong || moved}
     >
       <FieldGrid>
         <Select
@@ -401,6 +417,6 @@ function RegionCard({
       {value.currency !== saved.currency && (
         <SettingsNote tone="warn">{t('adminSettings.details.currencyChanged')}</SettingsNote>
       )}
-    </SettingsCard>
+    </SettingsFold>
   );
 }

@@ -234,11 +234,11 @@ interface OrderingRules {
   /** Seconds after placing an order (or round) during which the guest can change or cancel it… */
   cancelWindowSeconds: number;
   /**
-   * …when guests may at all (Settings › Services). Off, the default: only staff change or cancel
+   * …when guests may at all (Settings › Ways to order). Off, the default: only staff change or cancel
    * orders, and guests' order pages don't offer it. Missing from servers before it: off.
    */
   guestChanges?: boolean;
-  /** Staff only (Settings › Services): freed tables need cleaning before the next guests. */
+  /** Staff only (Settings › Ways to order): freed tables need cleaning before the next guests. */
   cleanTables?: boolean;
   /**
    * `false` before SMS goes live (backend OTP_SKIP_CODE, ADR-076): numbers are confirmed without
@@ -385,7 +385,7 @@ export interface BranchConfig {
   /** The kitchen's usual time for an order, in minutes (shown as "18–22 min"). */
   prepMinutes: { min: number; max: number };
   /**
-   * The Help page (Settings › Help page): the brand's social links (a network left out isn't
+   * The Help page (Settings › Guest info): the brand's social links (a network left out isn't
    * shown) and the branch's questions and answers. Absent from the mock's JSON: the help.json
    * answers and restaurant.json links stand in.
    */

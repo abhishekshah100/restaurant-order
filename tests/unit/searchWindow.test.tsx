@@ -223,13 +223,23 @@ describe('the search window', () => {
     expect(await screen.findByText(/Nothing found/)).toBeVisible();
   });
 
-  it('finds a setting by its name for a manager', async () => {
+  it('finds a setting for a manager by what staff call it, and says where it is', async () => {
     const manager = await open([...WAITER, 'branch.settings.manage']);
     manager.type('hours');
-    expect(await screen.findByRole('link', { name: /Opening hours/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: /^Opening hours/ })).toHaveAttribute(
       'href',
       expect.stringMatching(/settings\/hours\/?$/),
     );
+    manager.type('wifi');
+    const wifi = screen.getByRole('link', { name: /^Guest Wi-Fi/ });
+    expect(wifi).toHaveTextContent('Settings › Restaurant info');
+    expect(wifi).toHaveAttribute(
+      'href',
+      expect.stringMatching(/settings\/help-page\/?\?at=help-wifi-name$/),
+    );
+    // Kept on the page it's about.
+    manager.type('no-show');
+    expect(screen.getByRole('link', { name: /^Booking rules/ })).toHaveTextContent('Reservations');
   });
 
   it('finds dishes for who has the Menu page', async () => {

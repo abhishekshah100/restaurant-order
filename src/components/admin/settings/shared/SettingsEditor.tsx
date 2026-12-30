@@ -12,6 +12,7 @@ import { prefixSharedWith, sameSettings, type SettingsError } from '@/lib/branch
 import { cx } from '@/lib/cx';
 import type { BranchSettings, BranchSettingsSection } from '@/types/branchSettings';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
+import { AskedPart, useAskedPart } from './AskedPart';
 import { useLeaveGuard } from './useLeaveGuard';
 import styles from './SettingsEditor.module.css';
 
@@ -32,6 +33,7 @@ export interface SectionForm<K extends BranchSettingsSection> {
  * One section of the branch's settings as a page (Settings › Branch details, Opening hours…):
  * its title, the form, and — once something changed — a bar to save or discard. Changes are
  * a draft until Save (PATCH …/settings with this section); leaving with changes asks first.
+ * What's changed less often goes in SettingsFold; a link can open the page on one part (?at=).
  */
 export function SettingsEditor<K extends BranchSettingsSection>({
   section,
@@ -144,7 +146,7 @@ function Editor<K extends BranchSettingsSection>({
         <p className={styles.subtitle}>{subtitle}</p>
       </header>
 
-      {children({ value, saved, set: setDraft, data, errors })}
+      <AskedPart>{children({ value, saved, set: setDraft, data, errors })}</AskedPart>
 
       {dirty && (
         <SaveBar
@@ -197,29 +199,41 @@ function SaveBar({
   );
 }
 
-/** A titled panel of related settings. */
+/**
+ * A panel of related settings, titled unless the page's own title says it all. `id`: a link can
+ * open the page on it (?at=), and it's then outlined.
+ */
 export function SettingsCard({
+  id,
   title,
   hint,
   action,
   children,
   className,
 }: {
-  title: string;
+  id?: string;
+  title?: string;
   hint?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
+  const asked = useAskedPart()?.id;
   return (
-    <section className={cx(styles.card, className)}>
-      <div className={styles.cardHead}>
-        <div className={styles.cardText}>
-          <h2 className={styles.cardTitle}>{title}</h2>
-          {hint && <p className={styles.cardHint}>{hint}</p>}
+    <section
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      className={cx(styles.card, id !== undefined && id === asked && styles.asked, className)}
+    >
+      {title && (
+        <div className={styles.cardHead}>
+          <div className={styles.cardText}>
+            <h2 className={styles.cardTitle}>{title}</h2>
+            {hint && <p className={styles.cardHint}>{hint}</p>}
+          </div>
+          {action}
         </div>
-        {action}
-      </div>
+      )}
       {children}
     </section>
   );

@@ -121,9 +121,7 @@ describe('History days on the date pickers', () => {
 
   it('hides the settings of features the package leaves out', () => {
     const pages = (has?: (f: string) => boolean, platform = false) =>
-      settingsFor(owner, platform, has).flatMap((g) =>
-        g.topics.flatMap((tp) => tp.pages.map((p) => p.id)),
-      );
+      settingsFor(owner, platform, has).flatMap((section) => section.pages.map((p) => p.id));
     const withBasic = pages((f) => basic.features.includes(f), true);
     expect(withBasic).toContain('pickup');
     expect(withBasic).not.toContain('delivery');
@@ -134,9 +132,7 @@ describe('History days on the date pickers', () => {
 
   it('shows Kitchen stations only with the server and the package feature', () => {
     const pages = (has?: (f: string) => boolean) =>
-      settingsFor(owner, false, has).flatMap((g) =>
-        g.topics.flatMap((tp) => tp.pages.map((p) => p.id)),
-      );
+      settingsFor(owner, false, has).flatMap((section) => section.pages.map((p) => p.id));
     vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', '');
     expect(pages()).not.toContain('stations');
     vi.stubEnv('NEXT_PUBLIC_BACKEND_URL', 'http://api.test/v1');

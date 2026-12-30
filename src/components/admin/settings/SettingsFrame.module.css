@@ -1,4 +1,4 @@
-/* Settings: the menu beside the page from 1024px; on phones, the page with Back above it. */
+/* A settings page: the menu of sections beside it from 1024px; its tabs above it. */
 
 .frame {
   display: grid;
@@ -28,7 +28,7 @@
     top: 88px;
     padding: 16px 12px;
     display: grid;
-    gap: 16px;
+    gap: 12px;
     border: 1px solid var(--line);
     border-radius: var(--r-panel);
     background: var(--surface);
@@ -46,19 +46,6 @@
 .menuTitle:focus-visible {
   border-radius: var(--r-xs);
   box-shadow: var(--focus);
-}
-
-.group {
-  display: grid;
-  gap: 6px;
-}
-
-.groupTitle {
-  padding: 0 8px;
-  color: var(--ink-3);
-  font: var(--font-caption);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .items {

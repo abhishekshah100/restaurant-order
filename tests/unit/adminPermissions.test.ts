@@ -92,18 +92,16 @@ describe('navFor', () => {
 
 describe('settingsFor', () => {
   it('keeps the sections and pages their role covers and drops empty ones', () => {
-    const groups = settingsFor(canAt({ permissions: ['tables.manage', 'staff.manage'] }));
-    expect(
-      groups.map((g) => [g.id, g.topics.map((tp) => [tp.id, tp.pages.map((p) => p.id)])]),
-    ).toEqual([
-      ['branch', [['tables', ['floorPlan']]]],
-      ['restaurant', [['team', ['staff', 'roles']]]],
+    const sections = settingsFor(canAt({ permissions: ['tables.manage', 'staff.manage'] }));
+    expect(sections.map((s) => [s.id, s.pages.map((p) => p.id)])).toEqual([
+      ['tables', ['floorPlan']],
+      ['team', ['staff', 'roles']],
     ]);
   });
 
-  it('groups 17 pages into 9 sections, each opening on its first page staff may open', () => {
-    const all = settingsFor(() => true, true).flatMap((g) => g.topics);
-    expect(all.map((tp) => tp.id)).toEqual([
+  it('keeps every page in 8 sections, each opening on its first page staff may open', () => {
+    const all = settingsFor(() => true, true);
+    expect(all.map((s) => s.id)).toEqual([
       'info',
       'hours',
       'tables',
@@ -112,17 +110,16 @@ describe('settingsFor', () => {
       'offers',
       'team',
       'branches',
-      'plan',
     ]);
-    expect(all.flatMap((tp) => tp.pages)).toHaveLength(17);
+    expect(all.flatMap((s) => s.pages)).toHaveLength(17);
     // Proof photos: billing's, for the owner only (how long they're kept is the restaurant's).
-    expect(all.find((tp) => tp.id === 'billing')?.pages.map((p) => [p.id, p.needs])).toEqual([
-      ['tax', 'branch.settings.manage'],
+    expect(all.find((s) => s.id === 'billing')?.pages.map((p) => [p.id, p.needs])).toEqual([
       ['payments', 'branch.settings.manage'],
+      ['tax', 'branch.settings.manage'],
       ['paymentQrs', 'branch.settings.manage'],
       ['photos', 'branches.manage'],
     ]);
-    expect(all.find((tp) => tp.id === 'ordering')?.href).toBe(settingsPath('services'));
+    expect(all.find((s) => s.id === 'ordering')?.href).toBe(settingsPath('services'));
   });
 });
 
@@ -174,9 +171,7 @@ describe('kitchenNavFor', () => {
 describe('Settings › Modules', () => {
   const everything = () => true;
   const ids = (platform: boolean) =>
-    settingsFor(everything, platform).flatMap((g) =>
-      g.topics.flatMap((tp) => tp.pages.map((p) => p.id)),
-    );
+    settingsFor(everything, platform).flatMap((section) => section.pages.map((p) => p.id));
 
   it('is in the menu for super admins only, whatever else staff may do', () => {
     expect(ids(true)).toContain('modules');

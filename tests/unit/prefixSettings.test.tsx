@@ -1,15 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
-import type { ApiResponse } from '@/api/client';
-import type { AdminSignInResponse, BranchSettingsResponse } from '@/api/contracts';
-import { DEMO_ADMIN } from '@/api/mock/demoAdmin';
+import type { BranchSettingsResponse } from '@/api/contracts';
 import { BranchDetailsEditor } from '@/components/admin/settings/details/BranchDetailsEditor';
 import { TaxEditor } from '@/components/admin/settings/tax/TaxEditor';
 import { AdminWorkspaceProvider } from '@/components/admin/shell/AdminWorkspace';
 import { ToastProvider } from '@/context/ToastContext';
 import type { AdminBranch } from '@/types/admin';
 import type { TakenPrefix } from '@/types/branchSettings';
-import { ApiTestProvider, createTestServer, testBranch } from '../apiState';
+import { ApiTestProvider, testBranch, testBranchSettings } from '../apiState';
 
 /*
  * Settings › Branch details and Tax, as the server sends them (with the order and invoice
@@ -43,19 +41,7 @@ const thamel: TakenPrefix = {
 
 /** Udyog Vihar's settings as the server sends them: orders UDY, no invoice prefix of its own. */
 async function serverSettings(taken: TakenPrefix[]): Promise<BranchSettingsResponse> {
-  const server = createTestServer();
-  const call = (method: 'GET' | 'POST', path: string, body?: unknown, headers = {}) =>
-    server({ method, path, body, headers }) as Promise<ApiResponse>;
-  const signIn = await call('POST', 'admin/sessions', {
-    identity: DEMO_ADMIN.email,
-    password: DEMO_ADMIN.password,
-  });
-  const token = (signIn.body as AdminSignInResponse).token;
-  const demo = (
-    await call('GET', 'admin/branches/blr-indiranagar/settings', undefined, {
-      authorization: `Bearer ${token}`,
-    })
-  ).body as BranchSettingsResponse;
+  const demo = await testBranchSettings('blr-indiranagar');
   return {
     settings: {
       ...demo.settings,

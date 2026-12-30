@@ -417,12 +417,16 @@ export const ADMIN_LINKS = {
   reservations: section('reservations'),
   menu: section('menu'),
   reservationHistory: `${section('reservations')}history/`,
+  /** Reservations with its Booking rules open. */
+  bookingRules: `${section('reservations')}?rules=1`,
   readyOrders: `${section('orders')}ready/`,
   unpaidOrders: `${section('orders')}unpaid/`,
   settings: section('settings'),
   cash: section('cash'),
   expenses: section('expenses'),
   supplierPayments: `${section('purchasing')}?tab=payments`,
+  /** Purchases with its Settings open. */
+  purchaseSettings: `${section('purchasing')}?settings=1`,
   rota: section('team'),
   attendance: `${section('team')}attendance/`,
   audit: section('audit'),

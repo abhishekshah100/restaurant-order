@@ -34,7 +34,7 @@ const TABLE = /^[1-9]\d{0,3}$/;
 
 const LINK_MODES = new Set<string>(['takeaway', 'delivery']);
 
-/** The link staff share to order takeaway or delivery from a branch (Settings › Services). */
+/** The link staff share to order takeaway or delivery from a branch (Settings › Ways to order). */
 export const orderingLink = (origin: string, branchId: string, mode: 'takeaway' | 'delivery') =>
   `${origin}/?branch=${encodeURIComponent(branchId)}&mode=${mode}`;
 

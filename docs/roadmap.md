@@ -438,6 +438,10 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 - **A calmer Home for owners** (built 2026-12-30, website only, not live yet): Taken today comes
   first; Shift in, My rota and My shift show only while the owner works shifts
   ([staff-app.md](staff-app.md#home)).
+- **Simpler Settings** (being built 2026-12-30, website only, not live yet): step 1, eight sections
+  for ten, each saying what it's set to now; Find a setting; what needs fixing first; the rest of a
+  page a tap away ([settings.md](settings.md#overview-menu-and-find-a-setting)). Step 2: one switch
+  per way to pay, and the same hours every day.
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08
@@ -566,7 +570,7 @@ platform console resets an owner's (P2c, ADR-069).
 Done (2026-12-10, audit Phase 2 · P2e): the start screen's outlet and mode chooser is back (it
 was a placeholder from 2026-12-05), so guests whose visit ended, and takeaway and delivery
 links, can start ordering again; dine-in-only and menu-only outlets say why there's nothing to
-choose. Settings › Services shares each outlet's takeaway and delivery link and QR code. Online
+choose. Settings › Ways to order shares each outlet's takeaway and delivery link and QR code. Online
 takeaway and delivery still verify phones with the fixed code until SMS is live: owners switch
 the services off if they worry.
 

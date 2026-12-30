@@ -3,7 +3,7 @@ import { expect, test, adminSignIn, againstBackend, pickOption } from './helpers
 
 /**
  * Settings beyond the floor plan, on the mock server or the backend: opening hours, tax & service
- * charge, payment methods, delivery zones and pickup save as drafts and reach guests; branches
+ * charge, ways to pay, delivery zones and pickup save as drafts and reach guests; branches
  * are added as a copy of another and removed, never the last one or one with bills open.
  */
 
@@ -49,7 +49,7 @@ test('opening hours, tax, payments, delivery and pickup save and show on Setting
   await adminSignIn(page, 'Udyog Vihar');
   await page.goto('/admin/dashboard/settings/');
   await expect(page.getByRole('link', { name: /^Opening hours/ }).last()).toContainText(
-    'Open 7 days a week',
+    'Open 7 days',
   );
 
   // Opening hours: Sunday off; a second Monday session that overlaps the first is refused, a
@@ -71,27 +71,27 @@ test('opening hours, tax, payments, delivery and pickup save and show on Setting
 
   // Tax: a 10% service charge, shown on the example bill. The branch charges GST, so its GSTIN
   // goes in first (ADR-096).
-  await openSetting(page, 'Bills & payments', 'tax', { heading: 'Tax & service charge' });
+  await openSetting(page, 'Bills & payments', 'tax', {
+    tab: 'Tax & service charge',
+    heading: 'Tax & service charge',
+  });
   await page.getByLabel('GSTIN', { exact: true }).fill('06AAPFU0939F1ZV');
   await page.getByRole('switch', { name: 'Add a service charge' }).check();
-  await page.getByLabel('Rate (%)').last().fill('10');
+  await page.locator('#service-rate').fill('10');
   await expect(page.getByText('Service charge (10%)')).toBeVisible();
   await saveChanges(page, 'Tax & service charge saved');
 
-  // Payment methods: every method off at checkout is refused.
-  await openSetting(page, 'Bills & payments', 'payments', {
-    tab: 'Payment methods',
-    heading: 'Payment methods',
-  });
+  // Ways to pay: every method off at checkout is refused.
+  await openSetting(page, 'Bills & payments', 'payments', { heading: 'Ways to pay' });
   const checkout = page.locator('section').filter({ hasText: 'Dine-in checkout' });
   await checkout.getByRole('checkbox', { name: /^Pay online now/ }).uncheck();
   await checkout.getByRole('checkbox', { name: /^Pay at the counter/ }).uncheck();
   await expect(checkout).toContainText('Offer at least one payment method here.');
   await checkout.getByRole('checkbox', { name: /^Pay at the counter/ }).check();
-  await saveChanges(page, 'Payment methods saved');
+  await saveChanges(page, 'Ways to pay saved');
 
   // Delivery: a new zone can't take an area another zone has.
-  await openSetting(page, 'How guests order', 'delivery', {
+  await openSetting(page, 'Ways to order', 'delivery', {
     tab: 'Delivery',
     heading: 'Delivery zones',
   });
@@ -107,26 +107,27 @@ test('opening hours, tax, payments, delivery and pickup save and show on Setting
   await saveChanges(page, 'Delivery zones saved');
 
   // Takeaway: time slots every 30 minutes.
-  await openSetting(page, 'How guests order', 'pickup', { tab: 'Takeaway', heading: 'Takeaway' });
+  await openSetting(page, 'Ways to order', 'pickup', { tab: 'Takeaway', heading: 'Takeaway' });
   await page.getByRole('radio', { name: 'Every 30 min' }).click();
   await saveChanges(page, 'Takeaway saved');
 
   await page.goto('/admin/dashboard/settings/');
   await expect(page.getByRole('link', { name: /^Opening hours/ }).last()).toContainText(
-    'Open 6 days a week',
+    'Open 6 days',
   );
-  // A section's card shows its first page's line (Tax for Bills & payments).
   await expect(page.getByRole('link', { name: /^Bills & payments/ }).last()).toContainText(
     'service charge 10%',
   );
 });
 
-test('services switch on and off; the region is editable on Branch details', async ({ page }) => {
+test('ways to order switch on and off; the region is editable on Branch details', async ({
+  page,
+}) => {
   test.slow();
   await adminSignIn(page, 'Udyog Vihar');
 
-  // Services: never all off; dine-in off shows on Settings.
-  await openSetting(page, 'How guests order', 'services', { heading: 'Services' });
+  // Ways to order: never all off; dine-in off shows on Settings.
+  await openSetting(page, 'Ways to order', 'services');
   for (const name of ['Dine-in', 'Takeaway', 'Delivery']) {
     await page.getByRole('switch', { name }).uncheck();
   }
@@ -134,15 +135,15 @@ test('services switch on and off; the region is editable on Branch details', asy
   await expect(bar).toContainText('Keep at least one way to order switched on.');
   await page.getByRole('switch', { name: 'Takeaway' }).check();
   await page.getByRole('switch', { name: 'Delivery' }).check();
-  await saveChanges(page, 'Services saved');
+  await saveChanges(page, 'Ways to order saved');
   await page.goto('/admin/dashboard/settings/');
-  // Services sits on the "How guests order" card.
-  await expect(page.getByRole('link', { name: /^How guests order/ }).last()).toContainText(
-    'Takeaway · Delivery',
-  );
+  const ordering = page.getByRole('link', { name: /^Ways to order/ }).last();
+  await expect(ordering).toContainText('Takeaway · Delivery');
+  await expect(ordering).not.toContainText('Dine-in');
 
-  // Region: another country warns what comes with it, and the phone must follow.
+  // Region, a tap away: another country warns what comes with it, and the phone must follow.
   await openSetting(page, 'Restaurant info', 'branch', { heading: 'Branch details' });
+  await page.getByRole('button', { name: /^Country, time and currency/ }).click();
   await pickOption(page.getByLabel('Country'), 'Nepal');
   await expect(page.getByLabel('Time zone')).toHaveValue('Asia/Kathmandu');
   await expect(page.getByLabel('Currency')).toHaveText(/^NPR/);
@@ -163,7 +164,7 @@ test('services switch on and off; the region is editable on Branch details', asy
 test('add a branch as a copy, then remove it; never the last one', async ({ page }) => {
   test.slow();
   await adminSignIn(page, 'Udyog Vihar');
-  await openSetting(page, 'Branches', 'branches');
+  await openSetting(page, 'Branches & plan', 'branches', { heading: 'Branches' });
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(2);
 
   await page.getByRole('button', { name: 'Add branch' }).click();
@@ -199,7 +200,7 @@ test('a branch with bills open today stays', async ({ page }) => {
   // The backend knows of open bills once it has the Orders module (Module 5).
   test.skip(againstBackend, 'open bills need the Orders module on the backend');
   await adminSignIn(page, 'Udyog Vihar');
-  await openSetting(page, 'Branches', 'branches');
+  await openSetting(page, 'Branches & plan', 'branches', { heading: 'Branches' });
   await page.getByRole('button', { name: 'Remove Udyog Vihar' }).click();
   const remove = page.getByRole('dialog', { name: 'Remove Udyog Vihar?' });
   await remove.getByRole('button', { name: 'Remove branch' }).click();
@@ -242,4 +243,30 @@ test("Home's setup checklist can be hidden on this device", async ({ page }) => 
   // Still hidden once Home's cards have loaded.
   await expect(page.getByRole('region', { name: 'Taken today' })).toBeVisible();
   await expect(setup).toHaveCount(0);
+});
+
+test('Settings says what to put right first, and finds a setting by its words', async ({
+  page,
+}) => {
+  await adminSignIn(page, 'Udyog Vihar');
+  await page.goto('/admin/dashboard/settings/');
+  // The demo branch charges GST without its number, and has no payment QR codes.
+  const fix = page.getByRole('region', { name: 'Needs your attention' });
+  await expect(fix.getByRole('listitem')).toHaveCount(2);
+  await fix.getByRole('link', { name: /GST number is missing/ }).click();
+  await expect(page).toHaveURL(/\/settings\/tax\/$/);
+  await expect(page.getByLabel('GSTIN', { exact: true })).toBeFocused();
+  await page.keyboard.type('06AAPFU0939F1ZV');
+  await saveChanges(page, 'Tax & service charge saved');
+
+  await page.goto('/admin/dashboard/settings/');
+  await expect(fix.getByRole('listitem')).toHaveCount(1);
+  await expect(fix).toContainText('No payment QR codes');
+
+  // Found by a word on the page, and opened on it: a part folded away is open.
+  await page.getByRole('searchbox', { name: 'Find a setting' }).fill('round off');
+  await expect(fix).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/settings\/tax\/$/);
+  await expect(page.getByRole('switch', { name: /Round/ })).toBeVisible();
 });

@@ -44,14 +44,18 @@ function rank(name: string, typed: string): number | undefined {
 }
 
 /** The best answers first, equals in the order they came. */
-function best<T>(items: readonly T[], rankOf: (item: T) => number | undefined): T[] {
+function best<T>(
+  items: readonly T[],
+  rankOf: (item: T) => number | undefined,
+  shown = SEARCH_SHOWN,
+): T[] {
   return items
     .flatMap((item) => {
       const r = rankOf(item);
       return r === undefined ? [] : [{ item, r }];
     })
     .sort((a, b) => a.r - b.r)
-    .slice(0, SEARCH_SHOWN)
+    .slice(0, shown)
     .map(({ item }) => item);
 }
 
@@ -98,17 +102,31 @@ export interface PageFound {
   about?: string;
 }
 
-/** Pages, reports and settings by their name, then by what they're about; one per address. */
-export function findPages<T extends PageFound>(pages: readonly T[], query: string): T[] {
+/**
+ * Pages, reports and settings by their name, then by what they're about, then by every word typed
+ * being in either ("number vat"); one per address. What a page is about counts from the start of
+ * its words: a guest called Ram isn't in "instagram".
+ */
+export function findPages<T extends PageFound>(
+  pages: readonly T[],
+  query: string,
+  shown?: number,
+): T[] {
   const typed = plain(query);
   if (typed.length < SEARCH_MIN) return [];
+  const words = typed.split(' ');
+  const starts = (text: string, word: string) => (rank(text, word) ?? 2) < 2;
   const seen = new Set<string>();
   const once = pages.filter((p) => !seen.has(p.href) && seen.add(p.href));
-  return best(once, (p) => {
+  const rankOf = (p: T) => {
     const byName = rank(p.name, typed);
     if (byName !== undefined) return byName;
-    return p.about && typed.length > 2 && rank(p.about, typed) !== undefined ? 3 : undefined;
-  });
+    if (p.about && typed.length > 2 && starts(p.about, typed)) return 3;
+    const all = `${p.name} ${p.about ?? ''}`;
+    const everyWord = words.length > 1 && words.every((w) => w.length > 2 && starts(all, w));
+    return everyWord ? 4 : undefined;
+  };
+  return best(once, rankOf, shown);
 }
 
 /** The Menu page searched for a dish (?dish=). */

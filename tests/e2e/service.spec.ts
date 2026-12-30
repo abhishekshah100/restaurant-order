@@ -30,7 +30,7 @@ test('request a waiter, see it pending, then cancel it', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'How can we help?' })).toBeVisible();
 
   // "Follow us": each social profile opens safely in a new tab. MOCK ONLY: the backend's
-  // restaurant has no links until staff add them (Settings › Help page), so no card.
+  // restaurant has no links until staff add them (Settings › Guest info), so no card.
   if (!againstBackend) {
     await expect(
       page

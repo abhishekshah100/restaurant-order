@@ -15,7 +15,7 @@ const NETWORK_ICON: Record<HelpSocialNetwork, IconName> = {
 };
 
 /**
- * "Follow us": the restaurant's profiles (Settings › Help page), each opening in a new tab. A
+ * "Follow us": the restaurant's profiles (Settings › Guest info), each opening in a new tab. A
  * network without a link isn't shown; with none at all, nor is the card. Without the server's
  * links (the mock), restaurant.json's stand in.
  */

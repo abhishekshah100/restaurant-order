@@ -94,7 +94,7 @@ export type FreeTableResponse = TableDetailResponse;
 
 /**
  * `POST /admin/branches/:branchId/tables/:table/clean` (`service.respond`) — a freed table
- * (`cleaning`, the branch's Clean tables in Settings › Services) is cleaned and free again. No
+ * (`cleaning`, the branch's Cleaning tables in Settings › Ways to order) is cleaned and free again. No
  * body. 200 → `TableDetailResponse`. Errors: 401, 403, 404 not_found (no such table). Free
  * table answers `cleaning` with the setting on; guests sitting there first count as cleaned.
  */

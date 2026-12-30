@@ -3,6 +3,8 @@ import path from 'node:path';
 import { dehydrate, hydrate, QueryClient, type DehydratedState } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { toOrderHistory } from '@/api/adapters';
+import type { ApiResponse } from '@/api/client';
+import type { AdminSignInResponse, BranchSettingsResponse } from '@/api/contracts';
 import {
   CONTENT_NAMESPACES,
   branchFloorsQuery,
@@ -16,6 +18,7 @@ import {
 } from '@/api/queries';
 import { QueryProvider } from '@/api/QueryProvider';
 import { createStorageDb } from '@/api/mock/db';
+import { DEMO_ADMIN } from '@/api/mock/demoAdmin';
 import { HOUR_MS, TABLE_SESSION_HOURS } from '@/api/mock/rules';
 import { branchesBaseQuery, menuBaseQuery, promotionsBaseQuery, querySeed } from '@/api/mock/seed';
 import { createMockServer } from '@/api/mock/server';
@@ -154,6 +157,26 @@ export function createTestServer(
     now,
     newId: () => `id-${++count}`,
   });
+}
+
+/** GET /admin/branches/:id/settings as the mock server answers it, to a signed-in manager. */
+export async function testBranchSettings(
+  branchId = testRestaurant().defaultBranchId,
+): Promise<BranchSettingsResponse> {
+  const server = createTestServer();
+  const signIn = await server({
+    method: 'POST',
+    path: 'admin/sessions',
+    body: { identity: DEMO_ADMIN.email, password: DEMO_ADMIN.password },
+    headers: {},
+  });
+  const { token } = (signIn as ApiResponse).body as AdminSignInResponse;
+  const settings = await server({
+    method: 'GET',
+    path: `admin/branches/${branchId}/settings`,
+    headers: { authorization: `Bearer ${token}` },
+  });
+  return (settings as ApiResponse).body as BranchSettingsResponse;
 }
 
 /**

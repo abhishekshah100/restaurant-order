@@ -538,11 +538,11 @@
     "settings": {
       "sections": {
         "details": "Branch details",
-        "help": "Help page",
+        "help": "Guest info",
         "services": "Ways to order",
         "hours": "Opening hours",
         "tax": "Tax & bill",
-        "payments": "Payment methods",
+        "payments": "Ways to pay",
         "delivery": "Delivery",
         "pickup": "Takeaway",
         "paymentQrs": "Payment QR codes"
@@ -717,16 +717,16 @@
       "floorPlan": "Floor plan · Settings · Admin",
       "stations": "Kitchen stations · Settings · Admin",
       "branchDetails": "Branch details · Settings · Admin",
-      "helpPage": "Help page · Settings · Admin",
+      "helpPage": "Guest info · Settings · Admin",
       "modules": "Modules · Settings · Admin",
       "openingHours": "Opening hours · Settings · Admin",
       "tax": "Tax & service charge · Settings · Admin",
-      "paymentMethods": "Payment methods · Settings · Admin",
+      "paymentMethods": "Ways to pay · Settings · Admin",
       "paymentQrs": "Payment QR codes · Settings · Admin",
       "deliveryZones": "Delivery zones · Settings · Admin",
       "pickup": "Takeaway · Settings · Admin",
       "branches": "Branches · Settings · Admin",
-      "services": "Services · Settings · Admin",
+      "services": "Ways to order · Settings · Admin",
       "offers": "Offers · Settings · Admin",
       "promoCodes": "Promo codes · Settings · Admin",
       "reservationHistory": "Reservation history · Admin",
@@ -745,7 +745,7 @@
       "sales": "Sales · Admin",
       "profitLoss": "Profit & loss · Admin",
       "kitchenTimes": "Kitchen report · Admin",
-      "photos": "Proof photos",
+      "photos": "Proof photos · Settings · Admin",
       "plan": "My plan · Settings · Admin",
       "legal": "Privacy & terms · Settings · Admin"
     },
@@ -1550,7 +1550,7 @@
       "cleared": "Every table is free to take.",
       "done": "Done",
       "loading": "Loading waiters",
-      "noWaiters": "No waiters at this branch yet. Add staff with the Waiter role in Settings › Team.",
+      "noWaiters": "No waiters at this branch yet. Add staff with the Waiter role in Settings › Staff & roles.",
       "failed": "Couldn't save that. Try again.",
       "yours": "Your table",
       "coveredBy": "Covered by {name}",
@@ -5924,163 +5924,341 @@
   },
   "adminSettings": {
     "title": "Settings",
-    "subtitle": "How {branch} is set up. Changes here apply to every member of staff and reach guests within a minute.",
     "nav": "Settings",
     "back": "Settings",
-    "groups": {
-      "branch": "Your branch",
-      "money": "Orders & money",
-      "restaurant": "People & branches"
+    "fix": {
+      "label": "Needs your attention",
+      "taxId": {
+        "title": "{tax} number is missing",
+        "body": "{tax} is charged, but no number is printed on bills.",
+        "action": "Add it"
+      },
+      "paymentQrs": {
+        "title": "No payment QR codes",
+        "body": "Guests can't scan to pay by {methods}.",
+        "action": "Add them"
+      }
+    },
+    "find": {
+      "label": "Find a setting",
+      "placeholder": "Find a setting, e.g. Wi-Fi",
+      "clear": "Clear",
+      "where": "Settings › {section}",
+      "count": {
+        "one": "{count} setting found",
+        "other": "{count} settings found"
+      },
+      "none": "No setting found for “{query}”. Try another word.",
+      "items": {
+        "name": {
+          "name": "Restaurant name",
+          "words": "branch name, short name, outlet, title"
+        },
+        "address": {
+          "name": "Address and city",
+          "words": "location, map, place, area, street"
+        },
+        "phone": {
+          "name": "Restaurant phone number",
+          "words": "mobile, contact, telephone, call"
+        },
+        "photo": {
+          "name": "Restaurant photo",
+          "words": "image, picture, logo"
+        },
+        "tagline": {
+          "name": "Tagline",
+          "words": "slogan, line under the name"
+        },
+        "orderNumbers": {
+          "name": "Order numbers",
+          "words": "prefix, start number, token"
+        },
+        "region": {
+          "name": "Country, time and currency",
+          "words": "time zone, calendar, nepali dates, english dates, number format, money"
+        },
+        "wifi": {
+          "name": "Guest Wi-Fi",
+          "words": "wifi, password, internet, network"
+        },
+        "social": {
+          "name": "Social media links",
+          "words": "instagram, facebook, youtube, tiktok, whatsapp, google reviews"
+        },
+        "faqs": {
+          "name": "Questions guests ask",
+          "words": "faqs, answers, allergens, help page"
+        },
+        "legal": {
+          "name": "Privacy notice and terms",
+          "words": "policy, legal, conditions"
+        },
+        "hours": {
+          "name": "Opening hours",
+          "words": "opening time, closing time, open days, closed days, sessions, lunch, dinner"
+        },
+        "lastOrder": {
+          "name": "Last order",
+          "words": "last orders, kitchen closes, stop taking orders"
+        },
+        "specialDates": {
+          "name": "Holidays and special dates",
+          "words": "festival, closed for the day, dashain, tihar, diwali"
+        },
+        "modeHours": {
+          "name": "Takeaway and delivery hours",
+          "words": "own hours, delivery time"
+        },
+        "floorPlan": {
+          "name": "Areas, tables and seats",
+          "words": "floor plan, add a table, remove a table, out of service"
+        },
+        "stations": {
+          "name": "Kitchen stations",
+          "words": "bar, coffee, counter, which station makes what"
+        },
+        "services": {
+          "name": "Dine-in, takeaway and delivery",
+          "words": "ways to order, switch on, switch off, online orders"
+        },
+        "links": {
+          "name": "Ordering links to share",
+          "words": "instagram, whatsapp, website, qr code for the counter"
+        },
+        "guestChanges": {
+          "name": "Guests changing or cancelling orders",
+          "words": "change order, cancel order, minutes after ordering"
+        },
+        "cleanTables": {
+          "name": "Cleaning tables",
+          "words": "needs cleaning, mark clean, free table"
+        },
+        "pickup": {
+          "name": "Takeaway times and smallest order",
+          "words": "pickup, time slots, kitchen time, minimum order"
+        },
+        "delivery": {
+          "name": "Delivery areas and fees",
+          "words": "zones, free delivery, minimum order, rider, distance"
+        },
+        "payments": {
+          "name": "Ways to pay",
+          "words": "payment methods, esewa, khalti, fonepay, upi, card, cash, online"
+        },
+        "tax": {
+          "name": "Tax and tax number",
+          "words": "vat, gst, pan, gstin, registration number"
+        },
+        "taxRate": {
+          "name": "Tax rate",
+          "words": "vat rate, gst rate, percent"
+        },
+        "serviceCharge": {
+          "name": "Service charge",
+          "words": "percent on the bill, tip"
+        },
+        "invoices": {
+          "name": "Business name and invoice numbers",
+          "words": "registered name, company, bill number, prefix, sac code, fssai licence"
+        },
+        "billRules": {
+          "name": "Rounding and discounts before tax",
+          "words": "round off, whole amount, exact total"
+        },
+        "paymentQrs": {
+          "name": "Payment QR codes",
+          "words": "scan to pay, merchant qr, esewa, khalti, fonepay, upi, upload"
+        },
+        "photos": {
+          "name": "Proof photos",
+          "words": "delete photos, keep photos, payment screenshots, card slips"
+        },
+        "offers": {
+          "name": "Offers and happy hours",
+          "words": "discount, percent off, automatic"
+        },
+        "promoCodes": {
+          "name": "Promo codes",
+          "words": "coupon, voucher, discount code"
+        },
+        "staff": {
+          "name": "Staff and their sign-in",
+          "words": "add staff, employee, waiter, cashier, password reset, remove staff, login"
+        },
+        "roles": {
+          "name": "Roles and permissions",
+          "words": "access, what staff can do, discount limit, manager"
+        },
+        "branches": {
+          "name": "Add or remove a branch",
+          "words": "outlet, new branch, location"
+        },
+        "plan": {
+          "name": "My plan",
+          "words": "package, subscription, limits, renew, upgrade, restova"
+        },
+        "modules": {
+          "name": "Modules",
+          "words": "optional parts, stock on or off"
+        },
+        "bookingRules": {
+          "name": "Booking rules",
+          "words": "no-show, deposit, advance, party size, cancel a booking"
+        },
+        "tableQrs": {
+          "name": "Table QR codes",
+          "words": "print, sticker, scan to order"
+        },
+        "cashDifference": {
+          "name": "Allowed cash difference",
+          "words": "drawer, count, short, over"
+        },
+        "purchaseRules": {
+          "name": "Purchase approval and price alerts",
+          "words": "supplier orders, approve, price went up"
+        },
+        "shiftTypes": {
+          "name": "Shift types",
+          "words": "rota, morning shift, evening shift"
+        }
+      }
     },
     "topics": {
       "info": {
         "title": "Restaurant info",
-        "description": "Name, address, phone and photo, what guests see on the Help page (Wi-Fi, social links, FAQs), and your privacy and terms pages."
+        "line": "Name, address, photo, Wi-Fi and FAQs",
+        "now": "{area}, {city} · Wi-Fi, FAQs",
+        "nowLegal": "{area}, {city} · Wi-Fi, FAQs, privacy"
       },
       "hours": {
         "title": "Opening hours",
-        "description": "When you're open each day, special dates, and when the kitchen takes last orders."
+        "line": "Days, times, last order and holidays",
+        "now": "{days} · today {today}",
+        "nowClosed": "{days} · closed today",
+        "days": {
+          "one": "Open {count} day",
+          "other": "Open {count} days"
+        }
       },
       "tables": {
-        "title": "Floor plan",
-        "description": "Your floor plan: areas, tables and seats."
-      },
-      "kitchen": {
-        "title": "Kitchen stations",
-        "description": "Where dishes are made (kitchen, bar, coffee) and which station makes what."
+        "title": "Tables & kitchen",
+        "line": "Areas, tables and seats",
+        "now": "{areas} · {tables} · {seats}"
       },
       "ordering": {
-        "title": "How guests order",
-        "description": "Dine-in, takeaway and delivery: which ones you offer, takeaway times, delivery zones and fees."
+        "title": "Ways to order",
+        "line": "Dine-in, takeaway and delivery",
+        "none": "Nothing is switched on"
       },
       "billing": {
         "title": "Bills & payments",
-        "description": "Tax, service charge, rounding, and the ways guests can pay."
+        "line": "Ways to pay, tax and service charge",
+        "now": "{ways} · {taxes} · {service}",
+        "ways": {
+          "one": "{count} way to pay",
+          "other": "{count} ways to pay"
+        },
+        "noTax": "no tax",
+        "service": "service charge {rate}%",
+        "noService": "no service charge"
       },
       "offers": {
         "title": "Offers",
-        "description": "Happy hours, other automatic discounts and promo codes."
+        "line": "Happy hours, discounts and promo codes",
+        "offers": {
+          "one": "{count} offer",
+          "other": "{count} offers"
+        },
+        "codes": {
+          "one": "{count} promo code",
+          "other": "{count} promo codes"
+        }
       },
       "team": {
         "title": "Staff & roles",
-        "description": "Your staff, and what each role can do."
+        "line": "Your team and what each role can do",
+        "people": {
+          "one": "{count} person",
+          "other": "{count} people"
+        },
+        "roles": {
+          "one": "{count} role",
+          "other": "{count} roles"
+        }
       },
       "branches": {
-        "title": "Branches",
-        "description": "Add or remove branches of your restaurant."
-      },
-      "plan": {
-        "title": "My plan",
-        "description": "Your Restova package: what it includes, its limits and when it ends."
+        "title": "Branches & plan",
+        "line": "Your branches and your Restova plan"
       }
     },
     "tabs": {
       "label": "Pages in this section",
       "details": "Details",
       "help": "Guest info",
-      "services": "Overview",
+      "legal": "Privacy & terms",
+      "floorPlan": "Floor plan",
+      "stations": "Kitchen stations",
+      "services": "Ways to order",
       "pickup": "Takeaway",
       "delivery": "Delivery",
+      "payments": "Ways to pay",
       "tax": "Tax & service charge",
-      "payments": "Payment methods",
-      "paymentQrs": "Payment QR codes",
+      "paymentQrs": "QR codes",
+      "photos": "Proof photos",
       "offers": "Offers",
       "promoCodes": "Promo codes",
       "staff": "Staff",
       "roles": "Roles & permissions",
       "branches": "Branches",
-      "modules": "Modules",
-      "photos": "Proof photos",
-      "legal": "Privacy & terms"
+      "plan": "My plan",
+      "modules": "Modules"
     },
     "sections": {
       "details": {
-        "title": "Branch details",
-        "description": "Name, address, phone and what guests at the table are told.",
-        "summary": "{area} · {city}"
+        "title": "Branch details"
       },
       "modules": {
-        "title": "Modules",
-        "description": "Turn optional parts of the app on or off for this restaurant. Super admins only."
+        "title": "Modules"
       },
       "help": {
-        "title": "Help page",
-        "description": "Wi-Fi, social media links and questions guests often ask.",
-        "summary": "{faqs} · {links}",
-        "faqs": {
-          "one": "{count} question",
-          "other": "{count} questions"
-        },
-        "links": {
-          "one": "{count} link",
-          "other": "{count} links"
-        }
+        "title": "Guest info"
       },
       "hours": {
-        "title": "Opening hours",
-        "description": "Each day's sessions, takeaway and delivery hours, special dates and last orders.",
-        "summary": "{days} · today {today}"
-      },
-      "floorPlan": {
-        "title": "Floor plan",
-        "description": "Areas and tables: add, rename, move or remove them.",
-        "summary": "{areas} · {tables} · {seats}"
+        "title": "Opening hours"
       },
       "stations": {
-        "title": "Kitchen stations",
-        "description": "Where dishes are made (kitchen, bar, coffee) and which station makes what."
+        "title": "Kitchen stations"
       },
       "tax": {
-        "title": "Tax & service charge",
-        "description": "Tax rates, a service charge, discounts and rounding on the bill.",
-        "summary": "{taxes} · {service}",
-        "noTax": "No tax",
-        "serviceNone": "no service charge",
-        "serviceRate": "service charge {rate}%"
+        "title": "Tax & service charge"
       },
       "payments": {
-        "title": "Payment methods",
-        "description": "How guests pay at checkout, on their bill, for takeaway and delivery.",
-        "summary": "{count} at checkout · {bill} on the bill"
+        "title": "Ways to pay"
       },
       "paymentQrs": {
-        "title": "Payment QR codes",
-        "description": "The QR codes guests scan to pay by eSewa, Fonepay, UPI and more, shown while staff collect."
+        "title": "Payment QR codes"
       },
       "offers": {
-        "title": "Offers",
-        "description": "Happy hours and other automatic discounts: when they run, on what, and how much."
+        "title": "Offers"
       },
       "delivery": {
-        "title": "Delivery zones",
-        "description": "Where you deliver, the fee, free delivery and minimum order per zone.",
-        "summaryOn": "Delivering · {zones}",
-        "summaryOff": "Delivery is off"
+        "title": "Delivery zones"
       },
       "pickup": {
-        "title": "Takeaway",
-        "description": "Takeaway on or off, kitchen time, takeaway time slots and the minimum order.",
-        "summaryOn": "Takeaway on · slots every {minutes} min",
-        "summaryOff": "Takeaway is off"
+        "title": "Takeaway"
       },
       "branches": {
-        "title": "Branches",
-        "description": "Every branch you manage: add a new one or remove one.",
-        "summary": "{branches}"
+        "title": "Branches"
       },
       "services": {
-        "title": "Services",
-        "description": "Dine-in, takeaway and delivery: which ones guests can use.",
-        "summary": "{modes}",
-        "none": "No services on"
+        "title": "Ways to order"
       },
       "roles": {
-        "title": "Roles & permissions",
-        "description": "What each kind of staff member can do: built-in roles and your own."
+        "title": "Roles & permissions"
       },
       "staff": {
-        "title": "Staff",
-        "description": "Who works here, their roles, and their sign-in."
+        "title": "Staff"
       },
       "rota": {
         "title": "Rota",
@@ -6091,19 +6269,15 @@
         "description": "When each person shifted in and out, and what they did on their shift."
       },
       "photos": {
-        "title": "Proof photos",
-        "description": "How long payment, deposit and supplier-invoice photos are kept. The owner decides, for every branch."
+        "title": "Proof photos"
       },
       "plan": {
-        "title": "My plan",
-        "description": "Your Restova package: what it includes, its limits and when it ends."
+        "title": "My plan"
       },
       "legal": {
-        "title": "Privacy & terms",
-        "description": "The privacy notice and terms of use guests read. Restova's text, or your own."
+        "title": "Privacy & terms"
       }
     },
-    "open": "Manage",
     "counts": {
       "areas": {
         "one": "{count} area",
@@ -6120,18 +6294,6 @@
       "outOfService": {
         "one": "{count} out of service",
         "other": "{count} out of service"
-      },
-      "openDays": {
-        "one": "Open {count} day a week",
-        "other": "Open {count} days a week"
-      },
-      "zones": {
-        "one": "{count} zone",
-        "other": "{count} zones"
-      },
-      "methods": {
-        "one": "{count} method",
-        "other": "{count} methods"
       },
       "branches": {
         "one": "{count} branch",
@@ -6423,17 +6585,16 @@
     },
     "details": {
       "subtitle": "Who and where this branch is. Guests see these on the start screen, the welcome screen and the Help page.",
-      "about": "About the branch",
-      "aboutHint": "The name guests see, and how staff tell branches apart.",
       "name": "Name",
       "shortName": "Short name",
       "shortNameHint": "The area or neighbourhood: shown in the branch picker and on the start screen.",
       "city": "City",
       "address": "Address",
       "addressHint": "The map link guests open is made from it.",
-      "tagline": "Tagline (optional)",
+      "tagline": "Tagline",
       "taglineHint": "One line under your name on the guest welcome and start screens. Shared by all your outlets.",
-      "photo": "Restaurant image",
+      "taglineNone": "None",
+      "photo": "Photo",
       "photoHint": "Shown on the branch picker and to guests choosing an outlet. Without one, the short name's first letter is shown.",
       "photoUpload": "Upload image",
       "photoReplace": "Replace",
@@ -6442,30 +6603,24 @@
       "photoAlt": "Photo of {name}",
       "phone": "Phone",
       "phoneHint": "With the country code: {dialCode}…",
-      "guests": "For guests at the table",
-      "guestsHint": "Leave it empty and guests aren't shown it.",
-      "wifiName": "Guest Wi-Fi name",
-      "wifiHint": "Shown when a guest's phone goes offline.",
-      "wifiMoved": "The guest Wi-Fi, social media links and FAQs are on Settings › Help page.",
-      "wifiMovedLink": "Open Help page settings",
       "orders": "Order numbers",
       "ordersHint": "How orders at this branch are numbered on receipts, tickets and guests' phones. Each order also gets a token that starts at 1 every day.",
+      "ordersNow": "Like {example}",
       "orderPrefix": "Prefix",
       "orderPrefixHint": "1 to 5 capital letters, e.g. the area's initials. Each branch has its own.",
       "removedBranch": "a removed branch",
       "orderStart": "Start numbers at",
       "orderStartHint": "A new prefix starts here. Numbers already used are never given again.",
       "orderExample": "The next order with a new prefix looks like {example}.",
-      "region": "Region",
+      "region": "Country, time and currency",
       "regionHint": "Prices, times and phone numbers follow these.",
       "country": "Country",
       "currency": "Currency",
       "timezone": "Time zone",
-      "dialCode": "Country code",
       "currencyOption": "{code} · {name} ({symbol})",
       "localeHint": "How numbers, prices and times are written. Example: {example}",
       "timezoneHint": "Today's hours, orders and reports follow it. Local time now: {time}",
-      "countryChanged": "Moving the branch to {country} switches its phone number rules, taxes and payment methods to {country}'s when you save. Check Tax & service charge and Payment methods afterwards; delivery areas stay as they are.",
+      "countryChanged": "Moving the branch to {country} switches its phone number rules, taxes and ways to pay to {country}'s when you save. Check Tax & service charge and Ways to pay afterwards; delivery areas stay as they are.",
       "currencyChanged": "Menu prices keep their numbers in the new currency. Change them on the Menu page if they should be converted.",
       "locale": "Number and time format",
       "timezoneSearch": "Type a city or region to find it, e.g. Kathmandu.",
@@ -6529,8 +6684,9 @@
     "tax": {
       "subtitle": "How this branch's bills are worked out. New bills use these straight away.",
       "invoice": {
-        "title": "Tax invoices",
+        "title": "Business name and invoice numbers",
         "hint": "Printed on every invoice. Invoices already issued keep what they had.",
+        "now": "{name} · invoices start {prefix}",
         "legalName": "Registered business name",
         "legalNameHint": "As on your tax registration. Leave empty to use the branch name.",
         "prefix": "Invoice number prefix",
@@ -6540,16 +6696,15 @@
         "fssai": "FSSAI licence number",
         "fssaiHint": "14 digits, printed on invoices."
       },
-      "taxes": "Taxes",
-      "taxesHint": "Your region's taxes. Change a rate when the law changes.",
+      "taxes": "{tax} rate",
+      "taxesHint": "Change it when the law changes.",
       "taxNames": {
         "gst": "GST",
         "vat": "VAT",
         "tax": "tax"
       },
       "charge": "Charge {tax}",
-      "chargeHint": "Switch off if this branch isn't registered for {tax}.",
-      "chargeOn": "Bills add {tax} at the rates below.",
+      "chargeOn": "Bills add {tax}. Switch it off if this branch isn't registered for {tax}.",
       "chargeOff": "Bills have no {tax} and are titled \"{title}\". Your rates are kept for when you switch it back on.",
       "taxIds": {
         "gstin": "GSTIN",
@@ -6566,12 +6721,16 @@
       "base": "Charged on",
       "baseItems": "The items",
       "baseItemsPlusService": "The items and service charge",
-      "service": "Service charge",
-      "serviceHint": "Added to the item total before tax.",
       "serviceOn": "Add a service charge",
-      "serviceOnHint": "Every bill shows the service charge as its own line.",
+      "serviceOnHint": "Every bill shows it on its own line, added before tax.",
       "serviceOffHint": "Bills don't show a service charge.",
       "bill": "Discounts and rounding",
+      "billNow": {
+        "beforeTax": "Discounts before tax",
+        "afterTax": "Discounts after tax",
+        "rounded": "total rounded",
+        "exact": "exact total"
+      },
       "discountBeforeTax": "Take discounts off before tax",
       "discountBeforeTaxOn": "Offers and promo codes lower the amount taxes are worked out on.",
       "discountBeforeTaxOff": "Taxes are worked out on the full item total, then discounts come off.",
@@ -6626,7 +6785,7 @@
       "note": "Line under the QR",
       "notePlaceholder": "e.g. Olive Table Pvt Ltd · 98XXXXXXXX",
       "alt": "{method} QR code",
-      "noMethods": "This branch takes no QR payments at the table. Turn on eSewa, Khalti, Fonepay or UPI under Payment methods first.",
+      "noMethods": "This branch takes no QR payments at the table. Turn on eSewa, Khalti, Fonepay or UPI under Ways to pay first.",
       "fonepayTip": "Tip: one Fonepay QR also takes eSewa, Khalti and bank apps. Upload just that one if it's all you use."
     },
     "delivery": {
@@ -6730,9 +6889,7 @@
       "countryHint": "Its time zone, currency, phone rules, taxes and payment methods follow the country."
     },
     "services": {
-      "subtitle": "The ways guests can order at this branch. Keep at least one on.",
-      "card": "Ways to order",
-      "cardHint": "Guests only see the ones that are on, on the start screen and on QR codes.",
+      "subtitle": "Guests only see the ones that are on. Keep at least one on.",
       "dineIn": {
         "label": "Dine-in",
         "on": "Guests scan the table's QR code and order at the table; waiters take orders too.",
@@ -6748,14 +6905,14 @@
         "on": "Guests in your delivery zones can order delivery.",
         "off": "Guests can't order delivery from this branch."
       },
-      "configure": "{mode} settings",
-      "managedHere": "{mode} is {state}. Switch it on or off on the Overview tab.",
+      "managedHere": "{mode} is {state}. Switch it on or off under Ways to order.",
       "stateOn": "on",
       "stateOff": "off",
-      "openServices": "Open Overview",
-      "afterCard": "After ordering",
-      "afterCardHint": "What guests can do with an order once they have placed it.",
+      "openServices": "Open Ways to order",
       "guestChanges": {
+        "title": "Guests changing orders",
+        "now": "Allowed for {minutes}",
+        "nowOff": "Staff only",
         "label": "Guests can change or cancel",
         "on": "For {minutes} after placing an order, until the kitchen starts on it. Staff can always change or cancel.",
         "off": "Only staff can change or cancel orders. Guests see their order without these options.",
@@ -6764,9 +6921,10 @@
           "other": "{count} minutes"
         }
       },
-      "tablesCard": "Tables",
-      "tablesCardHint": "What happens when guests leave a table.",
       "cleanTables": {
+        "title": "Cleaning tables",
+        "now": "A freed table waits to be marked clean",
+        "nowOff": "A freed table is ready straight away",
         "label": "Clean tables before the next guests",
         "on": "Free table marks it Needs cleaning. Staff tap Mark clean when it's ready, then it shows as free. Guests who sit there first are served all the same.",
         "off": "Free table makes it available straight away."

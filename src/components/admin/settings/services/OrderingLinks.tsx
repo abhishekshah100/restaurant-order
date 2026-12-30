@@ -15,7 +15,7 @@ import styles from './ServicesEditor.module.css';
 type LinkMode = 'takeaway' | 'delivery';
 
 /**
- * Settings › Services: the branch's takeaway and delivery links, for Instagram, Google or
+ * Settings › Ways to order: the branch's takeaway and delivery links, for Instagram, Google or
  * WhatsApp, and their QR codes as a PNG to print for the counter or a flyer. Only for the
  * services switched on as saved (a link to a service that's off would open the start screen).
  */
@@ -52,6 +52,7 @@ export function OrderingLinks({ modes }: { modes: readonly LinkMode[] }) {
 
   return (
     <SettingsCard
+      id="ordering-links"
       title={t('adminSettings.services.links.card')}
       hint={t('adminSettings.services.links.hint')}
     >

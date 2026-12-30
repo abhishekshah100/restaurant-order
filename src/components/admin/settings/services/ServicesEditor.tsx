@@ -1,29 +1,21 @@
 'use client';
 
 import { useContent } from '@/api/hooks';
-import { Button } from '@/components/ui';
-import { settingsHref } from '@/lib/adminSettings';
 import { planModes } from '@/lib/adminPlan';
 import { servicesErrors } from '@/lib/branchSettings';
-import type { OrderMode } from '@/types/branch';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { SettingsCard, SettingsEditor, ToggleRow } from '../shared/SettingsEditor';
+import { SettingsFold, SettingsFolds } from '../shared/SettingsFold';
 import { OrderingLinks } from './OrderingLinks';
 import styles from './ServicesEditor.module.css';
 
-/** Where each service is set up in more detail (dine-in: the floor plan). */
-const SETUP = {
-  dineIn: settingsHref('floorPlan'),
-  takeaway: settingsHref('pickup'),
-  delivery: settingsHref('delivery'),
-} satisfies Record<OrderMode, string>;
-
 /**
- * Settings › Services: which ways guests can order at the branch — dine-in (table QR codes and
- * waiters' table orders), takeaway and delivery — at least one of them, and delivery only with
- * a zone to deliver to. Guests see only those that are on. Then whether guests can change or
- * cancel an order for the branch's few minutes after placing it (off by default: only staff),
- * and the takeaway and delivery links to share (OrderingLinks).
+ * Settings › Ways to order: which ways guests can order at the branch — dine-in (table QR codes
+ * and waiters' table orders), takeaway and delivery — at least one of them, and delivery only
+ * with a zone to deliver to. Guests see only those that are on. Then the takeaway and delivery
+ * links to share (OrderingLinks) and, folded away, whether guests can change or cancel an order
+ * for the branch's few minutes after placing it (off by default: only staff) and whether a freed
+ * table waits to be cleaned.
  */
 export function ServicesEditor() {
   const t = useContent('common');
@@ -41,13 +33,10 @@ export function ServicesEditor() {
     >
       {({ value, saved, set }) => (
         <>
-          <SettingsCard
-            title={t('adminSettings.services.card')}
-            hint={t('adminSettings.services.cardHint')}
-          >
+          <SettingsCard>
             <ul className={styles.services}>
               {modes.map((mode) => (
-                <li key={mode} className={styles.service}>
+                <li key={mode}>
                   <ToggleRow
                     id={`service-${mode}`}
                     label={t(`adminSettings.services.${mode}.label`)}
@@ -59,9 +48,6 @@ export function ServicesEditor() {
                     checked={value[mode]}
                     onChange={(on) => set({ ...value, [mode]: on })}
                   />
-                  <Button variant="ghost" size="sm" iconEnd="chev" href={SETUP[mode]}>
-                    {t('adminSettings.services.configure', { mode: t(`modes.${mode}`) })}
-                  </Button>
                 </li>
               ))}
             </ul>
@@ -70,42 +56,56 @@ export function ServicesEditor() {
           <OrderingLinks
             modes={modes.filter((m): m is 'takeaway' | 'delivery' => m !== 'dineIn' && saved[m])}
           />
-          <SettingsCard
-            title={t('adminSettings.services.afterCard')}
-            hint={t('adminSettings.services.afterCardHint')}
-          >
-            <ToggleRow
-              id="service-guest-changes"
-              label={t('adminSettings.services.guestChanges.label')}
-              hint={
+          <SettingsFolds>
+            <SettingsFold
+              id="guest-changes"
+              title={t('adminSettings.services.guestChanges.title')}
+              value={
                 value.guestChanges
-                  ? t('adminSettings.services.guestChanges.on', {
+                  ? t('adminSettings.services.guestChanges.now', {
                       minutes: t.plural('adminSettings.services.guestChanges.minutes', minutes),
                     })
-                  : t('adminSettings.services.guestChanges.off')
+                  : t('adminSettings.services.guestChanges.nowOff')
               }
-              checked={value.guestChanges}
-              onChange={(on) => set({ ...value, guestChanges: on })}
-            />
-          </SettingsCard>
-          {value.dineIn && (
-            <SettingsCard
-              title={t('adminSettings.services.tablesCard')}
-              hint={t('adminSettings.services.tablesCardHint')}
             >
               <ToggleRow
-                id="service-clean-tables"
-                label={t('adminSettings.services.cleanTables.label')}
-                hint={t(
-                  value.cleanTables
-                    ? 'adminSettings.services.cleanTables.on'
-                    : 'adminSettings.services.cleanTables.off',
-                )}
-                checked={value.cleanTables}
-                onChange={(on) => set({ ...value, cleanTables: on })}
+                id="service-guest-changes"
+                label={t('adminSettings.services.guestChanges.label')}
+                hint={
+                  value.guestChanges
+                    ? t('adminSettings.services.guestChanges.on', {
+                        minutes: t.plural('adminSettings.services.guestChanges.minutes', minutes),
+                      })
+                    : t('adminSettings.services.guestChanges.off')
+                }
+                checked={value.guestChanges}
+                onChange={(on) => set({ ...value, guestChanges: on })}
               />
-            </SettingsCard>
-          )}
+            </SettingsFold>
+            {value.dineIn && (
+              <SettingsFold
+                id="clean-tables"
+                title={t('adminSettings.services.cleanTables.title')}
+                value={t(
+                  value.cleanTables
+                    ? 'adminSettings.services.cleanTables.now'
+                    : 'adminSettings.services.cleanTables.nowOff',
+                )}
+              >
+                <ToggleRow
+                  id="service-clean-tables"
+                  label={t('adminSettings.services.cleanTables.label')}
+                  hint={t(
+                    value.cleanTables
+                      ? 'adminSettings.services.cleanTables.on'
+                      : 'adminSettings.services.cleanTables.off',
+                  )}
+                  checked={value.cleanTables}
+                  onChange={(on) => set({ ...value, cleanTables: on })}
+                />
+              </SettingsFold>
+            )}
+          </SettingsFolds>
         </>
       )}
     </SettingsEditor>

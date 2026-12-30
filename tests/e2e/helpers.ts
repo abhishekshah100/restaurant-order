@@ -146,8 +146,8 @@ export async function scan(page: Page, query: string) {
 }
 
 /**
- * Lets guests change or cancel their own order for the branch's window (Settings › Services ›
- * "Guests can change their order"; off in the demo branches). On the mock, both demo branches
+ * Lets guests change or cancel their own order for the branch's window (Settings › Ways to
+ * order › "Guests can change their order"; off in the demo branches). On the mock, both demo branches
  * are saved with it on, as the settings page would; call it after clearing storage. Against the
  * backend the branch's own setting stands.
  */
@@ -156,7 +156,7 @@ export async function allowGuestChanges(page: Page) {
 }
 
 /**
- * Dine-in guests pay for each round as they order (Settings › Services), so checkout shows the
+ * Dine-in guests pay for each round as they order (Settings › Ways to order), so checkout shows the
  * payment screen; the demo branches pay at the end of the meal, which sends the order straight to
  * the kitchen. Mock only, like {@link allowGuestChanges}; the next page load picks it up.
  */

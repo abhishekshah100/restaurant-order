@@ -234,7 +234,7 @@ test('an outlet that takes dine-in only asks for the table QR code', async ({ pa
     .getByRole('region', { name: 'Unsaved changes' })
     .getByRole('button', { name: 'Save changes' })
     .click();
-  await expect(page.getByRole('status').filter({ hasText: 'Services saved' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Ways to order saved' })).toBeVisible();
 
   await page.goto('/?branch=blr-indiranagar');
   await expect(page.getByRole('radio', { name: /^Dine-in/ })).toHaveAttribute(

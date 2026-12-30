@@ -16,7 +16,7 @@ const WifiQrDialog = dynamic(() => import('./WifiQrDialog').then((m) => m.WifiQr
 });
 
 /**
- * The guest Wi-Fi on the Help page (Settings › Help page): its name and password, a QR code to
+ * The guest Wi-Fi on the Help page (Settings › Guest info): its name and password, a QR code to
  * scan to join (Show QR code), and a button to copy the password. Only for guests seated at a table, and only when the branch has one.
  */
 export function WifiCard() {

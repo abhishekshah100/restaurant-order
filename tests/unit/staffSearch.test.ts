@@ -78,6 +78,25 @@ describe('pages', () => {
   it('needs three characters to look at what a page is about', () => {
     expect(names('wi')).toEqual([]);
   });
+
+  it('looks at the start of its words only: Ram is a guest, not Instagram', () => {
+    const social = [{ href: '/social/', name: 'Social links', about: 'instagram, facebook' }];
+    expect(findPages(social, 'ram')).toEqual([]);
+    expect(findPages(social, 'insta')).toHaveLength(1);
+  });
+
+  it('finds words typed in any order, each of three characters or more', () => {
+    expect(names('links social')).toEqual(['Help page']);
+    expect(names('hours day')).toEqual(['Opening hours']);
+    expect(names('hours of day')).toEqual([]);
+    expect(names('links hours')).toEqual([]);
+  });
+
+  it('shows five at most, or as many as asked', () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({ href: `/${i}/`, name: `Tax ${i}` }));
+    expect(findPages(many, 'tax')).toHaveLength(SEARCH_SHOWN);
+    expect(findPages(many, 'tax', many.length)).toHaveLength(9);
+  });
 });
 
 describe('where an answer opens', () => {
