@@ -10,6 +10,7 @@ import { useContent } from '@/api/hooks';
 import { useReorderDishes } from '@/api/mutations';
 import { Button, Chip, Dialog, EmptyState, Icon, SearchField } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
+import { useAskedParam } from '@/hooks/useAskedParam';
 import { menuCounts, menuSections, moveItem, type MenuStatusFilter } from '@/lib/adminMenu';
 import { hasFeature } from '@/lib/adminPlan';
 import type { CategoryId, Dish } from '@/types/menu';
@@ -101,6 +102,13 @@ export function MenuBoard() {
     setOpen({ kind: 'availability', dish, until: true }),
   );
   const reorderDishes = useReorderDishes();
+  // A dish found in the search box: the page searched for it, nothing else narrowing it.
+  useAskedParam('dish', (name) => {
+    setQuery(name);
+    setStatus('all');
+    setCategory('all');
+    setOrder(null);
+  });
 
   const saveOrder = () => {
     if (!order || category === 'all') return;

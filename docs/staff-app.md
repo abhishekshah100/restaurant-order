@@ -403,6 +403,24 @@ sign-in but the PIN and signing out.
 - **Not for** the platform's logins, or the kitchen screen: it never locks by itself, and kitchen
   staff aren't offered a PIN. Locking an admin tab locks a kitchen tab of the same browser too.
 
+### The search box
+
+**Search** in the bar of every admin page (not the kitchen's), or Ctrl+K / Cmd+K, finds things in
+this branch (API ADR-131; built 2026-12-30). On a phone under 480 px, Menu beside it is its icon alone.
+
+- **Found on the device** ([`src/lib/staffSearch.ts`](../src/lib/staffSearch.ts)): tables by number,
+  dishes by name (for who has the Menu page), and every page, setting and report the person may open,
+  by its name, then by what it's about ("Wi-Fi" finds Help page).
+- **Found by the server** (`POST …/search`, after a 300 ms pause, from 2 characters; not in the mock):
+  orders, by an invoice's number too, and bookings.
+- [`SearchWindow`](../src/components/admin/shell/SearchWindow.tsx) shows five of each at most. Arrow
+  keys move, Enter opens the first. An order opens over the page, in the dialog of Orders › History
+  ([`StaffSearch`](../src/components/admin/shell/StaffSearch.tsx)); the rest go to their page.
+  Reservations and its History open a booking from `?booking=`, Menu is searched from `?dish=`;
+  `useAskedParam` takes both out of the address at once, so a reload doesn't open them again.
+- Without a connection it says orders and bookings couldn't be searched, never "nothing found".
+  Nothing typed is remembered: devices are shared. Ctrl+K does nothing over an open dialog.
+
 ### Live updates and polling
 
 Against the backend, the staff shells (`AdminShell`, and `KitchenBar` in the kitchen) keep the

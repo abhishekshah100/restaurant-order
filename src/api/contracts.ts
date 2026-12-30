@@ -9,6 +9,7 @@ export * from './contracts/branch-settings';
 export * from './contracts/floor-service';
 export * from './contracts/branch-status';
 export * from './contracts/reservations';
+export * from './contracts/search';
 export * from './contracts/menu';
 export * from './contracts/history';
 export * from './contracts/staff-orders';

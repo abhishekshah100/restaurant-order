@@ -219,6 +219,15 @@ export const guestHistoryQuery = (
     staleTime: 60_000,
   });
 
+/** POST …/search: the orders and bookings found. Kept a minute at most: personal data. */
+export const staffSearchQuery = (token: string | null, branchId: string | undefined, q: string) =>
+  queryOptions({
+    queryKey: ['admin', 'staff-search', branchId, q, token] as const,
+    queryFn: token && branchId ? () => api.staffSearch(token, branchId, q) : skipToken,
+    staleTime: 10_000,
+    gcTime: 60_000,
+  });
+
 /** POST …/guests/known: what the branch knows of a caller. Kept a minute at most: personal data. */
 export const knownGuestQuery = (
   token: string | null,

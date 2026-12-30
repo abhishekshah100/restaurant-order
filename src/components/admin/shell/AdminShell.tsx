@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   useAdminBranches,
@@ -31,6 +31,7 @@ import { NoAccess } from './NoAccess';
 import { PlanBanner, PlanEnded } from './PlanScreens';
 import { ShellBackProvider } from './ShellBack';
 import { ShellHeader } from './ShellHeader';
+import { StaffSearch } from './StaffSearch';
 import { Sidebar } from './Sidebar';
 import { useShellActions } from './useShellActions';
 import { useAlertsSetting, useServiceAlerts } from './useServiceAlerts';
@@ -87,6 +88,8 @@ function ShellFrame({ children }: { children: ReactNode }) {
   const now = useNow();
   const [moreOpen, setMoreOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const openSearch = useCallback(() => setSearchOpen(true), []);
   // Lock and the PIN, for those who can have one; Lock without one asks for it first.
   const [pinOpen, setPinOpen] = useState(false);
   const pinSet = useAdminPinSet();
@@ -144,6 +147,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
             time={time}
             adminName={adminName}
             onOpenMore={() => setMoreOpen(true)}
+            onSearch={openSearch}
             alerts={{
               on: alertsOn,
               needsTap: alertsNeedTap,
@@ -172,6 +176,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
           onChangePassword={() => setPasswordOpen(true)}
           onSignOut={signOut}
         />
+        <StaffSearch open={searchOpen} onOpen={openSearch} onClose={() => setSearchOpen(false)} />
         {pinOpen && <PinDialog onClose={() => setPinOpen(false)} />}
         {passwordOpen && <ChangePasswordDialog onClose={() => setPasswordOpen(false)} />}
       </div>

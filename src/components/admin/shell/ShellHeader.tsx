@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSyncExternalStore } from 'react';
 import { useContent } from '@/api/hooks';
 import { Icon } from '@/components/ui';
 import { ADMIN_PATHS } from '@/lib/adminBranches';
@@ -14,6 +15,9 @@ import styles from './ShellHeader.module.css';
 /** The Menu page, a tap away from every admin page (waiters check what's sold out). */
 const MENU = ADMIN_NAV.find((item) => item.id === 'menu');
 
+const neverChanges = () => () => {};
+const isMac = () => /mac/i.test(navigator.platform);
+
 export interface ShellHeaderProps {
   /** The current page's name. */
   title: string;
@@ -24,14 +28,16 @@ export interface ShellHeaderProps {
   adminName: string | undefined;
   /** Opens the More sheet (mobile: the avatar). */
   onOpenMore: () => void;
+  /** Opens the search box. */
+  onSearch: () => void;
   /** Floor alerts on this device (sound and vibration), and the switch. */
   alerts: { on: boolean; needsTap: boolean; onToggle: () => void };
 }
 
 /**
  * The bar over every admin page. Below 1024px: the brand mark, the branch and its status, and
- * Menu and the admin's avatar (which opens More). From 1024px, beside the sidebar: the page
- * title, Menu, the branch status and its local time.
+ * Search, Menu and the admin's avatar (which opens More). From 1024px, beside the sidebar: the page
+ * title, Search, Menu, the branch status and its local time.
  */
 export function ShellHeader({
   title,
@@ -39,12 +45,15 @@ export function ShellHeader({
   time,
   adminName,
   onOpenMore,
+  onSearch,
   alerts,
 }: ShellHeaderProps) {
   const t = useContent('common');
   const { branch, brand, can } = useAdminWorkspace();
   // A page below a section: its way back, an arrow (the brand mark's place on small screens).
   const back = useShellBackLink();
+  // The keys as this computer names them (not known while the page is built).
+  const mac = useSyncExternalStore(neverChanges, isMac, () => false);
   const backLink = (className: string) =>
     back && (
       <Link
@@ -65,7 +74,7 @@ export function ShellHeader({
         aria-current={menuActive ? 'page' : undefined}
       >
         <Icon name={MENU.icon} size="sm" />
-        {t('adminShell.nav.menu')}
+        <span className={styles.menuLabel}>{t('adminShell.nav.menu')}</span>
       </Link>
     );
 
@@ -104,6 +113,14 @@ export function ShellHeader({
           <p className={styles.branchName}>{branch.shortName}</p>
           <BranchStatusControl onDark />
         </div>
+        <button
+          type="button"
+          className={styles.searchMobile}
+          onClick={onSearch}
+          aria-label={t('adminSearch.button')}
+        >
+          <Icon name="search" size="sm" />
+        </button>
         {bell(styles.bellMobile)}
         {menuLink(styles.menuMobile)}
         <button
@@ -122,6 +139,18 @@ export function ShellHeader({
           <p className={styles.title}>{title}</p>
         </div>
         <div className={styles.meta}>
+          <button
+            type="button"
+            className={styles.searchDesktop}
+            onClick={onSearch}
+            aria-keyshortcuts="Control+K Meta+K"
+          >
+            <Icon name="search" size="sm" />
+            {t('adminSearch.button')}
+            <kbd className={styles.keys} aria-hidden="true">
+              {t(mac ? 'adminSearch.keysMac' : 'adminSearch.keys')}
+            </kbd>
+          </button>
           {bell(styles.bellDesktop)}
           {menuLink(styles.menuDesktop)}
           <BranchStatusControl />

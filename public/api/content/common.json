@@ -224,6 +224,48 @@
     "lock": "Lock now",
     "stayOpen": "Keep it open"
   },
+  "adminSearch": {
+    "title": "Search this branch",
+    "button": "Search",
+    "keys": "Ctrl K",
+    "keysMac": "⌘ K",
+    "placeholder": "Table, guest, order, page…",
+    "tableWord": "Table",
+    "hint": "You can type {kinds}.",
+    "kinds": {
+      "table": "a table number",
+      "order": "an order number",
+      "orderInvoice": "an order or invoice number",
+      "guest": "a guest's name or 4 digits of their mobile number",
+      "dish": "a dish",
+      "page": "a page or setting"
+    },
+    "groups": {
+      "tables": "Tables",
+      "orders": "Orders",
+      "bookings": "Bookings",
+      "dishes": "Dishes",
+      "pages": "Pages"
+    },
+    "payment": {
+      "paid": "Paid",
+      "unpaid": "Unpaid",
+      "refunded": "Refunded",
+      "refund-started": "Refund started"
+    },
+    "invoice": "Invoice {number}",
+    "moreOrders": "There are more. Open Order history",
+    "moreBookings": "There are more. Open Reservations",
+    "searching": "Searching…",
+    "short": "Type at least 2 characters.",
+    "none": "Nothing found for “{query}”.",
+    "count": {
+      "one": "{count} result",
+      "other": "{count} results"
+    },
+    "failed": "Orders and bookings couldn't be searched. Check the internet connection.",
+    "retry": "Try again"
+  },
   "adminLock": {
     "title": "{branch} is locked",
     "titlePlain": "This screen is locked",

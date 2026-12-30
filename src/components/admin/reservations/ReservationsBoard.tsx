@@ -8,6 +8,7 @@ import { isBackendEnabled } from '@/api/backend';
 import { useContent, useReservations } from '@/api/hooks';
 import { Button, Chip, EmptyState, Icon, SearchField } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
+import { useAskedParam } from '@/hooks/useAskedParam';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { ADMIN_LINKS, reservationsPath } from '@/lib/adminNav';
 import {
@@ -72,6 +73,7 @@ export function ReservationsBoard() {
   const [filter, setFilter] = useState<ReservationFilter>('upcoming');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  useAskedParam('booking', setOpenId);
   const [editor, setEditor] = useState<EditorTarget | null>(null);
   const [editingRules, setEditingRules] = useState(false);
   const status = useReservationStatus();

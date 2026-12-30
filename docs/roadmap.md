@@ -424,6 +424,10 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   `20270105090000_staff_pin_lock` first, then API, then website): a shared device locks instead of
   signing out, and is handed over with a name and 4 digits
   ([staff-app.md](staff-app.md#the-pin-lock), API ADR-130).
+- **One search box for staff** (built 2026-12-30, not released; no migration; API first, then
+  website): tables, orders, invoice numbers, bookings, dishes and pages from any admin page; what
+  staff search for no longer reaches the API's log
+  ([staff-app.md](staff-app.md#the-search-box), API ADR-131).
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

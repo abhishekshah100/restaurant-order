@@ -7,6 +7,7 @@ import { useContent, useReservationHistory } from '@/api/hooks';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Button, Chip, EmptyState, Icon, SearchField } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
+import { useAskedParam } from '@/hooks/useAskedParam';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { ADMIN_LINKS, reservationHistoryPath } from '@/lib/adminNav';
 import { downloadXlsx, toXlsx } from '@/lib/xlsx';
@@ -71,6 +72,7 @@ export function ReservationHistory() {
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  useAskedParam('booking', setOpenId);
   const [editor, setEditor] = useState<EditorTarget | null>(null);
   const status = useReservationStatus();
   const dayLabel = (key: string) => clock.day(key);

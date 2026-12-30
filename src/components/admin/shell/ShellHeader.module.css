@@ -92,8 +92,31 @@
   display: none;
 }
 
+/* A narrow phone: Menu is its icon alone, so the branch's name keeps its room beside Search. */
+@media (max-width: 479.98px) {
+  .mobile {
+    gap: 8px;
+  }
+
+  .menuMobile {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .menuMobile .menuLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* The alerts bell: a round button beside Menu. */
-.bellMobile {
+.bellMobile,
+.searchMobile {
   width: 40px;
   height: 40px;
   flex: none;
@@ -109,7 +132,8 @@
   opacity: 0.6;
 }
 
-.bellDesktop {
+.bellDesktop,
+.searchDesktop {
   display: none;
 }
 
@@ -133,6 +157,7 @@
 .mark:focus-visible,
 .menuMobile:focus-visible,
 .bellMobile:focus-visible,
+.searchMobile:focus-visible,
 .avatar:focus-visible {
   box-shadow:
     0 0 0 2px var(--ink),
@@ -223,6 +248,30 @@
     text-decoration: none;
   }
 
+  .searchDesktop {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+    background: var(--surface);
+    color: var(--ink);
+    font: var(--font-meta-strong);
+    cursor: pointer;
+  }
+
+  .searchDesktop:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .keys {
+    color: var(--ink-3);
+    font: var(--font-meta);
+  }
+
   .bellDesktop {
     width: 36px;
     height: 36px;
@@ -246,6 +295,7 @@
 
   @media (hover: hover) {
     .menuDesktop:hover,
+    .searchDesktop:hover,
     .back:hover {
       border-color: var(--brand-600);
     }

@@ -49,6 +49,7 @@ import {
   cashRegisterQuery,
   guestHistoryQuery,
   knownGuestQuery,
+  staffSearchQuery,
   cashSessionQuery,
   cashDayQuery,
   cashReportQuery,
@@ -389,6 +390,10 @@ export const useGuestHistory = (
     ...guestHistoryQuery(useAdminToken(), branchId, phone ?? ''),
     enabled: enabled && phone !== null,
   });
+
+/** POST …/search: orders and bookings for the search box (`q` null: nothing asked yet). */
+export const useStaffSearch = (branchId: string | undefined, q: string | null) =>
+  useQuery({ ...staffSearchQuery(useAdminToken(), branchId, q ?? ''), enabled: q !== null });
 
 /** POST …/guests/known: a caller's details, for a full number only (`phone` null: nothing read). */
 export const useKnownGuestRead = (
