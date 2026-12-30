@@ -348,6 +348,8 @@ export interface Order {
   customerPhone?: string;
   /** A phone order: staff took this takeaway or delivery for a customer who called. */
   byPhone?: true;
+  /** Staff only: a sale at the counter (a takeaway nobody phoned in, no number on it; ADR-132). */
+  counter?: true;
   /**
    * Staff only: a guest's takeaway or delivery whose number no real code confirmed (before
    * texts start): shown as "Number not confirmed".

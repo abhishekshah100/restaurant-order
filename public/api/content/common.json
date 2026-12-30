@@ -1827,6 +1827,30 @@
       },
       "tag": "Phone"
     },
+    "counter": {
+      "button": "Counter sale",
+      "walkIn": "Walk-in",
+      "subtitleEdit": "{name} · Counter sale",
+      "makes": "Who makes it",
+      "kitchen": "Kitchen makes it",
+      "now": "Give it now",
+      "pay": "Take payment",
+      "later": "Save unpaid",
+      "free": "Finish · nothing to pay",
+      "thenMake": "It goes to the kitchen once it's paid.",
+      "thenGive": "Give it to the customer once it's paid. Nothing goes to the kitchen.",
+      "extras": {
+        "both": "For a discount or a business bill, close this and choose Save unpaid under Review order.",
+        "discount": "For a discount, close this and choose Save unpaid under Review order.",
+        "business": "For a business bill, close this and choose Save unpaid under Review order."
+      },
+      "paid": "{amount} paid",
+      "nothing": "Nothing to pay",
+      "change": "Change {amount}",
+      "already": "Already saved as order {order}, with {amount} taken. What was changed after the first try isn't in it.",
+      "alreadyUnpaid": "Already saved as order {order}, not paid yet: collect it on the Orders page. What was changed after the first try isn't in it.",
+      "tag": "Counter"
+    },
     "printTickets": {
       "label": "Print tickets on this device when I send",
       "hint": "For a counter with its own printer: each station's ticket (KOT, BOT…) prints here, and not again on a kitchen screen or print desk.",
@@ -5805,6 +5829,7 @@
       "phone": "Tel. {phone}",
       "fileName": "{company} - Bill {orders}",
       "billNo": "Bill no.",
+      "token": "Token",
       "date": "Date",
       "when": "{date}, {time}",
       "servedAt": "Served at",

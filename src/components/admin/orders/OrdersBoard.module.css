@@ -69,19 +69,26 @@
 
 /* ---------- Views and tools ---------- */
 
+/*
+ * The views, and the page's actions at the row's end. Where they don't fit beside each other the
+ * actions take a line of their own, above: the views stay on the list they filter.
+ */
 .viewsRow {
   display: flex;
+  flex-wrap: wrap-reverse;
   align-items: center;
   gap: 12px;
 }
 
 .viewsRow > .views {
-  flex: 1;
+  flex: 999 1 150px;
   min-width: 0;
 }
 
-.viewsRow > :last-child {
-  flex: none;
+@media (min-width: 600px) {
+  .viewsRow > .views {
+    flex-basis: 560px;
+  }
 }
 
 .views,
@@ -219,9 +226,22 @@
   }
 }
 
-/* Phone order and Order history, at the views row's end. */
+/* Counter sale, Phone order and Order history. */
 .rowActions {
+  flex: 1 1 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+}
+
+.rowActions > button {
+  padding-inline: 10px;
+}
+
+@media (max-width: 599px) {
+  .rowActions > button {
+    flex: 1 1 auto;
+  }
 }

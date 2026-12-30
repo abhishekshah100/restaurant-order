@@ -27,6 +27,7 @@ import {
 import { planModeFilters } from '@/lib/adminPlan';
 import { cx } from '@/lib/cx';
 import type { Order } from '@/types/order';
+import { CounterSaleButton } from '../orderPad/CounterSaleButton';
 import type { PadTarget } from '../orderPad/OrderPad';
 import { PhoneOrderButton } from '../orderPad/PhoneOrderButton';
 import { HistoryButton } from '../HistoryButton';
@@ -126,7 +127,7 @@ export function OrdersBoard({ routeView }: { routeView?: OrderView }) {
           </div>
         </dl>
 
-        {/* The views on the left, Order history at the row's end. */}
+        {/* The views on the left; new sales, phone orders and Order history at the row's end. */}
         <div className={styles.viewsRow}>
           <div className={styles.views} role="group" aria-label={t('adminOrders.views.label')}>
             {ORDER_VIEWS.map((v) => (
@@ -136,6 +137,7 @@ export function OrdersBoard({ routeView }: { routeView?: OrderView }) {
             ))}
           </div>
           <div className={styles.rowActions}>
+            <CounterSaleButton />
             <PhoneOrderButton />
             {history}
           </div>

@@ -125,6 +125,17 @@ describe("a backend order in the screens' shape", () => {
     expect(confirmed).not.toHaveProperty('phoneUnconfirmed');
   });
 
+  it('tells a counter sale from a phone order (API ADR-132)', async () => {
+    const path = 'admin/branches/blr-indiranagar/orders/A007';
+    const byStaff = { mode: 'takeaway' as const, source: 'staff' as const, token: 12 };
+    const sale = await read(backendOrder({ ...byStaff, counter: true }), path);
+    expect(sale).toMatchObject({ counter: true, token: 12 });
+    expect(sale).not.toHaveProperty('byPhone');
+    const phoned = await read(backendOrder(byStaff), path);
+    expect(phoned).toMatchObject({ byPhone: true });
+    expect(phoned).not.toHaveProperty('counter');
+  });
+
   it('tells staff a delivery is delivered only by the clock, so it can still be cancelled (ADR-110)', async () => {
     const path = 'admin/branches/blr-indiranagar/orders/A007';
     const refused = await read(backendOrder({ deliveredByClock: true }), path);

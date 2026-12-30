@@ -131,6 +131,13 @@
   font-weight: 600;
 }
 
+/* A counter sale's token: read across the counter. */
+.meta .token {
+  font-size: 18pt;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
 .order {
   margin-top: 4mm;
 }

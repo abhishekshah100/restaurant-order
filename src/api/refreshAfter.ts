@@ -120,6 +120,17 @@ export const AFTER = {
     'cashSession',
     'invoices',
   ],
+  /** A sale at the counter: an order and its payment in one (what it took off the shelf too). */
+  counterSale: [
+    'floor',
+    'guestOrders',
+    'stock',
+    'menu',
+    'paymentHistory',
+    'cashRegister',
+    'cashSession',
+    'invoices',
+  ],
   /** Money given back. */
   refundGiven: [
     'floor',

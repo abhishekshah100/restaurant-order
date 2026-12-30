@@ -106,6 +106,9 @@ export function OrderListItem({
             )}
             {order.rush && <span className={styles.rush}>{t('adminOrder.rushBadge')}</span>}
             {order.byPhone && <span className={styles.source}>{t('adminOrderPad.phone.tag')}</span>}
+            {order.counter && (
+              <span className={styles.source}>{t('adminOrderPad.counter.tag')}</span>
+            )}
             {order.phoneUnconfirmed && (
               <span className={styles.source}>{t('adminOrder.phoneUnconfirmed')}</span>
             )}

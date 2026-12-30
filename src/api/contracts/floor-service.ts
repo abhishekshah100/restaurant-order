@@ -5,8 +5,10 @@ import type {
   AdminTableQrCodes,
   TableQrCode,
 } from '@/types/admin';
-import type { OrderLineRequest } from './orders';
+import type { Price } from '@/types/menu';
 import type { DeliveryAddress } from '@/types/order';
+import type { OrderLineRequest } from './orders';
+import type { CollectPaymentRequest } from './staff-orders';
 
 /* ---------- Admin: floor service ---------- */
 
@@ -150,6 +152,43 @@ export interface PhoneOrderRequest {
    * kitchen screen or print desk prints them too (a change: only the slips it changed).
    */
   printHere?: boolean;
+}
+
+/**
+ * POST /admin/branches/:branchId/orders/counter: a customer at the counter buys and pays (API
+ * ADR-132): the order and its payment saved together, or neither. No number or pickup time, and
+ * it works while takeaway is off or closed. Needs `orders.take` and `payments.collect`. 201 →
+ * `Order` (`counter`, with the day's token); sent again with its key → the same order. Errors:
+ * 400 invalid_request (`payment`: it doesn't settle the bill; `giveNow`: something left to pay),
+ * 401, 403 (waive_limit too), 409 register_closed / bill_changed (`due`) / entry_changed (the
+ * sale was already saved: `order`, `token`, and the `amount` taken), 422 empty_order /
+ * item_unavailable. Backend only.
+ */
+export interface CounterSaleRequest {
+  /** The name staff typed, or "Walk-in". */
+  customerName: string;
+  kitchenNote?: string;
+  lines: OrderLineRequest[];
+  /** The pad's key for this sale: sent again, it's sold once. */
+  idempotencyKey: string;
+  /** How the whole bill was paid. Missing: saved unpaid (or it costs nothing). */
+  payment?: CounterSalePayment;
+  /** Handed over with it (off the shelf): the kitchen doesn't get it. Only once it's paid. */
+  giveNow?: true;
+  /**
+   * This device prints the station slips (KOT, BOT…): marked printed with the round, so no
+   * kitchen screen or print desk prints them too.
+   */
+  printHere?: boolean;
+}
+
+/** A payment as for one order (POST …/orders/:id/payment), for the whole bill, `due` with it. */
+export interface CounterSalePayment extends Pick<
+  CollectPaymentRequest,
+  'method' | 'parts' | 'tip' | 'waive'
+> {
+  /** What the screen showed for the bill: not what it comes to now → 409 bill_changed. */
+  due: Price;
 }
 
 /**

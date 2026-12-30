@@ -11,6 +11,7 @@ import { cx } from '@/lib/cx';
 import { firstName } from '@/lib/service';
 import type { Dish } from '@/types/menu';
 import { useSoldOut } from '../menu/useSoldOut';
+import { CounterSaleButton } from '../orderPad/CounterSaleButton';
 import type { PadTarget } from '../orderPad/OrderPad';
 import { PhoneOrderButton } from '../orderPad/PhoneOrderButton';
 import type { EditorTarget } from '../reservations/ReservationEditor';
@@ -43,7 +44,8 @@ const ReservationEditor = dynamic(
 /**
  * The top of the waiter home: today's date, "Good evening, Abhishek", when it opens again while
  * closed, and the quick actions this person may use: New order (pick a table, then the
- * order pad), Phone order (takeaway or delivery for a customer who called), New reservation, and
+ * order pad), Counter sale (a customer who buys and pays at the counter), Phone order (takeaway or
+ * delivery for a customer who called), New reservation, and
  * Mark sold out (a tap on the dish that ran out).
  */
 export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: string }) {
@@ -97,6 +99,7 @@ export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: s
               {t('adminHome.header.newOrder')}
             </Button>
           )}
+          <CounterSaleButton />
           <PhoneOrderButton />
           {canBook && (
             <Button

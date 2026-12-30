@@ -39,6 +39,22 @@ describe('refresh after a change', () => {
     );
   });
 
+  it('a counter sale reads the money, the stock and the menu again (what it sold may run out)', async () => {
+    const client = seeded();
+    await refreshAfter(client, 'counterSale', 'b1');
+    expect(stale(client)).toEqual(
+      [
+        'guestOrder',
+        'menuB1',
+        'paymentHistory',
+        'register',
+        'session',
+        'stockB1',
+        'todayPayments',
+      ].sort(),
+    );
+  });
+
   it("a branch's stock and menu, or every branch's when none is named", async () => {
     const one = seeded();
     await refreshAfter(one, 'stockChanged', 'b1');

@@ -11,6 +11,7 @@ import type {
   ClaimTicketsResponse,
   CollectPaymentRequest,
   CollectTableRequest,
+  CounterSaleRequest,
   EditRoundRequest,
   RequestHistoryResponse,
   ItemUnavailableRequest,
@@ -46,6 +47,8 @@ export const staffOrdersApi = {
     ),
   takePhoneOrder: (token: string, branchId: string, body: PhoneOrderRequest) =>
     apiPost<OrderResponse>(`admin/branches/${seg(branchId)}/orders/phone`, body, bearer(token)),
+  takeCounterSale: (token: string, branchId: string, body: CounterSaleRequest) =>
+    apiPost<OrderResponse>(`admin/branches/${seg(branchId)}/orders/counter`, body, bearer(token)),
   editOrderDetails: (token: string, branchId: string, orderId: string, body: OrderDetailsRequest) =>
     apiPatch<OrderResponse>(
       `admin/branches/${seg(branchId)}/orders/${seg(orderId)}/details`,

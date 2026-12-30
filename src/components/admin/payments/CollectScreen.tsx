@@ -20,25 +20,33 @@ type Tool = 'discount' | 'business';
  * customer's invoice — and the payment on the right (what to collect, how they paid, the cash
  * and change). On a phone, one column: the payment first (the bill a tap away in it), then the
  * bill's options. One option open at a time. The same screen on the Payments page, a table and
- * an order.
+ * an order, and for a counter sale before it's saved (`unsaved`).
  */
 export function CollectScreen({
   orders,
   choice,
   onCollect,
+  unsaved = false,
 }: {
   orders: Order[];
   choice: CollectChoice;
   /** The dialog's Collect, offered on the payment QR too ("Paid · Collect ₹X"). */
   onCollect: () => void;
+  /** Not an order yet: a discount or a business customer needs one, so it says how instead. */
+  unsaved?: boolean;
 }) {
   const t = useContent('common');
   const { can, branch } = useAdminWorkspace();
   const [tool, setTool] = useState<Tool | null>(null);
   // Staff discounts: the package's, and the role's.
-  const discount = canGiveDiscount(orders, can) && hasFeature(branch, 'discounts');
+  const canDiscount = canGiveDiscount(orders, can) && hasFeature(branch, 'discounts');
   // Leaving part unpaid and the business invoice: the package's bill options.
-  const business = canAddBuyer(orders) && hasFeature(branch, 'billOptions');
+  const canBill = canAddBuyer(orders) && hasFeature(branch, 'billOptions');
+  const discount = canDiscount && !unsaved;
+  const business = canBill && !unsaved;
+  // Which of the two this person could use once it's saved.
+  const needsSaving =
+    canDiscount && canBill ? 'both' : canDiscount ? 'discount' : canBill && 'business';
   const buyer = orders[0]?.buyer;
 
   const open = (next: Tool | 'leave') => {
@@ -105,16 +113,26 @@ export function CollectScreen({
           )}
 
           {choice.leaving && <LeaveCard choice={choice} />}
-          <DiscountPanel
-            orders={orders}
-            open={tool === 'discount'}
-            onOpenChange={(on) => setTool(on ? 'discount' : null)}
-          />
-          <BusinessBuyer
-            orders={orders}
-            open={tool === 'business'}
-            onOpenChange={(on) => setTool(on ? 'business' : null)}
-          />
+          {unsaved ? (
+            needsSaving && (
+              <p className={styles.optionsHint}>
+                {t(`adminOrderPad.counter.extras.${needsSaving}`)}
+              </p>
+            )
+          ) : (
+            <>
+              <DiscountPanel
+                orders={orders}
+                open={tool === 'discount'}
+                onOpenChange={(on) => setTool(on ? 'discount' : null)}
+              />
+              <BusinessBuyer
+                orders={orders}
+                open={tool === 'business'}
+                onOpenChange={(on) => setTool(on ? 'business' : null)}
+              />
+            </>
+          )}
         </div>
       </section>
     </div>

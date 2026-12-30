@@ -15,7 +15,14 @@ import {
 } from '@/api/mutations';
 import { Button, Dialog } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
-import { dueOn, editableRound, isFreeBill, liveRounds, roundOpenForStaff } from '@/lib/adminOrders';
+import {
+  canHandOver,
+  dueOn,
+  editableRound,
+  isFreeBill,
+  liveRounds,
+  roundOpenForStaff,
+} from '@/lib/adminOrders';
 import { paidAmount } from '@/lib/lifecycle';
 import { newEntryId } from '@/lib/inventory';
 import { isFinished } from '@/lib/orders';
@@ -334,7 +341,9 @@ function OrderDialog({
       </Button>
     );
   } else {
-    const ready = order.status === 'ready';
+    // A counter sale can be handed over at any time, once it's paid.
+    const ready = order.status === 'ready' || canHandOver(order);
+    const paysFirst = handsOver || (order.counter === true && due > 0);
     // What their role here lets them do (the rest isn't offered).
     const take = can('orders.take');
     const dineIn = take && !past && order.mode === 'dineIn' && order.status !== 'cancelled';
@@ -380,7 +389,7 @@ function OrderDialog({
         {ready && !severalRounds && can('service.respond') && (
           <Button
             block
-            variant={handsOver && can('payments.collect') ? 'secondary' : 'primary'}
+            variant={paysFirst && can('payments.collect') ? 'secondary' : 'primary'}
             iconStart="check"
             loading={serve.isPending}
             onClick={() => serve.mutate(target, { onSuccess: onClose, onError: failed })}
@@ -391,7 +400,7 @@ function OrderDialog({
         {due > 0 && can('payments.collect') && (
           <Button
             block
-            variant={ready && !severalRounds && !handsOver ? 'secondary' : 'primary'}
+            variant={ready && !severalRounds && !paysFirst ? 'secondary' : 'primary'}
             iconStart="cash"
             meta={money.format(due)}
             onClick={() => setView('collect')}

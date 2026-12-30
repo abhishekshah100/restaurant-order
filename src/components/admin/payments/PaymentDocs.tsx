@@ -8,7 +8,7 @@ import type { PaymentHistoryResponse } from '@/api/contracts';
 import { ledgerOf, type DueGroup, type LedgerLine } from '@/lib/adminPayments';
 import { brandName } from '@/lib/branchParts';
 import { paidAmount } from '@/lib/lifecycle';
-import { orderBill } from '@/lib/orders';
+import { isFinished, orderBill } from '@/lib/orders';
 import type { Order, OrderInvoice } from '@/types/order';
 import { billRows } from '../../cart/PriceSummary';
 import { useAdminWorkspace, type AdminWorkspace } from '../shell/AdminWorkspace';
@@ -140,6 +140,13 @@ export function BillDoc({ orders, copy }: { orders: Order[]; copy?: number }) {
           <dt>{t('adminPayments.receipt.billNo')}</dt>
           <dd>{orders.map((o) => o.id).join(', ')}</dd>
         </div>
+        {/* Called out when it's ready: the customer waits at the counter with this. */}
+        {first.counter && first.token !== undefined && !isFinished(first) && (
+          <div>
+            <dt>{t('adminPayments.receipt.token')}</dt>
+            <dd className={styles.token}>{first.token}</dd>
+          </div>
+        )}
         <div>
           <dt>{t('adminPayments.receipt.date')}</dt>
           <dd>

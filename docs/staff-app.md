@@ -679,11 +679,13 @@ For guests who do not order on their phone.
 
 - **Component:** [`src/components/admin/orderPad/`](../src/components/admin/orderPad/):
   `OrderPad` (menu → choose → review), `PadMenu`, `PadChoose`, `PadReview`, `PhoneDetails`,
-  `PhoneOrderButton`. Logic in
-  [`src/lib/orderPad.ts`](../src/lib/orderPad.ts).
+  `PhoneOrderButton`, and for a counter sale `CounterSaleButton`, `CounterCheckout`,
+  `CounterPayment` and `CounterStrip`. Logic in [`src/lib/orderPad.ts`](../src/lib/orderPad.ts) and
+  [`src/lib/counterSale.ts`](../src/lib/counterSale.ts).
 - **Opened from:** the table page, the home's New order and the order dialog on the Orders page;
   **Phone order** on the home and the Orders page (staff with `orders.take`, at a branch with
-  takeaway or delivery on).
+  takeaway or delivery on); **Counter sale** beside it (staff with `orders.take` and
+  `payments.collect`, where the package has takeaway; backend only).
 - **Station tickets** (backend only, 2026-12-07): the review step's **Print tickets on this
   device when I send** (kept on the device, `usePadPrint`, off by default) prints each station's
   slip (KOT, BOT…) of what's sent: a new order or round (NEW), a phone order, or a round changed
@@ -726,6 +728,32 @@ For guests who do not order on their phone.
   the server's refusals (pickup time gone, area not served, below minimum, closed) are worded in
   a toast. The order shows a **Phone** tag in the Orders list, and its pickup or delivery section
   has **Call <number>** (`customerPhone`, staff only).
+- **Counter sale** (built 2026-12-30; backend only, API ADR-132): a walk-in buys at the counter, one
+  customer after another, each in a few taps: the dishes, **Take payment**, **Collect**.
+  - It asks nothing: no name, number or pickup time. A name can be given on the review, else it's
+    "Walk-in". It's priced as takeaway, and sold even while takeaway is switched off or the branch
+    is closed; a sold-out dish still isn't.
+  - **Paid first, then made.** Take payment opens the usual payment form over the pad
+    (`CounterPayment`, on an unsaved order: `counterDraft`), and the sale is saved with its payment
+    in one request (`POST …/orders/counter`). Until then nothing is saved and nothing reaches the
+    kitchen; closing the payment leaves the dishes. The amount on screen is sent with it: if a price
+    changed meanwhile, nothing is taken and the new amount shows (409 `bill_changed`).
+  - **Kitchen makes it** or **Give it now**, above the payment button, kept on the device
+    (`useCounterGive`, Kitchen makes it at first). Given at once, the order is finished as it's
+    paid, its stock is taken, and the kitchen gets no ticket; needs `service.respond`.
+  - Once saved, the pad clears for the next customer and a strip in its header (`CounterStrip`)
+    says what to tell this one: "Token 12 · Rs 450 paid · Change Rs 50", with **Print receipt**. The
+    token is on the kitchen's ticket too, and large on the printed bill until it's handed over.
+  - **Save unpaid**, on the review: for a discount, a business bill or someone who pays later. The
+    kitchen gets it and the usual payment opens, with everything it has.
+  - A sale that costs nothing is saved with **Finish · nothing to pay**.
+  - Sent again after a lost answer, it's sold once (the pad's key). If a dish, a note, the way it's
+    given or the payment was changed in between, or that sale was cancelled, the pad says which sale
+    was saved and what was taken (409 `entry_changed`), and clears.
+  - In the Orders list it has a **Counter** tag (`order.counter`). Not yet handed over, its next step
+    is **Collect** while unpaid, then **Handed over** at any time, even before the kitchen marks it
+    ready (`canHandOver`, `nextAction`). Its dishes change as a phone order's do, with no minimum.
+    In the Sales report it counts as Takeaway.
 - **Number not confirmed** (2026-12-23, T18): before texts start, a guest's takeaway or delivery
   whose number no code confirmed says **Number not confirmed** in the Orders list, in the order
   (under **Call <number>**: call first if unsure) and on the kitchen's ticket
@@ -1926,6 +1954,7 @@ calls are in [`src/api/endpoints/`](../src/api/endpoints/); backend-only routes 
 | `GET /admin/branches/:id/tables/:table/qr`                       | Table page                | backend only        |
 | `POST /admin/branches/:id/tables/:table/orders`                  | Order pad                 | `adminOrders`       |
 | `POST /admin/branches/:id/orders/phone`                          | Phone order               | `adminOrders`       |
+| `POST /admin/branches/:id/orders/counter`                        | Counter sale              | backend only        |
 | `POST /admin/branches/:id/tables/:table/payment`                 | Table page, Payments      | `adminOrders`       |
 | `GET /admin/branches/:id/orders`                                 | Orders, Payments, kitchen | `adminOrders`       |
 | `POST /admin/branches/:id/orders/:id/rounds`                     | Order pad                 | `adminOrders`       |

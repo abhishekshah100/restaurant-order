@@ -1,0 +1,54 @@
+/*
+ * A counter sale on the order pad: who makes it above the payment, and the sale just made on the
+ * header while the next customer is served.
+ */
+
+.checkout {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+
+/* Two equal halves: which one is on has to be seen at a glance. */
+.makes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.makes > button {
+  justify-content: center;
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--success-tint);
+  color: var(--success);
+  font: var(--font-small);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.strip:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.strip p {
+  flex: 1;
+  min-width: 0;
+}
+
+.strip strong {
+  font: var(--font-small-strong);
+}
+
+.warn {
+  background: var(--warn-tint);
+  color: var(--warn);
+}

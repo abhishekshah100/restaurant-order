@@ -11,6 +11,7 @@ import { useContent } from '@/api/hooks';
 import {
   useAddStaffRound,
   useEditStaffRound,
+  useTakeCounterSale,
   useTakePhoneOrder,
   useTakeTableOrder,
 } from '@/api/mutations';
@@ -21,6 +22,7 @@ import { useToast } from '@/context/ToastContext';
 import { cartLineLabels } from '@/hooks/useCartLineLabels';
 import { useMinute } from '@/hooks/useOffers';
 import { defaultConfig } from '@/lib/cartLine';
+import { pricedNow, type CounterResult } from '@/lib/counterSale';
 import { deliversTo, orderDetailsFrom, takeBack } from '@/lib/knownGuest';
 import {
   billedLines,
@@ -55,6 +57,7 @@ import {
 import { calculateBill, itemTotal } from '@/lib/pricing';
 import { activeOffers, applyOffers, offerDiscounts } from '@/lib/promotions';
 import { ALREADY_PLACED_MS } from '@/lib/orderKey';
+import { isFinished } from '@/lib/orders';
 import { lastRound, type TicketJob } from '@/lib/ticketPrinting';
 import type { CartLine, LineConfig } from '@/types/cart';
 import type { CategoryId, Dish } from '@/types/menu';
@@ -64,11 +67,13 @@ import { KnownGuestCard } from '../guests/KnownGuestCard';
 import { useKnownGuest } from '../guests/useKnownGuest';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { useTicketPrints } from '../shell/TicketPrints';
+import { CounterCheckout } from './CounterCheckout';
+import { CounterStrip } from './CounterStrip';
 import { PadChoose } from './PadChoose';
 import { PadMenu } from './PadMenu';
 import { PadReview } from './PadReview';
 import { PhoneDetails } from './PhoneDetails';
-import { usePadPrint } from './usePadPrint';
+import { useCounterGive, usePadPrint } from './usePadPrint';
 import styles from './OrderPad.module.css';
 
 /**
@@ -91,12 +96,18 @@ export type PadTarget =
       /** A phone order's mode, and a delivery's area (its fee and minimum follow it). */
       mode?: PhoneMode;
       area?: string;
-      /** Its discounts show on the pad: a dish's stays with its plates, the bill's comes off after. */
-      order: Pick<Order, 'id' | 'customerName'> & Partial<Pick<Order, 'discounts' | 'promoCode'>>;
+      /**
+       * Its discounts show on the pad: a dish's stays with its plates, the bill's comes off after.
+       * A counter sale has no minimum.
+       */
+      order: Pick<Order, 'id' | 'customerName'> &
+        Partial<Pick<Order, 'discounts' | 'promoCode' | 'counter'>>;
       round: Pick<OrderRound, 'number' | 'items' | 'kitchenNote'>;
     }
   /** A customer called: takeaway or delivery, no table. */
-  | { kind: 'phone'; mode: PhoneMode };
+  | { kind: 'phone'; mode: PhoneMode }
+  /** A customer at the counter: one sale after another, each paid as it's saved. */
+  | { kind: 'counter' };
 
 /** The server's refusals a phone order words itself (the rest: "Couldn't send the order"). */
 const PHONE_REFUSALS = [
@@ -123,7 +134,9 @@ interface Choosing {
  * (PATCH …/orders/:id/rounds/:round) and opens on the review with them. A phone order
  * (POST …/orders/phone) asks the number first, so a repeat guest's details and last dishes come
  * in a tap each (KnownGuestCard), and reviews the customer, the pickup time or address and how they pay;
- * `onPhoneTaken` hears of it (to take a payment made now). Fresh each time.
+ * `onPhoneTaken` hears of it (to take a payment made now). A counter sale (POST …/orders/counter)
+ * asks nothing and is paid before it's saved (CounterCheckout), then the pad clears for the next
+ * customer. Fresh each time.
  */
 export function OrderPad({
   target,
@@ -159,10 +172,12 @@ function Pad({
   const t = useContent('common');
   const cart = useContent('cart');
   const { branch, region, money, can } = useAdminWorkspace();
-  // A phone order (new, or one being changed) prices and checks as takeaway or delivery.
+  // A phone order (new, or one being changed) prices and checks as takeaway or delivery; a counter
+  // sale is priced as takeaway.
   const phoneMode: PhoneMode | undefined =
     target.kind === 'phone' ? target.mode : target.kind === 'edit' ? target.mode : undefined;
-  const mode = phoneMode ?? 'dineIn';
+  const counter = target.kind === 'counter';
+  const mode = counter ? 'takeaway' : (phoneMode ?? 'dineIn');
   const { showToast } = useToast();
   const client = useQueryClient();
   // Dishes over the package's (ADR-056) can't be sold: the pad leaves them out.
@@ -216,6 +231,12 @@ function Pad({
   const takePhone = useTakePhoneOrder();
   const addRound = useAddStaffRound();
   const editRound = useEditStaffRound();
+  const sell = useTakeCounterSale();
+  // Counter sales: given at once or made by the kitchen, and what the last one came to.
+  const [counterGive, setCounterGive] = useCounterGive();
+  const give =
+    counter && can('service.respond') ? { on: counterGive, onChange: setCounterGive } : undefined;
+  const [result, setResult] = useState<CounterResult | null>(null);
   // Station tickets (KOT, BOT…) for what's sent: where this device prints them, sent with
   // `printHere` (the server marks them printed, so no kitchen screen or print desk prints them
   // too) and printed at once; else offered on the toast (claimed then). Backend only.
@@ -241,8 +262,9 @@ function Pad({
   };
   const sending =
     take.isPending || takePhone.isPending || addRound.isPending || editRound.isPending;
-  // One order or round per pad: sent again after a lost answer, the server returns the one it took.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // One order or round per pad (one sale at a time at the counter): sent again after a lost
+  // answer, the server returns the one it took.
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   // What an added round without a clear answer had in it: the server may have added that.
   const unansweredRound = useRef<string | null>(null);
 
@@ -279,7 +301,12 @@ function Pad({
   const [opening] = useState(lines);
   const [leaving, setLeaving] = useState(false);
   const changed = JSON.stringify(lines) !== JSON.stringify(opening);
-  const requestClose = () => (changed && !sending ? setLeaving(true) : onClose());
+  const requestClose = () => {
+    // A counter sale being saved: it stays, to say whether it went through.
+    if (sell.isPending) return;
+    if (changed && !sending) setLeaving(true);
+    else onClose();
+  };
   // "Same again": the last round of the order being added to, on today's menu; once per pad.
   const [repeated, setRepeated] = useState<string[] | null>(null);
   const again =
@@ -359,8 +386,12 @@ function Pad({
     target.kind === 'edit' ? (target.round.kitchenNote ?? '') : '',
   );
   const totals = padTotals(lines);
-  // What the guest pays for these lines: offers off; taxes, service charge and round off in.
-  const priced = price(lines, target.kind === 'edit' ? target.round.items : undefined);
+  // What the guest pays for these lines: offers off; taxes, service charge and round off in. A
+  // counter sale is paid at this amount, so its prices are the menu's now.
+  const priced = price(
+    counter && menu ? pricedNow(lines, menu) : lines,
+    target.kind === 'edit' ? target.round.items : undefined,
+  );
   const billTotal = priced.bill.total;
   // A phone order: the pickup time it will go with, what's missing, and the minimum order.
   const pickupAt =
@@ -371,18 +402,21 @@ function Pad({
     target.kind === 'phone'
       ? phoneDraftErrors(draft, target.mode, region.mobile, areas, pickupAt)
       : {};
-  const short = phoneMode
-    ? minimumOrder(region, phoneMode, priced.bill.itemTotal, priced.quote)
-    : null;
+  const short =
+    phoneMode && !(target.kind === 'edit' && target.order.counter)
+      ? minimumOrder(region, phoneMode, priced.bill.itemTotal, priced.quote)
+      : null;
 
   const title =
     target.kind === 'phone'
       ? t(`adminOrderPad.phone.title.${target.mode}`)
-      : target.kind === 'add'
-        ? t('adminOrderPad.titleAdd', { order: target.order.id })
-        : target.kind === 'edit'
-          ? t('adminOrderPad.titleEdit', { order: target.order.id })
-          : t('adminOrderPad.titleNew', { table: target.table });
+      : target.kind === 'counter'
+        ? t('adminOrderPad.counter.button')
+        : target.kind === 'add'
+          ? t('adminOrderPad.titleAdd', { order: target.order.id })
+          : target.kind === 'edit'
+            ? t('adminOrderPad.titleEdit', { order: target.order.id })
+            : t('adminOrderPad.titleNew', { table: target.table });
   // Setting up a dish: which order it's for. Otherwise: whose order, or the step.
   let subtitle = t(`adminOrderPad.steps.${step}`);
   if (target.kind === 'add') {
@@ -399,10 +433,12 @@ function Pad({
             table: target.table,
             round: target.round.number,
           })
-        : t('adminOrderPad.subtitleEditPhone', {
-            name: target.order.customerName,
-            mode: t(`adminOrderPad.phone.modes.${target.mode ?? 'takeaway'}`),
-          });
+        : target.order.counter
+          ? t('adminOrderPad.counter.subtitleEdit', { name: target.order.customerName })
+          : t('adminOrderPad.subtitleEditPhone', {
+              name: target.order.customerName,
+              mode: t(`adminOrderPad.phone.modes.${target.mode ?? 'takeaway'}`),
+            });
   }
   if (choosing) subtitle = title;
   // The dish being set up, at its offer price when one is on (before taxes, like the menu).
@@ -416,7 +452,36 @@ function Pad({
       ? () => setStep('menu')
       : undefined;
 
+  // Dishes it can't take as sent (taken off the menu, a size or extras changed): named on the
+  // review, to take off or choose again (audit M10).
+  const unavailable = (error: unknown) => {
+    if (!isApiError(error, 'item_unavailable')) return false;
+    // Read the menu again: a dish taken off it comes off the pad.
+    void refreshAfter(client, 'menuChanged', region.id);
+    setNotice(t('adminOrderPad.cantSend', { items: (error.body?.items ?? []).join(', ') }));
+    setStep('review');
+    return true;
+  };
+
+  /** A counter sale is saved: the pad says how it went and starts the next one. */
+  const nextCustomer = (saved: CounterResult) => {
+    setResult(saved);
+    if (saved.kind === 'sold' && printHere && !isFinished(saved.order)) {
+      printAfter({ kind: 'sent', order: saved.order, round: 1 });
+    }
+    setIdempotencyKey(crypto.randomUUID());
+    setLines([]);
+    setGuest('');
+    setKitchenNote('');
+    setNotice(undefined);
+    setDropped([]);
+    setQuery('');
+    setStep('menu');
+  };
+
   const send = () => {
+    // A counter sale is saved by its payment (CounterCheckout).
+    if (target.kind === 'counter') return;
     const done = (message: string, order: Order, round: number, duration?: number) => {
       showToast(message, {
         tone: 'success',
@@ -424,16 +489,6 @@ function Pad({
         ...printAfter({ kind: 'sent', order, round }),
       });
       onClose();
-    };
-    // Dishes it can't take as sent (taken off the menu, a size or extras changed): named on the
-    // review, to take off or choose again (audit M10).
-    const unavailable = (error: unknown) => {
-      if (!isApiError(error, 'item_unavailable')) return false;
-      // Read the menu again: a dish taken off it comes off the pad.
-      void refreshAfter(client, 'menuChanged', region.id);
-      setNotice(t('adminOrderPad.cantSend', { items: (error.body?.items ?? []).join(', ') }));
-      setStep('review');
-      return true;
     };
     const failed = (error: unknown) => {
       if (unavailable(error)) return;
@@ -639,8 +694,9 @@ function Pad({
             : undefined
         }
         kitchenNote={kitchenNote}
-        onKitchenNote={setKitchenNote}
-        printTickets={printable ? { on: padPrint, onChange: setPadPrint } : undefined}
+        // Given at once, the kitchen gets nothing: no note or tickets for it.
+        onKitchenNote={give?.on ? undefined : setKitchenNote}
+        printTickets={printable && !give?.on ? { on: padPrint, onChange: setPadPrint } : undefined}
       />
     );
     footer = (
@@ -756,6 +812,29 @@ function Pad({
         </div>
       );
   }
+  if (counter && !choosing) {
+    footer = menu && (
+      <CounterCheckout
+        step={step}
+        menu={menu}
+        lines={lines}
+        sale={{
+          customerName: guest.trim() || t('adminOrderPad.counter.walkIn'),
+          lines: priced.rows.map((row) => row.line),
+          bill: priced.bill,
+          at: new Date(minute ?? 0).toISOString(),
+        }}
+        kitchenNote={kitchenNote}
+        idempotencyKey={idempotencyKey}
+        give={give}
+        printHere={printHere}
+        sell={sell}
+        onReview={() => setStep('review')}
+        onDone={nextCustomer}
+        onUnavailable={unavailable}
+      />
+    );
+  }
   if (leaving) {
     footer = (
       <div className={styles.leave} role="alert">
@@ -780,27 +859,36 @@ function Pad({
       closeOnOutside={changed ? false : undefined}
       presentation="panel"
       className={styles.pad}
-      page={choosing ? 'choose' : step}
+      // Each counter sale is new pages: the next customer's start at the top.
+      page={choosing ? 'choose' : `${step}-${idempotencyKey}`}
       title={title}
       labelledBy="pad-title"
       header={
-        <div className={styles.header}>
-          {back && (
-            <IconButton icon="back" label={t('adminOrderPad.back')} variant="soft" onClick={back} />
-          )}
-          <div className={styles.heading}>
-            <h2 id="pad-title" className={styles.title}>
-              {choosing ? choosing.dish.name : title}
-            </h2>
-            <p className={styles.subtitle}>{subtitle}</p>
+        <>
+          <div className={styles.header}>
+            {back && (
+              <IconButton
+                icon="back"
+                label={t('adminOrderPad.back')}
+                variant="soft"
+                onClick={back}
+              />
+            )}
+            <div className={styles.heading}>
+              <h2 id="pad-title" className={styles.title}>
+                {choosing ? choosing.dish.name : title}
+              </h2>
+              <p className={styles.subtitle}>{subtitle}</p>
+            </div>
+            <IconButton
+              icon="x"
+              label={t('adminOrderPad.close')}
+              variant="soft"
+              onClick={requestClose}
+            />
           </div>
-          <IconButton
-            icon="x"
-            label={t('adminOrderPad.close')}
-            variant="soft"
-            onClick={requestClose}
-          />
-        </div>
+          {counter && <CounterStrip result={result} />}
+        </>
       }
       footer={footer}
     >

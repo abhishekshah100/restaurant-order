@@ -292,6 +292,9 @@ export interface ApiErrorBody {
   tables?: TableInUse[];
   /** entry_changed: what the refund, or the cash in or out, was recorded with. */
   amount?: Price;
+  /** entry_changed on a counter sale: the sale already saved (its code), and its token. */
+  order?: string;
+  token?: number;
   /** entry_changed: the expense, as it was recorded. */
   expense?: Pick<Expense, 'amount'>;
   /** payment_exceeds: what the supplier is owed for what the payment is for. */

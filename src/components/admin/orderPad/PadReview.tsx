@@ -24,7 +24,7 @@ const billDiscounted = (target: PadTarget) =>
     (target.order.discounts ?? []).some((d) => d.kind === 'manual' && d.scope === 'bill'));
 
 /**
- * The pad before it's sent: who it's for (a new order), each line with its choices and a
+ * The pad before it's sent: who it's for (a new order, a counter sale), each line with its choices and a
  * stepper (down to 0 takes it off), a note for the kitchen and the bill: the item total, service
  * charge, taxes (CGST and SGST, or VAT) and round off, as the guest's cart lists them, and the
  * total. An offer on (happy hour) shows on each line it covers (its price, the menu price struck
@@ -67,7 +67,8 @@ export function PadReview({
   guest: string;
   onGuest: (name: string) => void;
   kitchenNote: string;
-  onKitchenNote: (note: string) => void;
+  /** Missing when nothing goes to the kitchen (a counter sale given at once): no note for it. */
+  onKitchenNote?: ((note: string) => void) | undefined;
   /** A phone order's customer, pickup or address and payment, above the items. */
   details?: ReactNode;
   /** How far the items are from the minimum order (a phone order), in words. */
@@ -89,13 +90,18 @@ export function PadReview({
         </p>
       )}
       {details}
-      {target.kind === 'new' && (
+      {(target.kind === 'new' || target.kind === 'counter') && (
         <Input
           id="pad-guest"
           label={t('adminOrderPad.guest.label')}
           optional
           autoComplete="off"
-          placeholder={t('adminOrderPad.guest.placeholder', { table: target.table })}
+          maxLength={60}
+          placeholder={
+            target.kind === 'new'
+              ? t('adminOrderPad.guest.placeholder', { table: target.table })
+              : t('adminOrderPad.counter.walkIn')
+          }
           value={guest}
           onChange={(event) => onGuest(event.target.value)}
         />
@@ -176,15 +182,17 @@ export function PadReview({
         {t('adminOrderPad.addMore')}
       </button>
 
-      <Textarea
-        id="pad-kitchen-note"
-        label={t('adminOrderPad.kitchenNote.label')}
-        optional
-        rows={2}
-        placeholder={t('adminOrderPad.kitchenNote.placeholder')}
-        value={kitchenNote}
-        onChange={(event) => onKitchenNote(event.target.value)}
-      />
+      {onKitchenNote && (
+        <Textarea
+          id="pad-kitchen-note"
+          label={t('adminOrderPad.kitchenNote.label')}
+          optional
+          rows={2}
+          placeholder={t('adminOrderPad.kitchenNote.placeholder')}
+          value={kitchenNote}
+          onChange={(event) => onKitchenNote(event.target.value)}
+        />
+      )}
 
       {printTickets && (
         <OptionRow

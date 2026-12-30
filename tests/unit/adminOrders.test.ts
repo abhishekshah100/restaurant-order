@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { orderHistoryPath, ordersPath } from '@/lib/adminNav';
 import {
+  canHandOver,
   editableRound,
   roundChangeable,
   roundOpenForStaff,
@@ -99,6 +100,30 @@ describe('orders page', () => {
     expect(nextAction(preparing)).toBeNull();
     expect(nextAction(paid)).toBeNull();
     expect(nextAction(cancelled)).toBeNull();
+  });
+
+  it('takes a counter sale’s money first, then hands it over at any time (API ADR-132)', () => {
+    const unpaid = order('A110', { mode: 'takeaway', counter: true });
+    const paid = (fields: Partial<Order>) =>
+      order('A111', {
+        mode: 'takeaway',
+        counter: true,
+        payment: { method: 'pickup', status: 'paid' },
+        ...fields,
+      });
+    expect(nextAction(unpaid)).toBe('collect');
+    expect(nextAction({ ...unpaid, status: 'ready' })).toBe('collect');
+    for (const status of ['received', 'preparing', 'ready'] as const) {
+      expect(nextAction(paid({ status })), status).toBe('handOver');
+    }
+    expect(nextAction(paid({ status: 'pickedUp' }))).toBeNull();
+    expect(nextAction({ ...unpaid, status: 'pickedUp' })).toBe('collect');
+    expect(nextAction({ ...unpaid, status: 'cancelled' })).toBeNull();
+    expect(canHandOver(unpaid)).toBe(true);
+    // Any other takeaway once it's ready; never a table's or a delivery.
+    expect(canHandOver(pickup)).toBe(true);
+    expect(canHandOver({ ...pickup, status: 'preparing' })).toBe(false);
+    expect(canHandOver(ready)).toBe(false);
   });
 
   it('serves the ready round of an order of several while a later one still cooks', () => {

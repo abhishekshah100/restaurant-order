@@ -6,6 +6,7 @@ import type {
   CancelByStaffRequest,
   CollectPaymentRequest,
   CollectTableRequest,
+  CounterSaleRequest,
   EditRoundRequest,
   FixPaymentRequest,
   PaymentProofRequest,
@@ -49,6 +50,22 @@ export function useTakePhoneOrder() {
       api.takePhoneOrder(requireToken(token), branchId, body),
     onSettled: (_data, _error, variables) =>
       refreshAfter(client, 'orderChanged', branchOf(variables)),
+  });
+}
+
+/**
+ * POST /admin/branches/:branchId/orders/counter: a sale at the counter, paid as it's saved. The
+ * answer doesn't wait for the lists to be read again: the next customer is already there.
+ */
+export function useTakeCounterSale() {
+  const client = useQueryClient();
+  const token = useAdminToken();
+  return useMutation({
+    mutationFn: ({ branchId, body }: { branchId: string; body: CounterSaleRequest }) =>
+      api.takeCounterSale(requireToken(token), branchId, body),
+    onSettled: (_data, _error, variables) => {
+      void refreshAfter(client, 'counterSale', branchOf(variables));
+    },
   });
 }
 

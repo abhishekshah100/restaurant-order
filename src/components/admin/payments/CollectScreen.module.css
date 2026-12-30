@@ -60,6 +60,13 @@
   text-transform: uppercase;
 }
 
+/* A counter sale: a discount or a business bill needs it saved first. */
+.optionsHint {
+  margin: 0;
+  color: var(--ink-2);
+  font: var(--font-meta);
+}
+
 .optionRow {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));

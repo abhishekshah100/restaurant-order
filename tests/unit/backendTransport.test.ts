@@ -58,6 +58,9 @@ describe('which requests go to the backend', () => {
     expect(isBackendRequest({ method: 'POST', path: 'admin/branches/blr/orders/phone' })).toBe(
       true,
     );
+    expect(isBackendRequest({ method: 'POST', path: 'admin/branches/blr/orders/counter' })).toBe(
+      true,
+    );
     expect(
       isBackendRequest({ method: 'PATCH', path: 'admin/branches/blr/reservations/R1001/status' }),
     ).toBe(true);

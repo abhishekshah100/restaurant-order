@@ -144,7 +144,17 @@ export function readyRounds(order: Order): (number | undefined)[] {
   return rounds.filter((r) => r.status === 'ready').map((r) => r.number);
 }
 
+/**
+ * A takeaway staff can hand over now: once the kitchen has it ready, a counter sale at any time
+ * (the customer is standing there, and a counter may have no kitchen screen; API ADR-132).
+ */
+export const canHandOver = (order: Order): boolean =>
+  order.mode === 'takeaway' &&
+  (order.status === 'ready' || (order.counter === true && !isFinished(order)));
+
 export function nextAction(order: Order): OrderAction | null {
+  // A counter sale saved unpaid: the money first.
+  if (order.counter && canHandOver(order)) return dueOn(order) > 0 ? 'collect' : 'handOver';
   if (order.status === 'ready') return order.mode === 'takeaway' ? 'handOver' : 'serve';
   // An earlier round ready while a later one cooks: serve that round.
   if (readyRoundOf(order) !== undefined) return 'serve';

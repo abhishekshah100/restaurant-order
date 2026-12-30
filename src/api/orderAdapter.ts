@@ -100,6 +100,8 @@ export interface BackendOrder {
   customerPhone?: string;
   /** Staff only: no real code confirmed the guest's number (ADR-102). */
   phoneUnconfirmed?: true;
+  /** Staff only: a sale at the counter (ADR-132). */
+  counter?: true;
   placedBy: 'you' | 'other';
   fromThisSession: boolean;
   source: 'guest' | 'staff';
@@ -363,8 +365,11 @@ function toAppOrder(
     ...(order.delivery ? { delivery: order.delivery } : {}),
     customerName: order.customerName,
     ...(order.customerPhone ? { customerPhone: order.customerPhone } : {}),
-    // Staff took a takeaway or delivery: the customer phoned it in.
-    ...(order.source === 'staff' && order.mode !== 'dineIn' ? { byPhone: true as const } : {}),
+    // Staff took a takeaway or delivery: the customer phoned it in, or stood at the counter.
+    ...(order.counter ? { counter: true as const } : {}),
+    ...(order.source === 'staff' && order.mode !== 'dineIn' && !order.counter
+      ? { byPhone: true as const }
+      : {}),
     ...(order.phoneUnconfirmed ? { phoneUnconfirmed: true as const } : {}),
     placedBy: order.placedBy,
     ...(sessionId ? { sessionId } : {}),

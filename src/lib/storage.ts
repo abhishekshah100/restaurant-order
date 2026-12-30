@@ -96,6 +96,8 @@ export const STORAGE_KEYS = {
   staffAlerts: 'olive.staff-alerts.v1',
   /** The order pad prints station tickets on this device when an order is sent: "on" or "off". */
   padPrint: 'olive.pad-print.v1',
+  /** Counter sales are given at once on this device, not made by the kitchen: "on" or "off". */
+  counterGive: 'olive.counter-give.v1',
   /** Home's setup checklist on this device, per branch: hidden, and table QR codes printed. */
   setupChecklist: 'olive.setup-checklist.v1',
   /** Expenses' offer of last month's costs on this device, per branch: the months it's hidden for. */

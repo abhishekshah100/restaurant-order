@@ -107,6 +107,7 @@ sections further down. The full list the backend serves is `BACKEND_ROUTES` in
 | GET    | [`/admin/branches/:branchId/orders`](#get-adminbranchesbranchidorders)                                                                            | Admin orders and payments        |
 | POST   | [`/admin/branches/:branchId/tables/:table/orders`](#post-adminbranchesbranchidtablestableorders)                                                  | Admin orders and payments        |
 | POST   | [`/admin/branches/:branchId/orders/phone`](#post-adminbranchesbranchidordersphone)                                                                | Admin orders and payments        |
+| POST   | [`/admin/branches/:branchId/orders/counter`](#post-adminbranchesbranchidorderscounter)                                                            | Admin orders and payments        |
 | POST   | [`/admin/branches/:branchId/orders/:id/rounds`](#post-adminbranchesbranchidordersidrounds)                                                        | Admin orders and payments        |
 | PATCH  | [`/admin/branches/:branchId/orders/:id/rounds/:round`](#patch-adminbranchesbranchidordersidroundsround)                                           | Admin orders and payments        |
 | POST   | [`/admin/branches/:branchId/orders/:id/payment`](#post-adminbranchesbranchidordersidpayment)                                                      | Admin orders and payments        |
@@ -1205,6 +1206,41 @@ Staff take a takeaway or delivery order for a customer who called.
   - Its dishes change like a table order's round (`PATCH …/orders/:id/rounds/1`) while the
     kitchen hasn't started it and the bill isn't fully paid; its details with
     `PATCH …/orders/:id/details` (below).
+
+### POST /admin/branches/:branchId/orders/counter
+
+A walk-in buys at the counter: the order and its payment, saved together (2026-12-30; backend
+ADR-132). Backend only.
+
+- **Auth:** bearer token (`orders.take` and `payments.collect`; `giveNow` also `service.respond`).
+- **Request:** [`CounterSaleRequest`](../src/api/contracts/floor-service.ts)
+  `{ customerName, kitchenNote?, lines, idempotencyKey, payment?, giveNow?, printHere? }`, where
+  `payment` is `{ method, tip?, waive?, due }`, or `parts: [{ method, amount, proofs? }]` in place of
+  `method`; `waive` is `{ amount, reason }`.
+- **Response:** `201` `Order` (`source: 'staff'`, `counter: true`, the day's `token`, no
+  `customerPhone`).
+- **Errors:** `400 invalid_request` (`details.field`: `payment`, it doesn't settle the bill;
+  `giveNow`, something is left to pay), `401 unauthorized`, `403 forbidden`, `403 plan_locked`,
+  `403 feature_disabled` (no takeaway in the package), `403 waive_limit`, `409 register_closed`
+  (cash, the drawer closed), `409 bill_changed` (`due`: what it comes to now, 0 when it became
+  free), `409 entry_changed` (`amount`, `order`, `token`), `422 empty_order`,
+  `422 item_unavailable` (`items`).
+- **Rules:**
+  - Priced as takeaway, with today's offers and the branch's taxes and service charge. No minimum,
+    and taken even while takeaway is switched off or the branch is closed; a sold-out dish is
+    refused.
+  - With `payment`, all or nothing: it settles the whole bill the screen showed (`due`), or nothing
+    is saved. Without it the sale is saved unpaid and collected with
+    [`POST …/orders/:id/payment`](#post-adminbranchesbranchidordersidpayment).
+  - `giveNow: true`: handed over as it's sold. The order is `pickedUp`, its stock is taken and the
+    kitchen gets no ticket.
+  - Sent again with the same `idempotencyKey`, it answers the sale already saved. If a dish or a
+    choice on it, a note, `giveNow`, the amount or the ways of paying differ, or the saved one was
+    cancelled since: `409 entry_changed` with what was taken and which sale it is, and nothing is
+    saved. The name isn't compared. A sale saved unpaid and sent again with a payment is answered
+    unpaid.
+  - `counter: true` is on every answer staff read it in, for as long as it's kept. It can be handed
+    over at any time (`POST …/orders/:id/served`), not only once it's ready.
 
 ### PATCH /admin/branches/:branchId/orders/:id/details
 
