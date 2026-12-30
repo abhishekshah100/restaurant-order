@@ -9,9 +9,9 @@
   height: 100dvh;
   display: none;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
   overflow-y: auto;
-  padding: 20px 14px 14px;
+  padding: 14px 14px 0;
   background:
     radial-gradient(
       circle at 0% 0%,
@@ -78,7 +78,7 @@
 .branch {
   display: grid;
   gap: 2px;
-  padding: 14px;
+  padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--on-dark) 12%, transparent);
   border-radius: var(--r-lg);
   background: color-mix(in srgb, var(--on-dark) 5%, transparent);
@@ -119,7 +119,7 @@
   position: relative;
   justify-self: start;
   min-height: 36px;
-  margin-top: 10px;
+  margin-top: 6px;
   padding: 0 12px;
   display: inline-flex;
   align-items: center;
@@ -148,13 +148,13 @@
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
 }
 
-/* A group of pages under its small heading (Service, Money, Manage, Reports). */
+/* A group of pages under its small heading (Service, Money, Manage). */
 .group {
   display: grid;
-  gap: 4px;
+  gap: 2px;
 }
 
 .groupTitle {
@@ -169,19 +169,20 @@
 /* Settings: at the foot of the list, apart from the day's pages. */
 .foot {
   margin-top: auto;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, var(--on-dark) 12%, transparent);
 }
 
 .nav ul {
   display: grid;
-  gap: 2px;
+  gap: 1px;
   list-style: none;
 }
 
 .link {
   position: relative;
-  min-height: 44px;
+  /* Close together, so the whole menu fits a laptop; full-size targets by touch (below). */
+  min-height: 36px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -222,7 +223,8 @@
 
 .link:focus-visible,
 .switch:focus-visible,
-.signOut:focus-visible,
+.who:focus-visible,
+.accountItem:focus-visible,
 .lockButton:focus-visible {
   box-shadow:
     0 0 0 2px var(--ink),
@@ -233,44 +235,67 @@
   flex: none;
 }
 
-/* ---------- Lock screen, my PIN ---------- */
+/* ---------- Account and Lock screen: always in view ---------- */
 
-.lock {
-  display: flex;
-  gap: 8px;
-  margin-bottom: -8px;
-}
-
-.lockButton {
-  min-height: 44px;
-  flex: 1 0 auto;
+.account {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--on-dark) 22%, transparent);
+  margin: 0 -14px;
+  padding: 8px 14px 10px;
+  border-top: 1px solid color-mix(in srgb, var(--on-dark) 12%, transparent);
+  background: var(--ink);
+}
+
+.accountMenu {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.who,
+.accountItem {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 4px;
+  border: 0;
   border-radius: var(--r-md);
   background: transparent;
   color: var(--on-dark);
   font: var(--font-small-strong);
-  white-space: nowrap;
+  text-align: left;
   cursor: pointer;
 }
 
-/* ---------- Account ---------- */
+.accountItem {
+  gap: 12px;
+  padding: 0 12px;
+}
 
-.account {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 4px 0 6px;
-  border-top: 1px solid color-mix(in srgb, var(--on-dark) 12%, transparent);
+/* Over the menu, as wide as the sidebar's rows whatever the name's width. */
+.accountItems {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: 236px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid color-mix(in srgb, var(--on-dark) 20%, transparent);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--on-dark) 10%, var(--ink));
+  box-shadow: 0 -8px 24px var(--ink-a06);
 }
 
 .avatar {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   flex: none;
   display: grid;
   place-items: center;
@@ -284,25 +309,54 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font: var(--font-small-strong);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.signOut {
-  width: 44px;
-  height: 44px;
+.turn {
   flex: none;
-  display: grid;
-  place-items: center;
-  border: 0;
+}
+
+/* The menu opens upwards: pointing up closed, down open. */
+.turn:not(.turned) {
+  transform: rotate(180deg);
+}
+
+.lockButton {
+  min-height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--on-dark) 22%, transparent);
   border-radius: var(--r-md);
   background: transparent;
-  color: color-mix(in srgb, var(--on-dark) 74%, transparent);
+  color: var(--on-dark);
+  font: var(--font-small-strong);
+  white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color var(--dur-fast) ease,
-    color var(--dur-fast) ease;
+}
+
+/* A short laptop screen: closer still, so Settings shows without scrolling. */
+@media (max-height: 820px) {
+  .sidebar {
+    gap: 8px;
+  }
+
+  .nav {
+    gap: 4px;
+  }
+
+  .link {
+    min-height: 34px;
+  }
+}
+
+@media (pointer: coarse) {
+  .link {
+    min-height: 44px;
+  }
 }
 
 @media (hover: hover) {
@@ -321,7 +375,8 @@
   }
 
   .lockButton:hover,
-  .signOut:hover {
+  .who:hover,
+  .accountItem:hover {
     background: color-mix(in srgb, var(--on-dark) 8%, transparent);
     color: var(--white);
   }

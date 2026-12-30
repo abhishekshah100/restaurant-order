@@ -48,8 +48,12 @@ const show = (children: React.ReactNode) =>
 
 const counts = {} as Parameters<typeof Sidebar>[0]['counts'];
 
+/** Opens My account (behind the person's name, and a row in More). */
+const openAccount = () =>
+  fireEvent.click(screen.getByRole('button', { name: /^My account/, hidden: true }));
+
 describe('Change password', () => {
-  it('sits beside Sign out in the sidebar', () => {
+  it('sits beside Sign out in the sidebar’s account menu', () => {
     const change = vi.fn();
     show(
       <Sidebar
@@ -62,9 +66,13 @@ describe('Change password', () => {
         onSignOut={vi.fn()}
       />,
     );
+    openAccount();
     // The sidebar shows from 1024px wide (its stylesheet hides it in the test's window).
     fireEvent.click(screen.getByRole('button', { name: 'Change password', hidden: true }));
     expect(change).toHaveBeenCalledOnce();
+    // Picking one closes the menu.
+    expect(screen.queryByRole('button', { name: 'Sign out', hidden: true })).toBeNull();
+    openAccount();
     expect(screen.getByRole('button', { name: 'Sign out', hidden: true })).toBeInTheDocument();
   });
 
@@ -83,6 +91,7 @@ describe('Change password', () => {
         onSignOut={vi.fn()}
       />,
     );
+    openAccount();
     fireEvent.click(screen.getByRole('button', { name: 'Change password' }));
     expect(close).toHaveBeenCalled();
     expect(change).toHaveBeenCalledOnce();
@@ -141,6 +150,7 @@ describe('Lock screen and the PIN', () => {
     const controls = lock();
     show(menu(controls));
     fireEvent.click(screen.getByRole('button', { name: 'Lock screen', hidden: true }));
+    openAccount();
     fireEvent.click(screen.getByRole('button', { name: 'Set a PIN', hidden: true }));
     expect(controls.onLock).toHaveBeenCalledOnce();
     expect(controls.onPin).toHaveBeenCalledOnce();
@@ -151,6 +161,7 @@ describe('Lock screen and the PIN', () => {
     ["the phone's More sheet", sheet],
   ])("aren't in %s for a login that can't have a PIN", (_where, menu) => {
     show(menu());
+    openAccount();
     expect(screen.queryByRole('button', { name: /Lock screen|PIN/, hidden: true })).toBeNull();
   });
 });

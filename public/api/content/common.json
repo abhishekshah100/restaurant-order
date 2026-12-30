@@ -737,10 +737,10 @@
       "audit": "Activity log · Admin",
       "invoices": "Invoices · Payments · Admin",
       "orderHistory": "Order history · Admin",
-      "rota": "Rota · Shifts & attendance · Admin",
-      "attendance": "Attendance · Shifts & attendance · Admin",
-      "teamRequests": "Requests · Shifts & attendance · Admin",
-      "reports": "All reports · Admin",
+      "rota": "Rota · Staff · Admin",
+      "attendance": "Attendance · Staff · Admin",
+      "teamRequests": "Requests · Staff · Admin",
+      "reports": "Reports · Admin",
       "sales": "Sales · Admin",
       "profitLoss": "Profit & loss · Admin",
       "kitchenTimes": "Kitchen report · Admin",
@@ -762,7 +762,7 @@
       "home": "Home",
       "tables": "Tables",
       "reservations": "Reservations",
-      "team": "Shifts & attendance",
+      "team": "Staff",
       "orders": "Orders",
       "requests": "Requests",
       "kitchen": "Kitchen",
@@ -777,17 +777,20 @@
       "inventory": "Stock",
       "purchasing": "Purchases",
       "audit": "Activity log",
-      "reports": "All reports",
+      "reports": "Reports",
       "sales": "Sales",
       "profitLoss": "Profit & loss",
       "kitchenTimes": "Kitchen report",
       "groups": {
         "service": "Service",
         "money": "Money",
-        "manage": "Manage",
-        "reports": "Reports",
-        "settings": "Settings"
-      }
+        "manage": "Manage"
+      },
+      "about": {
+        "team": "Shifts & attendance: the rota, who came, time off",
+        "reports": "All reports in one place"
+      },
+      "pair": "Pages that go together"
     },
     "badge": {
       "orders": "{count} ready to serve",
@@ -812,7 +815,9 @@
       "lock": "Lock screen",
       "pin": "Set a PIN",
       "pinChange": "Change PIN",
-      "menu": "Account and more"
+      "menu": "Account and more",
+      "mine": "My account",
+      "lockShort": "Lock"
     },
     "password": {
       "title": "Change your password",
@@ -982,6 +987,7 @@
     },
     "queue": {
       "title": "Needs you now",
+      "all": "All requests",
       "subtitle": "Oldest first",
       "count": {
         "one": "{count} waiting",
@@ -1263,6 +1269,7 @@
     },
     "taken": {
       "open": "Payments",
+      "sales": "Sales",
       "total": "Total"
     },
     "setup": {
@@ -8536,7 +8543,7 @@
     }
   },
   "adminReports": {
-    "title": "All reports",
+    "title": "Reports",
     "lead": "Every report you can open, in one place.",
     "empty": "No reports to show yet",
     "groups": {

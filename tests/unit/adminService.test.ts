@@ -228,12 +228,7 @@ describe('activeNavId', () => {
       'cash',
     ]);
     expect(splitTabs(ADMIN_NAV, ['menu']).more.some((i) => i.id === 'menu')).toBe(false);
-    expect(navGroups(ADMIN_NAV).map((g) => g.group)).toEqual([
-      'service',
-      'money',
-      'manage',
-      'reports',
-    ]);
+    expect(navGroups(ADMIN_NAV).map((g) => g.group)).toEqual(['service', 'money', 'manage']);
     const counts = {
       service: { waiterCalls: 2, billRequests: 1, readyToServe: 4, unpaid: 3 },
       stock: { low: 2, out: 1, expiring: 1, expired: 1 },

@@ -16,7 +16,7 @@ const withSlash = (path: string) => `${path.replace(/\/+$/, '')}/`;
 type TeamPage = 'rota' | 'attendance' | 'requests';
 
 /**
- * Shifts & attendance (main menu), three tabs for whoever may open them: Rota (plan the week: `rota.plan`),
+ * Staff (main menu), three tabs for whoever may open them: Rota (plan the week: `rota.plan`),
  * Attendance (who came and when: `reports.view`, `staff.manage` or `attendance.fix`) and
  * Requests (time off and swaps to answer, with how many wait: `rota.plan`). Someone who opens a
  * tab they can't use goes to the first one they can. Those who manage staff get a shortcut to

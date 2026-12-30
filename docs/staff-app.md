@@ -22,12 +22,12 @@ Settings (`/admin/dashboard/settings/*`) are covered separately in [settings.md]
 - [Orders](#orders)
 - [Menu](#menu)
 - [Reservations](#reservations)
-- [Shifts & attendance](#shifts--attendance)
+- [Staff: shifts and attendance](#staff-shifts-and-attendance)
 - [Payments](#payments)
 - [Refunds & cancellations](#refunds--cancellations)
 - [Cash register](#cash-register)
 - [Expenses](#expenses)
-- [All reports](#all-reports)
+- [Reports](#reports)
 - [Sales report](#sales-report)
 - [Inventory](#inventory)
 - [Purchasing](#purchasing)
@@ -61,16 +61,16 @@ read from the query string, so new tables or days never need a new build.
 | `/admin/dashboard/menu/`                    | Menu and availability                               | `admin/menu/MenuBoard`                |
 | `/admin/dashboard/reservations/`            | Reservations (`?day=`)                              | `admin/reservations/...Board`         |
 | `/admin/dashboard/reservations/history/`    | Past bookings                                       | `admin/reservations/...History`       |
-| `/admin/dashboard/team/`                    | Shifts & attendance › Rota                          | `admin/team/RotaPlanner`              |
-| `/admin/dashboard/team/attendance/`         | Shifts & attendance › Attendance                    | `admin/team/Attendance`               |
-| `/admin/dashboard/team/requests/`           | Shifts & attendance › Requests                      | `admin/team/RotaRequests`             |
+| `/admin/dashboard/team/`                    | Staff › Rota                                        | `admin/team/RotaPlanner`              |
+| `/admin/dashboard/team/attendance/`         | Staff › Attendance                                  | `admin/team/Attendance`               |
+| `/admin/dashboard/team/requests/`           | Staff › Requests                                    | `admin/team/RotaRequests`             |
 | `/admin/dashboard/payments/`                | Today's payments (`?view=`)                         | `admin/payments/PaymentsBoard`        |
 | `/admin/dashboard/payments/history/`        | Payment history                                     | `admin/payments/PaymentHistory`       |
 | `/admin/dashboard/payments/invoices/`       | Invoices & credit notes                             | `admin/payments/InvoiceList`          |
 | `/admin/dashboard/refunds/`                 | Refunds & cancellations                             | `admin/refunds/RefundsPage`           |
 | `/admin/dashboard/cash/`                    | Cash register (`?tab=history`)                      | `admin/cash/CashRegister`             |
 | `/admin/dashboard/expenses/`                | Expenses (`?from=&to=`)                             | `admin/expenses/Expenses`             |
-| `/admin/dashboard/reports/`                 | All reports                                         | `admin/reports/ReportsHub`            |
+| `/admin/dashboard/reports/`                 | Reports                                             | `admin/reports/ReportsHub`            |
 | `/admin/dashboard/sales/`                   | Sales report (`?from=&to=&view=`)                   | `admin/sales/SalesReportPage`         |
 | `/admin/dashboard/profit-loss/`             | Profit & loss (`?from=&to=&food=`, backend only)    | `admin/profitLoss/ProfitLossPage`     |
 | `/admin/dashboard/kitchen-times/`           | Kitchen report (`?from=&to=&station=`, or `?view=`) | `admin/kitchenTimes/KitchenTimesPage` |
@@ -200,8 +200,8 @@ prefixes (see architecture.md › Build-time prefetch).
   `GET /branches`, then provides `AdminWorkspace`. During a failed refresh of the admin's
   branches, the `GET /branches` entry stands in.
 - `ShellFrame` renders the navigation, the header and the page:
-  - [`Sidebar`](../src/components/admin/shell/Sidebar.tsx) from 1024px, with every nav item the
-    staff member can open, the branch status control, switch branch and sign out.
+  - [`Sidebar`](../src/components/admin/shell/Sidebar.tsx) from 1024px, with the menu, the
+    branch status control, switch branch, and always in view at the foot My account and Lock.
   - [`ShellHeader`](../src/components/admin/shell/ShellHeader.tsx): on phones the brand mark,
     branch name, status control, a Menu shortcut and the avatar (opens More); from 1024px the page
     title, the Menu shortcut, the status control and the branch's local time.
@@ -210,7 +210,8 @@ prefixes (see architecture.md › Build-time prefetch).
     `<ShellBack href label />` from
     [`ShellBack.tsx`](../src/components/admin/shell/ShellBack.tsx) and the header draws an arrow
     ("Back to All tables"): before the title from 1024px, in place of the brand mark on phones.
-    Top-level pages show no arrow.
+    Pages in the menu show no arrow; one the menu leaves out shows the way back to where it's
+    opened (`parentFor`: Sales to Reports).
   - [`MobileNav`](../src/components/admin/shell/MobileNav.tsx): the bottom tab bar below 1024px
     and its More sheet (`MobileNavMore`).
 - [`useShellActions`](../src/components/admin/shell/useShellActions.ts): sign out (back to the
@@ -222,20 +223,37 @@ One list, `ADMIN_NAV` in [`src/lib/adminNav.ts`](../src/lib/adminNav.ts), drives
 in the order staff see it: grouped by the work it's for and, in each group, the most used first.
 Each person sees only the pages their role opens (`navFor`).
 
+**The short menu** (2026-12-30): an owner has 13 items for the 20 pages. A page that belongs to
+another (`PARENTS`) is opened from there and leaves the menu (`menuFor`), for whoever can open
+both; someone who can open only the inner page keeps it in the menu. No page, address or
+permission changed, and search finds every page, by its old name too (`adminShell.nav.about`).
+
+| Page                                               | Opened from                                             |
+| -------------------------------------------------- | ------------------------------------------------------- |
+| Refunds & cancellations                            | the switch at the top of Payments (`PageSwitch`)        |
+| Purchases                                          | the switch at the top of Stock                          |
+| Sales, Profit & loss, Kitchen report, Activity log | [Reports](#reports); Sales also from Home's Taken today |
+| Requests (owners only)                             | Home: the counters, and All requests by Needs you now   |
+
+- The item a page is opened from stays marked (`shownNavId`, `aria-current="true"`) and counts what
+  waits on the pages inside it: an owner's Home counts the requests.
+- **Owners** (`isOwner`): whoever may manage the branch's staff, so an Admin of one branch too.
+  Everyone else keeps Requests in the menu: they answer them all day.
 - **Sidebar** (1024px and up): Home, then each group under a small heading (**Service**,
-  **Money**, **Manage**, **Reports**; `navGroups`, empty groups left out), and Settings at the
-  foot above the signed-in admin, with **Change password** (a lock button) beside Sign out.
+  **Money**, **Manage**; `navGroups`, empty groups left out), and Settings. All 13 fit a 1440 × 900
+  screen. Always in view at the foot: the signed-in admin's name, which opens **My account** (their
+  PIN, Change password, Sign out), and **Lock**.
 - **Phone** (below 1024px): the bottom bar holds the role's first four pages in that order
   (`splitTabs`: a waiter's Home, Tables, Orders, Requests; a cashier's Payments, Cash
-  register…), never Settings, then More. **More** is a sheet: the admin's name and branch (status,
-  Switch branch) at the top, the other pages as icon tiles under the same group headings with
-  their badges (since 2026-12-25 the reports are one tile, [All reports](#all-reports):
-  `moreTiles`), Settings, then **Edit tabs** and Sign out. **Edit tabs** (2026-12-11,
+  register…), an owner's Home, Orders, Payments, Reports (`OWNER_TABS`), never Settings, then
+  More. **More** is a sheet: the admin's name and branch (status, Switch branch) at the top, Lock
+  screen, the rest of the menu as icon tiles with their badges, and **My account** (Edit tabs, the
+  PIN, Change password, Sign out). **Edit tabs** (2026-12-11,
   `EditTabsDialog`): tick up to four pages for the bar; the rest stay in More. Kept on this phone
   per signed-in person (`olive.phone-tabs.v1`, by staff id), so two people sharing a tablet keep
   their own; a page the person can no longer open drops out and the role's next page fills the
   gap; the bar keeps nav order; **Back to default** undoes it. **Change password** (beside Sign
-  out in the sidebar, More and the kitchen's account menu: back 2026-12-22, audit M23, T17;
+  out in My account and the kitchen's account menu: back 2026-12-22, audit M23, T17;
   `components/admin/ChangePasswordDialog`): the current
   password, then the new one twice (PATCH /admin/sessions/current/password); this device stays
   signed in, every other one is signed out. A forgotten password: a manager resets a staff
@@ -261,12 +279,12 @@ Labels are `common › adminShell.nav.<id>` (plain words: Stock, Purchases, Acti
 | Manage  | Menu                    | `menu.manage`, `menu.availability.update`                                    |                                              |
 | Manage  | Stock                   | `inventory.view`, `.manage`, `.adjust`, `.wastage`, `.count`                 | low + out + expiring + expired               |
 | Manage  | Purchases               | `purchase.view`, `.manage`, `.approve`, `.receive`, `.pay`                   |                                              |
-| Manage  | Shifts & attendance     | `rota.plan`, `reports.view`, `attendance.fix`                                | time off and swaps waiting                   |
-| Reports | All reports             | `reports.view`, `profit.view`, `audit.view`, `cash.review`, `inventory.view` |                                              |
-| Reports | Sales                   | `reports.view`                                                               |                                              |
-| Reports | Profit & loss           | `profit.view` (plan feature `expenses`)                                      |                                              |
-| Reports | Kitchen report          | `reports.view` (plan feature `kitchenActivity`)                              |                                              |
-| Reports | Activity log            | `audit.view`                                                                 |                                              |
+| Manage  | Staff                   | `rota.plan`, `reports.view`, `attendance.fix`                                | time off and swaps waiting                   |
+| Manage  | Reports                 | `reports.view`, `profit.view`, `audit.view`, `cash.review`, `inventory.view` |                                              |
+| Manage  | Sales                   | `reports.view`                                                               |                                              |
+| Manage  | Profit & loss           | `profit.view` (plan feature `expenses`)                                      |                                              |
+| Manage  | Kitchen report          | `reports.view` (plan feature `kitchenActivity`)                              |                                              |
+| Manage  | Activity log            | `audit.view`                                                                 |                                              |
 |         | Settings                | `branch.settings.manage`, `tables.manage`, `branches.manage`, `staff.manage` |                                              |
 
 Floor badge counts come from `GET /admin/branches/:branchId/service/summary` (2026-12-11, audit
@@ -279,7 +297,7 @@ What the branch's restaurant has (`AdminBranch.features`, `.plan`; restaurant-ba
 shapes the shell, from [`src/lib/adminPlan.ts`](../src/lib/adminPlan.ts):
 
 - **Hidden pages:** a page whose feature the package leaves out (`NAV_FEATURES`: Orders and
-  Payments → ordering; Reservations; Stock and Purchases → inventory; Shifts & attendance →
+  Payments → ordering; Reservations; Stock and Purchases → inventory; Staff →
   shifts; Sales → reports; Expenses and Profit & loss → expenses; Activity log) is hidden from the
   nav and the phone bar for everyone (`offFeature`, `navFor(can, isOff)`); opened by its link, it
   goes back to where they start. Settings pages with a `feature` (Offers, Pickup, Delivery) are
@@ -1030,9 +1048,9 @@ Behaviour:
 - Mock: bookings are stored in `olive.mock.reservations.v1`; under `npm run dev` a branch starts
   with sample bookings ([`src/api/mock/demoReservations.ts`](../src/api/mock/demoReservations.ts)).
 
-## Shifts & attendance
+## Staff: shifts and attendance
 
-The sidebar's **Shifts & attendance** (formerly Team; `team/`), three tabs in
+The menu's **Staff** (formerly Team, then Shifts & attendance; `team/`), three tabs in
 [`TeamFrame`](../src/components/admin/team/TeamFrame.tsx), each for whoever may open it. Staff
 who manage staff get a shortcut to Settings › Staff & roles. Backend only.
 
@@ -1376,10 +1394,11 @@ feature (`expenses`). Backend only.
 - **Photos** are deleted after the restaurant's time for keeping proof photos (90 days unless changed).
 - **[Profit & loss](#profit--loss)** counts each one on its day, under its category.
 
-## All reports
+## Reports
 
-Every report in one place (2026-12-25), so nobody has to know which page keeps which: first under
-**Reports** in the sidebar, the one Reports tile in the phone's More.
+Every report in one place (2026-12-25, called All reports until 2026-12-30), so nobody has to know
+which page keeps which: **Reports** in the menu, the only item for them. The reports with a page of
+their own (Sales, Profit & loss, Kitchen report, Activity log) have an arrow back to it.
 
 - **Route:** `/admin/dashboard/reports/`. **Component:**
   [`ReportsHub`](../src/components/admin/reports/ReportsHub.tsx). Wording in
@@ -1398,7 +1417,7 @@ Every report in one place (2026-12-25), so nobody has to know which page keeps w
 
 ## Sales report
 
-The manager's report: sidebar **Sales** (`reports.view`). Backend only.
+The manager's report: **Reports › Sales**, also from Home's Taken today (`reports.view`). Backend only.
 
 - **Route:** `/admin/dashboard/sales/` with `?from=&to=` (the last 7 days without) and
   `?view=branches` for every branch side by side (`salesPath`).
@@ -1598,7 +1617,7 @@ Tabs:
 ## Profit & loss
 
 What the branch earned, what food and running costs took, and what was left (2026-12-24,
-restaurant-backend › ADR-115). Sidebar **Reports › Profit & loss** (`profit.view`: the owner's Admin
+restaurant-backend › ADR-115). **Reports › Profit & loss** (`profit.view`: the owner's Admin
 role only, until it's ticked for another role), where the package has **Expenses**. Backend only.
 
 - **Route:** `/admin/dashboard/profit-loss/` with `?from=&to=` (last month without) and

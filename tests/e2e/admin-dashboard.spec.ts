@@ -115,25 +115,33 @@ test('the shared navigation, Switch branch and Sign out', async ({ page }, testI
   const nav = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
   await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
 
-  await nav.getByRole('link', { name: 'Tables' }).click();
-  await expect(page).toHaveURL(/\/admin\/dashboard\/tables\/$/);
-  await expect(nav.getByRole('link', { name: 'Tables' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: /^Orders/ }).click();
   await expect(page).toHaveURL(/\/admin\/dashboard\/orders\/$/);
+  await nav.getByRole('link', { name: 'Payments' }).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard\/payments\/$/);
+  await expect(nav.getByRole('link', { name: 'Payments' })).toHaveAttribute('aria-current', 'page');
+
+  // Refunds is inside Payments: the switch at the top, and Payments stays marked.
+  const pair = page.getByRole('navigation', { name: 'Pages that go together' });
+  await pair.getByRole('link', { name: 'Refunds & cancellations' }).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard\/refunds\/$/);
+  await expect(nav.getByRole('link', { name: 'Payments' })).toHaveAttribute('aria-current', 'true');
+  await pair.getByRole('link', { name: 'Payments' }).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard\/payments\/$/);
 
   if (testInfo.project.name === 'mobile') {
-    // Menu and Payments, Switch branch and Sign out are under More.
+    // Tables, Switch branch and Sign out are under More.
     await nav.getByRole('button', { name: 'More' }).click();
     const more = page.getByRole('dialog', { name: 'More' });
-    await more.getByRole('link', { name: 'Payments' }).click();
-    await expect(page).toHaveURL(/\/admin\/dashboard\/payments\/$/);
+    await more.getByRole('link', { name: 'Tables' }).click();
+    await expect(page).toHaveURL(/\/admin\/dashboard\/tables\/$/);
     await expect(more).toBeHidden();
 
     await nav.getByRole('button', { name: 'More' }).click();
     await more.getByRole('button', { name: 'Switch branch' }).click();
   } else {
-    await nav.getByRole('link', { name: 'Payments' }).click();
-    await expect(page).toHaveURL(/\/admin\/dashboard\/payments\/$/);
+    await nav.getByRole('link', { name: 'Tables' }).click();
+    await expect(page).toHaveURL(/\/admin\/dashboard\/tables\/$/);
     await page.getByRole('button', { name: 'Switch branch' }).click();
   }
 
@@ -143,11 +151,11 @@ test('the shared navigation, Switch branch and Sign out', async ({ page }, testI
 
   if (testInfo.project.name === 'mobile') {
     await page.getByRole('button', { name: 'Account and more' }).click();
-    await page
-      .getByRole('dialog', { name: 'More' })
-      .getByRole('button', { name: 'Sign out' })
-      .click();
+    const more = page.getByRole('dialog', { name: 'More' });
+    await more.getByRole('button', { name: 'My account' }).click();
+    await more.getByRole('button', { name: 'Sign out' }).click();
   } else {
+    await page.getByRole('button', { name: /^My account/ }).click();
     await page.getByRole('button', { name: 'Sign out' }).click();
   }
   await expect(page).toHaveURL(/\/admin\/login\/$/);
@@ -187,31 +195,30 @@ test('Edit tabs: my own pages on the phone bar, kept after a reload, then back t
   test.skip(testInfo.project.name !== 'mobile', 'The bottom bar is the phone layout');
   await adminSignIn(page);
   const nav = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-  await expect(nav.getByRole('link', { name: 'Requests' })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Payments' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Reports' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Tables' })).toHaveCount(0);
 
-  await nav.getByRole('button', { name: 'More' }).click();
-  await page
-    .getByRole('dialog', { name: 'More' })
-    .getByRole('button', { name: 'Edit tabs' })
-    .click();
-  const edit = page.getByRole('dialog', { name: 'Your tabs' });
-  // Four already ticked (the default): one off before another goes on.
-  await edit.getByRole('checkbox', { name: 'Requests' }).click();
-  await edit.getByRole('checkbox', { name: 'Payments' }).click();
-  await edit.getByRole('button', { name: 'Save tabs' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Your tabs are saved' })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Payments' })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Requests' })).toHaveCount(0);
-
-  await page.reload();
-  await expect(nav.getByRole('link', { name: 'Payments' })).toBeVisible();
-  // Requests is in More now.
   await nav.getByRole('button', { name: 'More' }).click();
   const more = page.getByRole('dialog', { name: 'More' });
-  await expect(more.getByRole('link', { name: /^Requests/ })).toBeVisible();
+  await more.getByRole('button', { name: 'My account' }).click();
+  await more.getByRole('button', { name: 'Edit tabs' }).click();
+  const edit = page.getByRole('dialog', { name: 'Your tabs' });
+  // Four already ticked (the default): one off before another goes on.
+  await edit.getByRole('checkbox', { name: 'Reports' }).click();
+  await edit.getByRole('checkbox', { name: 'Tables' }).click();
+  await edit.getByRole('button', { name: 'Save tabs' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Your tabs are saved' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Tables' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Reports' })).toHaveCount(0);
+
+  await page.reload();
+  await expect(nav.getByRole('link', { name: 'Tables' })).toBeVisible();
+  // Reports is in More now.
+  await nav.getByRole('button', { name: 'More' }).click();
+  await expect(more.getByRole('link', { name: 'Reports' })).toBeVisible();
+  await more.getByRole('button', { name: 'My account' }).click();
   await more.getByRole('button', { name: 'Edit tabs' }).click();
   await edit.getByRole('button', { name: 'Back to default' }).click();
-  await expect(nav.getByRole('link', { name: /^Requests/ })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Payments' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Reports' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Tables' })).toHaveCount(0);
 });

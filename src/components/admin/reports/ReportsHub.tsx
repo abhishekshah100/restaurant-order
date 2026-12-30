@@ -8,7 +8,7 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import styles from './ReportsHub.module.css';
 
 /**
- * Reports › All reports: every report this staff member may open, grouped by what it's about
+ * Reports: every report this staff member may open, grouped by what it's about
  * (sales and money, kitchen, stock, staff, bookings), each with a line saying what it answers.
  * Only links (lib/reports): the reports stay where they are. Nothing is read from the server.
  */

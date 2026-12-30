@@ -3,19 +3,20 @@
 import Link from 'next/link';
 import { useContent, useTodayPayments } from '@/api/hooks';
 import { Icon } from '@/components/ui';
-import { paymentsPath } from '@/lib/adminNav';
+import { paymentsPath, salesPath } from '@/lib/adminNav';
 import { usePaymentText } from '../payments/usePaymentText';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import styles from './HomePanels.module.css';
 
 /**
  * Taken today: the branch's money so far, after refunds, and how much came online and in person.
- * The server's day summary, the same numbers as the strip on Payments (which it opens). Only
+ * The server's day summary, the same numbers as the strip on Payments (which it opens, beside
+ * the Sales report for those who may read it). Only
  * one payment is read with it, so it stays light while it polls.
  */
 export function TakenToday({ now }: { now: Date | null }) {
   const t = useContent('common');
-  const { branch, clock } = useAdminWorkspace();
+  const { branch, clock, can, isOff } = useAdminWorkspace();
   const { amount } = usePaymentText();
   const today = clock.dayKey(now ?? new Date());
   const money = useTodayPayments(branch.id, { from: today, to: today, limit: 1 });
@@ -33,10 +34,18 @@ export function TakenToday({ now }: { now: Date | null }) {
             {t(day.cashHidden ? 'adminPayments.noCash.hint' : 'adminPayments.strip.takenHint')}
           </p>
         </div>
-        <Link href={paymentsPath('transactions')} className={styles.all}>
-          {t('adminHome.taken.open')}
-          <Icon name="chev" size="xs" />
-        </Link>
+        <div className={styles.links}>
+          {can('reports.view') && !isOff('sales') && (
+            <Link href={salesPath()} className={styles.all}>
+              {t('adminHome.taken.sales')}
+              <Icon name="chev" size="xs" />
+            </Link>
+          )}
+          <Link href={paymentsPath('transactions')} className={styles.all}>
+            {t('adminHome.taken.open')}
+            <Icon name="chev" size="xs" />
+          </Link>
+        </div>
       </header>
       <dl className={styles.stats}>
         <div className={styles.stat}>

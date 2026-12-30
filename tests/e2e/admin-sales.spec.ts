@@ -146,15 +146,16 @@ test.describe('against the server', () => {
     await expect(page.getByRole('heading', { name: 'Sales by day' })).toBeVisible();
   });
 
-  test('managers find Sales in the menu', async ({ page }, info) => {
-    test.skip(info.project.name === 'mobile', 'The sidebar is the desktop menu.');
+  test('owners find Sales on Home and in Reports', async ({ page }) => {
     await adminSignIn(page);
     await page
-      .getByRole('navigation', { name: 'Main' })
+      .getByRole('region', { name: 'Taken today' })
       .getByRole('link', { name: 'Sales' })
       .click();
     await expect(page).toHaveURL(/\/admin\/dashboard\/sales\/$/);
     await expect(page.getByRole('heading', { name: 'Sales', level: 1 })).toBeVisible();
+    await page.getByRole('link', { name: 'Back to Reports' }).filter({ visible: true }).click();
+    await expect(page.getByRole('link', { name: /^Sales What was sold/ })).toBeVisible();
   });
 });
 

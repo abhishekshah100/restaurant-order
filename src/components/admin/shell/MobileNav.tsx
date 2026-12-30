@@ -6,7 +6,14 @@ import { useEffect, useState } from 'react';
 import { useContent } from '@/api/hooks';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Icon } from '@/components/ui';
-import { navFor, splitTabs, type AdminNavId, type NavCounts } from '@/lib/adminNav';
+import {
+  isOwner,
+  navFor,
+  shownNavId,
+  splitTabs,
+  type AdminNavId,
+  type NavCounts,
+} from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from './AdminWorkspace';
 import { NavBadge } from './NavBadge';
@@ -39,9 +46,9 @@ export interface MobileNavProps {
 
 /**
  * The phone and tablet navigation (below 1024px): a bottom tab bar with a role's first four pages
- * (a waiter's Home, Tables, Orders, Requests; a cashier's Payments, Cash register…), and More (a
- * sheet) with the rest as grouped tiles, Switch branch, Edit tabs (the person's own four, on this
- * phone) and Sign out.
+ * (a waiter's Home, Tables, Orders, Requests; an owner's Home, Orders, Payments, Reports), and
+ * More (a sheet) with the rest as tiles, Switch branch, Lock screen and My account (Edit tabs,
+ * the person's own four on this phone, among them).
  */
 export function MobileNav({
   active,
@@ -58,8 +65,10 @@ export function MobileNav({
   const { can, isOff } = useAdminWorkspace();
   const [chosen] = usePhoneTabs();
   const [editing, setEditing] = useState(false);
-  const { tabs, more } = splitTabs(navFor(can, isOff), chosen);
-  const inMore = more.some((item) => item.id === active);
+  const { tabs, more } = splitTabs(navFor(can, isOff), chosen, isOwner(can));
+  // A page opened from another (Sales, from Reports) marks that one.
+  const shown = shownNavId([...tabs, ...more], active);
+  const inMore = more.some((item) => item.id === shown);
   // A page in More with something waiting (its badge): a dot on More, so it isn't missed.
   const waitingInMore = more.some((item) => (item.badge?.(counts) ?? 0) > 0);
   const close = () => onMoreOpenChange(false);
@@ -77,8 +86,8 @@ export function MobileNav({
             <li key={item.id}>
               <Link
                 href={item.href}
-                className={cx(styles.tab, active === item.id && styles.active)}
-                aria-current={active === item.id ? 'page' : undefined}
+                className={cx(styles.tab, shown === item.id && styles.active)}
+                aria-current={shown === item.id ? (shown === active ? 'page' : 'true') : undefined}
               >
                 <span className={styles.iconWrap}>
                   <Icon name={item.icon} size="sm" />

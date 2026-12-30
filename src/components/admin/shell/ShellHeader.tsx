@@ -9,7 +9,7 @@ import { ADMIN_NAV } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
 import { useAdminWorkspace } from './AdminWorkspace';
 import { BranchStatusControl } from './BranchStatusControl';
-import { useShellBackLink } from './ShellBack';
+import { useShellBackLink, type ShellBackLink } from './ShellBack';
 import styles from './ShellHeader.module.css';
 
 /** The Menu page, a tap away from every admin page (waiters check what's sold out). */
@@ -21,6 +21,8 @@ const isMac = () => /mac/i.test(navigator.platform);
 export interface ShellHeaderProps {
   /** The current page's name. */
   title: string;
+  /** The page this one is opened from (Reports for Sales): its way back, unless it sets its own. */
+  parent?: ShellBackLink;
   /** The Menu page is the one open. */
   menuActive: boolean;
   /** The branch's local time; null until known. */
@@ -41,6 +43,7 @@ export interface ShellHeaderProps {
  */
 export function ShellHeader({
   title,
+  parent,
   menuActive,
   time,
   adminName,
@@ -51,7 +54,8 @@ export function ShellHeader({
   const t = useContent('common');
   const { branch, brand, can } = useAdminWorkspace();
   // A page below a section: its way back, an arrow (the brand mark's place on small screens).
-  const back = useShellBackLink();
+  const own = useShellBackLink();
+  const back = own ?? parent;
   // The keys as this computer names them (not known while the page is built).
   const mac = useSyncExternalStore(neverChanges, isMac, () => false);
   const backLink = (className: string) =>

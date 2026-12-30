@@ -21,7 +21,16 @@ import {
 } from '@/hooks/useAdminSession';
 import { useNow } from '@/hooks/useNow';
 import { branchConfigQuery, branchesQuery } from '@/api/queries';
-import { INVENTORY_READERS, activeNavId, landingFor, pageNeeds } from '@/lib/adminNav';
+import {
+  INVENTORY_READERS,
+  activeNavId,
+  isOwner,
+  landingFor,
+  navFor,
+  pageNeeds,
+  pairFor,
+  parentFor,
+} from '@/lib/adminNav';
 import { hasFeature, offFeature, planNotice } from '@/lib/adminPlan';
 import { joinBranch } from '@/lib/branchParts';
 import { AdminAccess } from '../AdminAccess';
@@ -29,6 +38,7 @@ import { AdminWorkspaceProvider, useAdminWorkspace } from './AdminWorkspace';
 import { MobileNav } from './MobileNav';
 import { NoAccess } from './NoAccess';
 import { PlanBanner, PlanEnded } from './PlanScreens';
+import { PageSwitch } from './PageSwitch';
 import { ShellBackProvider } from './ShellBack';
 import { ShellHeader } from './ShellHeader';
 import { StaffSearch } from './StaffSearch';
@@ -58,7 +68,7 @@ const PinDialog = dynamic(() => import('../PinDialog').then((m) => m.PinDialog),
 function ShellFrame({ children }: { children: ReactNode }) {
   const t = useContent('common');
   const pathname = usePathname();
-  const { branch, clock, can } = useAdminWorkspace();
+  const { branch, clock, can, isOff } = useAdminWorkspace();
   const adminName = useAdminName();
   const { signOut, switchBranch } = useShellActions();
   // The floor's counts and live changes, for those who may see the floor: just what the bar
@@ -103,6 +113,10 @@ function ShellFrame({ children }: { children: ReactNode }) {
           onPin: () => setPinOpen(true),
         };
   const active = activeNavId(pathname);
+  // A page the short menu leaves out: the switch beside its pair, or the way back to where it's opened.
+  const pages = navFor(can, isOff);
+  const pair = pairFor(pages, pathname);
+  const parent = parentFor(pages, isOwner(can), pathname);
   const time = now ? clock.time(now) : null;
   // A page opened by its link that their role here doesn't include.
   const needs = pageNeeds(pathname);
@@ -143,6 +157,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
         <div className={styles.body}>
           <ShellHeader
             title={t(`adminShell.nav.${active ?? 'home'}`)}
+            parent={parent && { href: parent.href, label: t(`adminShell.nav.${parent.id}`) }}
             menuActive={active === 'menu'}
             time={time}
             adminName={adminName}
@@ -156,6 +171,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
           />
           <main id="main" className={styles.main}>
             <PlanBanner />
+            {pair && <PageSwitch {...pair} />}
             {off ? null : allowed ? (
               children
             ) : landing ? null : ended ? (

@@ -16,6 +16,26 @@
   padding: 16px 16px 12px;
 }
 
+.side {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 12px;
+}
+
+.all {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--brand-700);
+  font: var(--font-small-strong);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
 .title {
   color: var(--ink);
   font: var(--font-h2);

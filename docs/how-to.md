@@ -131,22 +131,23 @@ page.
    `useContent('common')` under a new `common › admin<Area>` key. A page below a section (a
    history, a detail) renders `<ShellBack href={…} label={…} />` for the top bar's back arrow
    instead of a back link of its own.
-4. If the page belongs in the sidebar, add its id to `AdminNavId` and an entry to `ADMIN_NAV`
+4. Add its id to `AdminNavId` and an entry to `ADMIN_NAV`
    in [`src/lib/adminNav.ts`](../src/lib/adminNav.ts), following the Sales item:
 
    ```ts
    // The manager's sales report: owners and managers (reports.view).
-   { id: 'sales', href: section('sales'), icon: 'chart', tab: false, needs: ['reports.view'] },
+   { id: 'sales', href: section('sales'), icon: 'chart', group: 'manage', needs: ['reports.view'] },
    ```
 
    - `needs` lists the permissions that open it (any one is enough); the server must let the
      same permissions read what the page shows, so a role opens exactly the pages it names.
-   - `tab: true` puts it on the mobile tab bar, otherwise it goes under More; `badge` adds a live
-     count from `NavCounts`.
+   - Keep the menu short: a page that belongs to another goes in `PARENTS` there, and is opened
+     from that page (a report: from Reports). Only a page people need all day gets its own item.
+   - `badge` adds a live count from `NavCounts`.
    - `icon` is an `IconName`; a new icon needs its mask SVG.
    - Add the label to `common › adminShell.nav.<id>`. If other pages link to it, add the path to
      `ADMIN_LINKS` or a path helper there.
-   - A report, or a page's History, also goes on All reports: one entry in `REPORTS` in
+   - A report, or a page's History, also goes on Reports: one entry in `REPORTS` in
      [`src/lib/reports.ts`](../src/lib/reports.ts), its name and line in
      `common › adminReports.items`.
    - Pages that exist only on the backend check `isBackendEnabled()` from

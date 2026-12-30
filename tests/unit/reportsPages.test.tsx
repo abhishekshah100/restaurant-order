@@ -131,7 +131,7 @@ describe('the Kitchen report', () => {
 describe('the cash register', () => {
   const tab = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
 
-  it('opens on Today, or on History from All reports', async () => {
+  it('opens on Today, or on History from Reports', async () => {
     await show(<CashRegister />, ['cash.manage']);
     expect(tab('Today')).toBe('true');
   });
@@ -162,26 +162,20 @@ describe("the phone's More", () => {
 
   it('has one tile for the reports, marked while one of them is open', async () => {
     await show(more('sales'), OWNER);
-    expect(screen.getByRole('link', { name: 'All reports' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
+    expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('aria-current', 'true');
     for (const name of ['Sales', 'Profit & loss', 'Kitchen report', 'Activity log']) {
       expect(screen.queryByRole('link', { name })).toBeNull();
     }
   });
 
-  it('marks it as the page itself on All reports, and not on another page', async () => {
+  it('marks it as the page itself on Reports, and not on another page', async () => {
     await show(more('reports'), OWNER);
-    expect(screen.getByRole('link', { name: 'All reports' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('leaves it unmarked on a page of another group', async () => {
     await show(more('payments'), OWNER);
-    expect(screen.getByRole('link', { name: 'All reports' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Reports' })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('link', { name: 'Payments' })).toHaveAttribute('aria-current', 'page');
   });
 });

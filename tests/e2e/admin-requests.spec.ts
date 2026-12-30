@@ -1,4 +1,4 @@
-import { expect, test, adminSignIn, againstBackend, callWaiter, scan, visible } from './helpers';
+import { expect, test, adminSignIn, againstBackend, callWaiter, scan } from './helpers';
 
 /**
  * The Requests page against the mock server, in the same browser as a guest: the guest at
@@ -21,7 +21,8 @@ test('a waiter call from Waiting to On the way to Done', async ({ page }) => {
   await callWaiter(page);
 
   await adminSignIn(page);
-  await visible(page, 'link', 'Requests').click();
+  // The demo account is an owner's: Requests opens from Home.
+  await page.getByRole('link', { name: 'All requests' }).click();
   await expect(page).toHaveURL(/\/admin\/dashboard\/requests\/$/);
   await expect(page.getByRole('button', { name: /^Waiter calls/ })).toContainText('1');
 

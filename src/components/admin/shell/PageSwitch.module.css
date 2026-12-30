@@ -1,0 +1,48 @@
+/* Two pages in one pill, the open one raised: above the page's own heading and tabs. */
+.switch {
+  width: fit-content;
+  max-width: 100%;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+}
+
+.page {
+  flex: none;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  color: var(--ink-2);
+  font: var(--font-small-strong);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.page[aria-current='page'] {
+  background: var(--brand-tint);
+  color: var(--brand-700);
+}
+
+.page:focus-visible {
+  box-shadow: var(--focus-inset);
+}
+
+@media (hover: hover) {
+  .page:hover {
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 359px) {
+  .page {
+    padding: 0 10px;
+  }
+}

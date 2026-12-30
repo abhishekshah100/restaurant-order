@@ -67,6 +67,10 @@ imported first in [`src/app/layout.tsx`](../src/app/layout.tsx), so a module rul
 class of equal specificity. To change a utility's colour or margin inside a component, do it in
 the module.
 
+**File order isn’t yours to choose.** The build decides which stylesheet loads last, and an unrelated
+change can swap two. A component that restyles a shared one’s class (a narrower input) must win by
+a stronger selector (`.phone .cc`), not by coming later: on 2026-12-30 a swap hid the phone field.
+
 ### Rules
 
 - Wrap `:hover` rules in `@media (hover: hover)` so touch screens do not get sticky hover states.

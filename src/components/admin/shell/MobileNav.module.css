@@ -175,21 +175,7 @@
   box-shadow: var(--focus);
 }
 
-/* A group of pages: its small heading, then its pages as tiles, three to a row. */
-.tileGroup {
-  display: grid;
-  gap: 8px;
-}
-
-.groupTitle {
-  margin: 0;
-  padding: 0 2px;
-  color: var(--ink-3);
-  font: var(--font-caption);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
+/* The pages as tiles, three to a row. */
 .tiles {
   margin: 0;
   padding: 0;
@@ -261,7 +247,18 @@
   overflow-wrap: anywhere;
 }
 
-/* Sign out: a plain row at the bottom. */
+/* Lock screen and My account: plain rows. */
+.accountGroup {
+  /* Opened: clear of the sheet's fade at the bottom. */
+  scroll-margin-bottom: 28px;
+  display: grid;
+  gap: 8px;
+}
+
+.turned {
+  transform: rotate(180deg);
+}
+
 .row {
   width: 100%;
   min-height: 56px;

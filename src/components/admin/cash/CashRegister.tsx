@@ -336,7 +336,7 @@ export function CashRegister() {
   const runs = can('cash.manage');
   // Undoing or correcting an entry, or the opening balance: a manager's too (cash.review).
   const corrects = runs && can('cash.review');
-  // A link can open History (?tab=history, from All reports).
+  // A link can open History (?tab=history, from Reports).
   const askedTab = useQueryParam('tab');
   const [chosenTab, setTab] = useState<'today' | 'history'>();
   const tab = chosenTab ?? (askedTab === 'history' ? 'history' : 'today');

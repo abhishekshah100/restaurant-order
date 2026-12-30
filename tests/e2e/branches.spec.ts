@@ -72,6 +72,9 @@ test('a Nepal QR code: NPR prices, service charge + VAT, +977 and Nepali payment
   // Checkout: +977 numbers starting 97 or 98.
   await page.goto('/checkout/details/');
   await expect(visible(page, '+977')).toBeVisible();
+  // The number box beside the code has room to type in (a build once squeezed it to nothing).
+  const box = await page.getByLabel('Mobile number').boundingBox();
+  expect(box?.width).toBeGreaterThan(180);
   await page.getByLabel('Full name').fill('Asha Gurung');
   await page.getByLabel('Mobile number').fill('9612345678');
   await page.getByRole('button', { name: 'Send OTP' }).filter({ visible: true }).click();

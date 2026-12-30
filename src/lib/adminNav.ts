@@ -8,10 +8,11 @@ import type { DayRange } from './dayRange';
 import { ADMIN_PATHS } from './adminBranches';
 
 /*
- * The admin navigation, one list for every layout: the desktop sidebar shows every item under
- * its group's heading (Service, Money, Manage, Reports; Home first, Settings at the foot); the
- * mobile tab bar shows a role's first four pages and puts the rest, grouped, in its More sheet
- * (the reports as one tile, All reports). Labels are content
+ * The admin navigation, one list for every layout. The menu stays short: a page that belongs to
+ * another (Refunds to Payments, the reports to Reports: PARENTS) is opened from there (menuFor).
+ * The desktop sidebar shows the menu under group headings (Service, Money, Manage; Home first,
+ * Settings at the foot); the mobile tab bar shows four pages and puts the rest of the menu in its
+ * More sheet. Labels are content
  * keys (common › adminShell.nav.<id>). Each page shows for its own permissions (`needs`) and the
  * server lets those read what the page shows (access-catalog › READERS), so a role opens exactly
  * the pages its permissions name.
@@ -69,12 +70,12 @@ export const PURCHASING_READERS: readonly StaffPermission[] = [
 
 /**
  * Where a page sits in the nav, by the work it's for: the floor during service, money, running
- * the place, reports; Home above them and Settings at the foot.
+ * the place; Home above them and Settings at the foot.
  */
-type AdminNavGroup = 'home' | 'service' | 'money' | 'manage' | 'reports' | 'settings';
+type AdminNavGroup = 'home' | 'service' | 'money' | 'manage' | 'settings';
 
 /** The groups with a heading, in order (Home and Settings stand alone). */
-const NAV_GROUPS = ['service', 'money', 'manage', 'reports'] as const;
+const NAV_GROUPS = ['service', 'money', 'manage'] as const;
 
 /** How many pages the phone's bottom bar holds (More is the fifth button). */
 export const PHONE_TABS = 4;
@@ -168,7 +169,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     needs: ['expenses.manage'],
   },
 
-  /* Manage: the menu, stock, buying and the team. */
+  /* Manage: the menu, stock, buying, the team and the reports. */
   {
     id: 'menu',
     href: section('menu'),
@@ -201,31 +202,31 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
     needs: ['rota.plan', 'reports.view', 'attendance.fix'],
   },
 
-  /* Reports: every report on one page (lib/reports), then the manager's sales report; profit & loss and who did what (owners, and whom they let); the kitchen's report. */
+  // Every report on one page (lib/reports), and the reports with a page of their own.
   {
     id: 'reports',
     href: section('reports'),
     icon: 'grid',
-    group: 'reports',
+    group: 'manage',
     // Whoever has a report to read; the floor and the kitchen keep their own pages' History.
     needs: ['reports.view', 'profit.view', 'audit.view', 'cash.review', 'inventory.view'],
   },
-  { id: 'sales', href: section('sales'), icon: 'chart', group: 'reports', needs: ['reports.view'] },
+  { id: 'sales', href: section('sales'), icon: 'chart', group: 'manage', needs: ['reports.view'] },
   {
     id: 'profitLoss',
     href: section('profit-loss'),
     icon: 'scales',
-    group: 'reports',
+    group: 'manage',
     needs: ['profit.view'],
   },
   {
     id: 'kitchenTimes',
     href: section('kitchen-times'),
     icon: 'flame',
-    group: 'reports',
+    group: 'manage',
     needs: ['reports.view'],
   },
-  { id: 'audit', href: section('audit'), icon: 'shield', group: 'reports', needs: ['audit.view'] },
+  { id: 'audit', href: section('audit'), icon: 'shield', group: 'manage', needs: ['audit.view'] },
 
   {
     id: 'settings',
@@ -242,29 +243,113 @@ export const navGroups = (items: readonly AdminNavItem[]) =>
     (g) => g.items.length > 0,
   );
 
+/** The page another one is opened from, so the menu needn't list both. */
+const PARENTS: Partial<Record<AdminNavId, AdminNavId>> = {
+  requests: 'home',
+  refunds: 'payments',
+  purchasing: 'inventory',
+  sales: 'reports',
+  profitLoss: 'reports',
+  kitchenTimes: 'reports',
+  audit: 'reports',
+};
+
+type Can = (...permissions: StaffPermission[]) => boolean;
+
 /**
- * The phone's bottom bar and its More sheet: a role's first pages in nav order (a waiter's
- * Home, Tables, Orders, Requests; a cashier's Payments, Cash register…), the rest in More.
- * Settings is always in More. `chosen`: the pages the staff member put on their bar (Edit tabs,
- * on this phone); one they can no longer open drops out and the role's next page fills the gap.
- * The bar keeps nav order.
+ * An owner, or an Admin of the branch: they manage its staff, which a manager's role doesn't
+ * (the web knows permissions, not role names; every package has this one).
  */
-export function splitTabs(items: readonly AdminNavItem[], chosen: readonly AdminNavId[] = []) {
-  const barred = items.filter((i) => i.group !== 'settings');
-  const picked = barred.filter((i) => chosen.includes(i.id)).slice(0, PHONE_TABS);
-  const filled = [...picked, ...barred.filter((i) => !picked.includes(i))].slice(0, PHONE_TABS);
-  const tabs = barred.filter((i) => filled.includes(i));
-  return { tabs, more: items.filter((i) => !tabs.includes(i)) };
+export const isOwner = (can: Can) => can('staff.manage');
+
+/** The four pages on an owner's phone bar until they choose their own (Edit tabs). */
+export const OWNER_TABS: readonly AdminNavId[] = ['home', 'orders', 'payments', 'reports'];
+
+/**
+ * The menu from the pages someone may open: a page is left to its parent where they can open
+ * that too, and the parent then counts what waits on both. Requests only for an owner (Home
+ * lists them); the staff who answer them all day keep it. `keep`: pages that stay on their own
+ * (on the phone's bar).
+ */
+export function menuFor(
+  pages: readonly AdminNavItem[],
+  owner: boolean,
+  keep: readonly AdminNavId[] = [],
+): AdminNavItem[] {
+  const inside = (item: AdminNavItem) =>
+    !keep.includes(item.id) &&
+    (item.id !== 'requests' || owner) &&
+    pages.some((p) => p.id === PARENTS[item.id]);
+  const folded = pages.filter(inside);
+  return pages
+    .filter((item) => !folded.includes(item))
+    .map((item) => {
+      const counted = [item, ...folded.filter((f) => PARENTS[f.id] === item.id)].filter(
+        (i) => i.badge,
+      );
+      if (counted.length === 0 || (counted.length === 1 && counted[0] === item)) return item;
+      return {
+        ...item,
+        badge: (counts) => counted.reduce((sum, i) => sum + (i.badge?.(counts) ?? 0), 0),
+      };
+    });
+}
+
+/** The menu item to mark for the page open: its own, or the one it's opened from. */
+export const shownNavId = (menu: readonly AdminNavItem[], active: AdminNavId | undefined) =>
+  active && !menu.some((i) => i.id === active) ? PARENTS[active] : active;
+
+/** Two pages side by side in the work, switched at the top of either. */
+const PAIRS: readonly (readonly [AdminNavId, AdminNavId])[] = [
+  ['payments', 'refunds'],
+  ['inventory', 'purchasing'],
+];
+
+/** The switch at the top of a page: it and its pair; none on the pages under them. */
+export function pairFor(pages: readonly AdminNavItem[], pathname: string) {
+  const open = pages.find((i) => i.href === withSlash(pathname));
+  const pair = open && PAIRS.find((p) => p.includes(open.id));
+  const both = pages.filter((i) => pair?.includes(i.id));
+  return open && both.length === 2 ? { value: open.id, items: both } : undefined;
 }
 
 /**
- * The More sheet's pages: its reports as one tile, All reports (each opens from there), so the
- * sheet stays short. Without it in the list, they show one by one.
+ * The way back from a page the menu leaves to its parent (Sales → Reports); none for one with
+ * the switch, one in the menu, or a page under it (which has its own).
  */
-export const moreTiles = (more: readonly AdminNavItem[]) =>
-  more.some((i) => i.id === 'reports')
-    ? more.filter((i) => i.group !== 'reports' || i.id === 'reports')
-    : more;
+export function parentFor(
+  pages: readonly AdminNavItem[],
+  owner: boolean,
+  pathname: string,
+): AdminNavItem | undefined {
+  const open = pages.find((i) => i.href === withSlash(pathname));
+  if (!open || pairFor(pages, pathname)) return undefined;
+  const menu = menuFor(pages, owner);
+  return menu.includes(open) ? undefined : menu.find((i) => i.id === PARENTS[open.id]);
+}
+
+/**
+ * The phone's bottom bar and its More sheet: a role's first pages in nav order (a waiter's
+ * Home, Tables, Orders, Requests; a cashier's Payments, Cash register…), the rest of the menu in
+ * More (`owner`: see menuFor). Settings is always in More. `chosen`: the pages the staff member put on their bar (Edit tabs,
+ * on this phone); one they can no longer open drops out and the role's next page fills the gap.
+ * The bar keeps nav order.
+ */
+export function splitTabs(
+  items: readonly AdminNavItem[],
+  chosen: readonly AdminNavId[] = [],
+  owner = false,
+) {
+  const barred = items.filter((i) => i.group !== 'settings');
+  const picked = barred.filter((i) => chosen.includes(i.id)).slice(0, PHONE_TABS);
+  const filled = [...picked, ...barred.filter((i) => !picked.includes(i))].slice(0, PHONE_TABS);
+  const onBar = filled.map((i) => i.id);
+  const menu = menuFor(items, owner, onBar);
+  return {
+    tabs: menu.filter((i) => onBar.includes(i.id)),
+    more: menu.filter((i) => !onBar.includes(i.id)),
+  };
+}
 
 /** The pages that can go on the phone's bar (Settings can't). */
 export const barChoices = (items: readonly AdminNavItem[]) =>

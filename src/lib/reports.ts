@@ -17,7 +17,7 @@ import {
 import { hasFeature, offFeature } from './adminPlan';
 
 /*
- * Reports › All reports: every report in the app on one page, by what it's about. Only links:
+ * Reports: every report in the app on one page, by what it's about. Only links:
  * each report keeps its own page, address and rules. Names and lines are content keys
  * (common › adminReports.items.<id>). A new report: one line here.
  */

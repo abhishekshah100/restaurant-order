@@ -27,7 +27,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('a table from the floor plan to its order', async ({ page }) => {
+test('a table from the floor plan to its order', async ({ page }, info) => {
   test.slow();
   await scan(page, 'table=5');
   await addDish(page, 'starters', 'Dahi Kebab');
@@ -35,6 +35,9 @@ test('a table from the floor plan to its order', async ({ page }) => {
   await callWaiter(page);
 
   await adminSignIn(page);
+  // On an owner's phone, Tables is in More.
+  if (info.project.name === 'mobile')
+    await page.getByRole('button', { name: 'More', exact: true }).click();
   await visible(page, 'link', 'Tables').click();
   await expect(page).toHaveURL(/\/admin\/dashboard\/tables\/$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Tables' })).toHaveCount(1);

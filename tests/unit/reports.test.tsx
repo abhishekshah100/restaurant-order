@@ -3,21 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PlanFeature } from '@/api/contracts/platform';
 import { ReportsHub } from '@/components/admin/reports/ReportsHub';
 import { canAt } from '@/components/admin/shell/AdminWorkspace';
-import {
-  ADMIN_NAV,
-  activeNavId,
-  landingFor,
-  moreTiles,
-  navFor,
-  pageNeeds,
-  splitTabs,
-  type AdminNavItem,
-} from '@/lib/adminNav';
+import { ADMIN_NAV, activeNavId, landingFor, navFor, pageNeeds, splitTabs } from '@/lib/adminNav';
 import { reportsFor, type ReportId } from '@/lib/reports';
 import type { StaffPermission } from '@/types/admin';
 import { ApiTestProvider } from '../apiState';
 
-/* Reports › All reports: who sees which report, and the phone's one tile for them all. */
+/* Reports: who sees which report, and the menu's one item for them all. */
 
 const workspace = vi.hoisted(() => ({ value: {} as object }));
 vi.mock('@/components/admin/shell/AdminWorkspace', async (original) => ({
@@ -74,7 +65,7 @@ describe('reportsFor', () => {
 });
 
 describe('the menu', () => {
-  it('shows All reports to those with a report to read, not to waiters or the kitchen', () => {
+  it('shows Reports to those with a report to read, not to waiters or the kitchen', () => {
     const has = (permissions: StaffPermission[]) =>
       navFor(canAt({ permissions })).some((i) => i.id === 'reports');
     expect(has(['reports.view'])).toBe(true);
@@ -83,14 +74,14 @@ describe('the menu', () => {
     expect(has(['kitchen.update', 'menu.availability.update'])).toBe(false);
   });
 
-  it('keeps every report page in the menu, but one tile for them in the phone’s More', () => {
-    const { more } = splitTabs(ADMIN_NAV);
-    const reports = (items: readonly AdminNavItem[]) =>
-      items.filter((i) => i.group === 'reports').map((i) => i.id);
-    expect(reports(more)).toEqual(['reports', 'sales', 'profitLoss', 'kitchenTimes', 'audit']);
-    expect(reports(moreTiles(more))).toEqual(['reports']);
-    // All reports itself on the bar: the others show, so none is lost.
-    expect(reports(moreTiles(splitTabs(ADMIN_NAV, ['reports']).more))).toContain('sales');
+  it('has one item for the reports on the phone, on the bar or in More', () => {
+    const own = ['sales', 'profitLoss', 'kitchenTimes', 'audit'];
+    for (const chosen of [[], ['reports'] as const]) {
+      const { tabs, more } = splitTabs(ADMIN_NAV, chosen);
+      const shown = [...tabs, ...more].map((i) => i.id);
+      expect(shown.filter((id) => id === 'reports')).toHaveLength(1);
+      expect(shown.filter((id) => own.includes(id))).toEqual([]);
+    }
   });
 
   it('starts someone with one report on that report, not on the list', () => {

@@ -65,8 +65,8 @@ of sections; a section with several pages shows them as tabs.
 | People & branches | My plan          | My plan              | `plan/`        | `PlanSettings`                  | `branches.manage`        | read only            |
 
 "Saves via" names the section of `PATCH /admin/branches/:branchId/settings` unless an endpoint is
-given. The old `rota/` and `shifts/` addresses point to Shifts & attendance (see
-[staff-app.md › Shifts & attendance](staff-app.md#shifts--attendance)).
+given. The old `rota/` and `shifts/` addresses point to Staff (see
+[staff-app.md › Staff](staff-app.md#staff-shifts-and-attendance)).
 
 ## Frame and menu
 
@@ -792,7 +792,7 @@ Some settings sit on the page they belong to, for the staff who use it:
 | No-show grace, deposits and refund window                | Reservations › Booking rules           | `reservations.manage` |
 | Discount limit per role                                  | Settings › Staff & roles › Roles       | `staff.manage`        |
 | Kitchen screen (sound, text size, station, auto-print)   | Kitchen › Screen settings (per device) | `kitchen.update`      |
-| Shift types and the rota                                 | Shifts & attendance › Rota             | `rota.plan`           |
+| Shift types and the rota                                 | Staff › Rota                           | `rota.plan`           |
 
 Fiscal years (This FY and Last FY in reports and the sales register) are not a setting: the
 server works them out from the branch's country (India April–March; Nepal Shrawan–Asar, from

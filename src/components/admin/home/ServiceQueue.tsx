@@ -1,8 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useContent } from '@/api/hooks';
 import { Icon } from '@/components/ui';
 import { useAdminName, useAdminStaffId } from '@/hooks/useAdminSession';
+import { ADMIN_LINKS, isOwner } from '@/lib/adminNav';
 import { mineFirst, serviceQueue } from '@/lib/adminService';
 import { sectionsFor } from '@/lib/adminTables';
 import type { AdminBranchService } from '@/types/admin';
@@ -15,6 +17,7 @@ import styles from './ServiceQueue.module.css';
 /** "Needs you now": waiter calls, bill requests and food ready to serve, oldest first. */
 export function ServiceQueue({ service, now }: { service: AdminBranchService; now: Date | null }) {
   const t = useContent('common');
+  const { can, isOff } = useAdminWorkspace();
   const act = useQueueActions();
   const me = { id: useAdminStaffId(), name: useAdminName() };
   // With a section: my tables first, then the rest (each oldest first).
@@ -30,9 +33,18 @@ export function ServiceQueue({ service, now }: { service: AdminBranchService; no
           </h2>
           <p className={styles.subtitle}>{t('adminHome.queue.subtitle')}</p>
         </div>
-        {items.length > 0 && (
-          <span className={styles.count}>{t.plural('adminHome.queue.count', items.length)}</span>
-        )}
+        <div className={styles.side}>
+          {items.length > 0 && (
+            <span className={styles.count}>{t.plural('adminHome.queue.count', items.length)}</span>
+          )}
+          {/* An owner's menu leaves Requests to this queue. */}
+          {isOwner(can) && !isOff('requests') && (
+            <Link href={ADMIN_LINKS.requests} className={styles.all}>
+              {t('adminHome.queue.all')}
+              <Icon name="chev" size="xs" />
+            </Link>
+          )}
+        </div>
       </header>
 
       {items.length > 0 ? (

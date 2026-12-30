@@ -36,7 +36,7 @@ const PAUSE_MS = 300;
 
 interface PageResult extends PageFound {
   icon: IconName;
-  /** The part of the app it's in ("Settings", "All reports"); none for a page of the nav. */
+  /** The part of the app it's in ("Settings", "Reports"); none for a page of the nav. */
   part?: string;
 }
 
@@ -49,11 +49,14 @@ function usePages(): PageResult[] {
     const settings: Record<string, { title: string; description?: string } | undefined> =
       t.get('adminSettings.sections');
     const tabs: Record<string, string | undefined> = t.get('adminSettings.tabs');
+    // What a page is about, its former name included (Staff was Shifts & attendance).
+    const about: Record<string, string | undefined> = t.get('adminShell.nav.about');
     return [
       ...navFor(can, isOff).map((item) => ({
         href: item.href,
         icon: item.icon,
         name: t(`adminShell.nav.${item.id}`),
+        about: about[item.id],
       })),
       ...settingsFor(can, platform, (f) => hasFeature(branch, f)).flatMap((group) =>
         group.topics.flatMap((topic) =>

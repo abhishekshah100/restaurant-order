@@ -1,24 +1,17 @@
 import { adminSignIn, expect, test } from './helpers';
 
 /**
- * Reports › All reports: found in the menu (the sidebar, or one tile in the phone's More), every
+ * Reports: found in the menu (one item in the sidebar and on the owner's phone bar), every
  * report in its group, and from there the Kitchen report with the kitchen's day on it.
  */
-test('All reports: from the menu to a report, and the kitchen’s day', async ({ page }, info) => {
+test('Reports: from the menu to a report, and the kitchen’s day', async ({ page }) => {
   await adminSignIn(page);
-  const phone = info.project.name === 'mobile';
   const nav = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-  const more = page.getByRole('dialog', { name: 'More' });
-  if (phone) {
-    await nav.getByRole('button', { name: 'More' }).click();
-    // The reports are one tile there; each opens from the page.
-    await expect(more.getByRole('link', { name: 'Kitchen report' })).toHaveCount(0);
-    await more.getByRole('link', { name: 'All reports' }).click();
-  } else {
-    await nav.getByRole('link', { name: 'All reports' }).click();
-  }
+  // One item for them all; each opens from the page.
+  await expect(nav.getByRole('link', { name: 'Kitchen report' })).toHaveCount(0);
+  await nav.getByRole('link', { name: 'Reports' }).click();
   await expect(page).toHaveURL(/\/admin\/dashboard\/reports\/$/);
-  await expect(page.getByRole('heading', { name: 'All reports', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reports', level: 1 })).toBeVisible();
   for (const name of ['Sales and money', 'Kitchen', 'Stock', 'Staff', 'Bookings']) {
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
   }
@@ -41,16 +34,10 @@ test('All reports: from the menu to a report, and the kitchen’s day', async ({
   // Still there after a reload (its own address).
   await page.reload();
   await expect(page.getByLabel('Today in the kitchen')).toBeVisible();
-  if (phone) {
-    await nav.getByRole('button', { name: 'More' }).click();
-    await expect(more.getByRole('link', { name: 'All reports' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    await more.getByRole('link', { name: 'All reports' }).click();
-  } else {
-    await nav.getByRole('link', { name: 'All reports' }).click();
-  }
+  await expect(nav.getByRole('link', { name: 'Reports' })).toHaveAttribute('aria-current', 'true');
+  // The arrow in the bar goes back to the list.
+  await page.getByRole('link', { name: 'Back to Reports' }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/admin\/dashboard\/reports\/$/);
 
   await page
     .getByRole('region', { name: 'Sales and money' })

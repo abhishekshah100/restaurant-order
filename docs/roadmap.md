@@ -36,7 +36,7 @@ and Upstash (Redis).
 | Kitchen report            | Done        | [staff-app.md](staff-app.md#kitchen-report)                                   |
 | Profit and loss           | In progress | [staff-app.md](staff-app.md#profit--loss) (step 1 of 4 built)                 |
 | Refunds and cancellations | Done        | [staff-app.md](staff-app.md#refunds--cancellations)                           |
-| Shifts and attendance     | Done        | [staff-app.md](staff-app.md#shifts--attendance)                               |
+| Shifts and attendance     | Done        | [staff-app.md](staff-app.md#staff-shifts-and-attendance)                      |
 | Inventory                 | Done        | [staff-app.md](staff-app.md#inventory)                                        |
 | Purchasing                | Done        | [staff-app.md](staff-app.md#purchasing)                                       |
 | Tax invoices (GST / VAT)  | Done        | [staff-app.md](staff-app.md#payments)                                         |
@@ -362,7 +362,7 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   together, Collect and hand over ([staff-app.md](staff-app.md#waiter-ordering-at-the-table)).
 - **Reports in one place** (live since 2026-12-25): All reports lists every report by what
   it's about, one tile for them on phones; the Kitchen report has today and past days on one page
-  ([staff-app.md](staff-app.md#all-reports)).
+  ([staff-app.md](staff-app.md#reports)).
 - **Batch 1b** (live since 2026-12-26): a booking in a few taps with the table chosen by
   itself, a late party kept in Arriving soon ([staff-app.md](staff-app.md#reservations)); New and
   Cooking as one list on tablets ([staff-app.md](staff-app.md#board)); back to the same page after
@@ -428,6 +428,9 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   website): tables, orders, invoice numbers, bookings, dishes and pages from any admin page; what
   staff search for no longer reaches the API's log
   ([staff-app.md](staff-app.md#the-search-box), API ADR-131).
+- **A short menu** (built 2026-12-30, website only, not live yet): an owner has 13 items for 20
+  pages; a page that belongs to another opens from it, and the phone's More fits one screen
+  ([staff-app.md](staff-app.md#navigation)).
 - **Counter sale** (live since 2026-12-30; no migration; API first, then website): a walk-in
   is served without a name or number, paid first, and gets a token
   ([staff-app.md](staff-app.md#waiter-ordering-at-the-table), API ADR-132). A full-screen counter
