@@ -428,7 +428,7 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   website): tables, orders, invoice numbers, bookings, dishes and pages from any admin page; what
   staff search for no longer reaches the API's log
   ([staff-app.md](staff-app.md#the-search-box), API ADR-131).
-- **A short menu** (built 2026-12-30, website only, not live yet): an owner has 13 items for 20
+- **A short menu** (live since 2026-12-30; website only): an owner has 13 items for 20
   pages; a page that belongs to another opens from it, and the phone's More fits one screen
   ([staff-app.md](staff-app.md#navigation)).
 - **Counter sale** (live since 2026-12-30; no migration; API first, then website): a walk-in
