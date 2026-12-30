@@ -6,6 +6,7 @@ import { useAdminName } from '@/hooks/useAdminSession';
 import { useNow } from '@/hooks/useNow';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { counterExtras } from '@/lib/adminHome';
+import { isOwner } from '@/lib/adminNav';
 import { hasFeature } from '@/lib/adminPlan';
 import { ArrivingSoon } from './ArrivingSoon';
 import { FloorGlance } from './FloorGlance';
@@ -19,6 +20,7 @@ import { SetupChecklist } from './SetupChecklist';
 import { SoldOutTonight } from './SoldOutTonight';
 import { TakenToday } from './TakenToday';
 import { HomeSkeleton } from './HomeSkeleton';
+import { useOwnShifts } from './useOwnShifts';
 import styles from './AdminHome.module.css';
 
 /** Relative ages ("3 min ago") move on this often. */
@@ -30,8 +32,9 @@ const AGE_REFRESH_MS = 20_000;
  * the counts; one queue (oldest first) with the action for each and what was handled lately;
  * the floor at a glance (busy, free, tables that need a look); then the bookings arriving soon,
  * today's offers (happy hour: on now and later today) and what can't be sold tonight;
- * the money taken today (for those who can open Payments); and my shift so far. Each part shows only to staff allowed to
- * use it. Read from
+ * the money taken today (for those who can open Payments; an owner has it first, above the counts);
+ * and my rota and my shift so far (an owner's only while they work shifts). Each part shows only to
+ * staff allowed to use it. Read from
  * GET …/service, …/tables, …/reservations, the menu and the offers, all polled or refreshed on
  * change.
  */
@@ -41,11 +44,15 @@ export function AdminHome() {
   const adminName = useAdminName();
   const service = useBranchService(branch.id);
   const now = useNow(AGE_REFRESH_MS);
+  const owner = isOwner(can);
+  const ownShifts = useOwnShifts();
+  const seesMoney = can('payments.collect', 'reports.view');
 
   let content;
   if (service.data) {
     content = (
       <>
+        {owner && seesMoney && <TakenToday now={now} first />}
         <ServiceCounters
           counts={service.data.counts}
           extras={now ? counterExtras(service.data, now) : null}
@@ -57,12 +64,12 @@ export function AdminHome() {
             <FloorGlance now={now} />
           </div>
           <div className={styles.side}>
-            {can('payments.collect', 'reports.view') && <TakenToday now={now} />}
+            {!owner && seesMoney && <TakenToday now={now} />}
             {can('reservations.manage') && !isOff('reservations') && <ArrivingSoon now={now} />}
             {hasFeature(branch, 'offers') && <OffersToday now={now} />}
             <SoldOutTonight />
-            <MyRota now={now} />
-            {(can('orders.take') || can('payments.collect')) && <MyShift now={now} />}
+            {ownShifts && <MyRota now={now} />}
+            {ownShifts && (can('orders.take') || can('payments.collect')) && <MyShift now={now} />}
           </div>
         </div>
       </>

@@ -435,6 +435,9 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   is served without a name or number, paid first, and gets a token
   ([staff-app.md](staff-app.md#waiter-ordering-at-the-table), API ADR-132). A full-screen counter
   page, an "eat here" mark and its own line in the Sales report are left for later.
+- **A calmer Home for owners** (built 2026-12-30, website only, not live yet): Taken today comes
+  first; Shift in, My rota and My shift show only while the owner works shifts
+  ([staff-app.md](staff-app.md#home)).
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

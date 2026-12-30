@@ -483,7 +483,7 @@ allowed to use it.
 - **Route:** `/admin/dashboard/`.
 - **Components:** [`src/components/admin/home/`](../src/components/admin/home/): `AdminHome`,
   `HomeHeader`, `ServiceCounters`, `ServiceQueue`, `QueueItemRow`, `FloorGlance`, `ArrivingSoon`,
-  `SoldOutTonight`, `MyShift`, `MyRota`, `ShiftControl`, `useQueueActions`.
+  `SoldOutTonight`, `MyShift`, `MyRota`, `ShiftControl`, `useOwnShifts`, `useQueueActions`.
 - **Logic:** [`src/lib/adminService.ts`](../src/lib/adminService.ts) (`serviceQueue`, optimistic
   updates `withoutRequest`, `withAcknowledged`, `withoutReadyRound`) and
   [`src/lib/adminHome.ts`](../src/lib/adminHome.ts).
@@ -542,10 +542,12 @@ Behaviour:
 - **Taken today** (2026-12-11, `TakenToday`): the money taken so far after refunds, online and in
   person: the server's day summary (`GET …/payments/history` for today, one row), the same
   numbers as the Payments strip. For those who can open Payments; **Payments** opens its
-  Transactions.
+  Transactions. An owner (`isOwner`) has it first, above the counts.
 - **My shift:** orders the staff member took, what they collected (without cash while they count
   an open drawer blind) and their tips today; shift in
-  and out, and **My rota** (their week from the published rota, swaps and time off).
+  and out, and **My rota** (their week from the published rota, swaps and time off). An owner has
+  these only while they work shifts: on shift now, or a shift, leave or a swap of theirs on the
+  published rota (`useOwnShifts`). To start, they plan themselves a shift in Staff › Rota.
 - "Today" is the branch's day in its own time zone.
 
 ## Tables

@@ -17,6 +17,7 @@ import { PhoneOrderButton } from '../orderPad/PhoneOrderButton';
 import type { EditorTarget } from '../reservations/ReservationEditor';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { ShiftControl } from './ShiftControl';
+import { useOwnShifts } from './useOwnShifts';
 import styles from './HomeHeader.module.css';
 
 // Popups: each downloaded the first time it opens.
@@ -52,6 +53,7 @@ export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: s
   const t = useContent('common');
   const { branch, region, clock, can, isOff } = useAdminWorkspace();
   const times = useBranchTimes(region);
+  const ownShifts = useOwnShifts();
   const [picking, setPicking] = useState(false);
   const [pad, setPad] = useState<PadTarget | null>(null);
   const [booking, setBooking] = useState<EditorTarget | null>(null);
@@ -89,7 +91,7 @@ export function HomeHeader({ now, adminName }: { now: Date | null; adminName?: s
               {service}
             </p>
           )}
-          <ShiftControl />
+          {ownShifts && <ShiftControl />}
         </div>
       </div>
       {(canOrder || canBook || canSoldOut) && (
