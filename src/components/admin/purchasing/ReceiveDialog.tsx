@@ -5,20 +5,21 @@ import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useOrdersToReceive, useSuppliers } from '@/api/hooks';
 import { useReceive } from '@/api/mutations';
-import { Button, Dialog, Icon, IconButton, Input, Select, Textarea } from '@/components/ui';
+import { Button, Dialog, Icon, Input, Select, Textarea } from '@/components/ui';
 import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import { useNow } from '@/hooks/useNow';
 import { cx } from '@/lib/cx';
 import { isDayKey, shiftDay } from '@/lib/dayRange';
-import { newEntryId, parseCost, parseQuantity, quantityText, unitsLike } from '@/lib/inventory';
-import type { InventoryUnit } from '@/types/inventory';
+import { measureInput, newEntryId, parseCost, parseQuantity, quantityText } from '@/lib/inventory';
 import type { PackView, PurchaseOrder, ReceiptLineInput, ReturnReason } from '@/types/purchasing';
 import { ProofPicker } from '../payments/ProofPicker';
 import { useProofPhotos } from '../payments/useProofPhotos';
 import { InfoTip } from '../inventory/InfoTip';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { Qty } from './Qty';
+import { IngredientSelect } from '../inventory/StockLineParts';
+import { ExtraItem, PackSelect } from './ItemParts';
 import { usePurchasingText } from './usePurchasingText';
 import { NewIngredientButton } from '../inventory/NewIngredientButton';
 import { NewSupplierButton } from './NewSupplierButton';
@@ -54,6 +55,17 @@ interface Line {
   lot?: string;
 }
 let nextKey = 1;
+/** Something bought that isn't on the supplier's list. */
+const extraLine = (ingredientId = ''): Line => ({
+  key: nextKey++,
+  ingredientId,
+  measure: '',
+  check: 'ok',
+  quantity: '',
+  rejected: '',
+  reason: '',
+  price: '',
+});
 
 const orderLines = (order: PurchaseOrder): Line[] =>
   order.lines
@@ -208,11 +220,7 @@ export function ReceiveDialog({
                 ? { orderLineId: l.orderLineId }
                 : {
                     ingredientId: l.ingredientId,
-                    ...(l.measure.startsWith('pack:')
-                      ? { packId: l.measure.slice(5) }
-                      : l.measure
-                        ? { unit: l.measure as InventoryUnit }
-                        : {}),
+                    ...measureInput(l.measure),
                   }),
               quantity: cameOf(l),
               ...(rejected > 0
@@ -635,67 +643,30 @@ export function ReceiveDialog({
                 const problem = tried ? problems[index] : null;
                 const ingredient = byId.get(l.ingredientId);
                 return (
-                  <fieldset key={l.key} className={styles.extra}>
-                    <div className={styles.blockHead}>
-                      <legend className={styles.extraTitle}>
-                        {t('adminPurchasing.orders.extraTitle')}
-                      </legend>
-                      <IconButton
-                        icon="trash"
-                        size="sm"
-                        label={t('adminInventory.entry.removeLine')}
-                        onClick={() =>
-                          setLines((all) => (all ?? []).filter((x) => x.key !== l.key))
-                        }
-                      />
-                    </div>
+                  <ExtraItem
+                    key={l.key}
+                    onRemove={() => setLines((all) => (all ?? []).filter((x) => x.key !== l.key))}
+                  >
                     <div className={styles.extraRow}>
-                      <Select
+                      <IngredientSelect
                         id={`grn-${l.key}-i`}
-                        searchable
-                        label={t('adminInventory.entry.ingredient')}
+                        choices={ingredients}
                         value={l.ingredientId}
-                        error={
-                          problem === 'ingredient' ? t('adminInventory.entry.pick') : undefined
-                        }
-                        onChange={(e) =>
-                          update(l.key, { ingredientId: e.target.value, measure: '' })
-                        }
-                      >
-                        <option value="" disabled>
-                          {t('adminInventory.entry.pickPlaceholder')}
-                        </option>
-                        {ingredients.map((i) => (
-                          <option key={i.id} value={i.id}>
-                            {i.name}
-                          </option>
-                        ))}
-                      </Select>
+                        missing={problem === 'ingredient'}
+                        onPick={(ingredientId) => update(l.key, { ingredientId, measure: '' })}
+                      />
                       {ingredient && (
-                        <Select
+                        <PackSelect
                           id={`grn-${l.key}-m`}
                           label={t('adminPurchasing.orders.pack')}
+                          item={ingredient}
                           value={l.measure}
-                          onChange={(e) => update(l.key, { measure: e.target.value })}
-                        >
-                          <option value="">{text.unit(ingredient.unit)}</option>
-                          {ingredient.packs.map((p) => (
-                            <option key={p.id} value={`pack:${p.id}`}>
-                              {text.pack({ name: p.name, size: p.quantity, unit: ingredient.unit })}
-                            </option>
-                          ))}
-                          {unitsLike(ingredient.unit)
-                            .filter((u) => u !== ingredient.unit)
-                            .map((u) => (
-                              <option key={u} value={u}>
-                                {text.unit(u)}
-                              </option>
-                            ))}
-                        </Select>
+                          onChange={(measure) => update(l.key, { measure })}
+                        />
                       )}
                     </div>
                     {details(l, index)}
-                  </fieldset>
+                  </ExtraItem>
                 );
               })}
             {supplier && (
@@ -704,21 +675,7 @@ export function ReceiveDialog({
                 size="sm"
                 iconStart="plus"
                 className={styles.addExtra}
-                onClick={() =>
-                  setLines((all) => [
-                    ...(all ?? []),
-                    {
-                      key: nextKey++,
-                      ingredientId: '',
-                      measure: '',
-                      check: 'ok',
-                      quantity: '',
-                      rejected: '',
-                      reason: '',
-                      price: '',
-                    },
-                  ])
-                }
+                onClick={() => setLines((all) => [...(all ?? []), extraLine()])}
               >
                 {catalog.length > 0
                   ? t('adminPurchasing.orders.addExtra')
@@ -728,21 +685,7 @@ export function ReceiveDialog({
             {supplier && (
               <NewIngredientButton
                 className={styles.addExtra}
-                onAdded={(i) =>
-                  setLines((all) => [
-                    ...(all ?? []),
-                    {
-                      key: nextKey++,
-                      ingredientId: i.id,
-                      measure: '',
-                      check: 'ok',
-                      quantity: '',
-                      rejected: '',
-                      reason: '',
-                      price: '',
-                    },
-                  ])
-                }
+                onAdded={(i) => setLines((all) => [...(all ?? []), extraLine(i.id)])}
               />
             )}
             {tried && supplier && arriving.length === 0 && (

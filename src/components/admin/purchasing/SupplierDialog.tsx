@@ -5,24 +5,16 @@ import { isApiError } from '@/api/client';
 import { failedMessage, useRefusedFields } from '@/api/formErrors';
 import { useContent, useIngredients, useSuppliers } from '@/api/hooks';
 import { useArchiveSupplier, useSaveSupplier, useSetSupplierItems } from '@/api/mutations';
-import {
-  Button,
-  Dialog,
-  Icon,
-  IconButton,
-  Input,
-  SearchField,
-  Select,
-  Textarea,
-} from '@/components/ui';
+import { Button, Dialog, Icon, IconButton, Input, SearchField, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
-import { parseCost, unitsLike } from '@/lib/inventory';
+import { parseCost } from '@/lib/inventory';
 import { internationalPhone } from '@/lib/phone';
 import { supplierItemInput, type SupplierItemDraft } from '@/lib/purchasingFlow';
 import type { Supplier, SupplierInput } from '@/types/purchasing';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { CopySupplierDialog, useCopyTargets } from './CopySupplierDialog';
+import { PackSelect } from './ItemParts';
 import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
 
@@ -568,29 +560,15 @@ export function SupplierDialog({
                         </span>
                       </span>
                       {ingredient && (
-                        <Select
+                        <PackSelect
                           id={`item-${item.key}-pack`}
                           label={t('adminPurchasing.suppliers.comesIn')}
+                          item={ingredient}
                           value={item.measure}
+                          kept={current?.pack}
                           disabled={!manage}
-                          onChange={(event) => update({ measure: event.target.value })}
-                        >
-                          <option value="">
-                            {current ? text.pack(current.pack) : text.unit(ingredient.unit)}
-                          </option>
-                          {ingredient.packs.map((p) => (
-                            <option key={p.id} value={`pack:${p.id}`}>
-                              {text.pack({ name: p.name, size: p.quantity, unit: ingredient.unit })}
-                            </option>
-                          ))}
-                          {unitsLike(ingredient.unit)
-                            .filter((u) => !(current === undefined && u === ingredient.unit))
-                            .map((u) => (
-                              <option key={u} value={u}>
-                                {text.unit(u)}
-                              </option>
-                            ))}
-                        </Select>
+                          onChange={(measure) => update({ measure })}
+                        />
                       )}
                       <Input
                         id={`item-${item.key}-price`}

@@ -30,6 +30,20 @@ export const UNIT_CODES = Object.keys(UNITS) as InventoryUnit[];
 export const unitsLike = (unit: InventoryUnit): InventoryUnit[] =>
   UNIT_CODES.filter((u) => UNITS[u].measure === UNITS[unit].measure);
 
+/**
+ * What a form's measure ("pack:<id>", a unit, or "" for none picked) sends: the pack or the unit
+ * by name, nothing for the item's `own` unit.
+ */
+export const measureInput = (
+  measure: string,
+  own?: InventoryUnit,
+): { packId?: string; unit?: InventoryUnit } =>
+  measure.startsWith('pack:')
+    ? { packId: measure.slice(5) }
+    : measure && measure !== own
+      ? { unit: measure as InventoryUnit }
+      : {};
+
 export const ADJUSTMENT_REASONS: readonly AdjustmentReason[] = [
   'correction',
   'found',

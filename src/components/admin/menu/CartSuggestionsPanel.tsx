@@ -5,12 +5,19 @@ import type { AdminCartSuggestions, CartSuggestion } from '@/api/contracts';
 import { failedMessage } from '@/api/formErrors';
 import { useAdminCartSuggestions, useContent } from '@/api/hooks';
 import { useSaveCartSuggestions } from '@/api/mutations';
-import { Button, Chip, IconButton, Select, Skeleton } from '@/components/ui';
+import { Chip, Icon } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import type { MenuCatalog } from '@/lib/menu';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { AutoRow, GuestsSee, Source } from './SuggestionParts';
-import { Icon } from '@/components/ui';
+import {
+  AutoRow,
+  DishSelect,
+  GuestsSee,
+  Pins,
+  Source,
+  SuggestionsFooter,
+  SuggestionsLoading,
+} from './SuggestionParts';
 import styles from './SearchSuggestionsDialog.module.css';
 
 /** The most pins (the cart shows three cards). */
@@ -40,30 +47,14 @@ export function CartSuggestionsPanel({
   menu: MenuCatalog;
   onClose: () => void;
 }) {
-  const t = useContent('common');
   const { branch } = useAdminWorkspace();
   const [preview, setPreview] = useState<string>();
   const { data, isError, refetch } = useAdminCartSuggestions(branch.id, preview);
 
-  if (data) {
-    return (
-      <Editor saved={data} menu={menu} preview={preview} onPreview={setPreview} onClose={onClose} />
-    );
-  }
-  return isError ? (
-    <div className={styles.body}>
-      <p className={styles.error} role="alert">
-        {t('adminMenu.suggestions.loadFailed')}
-      </p>
-      <Button variant="secondary" onClick={() => void refetch()}>
-        {t('adminMenu.suggestions.retry')}
-      </Button>
-    </div>
+  return data ? (
+    <Editor saved={data} menu={menu} preview={preview} onPreview={setPreview} onClose={onClose} />
   ) : (
-    <div className={styles.body}>
-      <Skeleton shape="block" height={180} />
-      <Skeleton shape="block" height={140} />
-    </div>
+    <SuggestionsLoading failed={isError} onRetry={() => void refetch()} />
   );
 }
 
@@ -85,13 +76,9 @@ function Editor({
   const { showToast } = useToast();
   const save = useSaveCartSuggestions();
   const [draft, setDraft] = useState<Draft>(() => draftOf(saved));
-  const [pick, setPick] = useState('');
-  // Pin was tapped with no dish chosen: the picker says so.
-  const [pinTried, setPinTried] = useState(false);
   const savedDraft = draftOf(saved);
   const dirty = JSON.stringify(draft) !== JSON.stringify(savedDraft);
   const set = (fields: Partial<Draft>) => setDraft({ ...draft, ...fields });
-  const hiddenPins = new Set(saved.pins.filter((p) => !p.showing).map((p) => p.slug));
   const previewDish = saved.preview.dish ? menu.getDish(saved.preview.dish) : undefined;
 
   const toggleCategory = (id: string) =>
@@ -101,14 +88,6 @@ function Editor({
         : // Kept in the menu's order.
           menu.categories.map((c) => c.id).filter((c) => c === id || draft.categories.includes(c)),
     });
-
-  const pin = () => {
-    setPinTried(true);
-    if (!pick || draft.pins.length >= MAX_PINS) return;
-    set({ pins: [...draft.pins, pick] });
-    setPick('');
-    setPinTried(false);
-  };
 
   const submit = () =>
     save.mutate(
@@ -173,56 +152,15 @@ function Editor({
             ))}
           </div>
 
-          <h4 className={styles.subheading}>{t('adminMenu.suggestions.cart.pins')}</h4>
-          {draft.pins.length === 0 ? (
-            <p className={styles.empty}>{t('adminMenu.suggestions.trending.noPins')}</p>
-          ) : (
-            <ul className={styles.list}>
-              {draft.pins.map((slug) => {
-                const name = menu.getDish(slug)?.name ?? slug;
-                return (
-                  <li key={slug} className={styles.item}>
-                    <Icon name="pin" size="xs" className={styles.pinIcon} />
-                    <span className={styles.itemName}>{name}</span>
-                    {hiddenPins.has(slug) && (
-                      <span className={styles.warn}>
-                        {t('adminMenu.suggestions.trending.hiddenPin')}
-                      </span>
-                    )}
-                    <IconButton
-                      icon="x"
-                      size="sm"
-                      label={t('adminMenu.suggestions.trending.unpin', { dish: name })}
-                      onClick={() => set({ pins: draft.pins.filter((p) => p !== slug) })}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {draft.pins.length < MAX_PINS ? (
-            <div className={styles.addRow}>
-              <DishSelect
-                id="cart-suggestions-pin"
-                label={t('adminMenu.suggestions.trending.pinLabel')}
-                placeholder={t('adminMenu.suggestions.trending.pinPlaceholder')}
-                menu={menu}
-                exclude={draft.pins}
-                value={pick}
-                error={
-                  pinTried && !pick ? t('adminMenu.suggestions.trending.pickError') : undefined
-                }
-                onChange={setPick}
-              />
-              <Button variant="secondary" iconStart="pin" onClick={pin}>
-                {t('adminMenu.suggestions.trending.pin')}
-              </Button>
-            </div>
-          ) : (
-            <p className={styles.empty}>
-              {t('adminMenu.suggestions.trending.full', { count: MAX_PINS })}
-            </p>
-          )}
+          <Pins
+            id="cart-suggestions-pin"
+            title={t('adminMenu.suggestions.cart.pins')}
+            menu={menu}
+            pins={draft.pins}
+            saved={saved.pins}
+            max={MAX_PINS}
+            onChange={(pins) => set({ pins })}
+          />
 
           <GuestsSee dirty={dirty}>
             <DishSelect
@@ -260,60 +198,7 @@ function Editor({
         </section>
       </div>
 
-      <div className={styles.footer}>
-        <Button variant="secondary" onClick={onClose}>
-          {t('adminMenu.suggestions.close')}
-        </Button>
-        <Button iconStart="check" disabled={!dirty} loading={save.isPending} onClick={submit}>
-          {t('adminMenu.suggestions.save')}
-        </Button>
-      </div>
+      <SuggestionsFooter dirty={dirty} saving={save.isPending} onSave={submit} onClose={onClose} />
     </>
-  );
-}
-
-/** A dish from the menu, by category. */
-function DishSelect({
-  id,
-  label,
-  placeholder,
-  menu,
-  exclude = [],
-  value,
-  error,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  placeholder?: string;
-  menu: MenuCatalog;
-  exclude?: readonly string[];
-  value: string;
-  error?: string;
-  onChange: (slug: string) => void;
-}) {
-  return (
-    <Select
-      id={id}
-      label={label}
-      hideLabel={placeholder !== undefined}
-      value={value}
-      error={error}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      {placeholder !== undefined && <option value="">{placeholder}</option>}
-      {menu.categories.map((c) => {
-        const dishes = menu.dishesIn(c.id).filter((d) => !exclude.includes(d.slug));
-        return dishes.length === 0 ? null : (
-          <optgroup key={c.id} label={c.name}>
-            {dishes.map((d) => (
-              <option key={d.slug} value={d.slug}>
-                {d.name}
-              </option>
-            ))}
-          </optgroup>
-        );
-      })}
-    </Select>
   );
 }

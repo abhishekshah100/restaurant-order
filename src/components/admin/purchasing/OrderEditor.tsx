@@ -5,14 +5,13 @@ import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useInventoryStock, useSuppliers } from '@/api/hooks';
 import { useSavePurchaseOrder } from '@/api/mutations';
-import { Button, Icon, IconButton, Input, SearchField, Select, Textarea } from '@/components/ui';
+import { Button, Icon, Input, SearchField, Select, Textarea } from '@/components/ui';
 import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import { INVENTORY_READERS } from '@/lib/adminNav';
 import { cx } from '@/lib/cx';
-import { newEntryId, parseCost, parseQuantity, quantityText, unitsLike } from '@/lib/inventory';
+import { measureInput, newEntryId, parseCost, parseQuantity, quantityText } from '@/lib/inventory';
 import { editableLines, lowSuggestions } from '@/lib/purchasingFlow';
-import type { InventoryUnit } from '@/types/inventory';
 import type { OrderLineInput, PurchaseOrder, SupplierItemView } from '@/types/purchasing';
 import { InfoTip } from '../inventory/InfoTip';
 import { NewIngredientButton } from '../inventory/NewIngredientButton';
@@ -20,6 +19,8 @@ import { NewSupplierButton } from './NewSupplierButton';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { Qty } from './Qty';
 import { useSendOrder } from './useSendOrder';
+import { IngredientSelect } from '../inventory/StockLineParts';
+import { ExtraItem, PackSelect } from './ItemParts';
 import { usePurchasingText } from './usePurchasingText';
 import styles from './Purchasing.module.css';
 
@@ -33,6 +34,13 @@ interface Extra {
   price: string;
 }
 let nextKey = 1;
+const blank = (ingredientId = ''): Extra => ({
+  key: nextKey++,
+  ingredientId,
+  measure: '',
+  quantity: '',
+  price: '',
+});
 
 const ISO_DAY = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -198,11 +206,7 @@ export function OrderEditor({
         })),
         ...extras.map<OrderLineInput>((e) => ({
           ingredientId: e.ingredientId,
-          ...(e.measure.startsWith('pack:')
-            ? { packId: e.measure.slice(5) }
-            : e.measure
-              ? { unit: e.measure as InventoryUnit }
-              : {}),
+          ...measureInput(e.measure),
           quantity: parseQuantity(e.quantity) ?? 0,
           ...(e.price.trim() ? { price: parseCost(e.price) ?? 0 } : {}),
           ...rate,
@@ -426,37 +430,19 @@ export function OrderEditor({
             const update = (change: Partial<Extra>) =>
               setExtras((all) => all.map((e) => (e.key === extra.key ? { ...e, ...change } : e)));
             return (
-              <fieldset key={extra.key} className={styles.extra}>
-                <div className={styles.blockHead}>
-                  <legend className={styles.extraTitle}>
-                    {t('adminPurchasing.orders.extraTitle')}
-                  </legend>
-                  <IconButton
-                    icon="trash"
-                    size="sm"
-                    label={t('adminInventory.entry.removeLine')}
-                    onClick={() => setExtras((all) => all.filter((e) => e.key !== extra.key))}
-                  />
-                </div>
-                <Select
+              <ExtraItem
+                key={extra.key}
+                onRemove={() => setExtras((all) => all.filter((e) => e.key !== extra.key))}
+              >
+                <IngredientSelect
                   id={`po-x-${extra.key}`}
-                  searchable
-                  label={t('adminInventory.entry.ingredient')}
+                  choices={ingredients.filter(
+                    (i) => !inCatalog.has(i.id) || i.id === extra.ingredientId,
+                  )}
                   value={extra.ingredientId}
-                  error={problem === 'ingredient' ? t('adminInventory.entry.pick') : undefined}
-                  onChange={(e) => update({ ingredientId: e.target.value, measure: '' })}
-                >
-                  <option value="" disabled>
-                    {t('adminInventory.entry.pickPlaceholder')}
-                  </option>
-                  {ingredients
-                    .filter((i) => !inCatalog.has(i.id) || i.id === extra.ingredientId)
-                    .map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.name}
-                      </option>
-                    ))}
-                </Select>
+                  missing={problem === 'ingredient'}
+                  onPick={(ingredientId) => update({ ingredientId, measure: '' })}
+                />
                 <div className={styles.extraRow}>
                   <Input
                     id={`po-x-${extra.key}-q`}
@@ -469,26 +455,13 @@ export function OrderEditor({
                     onChange={(e) => update({ quantity: e.target.value })}
                   />
                   {ingredient && (
-                    <Select
+                    <PackSelect
                       id={`po-x-${extra.key}-m`}
                       label={t('adminPurchasing.orders.pack')}
+                      item={ingredient}
                       value={extra.measure}
-                      onChange={(e) => update({ measure: e.target.value })}
-                    >
-                      <option value="">{text.unit(ingredient.unit)}</option>
-                      {ingredient.packs.map((p) => (
-                        <option key={p.id} value={`pack:${p.id}`}>
-                          {text.pack({ name: p.name, size: p.quantity, unit: ingredient.unit })}
-                        </option>
-                      ))}
-                      {unitsLike(ingredient.unit)
-                        .filter((u) => u !== ingredient.unit)
-                        .map((u) => (
-                          <option key={u} value={u}>
-                            {text.unit(u)}
-                          </option>
-                        ))}
-                    </Select>
+                      onChange={(measure) => update({ measure })}
+                    />
                   )}
                   <Input
                     id={`po-x-${extra.key}-p`}
@@ -500,7 +473,7 @@ export function OrderEditor({
                     onChange={(e) => update({ price: e.target.value })}
                   />
                 </div>
-              </fieldset>
+              </ExtraItem>
             );
           })}
           <Button
@@ -508,23 +481,13 @@ export function OrderEditor({
             size="sm"
             iconStart="plus"
             className={styles.addExtra}
-            onClick={() =>
-              setExtras((all) => [
-                ...all,
-                { key: nextKey++, ingredientId: '', measure: '', quantity: '', price: '' },
-              ])
-            }
+            onClick={() => setExtras((all) => [...all, blank()])}
           >
             {t('adminPurchasing.orders.addExtra')}
           </Button>
           <NewIngredientButton
             className={styles.addExtra}
-            onAdded={(i) =>
-              setExtras((all) => [
-                ...all,
-                { key: nextKey++, ingredientId: i.id, measure: '', quantity: '', price: '' },
-              ])
-            }
+            onAdded={(i) => setExtras((all) => [...all, blank(i.id)])}
           />
           {tried && lineCount === 0 && (
             <p className={styles.error} role="alert">

@@ -5,17 +5,17 @@ import { ApiError, isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useInventoryStock } from '@/api/hooks';
 import { useAdjustStock, useOpeningStock, useWasteStock } from '@/api/mutations';
-import { Button, Dialog, IconButton, Input, Select, Textarea } from '@/components/ui';
+import { Button, Dialog, Input, Textarea } from '@/components/ui';
 import { DateInput } from '@/components/admin/DateInput';
 import { useToast } from '@/context/ToastContext';
 import {
   ADJUSTMENT_REASONS,
   UNITS,
   WASTAGE_REASONS,
+  measureInput,
   newEntryId,
   parseCost,
   parseQuantity,
-  unitsLike,
 } from '@/lib/inventory';
 import type {
   AdjustmentLine,
@@ -30,6 +30,7 @@ import type {
 import { useNow } from '@/hooks/useNow';
 import { isDayKey, shiftDay } from '@/lib/dayRange';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { IngredientSelect, MeasureSelect, StockLine } from './StockLineParts';
 import { useInventoryText } from './useInventoryText';
 import styles from './Inventory.module.css';
 import { ProofPicker } from '../payments/ProofPicker';
@@ -66,14 +67,6 @@ const blank = (ingredientId = '', cost = ''): Draft => ({
   reason: null,
   note: '',
 });
-
-/** The line's quantity is given in: a unit, or a pack. */
-const measureOf = (draft: Draft, ingredient: Ingredient) =>
-  draft.measure.startsWith('pack:')
-    ? { packId: draft.measure.slice(5) }
-    : draft.measure && draft.measure !== ingredient.unit
-      ? { unit: draft.measure as InventoryUnit }
-      : {};
 
 /** The quantity typed, in the ingredient's own unit (from another unit, or packs). */
 function inOwnUnit(draft: Draft, ingredient: Ingredient, quantity: number): number {
@@ -202,8 +195,8 @@ export function StockEntryDialog({
     setTried(true);
     if (!ready || photosBusy) return;
     const measured = lines.map((l) => {
-      const ingredient = byId.get(l.ingredientId) as Ingredient;
-      return { line: l, base: { ingredientId: l.ingredientId, ...measureOf(l, ingredient) } };
+      const own = byId.get(l.ingredientId)?.unit;
+      return { line: l, base: { ingredientId: l.ingredientId, ...measureInput(l.measure, own) } };
     });
     const note = (l: Draft) => (l.note.trim() ? { note: l.note.trim() } : {});
     const options = { onSuccess: () => done(lines.length), onError: failed };
@@ -284,40 +277,22 @@ export function StockEntryDialog({
               line.reason ??
               (kind === 'adjustment' ? autoReason(line, ingredient, item?.onHand) : null);
             return (
-              <fieldset key={line.key} className={styles.line}>
-                <div className={styles.lineHead}>
-                  <legend className={styles.label}>
-                    {t('adminInventory.entry.line', { number: index + 1 })}
-                  </legend>
-                  {lines.length > 1 && (
-                    <IconButton
-                      icon="trash"
-                      label={t('adminInventory.entry.removeLine')}
-                      onClick={() => setLines((all) => all.filter((l) => l.key !== line.key))}
-                    />
-                  )}
-                </div>
-                <Select
+              <StockLine
+                key={line.key}
+                number={index + 1}
+                onRemove={
+                  lines.length > 1
+                    ? () => setLines((all) => all.filter((l) => l.key !== line.key))
+                    : undefined
+                }
+              >
+                <IngredientSelect
                   id={`${id}-ingredient`}
-                  searchable
-                  label={t('adminInventory.entry.ingredient')}
+                  choices={choices.filter((c) => c.id === line.ingredientId || !picked.has(c.id))}
                   value={line.ingredientId}
-                  error={problem === 'ingredient' ? t('adminInventory.entry.pick') : undefined}
-                  onChange={(event) =>
-                    update(line.key, { ingredientId: event.target.value, measure: '' })
-                  }
-                >
-                  <option value="" disabled>
-                    {t('adminInventory.entry.pickPlaceholder')}
-                  </option>
-                  {choices
-                    .filter((c) => c.id === line.ingredientId || !picked.has(c.id))
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                </Select>
+                  missing={problem === 'ingredient'}
+                  onPick={(ingredientId) => update(line.key, { ingredientId, measure: '' })}
+                />
                 {item && kind !== 'opening' && (
                   <p className={styles.muted}>
                     {t('adminInventory.entry.onHand', {
@@ -372,26 +347,12 @@ export function StockEntryDialog({
                     onChange={(event) => update(line.key, { quantity: event.target.value })}
                   />
                   {ingredient && (
-                    <Select
+                    <MeasureSelect
                       id={`${id}-measure`}
-                      label={t('adminInventory.entry.in')}
+                      item={ingredient}
                       value={line.measure || ingredient.unit}
-                      onChange={(event) => update(line.key, { measure: event.target.value })}
-                    >
-                      {unitsLike(ingredient.unit).map((u) => (
-                        <option key={u} value={u}>
-                          {text.unit(u)}
-                        </option>
-                      ))}
-                      {ingredient.packs.map((p) => (
-                        <option key={p.id} value={`pack:${p.id}`}>
-                          {t('adminInventory.packOption', {
-                            name: p.name,
-                            quantity: text.quantity(p.quantity, ingredient.unit),
-                          })}
-                        </option>
-                      ))}
-                    </Select>
+                      onChange={(measure) => update(line.key, { measure })}
+                    />
                   )}
                   {kind === 'opening' && ingredient && (
                     <Input
@@ -453,7 +414,7 @@ export function StockEntryDialog({
                     onChange={(event) => update(line.key, { note: event.target.value })}
                   />
                 )}
-              </fieldset>
+              </StockLine>
             );
           })
         )}

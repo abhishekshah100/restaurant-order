@@ -5,11 +5,11 @@ import { ApiError, isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useInventoryStock } from '@/api/hooks';
 import { useSendTransfer } from '@/api/mutations';
-import { Button, Dialog, IconButton, Input, Select, Textarea } from '@/components/ui';
+import { Button, Dialog, Input, Select, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
-import { newEntryId, parseQuantity, unitsLike } from '@/lib/inventory';
-import type { InventoryUnit } from '@/types/inventory';
+import { measureInput, newEntryId, parseQuantity } from '@/lib/inventory';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { IngredientSelect, MeasureSelect, StockLine } from './StockLineParts';
 import { useInventoryText } from './useInventoryText';
 import styles from './Inventory.module.css';
 
@@ -77,18 +77,11 @@ export function SendTransferDialog({
           entryId,
           toBranchId: to,
           ...(note.trim() ? { note: note.trim() } : {}),
-          lines: lines.map((l) => {
-            const unit = byId.get(l.ingredientId)?.unit;
-            return {
-              ingredientId: l.ingredientId,
-              quantity: parseQuantity(l.quantity) ?? 0,
-              ...(l.measure.startsWith('pack:')
-                ? { packId: l.measure.slice(5) }
-                : l.measure && l.measure !== unit
-                  ? { unit: l.measure as InventoryUnit }
-                  : {}),
-            };
-          }),
+          lines: lines.map((l) => ({
+            ingredientId: l.ingredientId,
+            quantity: parseQuantity(l.quantity) ?? 0,
+            ...measureInput(l.measure, byId.get(l.ingredientId)?.unit),
+          })),
         },
       },
       {
@@ -145,40 +138,22 @@ export function SendTransferDialog({
           const problem = tried ? problems[index] : null;
           const id = `transfer-${line.key}`;
           return (
-            <fieldset key={line.key} className={styles.line}>
-              <div className={styles.lineHead}>
-                <legend className={styles.label}>
-                  {t('adminInventory.entry.line', { number: index + 1 })}
-                </legend>
-                {lines.length > 1 && (
-                  <IconButton
-                    icon="trash"
-                    label={t('adminInventory.entry.removeLine')}
-                    onClick={() => setLines((all) => all.filter((l) => l.key !== line.key))}
-                  />
-                )}
-              </div>
-              <Select
+            <StockLine
+              key={line.key}
+              number={index + 1}
+              onRemove={
+                lines.length > 1
+                  ? () => setLines((all) => all.filter((l) => l.key !== line.key))
+                  : undefined
+              }
+            >
+              <IngredientSelect
                 id={`${id}-ingredient`}
-                searchable
-                label={t('adminInventory.entry.ingredient')}
+                choices={choices.filter((c) => c.id === line.ingredientId || !picked.has(c.id))}
                 value={line.ingredientId}
-                error={problem === 'ingredient' ? t('adminInventory.entry.pick') : undefined}
-                onChange={(event) =>
-                  update(line.key, { ingredientId: event.target.value, measure: '' })
-                }
-              >
-                <option value="" disabled>
-                  {t('adminInventory.entry.pickPlaceholder')}
-                </option>
-                {choices
-                  .filter((c) => c.id === line.ingredientId || !picked.has(c.id))
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-              </Select>
+                missing={problem === 'ingredient'}
+                onPick={(ingredientId) => update(line.key, { ingredientId, measure: '' })}
+              />
               {item && (
                 <p className={styles.muted}>
                   {t('adminInventory.entry.onHand', {
@@ -199,29 +174,15 @@ export function SendTransferDialog({
                   onChange={(event) => update(line.key, { quantity: event.target.value })}
                 />
                 {ingredient && (
-                  <Select
+                  <MeasureSelect
                     id={`${id}-measure`}
-                    label={t('adminInventory.entry.in')}
+                    item={ingredient}
                     value={line.measure || ingredient.unit}
-                    onChange={(event) => update(line.key, { measure: event.target.value })}
-                  >
-                    {unitsLike(ingredient.unit).map((u) => (
-                      <option key={u} value={u}>
-                        {text.unit(u)}
-                      </option>
-                    ))}
-                    {ingredient.packs.map((p) => (
-                      <option key={p.id} value={`pack:${p.id}`}>
-                        {t('adminInventory.packOption', {
-                          name: p.name,
-                          quantity: text.quantity(p.quantity, ingredient.unit),
-                        })}
-                      </option>
-                    ))}
-                  </Select>
+                    onChange={(measure) => update(line.key, { measure })}
+                  />
                 )}
               </div>
-            </fieldset>
+            </StockLine>
           );
         })}
         {ingredients && lines.length < choices.length && (

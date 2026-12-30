@@ -5,13 +5,20 @@ import type { AdminSearchSuggestions } from '@/api/contracts';
 import { failedMessage } from '@/api/formErrors';
 import { useAdminSearchSuggestions, useContent } from '@/api/hooks';
 import { useSaveSearchSuggestions } from '@/api/mutations';
-import { Button, Dialog, Icon, IconButton, Input, Select, Skeleton, Tabs } from '@/components/ui';
+import { Button, Dialog, Icon, IconButton, Input, Tabs } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { brandName } from '@/lib/branchParts';
 import type { MenuCatalog } from '@/lib/menu';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { CartSuggestionsPanel } from './CartSuggestionsPanel';
-import { AutoRow, GuestsSee, Source } from './SuggestionParts';
+import {
+  AutoRow,
+  GuestsSee,
+  Pins,
+  Source,
+  SuggestionsFooter,
+  SuggestionsLoading,
+} from './SuggestionParts';
 import styles from './SearchSuggestionsDialog.module.css';
 
 /** The most of each that guests see (the server checks the same). */
@@ -76,20 +83,8 @@ export function SearchSuggestionsDialog({
         <CartSuggestionsPanel menu={menu} onClose={onClose} />
       ) : data ? (
         <Editor saved={data} menu={menu} restaurant={brandName(branch.name)} onClose={onClose} />
-      ) : isError ? (
-        <div className={styles.body}>
-          <p className={styles.error} role="alert">
-            {t('adminMenu.suggestions.loadFailed')}
-          </p>
-          <Button variant="secondary" onClick={() => void refetch()}>
-            {t('adminMenu.suggestions.retry')}
-          </Button>
-        </div>
       ) : (
-        <div className={styles.body}>
-          <Skeleton shape="block" height={180} />
-          <Skeleton shape="block" height={140} />
-        </div>
+        <SuggestionsLoading failed={isError} onRetry={() => void refetch()} />
       )}
     </Dialog>
   );
@@ -111,23 +106,10 @@ function Editor({
   const { showToast } = useToast();
   const save = useSaveSearchSuggestions();
   const [draft, setDraft] = useState<Draft>(() => draftOf(saved));
-  const [pick, setPick] = useState('');
   const [word, setWord] = useState('');
   const [wordError, setWordError] = useState<string>();
-  // Pin was tapped with no dish chosen: the picker says so.
-  const [pinTried, setPinTried] = useState(false);
   const dirty = !sameDraft(draft, draftOf(saved));
   const set = (fields: Partial<Draft>) => setDraft({ ...draft, ...fields });
-  const hiddenPins = new Set(saved.trending.pins.filter((p) => !p.showing).map((p) => p.slug));
-
-  const pinnable = menu.dishes.filter((d) => !draft.pins.includes(d.slug));
-  const pin = () => {
-    setPinTried(true);
-    if (!pick || draft.pins.length >= MAX_PINS) return;
-    set({ pins: [...draft.pins, pick] });
-    setPick('');
-    setPinTried(false);
-  };
 
   const addWord = (event: FormEvent) => {
     event.preventDefault();
@@ -182,68 +164,15 @@ function Editor({
             onChange={(trendingAuto) => set({ trendingAuto })}
           />
 
-          <h4 className={styles.subheading}>{t('adminMenu.suggestions.trending.pins')}</h4>
-          {draft.pins.length === 0 ? (
-            <p className={styles.empty}>{t('adminMenu.suggestions.trending.noPins')}</p>
-          ) : (
-            <ul className={styles.list}>
-              {draft.pins.map((slug) => {
-                const name = menu.getDish(slug)?.name ?? slug;
-                return (
-                  <li key={slug} className={styles.item}>
-                    <Icon name="pin" size="xs" className={styles.pinIcon} />
-                    <span className={styles.itemName}>{name}</span>
-                    {hiddenPins.has(slug) && (
-                      <span className={styles.warn}>
-                        {t('adminMenu.suggestions.trending.hiddenPin')}
-                      </span>
-                    )}
-                    <IconButton
-                      icon="x"
-                      size="sm"
-                      label={t('adminMenu.suggestions.trending.unpin', { dish: name })}
-                      onClick={() => set({ pins: draft.pins.filter((p) => p !== slug) })}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {draft.pins.length < MAX_PINS ? (
-            <div className={styles.addRow}>
-              <Select
-                id="suggestions-pin"
-                label={t('adminMenu.suggestions.trending.pinLabel')}
-                hideLabel
-                value={pick}
-                error={
-                  pinTried && !pick ? t('adminMenu.suggestions.trending.pickError') : undefined
-                }
-                onChange={(event) => setPick(event.target.value)}
-              >
-                <option value="">{t('adminMenu.suggestions.trending.pinPlaceholder')}</option>
-                {menu.categories.map((c) => {
-                  const dishes = pinnable.filter((d) => d.categoryId === c.id);
-                  return dishes.length === 0 ? null : (
-                    <optgroup key={c.id} label={c.name}>
-                      {dishes.map((d) => (
-                        <option key={d.slug} value={d.slug}>
-                          {d.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  );
-                })}
-              </Select>
-              <Button variant="secondary" iconStart="pin" onClick={pin}>
-                {t('adminMenu.suggestions.trending.pin')}
-              </Button>
-            </div>
-          ) : (
-            <p className={styles.empty}>
-              {t('adminMenu.suggestions.trending.full', { count: MAX_PINS })}
-            </p>
-          )}
+          <Pins
+            id="suggestions-pin"
+            title={t('adminMenu.suggestions.trending.pins')}
+            menu={menu}
+            pins={draft.pins}
+            saved={saved.trending.pins}
+            max={MAX_PINS}
+            onChange={(pins) => set({ pins })}
+          />
 
           <GuestsSee dirty={dirty}>
             {saved.trending.showing.length === 0 ? (
@@ -350,14 +279,7 @@ function Editor({
         </section>
       </div>
 
-      <div className={styles.footer}>
-        <Button variant="secondary" onClick={onClose}>
-          {t('adminMenu.suggestions.close')}
-        </Button>
-        <Button iconStart="check" disabled={!dirty} loading={save.isPending} onClick={submit}>
-          {t('adminMenu.suggestions.save')}
-        </Button>
-      </div>
+      <SuggestionsFooter dirty={dirty} saving={save.isPending} onSave={submit} onClose={onClose} />
     </>
   );
 }

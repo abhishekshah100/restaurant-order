@@ -5,7 +5,7 @@ import { ApiError, isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useStockCount } from '@/api/hooks';
 import { useCountStep, useSaveCountLines } from '@/api/mutations';
-import { Button, Chip, Dialog, Icon, Input, SearchField, Select } from '@/components/ui';
+import { Button, Chip, Dialog, Icon, Input, SearchField } from '@/components/ui';
 import { useTwoTaps } from '@/components/admin/useTwoTaps';
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
@@ -16,6 +16,7 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { CountStatusChip } from './CountsTab';
 import { InfoTip } from './InfoTip';
 import { useInventoryExport } from './useInventoryExport';
+import { MeasureSelect } from './StockLineParts';
 import { useInventoryText } from './useInventoryText';
 import styles from './Inventory.module.css';
 import quick from './QuickCount.module.css';
@@ -461,31 +462,17 @@ function CountLineRow({
             onBlur={onLeave}
           />
           {(unitsLike(line.unit).length > 1 || line.packs.length > 0) && (
-            <Select
+            <MeasureSelect
               id={`${id}-measure`}
-              label={t('adminInventory.entry.in')}
+              item={line}
               value={measure}
-              onChange={(event) =>
+              onChange={(next) =>
                 onDraft({
                   text: draft?.text ?? (line.counted !== undefined ? String(line.counted) : ''),
-                  measure: event.target.value,
+                  measure: next,
                 })
               }
-            >
-              {unitsLike(line.unit).map((u: InventoryUnit) => (
-                <option key={u} value={u}>
-                  {text.unit(u)}
-                </option>
-              ))}
-              {line.packs.map((p) => (
-                <option key={p.id} value={`pack:${p.id}`}>
-                  {t('adminInventory.packOption', {
-                    name: p.name,
-                    quantity: text.quantity(p.quantity, line.unit),
-                  })}
-                </option>
-              ))}
-            </Select>
+            />
           )}
         </div>
       )}

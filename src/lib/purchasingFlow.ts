@@ -1,4 +1,4 @@
-import type { InventoryUnit, StockItem } from '@/types/inventory';
+import type { StockItem } from '@/types/inventory';
 import type {
   PoStatus,
   PurchaseOrder,
@@ -6,7 +6,7 @@ import type {
   SupplierItemInput,
   SupplierItemView,
 } from '@/types/purchasing';
-import { parseCost } from './inventory';
+import { measureInput, parseCost } from './inventory';
 import { packInUnit, packsToOrder } from './inventoryPlanning';
 
 /*
@@ -234,13 +234,7 @@ export function supplierItemInput(
   const price = parseCost(draft.price) ?? 0;
   return {
     ingredientId: draft.ingredientId,
-    ...(draft.measure.startsWith('pack:')
-      ? { packId: draft.measure.slice(5) }
-      : draft.measure
-        ? { unit: draft.measure as InventoryUnit }
-        : keep
-          ? { keepPack: true as const }
-          : {}),
+    ...(keep ? { keepPack: true as const } : measureInput(draft.measure)),
     ...(keep && price === current.price ? {} : { price }),
     ...(draft.code.trim() ? { supplierCode: draft.code.trim() } : {}),
     preferred: draft.preferred,
