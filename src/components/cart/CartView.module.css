@@ -27,10 +27,6 @@
   flex-direction: column;
   gap: 14px;
 }
-.fine {
-  text-align: center;
-  margin-top: -8px;
-}
 .actionbar {
   position: fixed;
   left: 0;
@@ -67,12 +63,6 @@
   position: sticky;
   top: calc(var(--header-h) + 24px);
   margin-top: 42px;
-}
-.lockNote {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: center;
 }
 .loading {
   padding: 24px 20px;

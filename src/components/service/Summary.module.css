@@ -64,7 +64,4 @@
     background: var(--bg);
     border-radius: var(--r-tile);
   }
-  .tiles {
-    margin-top: 8px;
-  }
 }

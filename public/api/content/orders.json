@@ -26,8 +26,7 @@
       "one": "{count} order",
       "other": "{count} orders"
     },
-    "status": "Status",
-    "modeLabel": "How"
+    "status": "Status"
   },
   "shell": {
     "backToOrders": "Back to my orders",
@@ -126,7 +125,6 @@
       "receivedBody": "The kitchen has your order and will start on it shortly. We'll bring it to Table {table}."
     },
     "atCounter": "At the counter",
-    "atDoor": "At your door",
     "takeaway": {
       "readyAtLabel": "Ready for pickup at",
       "receivedBody": "The kitchen has your order. It'll be packed and waiting at the counter.",
@@ -245,7 +243,6 @@
     "callRider": "Call rider",
     "callRiderLabel": "Call {name}, your rider",
     "riderSoon": "A rider will be assigned when your order is ready.",
-    "deliveryFee": "Delivery fee {fee}",
     "addressLabel": {
       "home": "Home",
       "work": "Work",
@@ -255,7 +252,6 @@
   "rounds": {
     "label": "Rounds on this order",
     "round": "Round {number}",
-    "placed": "Placed {time}",
     "count": {
       "one": "{count} round",
       "other": "{count} rounds"

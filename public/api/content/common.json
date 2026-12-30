@@ -497,8 +497,6 @@
       "counted": "Expected {expected} · counted {counted} · difference {difference}",
       "permissions": "Added {added} · removed {removed}",
       "limit": "Discount limit {before}% → {after}%",
-      "change": "{field}: {before} → {after}",
-      "empty": "empty",
       "availability": {
         "available": "On the menu",
         "sold-out": "Sold out",
@@ -835,8 +833,7 @@
     "more": {
       "title": "More",
       "pages": "More pages",
-      "branch": "Branch",
-      "account": "Account"
+      "branch": "Branch"
     },
     "statusControl": {
       "label": "Branch status: {status}. Change",
@@ -1059,31 +1056,16 @@
       "failed": "Couldn't update that. It's back on the list, try again.",
       "handled": {
         "title": "Handled in the last 30 min",
-        "waiter": "Waiter call",
         "bill": "Bill request",
-        "kitchen": "Kitchen message",
-        "by": "{name}",
-        "ago": "{time}"
+        "by": "{name}"
       },
       "serveRound": "Serve round {round}"
     },
     "tables": {
       "title": "Tables",
-      "subtitle": "Active today",
-      "all": "All tables",
-      "empty": "No tables are active yet today.",
-      "tile": "Table {table}: {status}",
-      "status": {
-        "needsWaiter": "Needs waiter",
-        "wantsBill": "Wants bill",
-        "ordering": "Ordering",
-        "eating": "Eating",
-        "closing": "Paid · closing"
-      }
+      "all": "All tables"
     },
     "header": {
-      "lastOrders": "Last orders {time} · in {minutes} min",
-      "lastOrdersAt": "Taking orders till {time}",
       "closed": "Closed now · opens {when}",
       "actions": "Quick actions",
       "newOrder": "New order",
@@ -1098,7 +1080,6 @@
         "one": "{count} open order",
         "other": "{count} open orders"
       },
-      "seated": "Seated",
       "none": "No tables are set up yet.",
       "loading": "Loading tables"
     },
@@ -1176,7 +1157,6 @@
       "title": "My shift",
       "subtitle": "Today so far",
       "orders": "Orders taken",
-      "tables": "Tables served",
       "collected": "Collected",
       "collectedNoCash": "Collected, without cash",
       "tips": "Tips",
@@ -1198,8 +1178,7 @@
       "confirmBody": "Your tables will be released so the next waiter can take them.",
       "clockFailed": "Couldn't update your shift. Try again.",
       "subtitleSince": "Since {time}",
-      "planned": "Your shift today {time}",
-      "plannedNext": "Next shift {day} {time}"
+      "planned": "Your shift today {time}"
     },
     "rota": {
       "title": "My rota",
@@ -1497,8 +1476,6 @@
         "action": "Move table",
         "title": "Move Table {table}",
         "body": "Pick a free table. Their orders, calls, note and phones go with them, and Table {table} becomes free.",
-        "legend": "Free tables",
-        "floor": "{floor}",
         "tile": "Table {table}",
         "seats": {
           "one": "{count} seat",
@@ -1624,7 +1601,6 @@
     "progress": "Progress",
     "serve": "Mark served",
     "handOver": "Handed over",
-    "close": "Close",
     "failed": "Couldn't update that. Try again.",
     "pickupTitle": "Pickup details",
     "pickupAsap": "Ready around {time}",
@@ -1781,7 +1757,6 @@
       "placeholder": "Allergies, timing, anything else"
     },
     "total": "Total",
-    "remove": "Remove {dish}",
     "send": "Send to kitchen",
     "sentNew": "Order {order} sent to the kitchen",
     "sentAdd": "Added to order {order}",
@@ -2235,7 +2210,6 @@
       "finish": "Done"
     },
     "history": {
-      "when": "{from} – {to}",
       "view": "See the drawer opened {when}"
     },
     "session": {
@@ -2480,7 +2454,6 @@
     "byMethod": "By how it was paid",
     "share": "{percent}%",
     "shareSmall": "under 1%",
-    "only": "Show only {name}",
     "list": {
       "title": "Expenses",
       "by": "by {name}",
@@ -3091,7 +3064,6 @@
     },
     "recipes": {
       "summary": "Dishes linked to ingredients",
-      "coverage": "Dishes with a recipe",
       "coverageValue": "{done} of {total} dishes linked to ingredients",
       "targetLabel": "Food cost goal (%)",
       "targetHint": "What one plate's ingredients should cost, as a share of its price (before tax). 30–35% is common.",
@@ -3481,9 +3453,7 @@
       "save": "Save batch",
       "close": "Close",
       "next": "Next expires {date}",
-      "batchesMoved": "Batches {dates}",
-      "useFirst": "Use first",
-      "writeOffExpired": "Write off expired"
+      "batchesMoved": "Batches {dates}"
     },
     "views": {
       "reports": "Which report",
@@ -3916,17 +3886,13 @@
       "newTitle": "New purchase order",
       "supplier": "Supplier",
       "pickSupplier": "Choose a supplier",
-      "expectedOn": "Expected on",
       "packs": "Quantity",
       "pack": "Pack",
       "price": "Price per pack",
-      "tax": "Tax (%)",
       "taxError": "Enter 0–100.",
-      "create": "Create order",
       "save": "Save order",
       "saved": "{number} saved",
       "suggest": "order {count}",
-      "none": "No orders here.",
       "lineCount": {
         "one": "{count} item",
         "other": "{count} items"
@@ -3935,12 +3901,8 @@
       "createdBy": "Created {time} by {name}",
       "approvedBy": "approved by {name}",
       "needsApproval": "This order is waiting for an owner or manager to approve it before it's sent.",
-      "received": "{quantity} received",
-      "taxRate": "{rate}% tax",
-      "total": "Total {total} + {tax} tax",
       "edit": "Edit",
       "approve": "Approve",
-      "markSent": "Mark as sent",
       "receive": "Receive delivery",
       "whatsApp": "Send on WhatsApp",
       "email": "Send by email",
@@ -4024,9 +3986,6 @@
       "title": "Receive a delivery",
       "titleOrder": "Receive order #{n}",
       "noPrices": "Just count what came. Items on the order take its prices; a manager checks any others later.",
-      "order": "Against order",
-      "noOrder": "No order (bought direct)",
-      "ordered": "ordered {quantity}, {received} so far",
       "came": "How many came",
       "rejected": "Refused at the door",
       "rejectedError": "No more than came.",
@@ -4073,7 +4032,6 @@
     "receipts": {
       "list": "Deliveries",
       "none": "No deliveries on these days.",
-      "priceChanges": "Prices to look at",
       "toConfirm": "Price to confirm",
       "flagged": "Above {expected}",
       "accept": "Accept price",
@@ -4123,7 +4081,6 @@
       "title": "Send items back to the supplier",
       "list": "Returns",
       "left": "{quantity} can go back",
-      "quantity": "How many",
       "confirm": "Save return",
       "done": "{number} saved",
       "credit": "Credit {amount}",
@@ -4164,7 +4121,6 @@
       "save": "Save details",
       "saved": "{name} saved",
       "savedNext": "{name} saved. Now add what they sell.",
-      "items": "What they sell",
       "itemsHint": "Each item, the pack it comes in and its price. ★ marks them as the supplier to buy it from. Deliveries keep prices up to date.",
       "preferred": "Preferred supplier for this",
       "saveItems": "Save what they sell",
@@ -4804,7 +4760,6 @@
         "detailsHint": "Bestseller or chef's special, spice level, cooking time, serves, allergens."
       }
     },
-    "reorder": "Reorder",
     "reorderDone": "Save order",
     "reorderCancel": "Cancel",
     "reordered": "Order saved",
@@ -5064,7 +5019,6 @@
     "tableButton": "QR code",
     "dialogTitle": "QR code for Table {table}",
     "dialogHint": "Print or download this QR code.",
-    "linkLabel": "Link",
     "tip": "Tip: print on card and laminate it, or use a stand. Reprints show the same code until you make a new one.",
     "renew": {
       "button": "New code",
@@ -5641,7 +5595,6 @@
       }
     },
     "business": {
-      "add": "Add business details for the invoice",
       "title": "Business customer",
       "hint": "Their registered name and tax number go on the tax invoice.",
       "name": "Registered name",
@@ -5753,7 +5706,6 @@
       "removed": "Photo deleted after 90 days (proof photos aren't kept longer)."
     },
     "qr": {
-      "show": "Show QR",
       "showFor": "Show {method} QR",
       "title": "Scan to pay with {method}",
       "amount": "Amount to pay",
@@ -6271,12 +6223,10 @@
         "title": "Staff"
       },
       "rota": {
-        "title": "Rota",
-        "description": "Plan who works when, and publish it to your staff."
+        "title": "Rota"
       },
       "shifts": {
-        "title": "Time sheet",
-        "description": "When each person shifted in and out, and what they did on their shift."
+        "title": "Time sheet"
       },
       "photos": {
         "title": "Proof photos"
@@ -6365,7 +6315,6 @@
         "addTableIn": "Add a table to {area}"
       },
       "table": {
-        "label": "Table {number}",
         "seats": {
           "one": "{count} seat",
           "other": "{count} seats"
@@ -6588,8 +6537,6 @@
       "addFaq": "Add a question",
       "removeFaq": "Remove “{question}”",
       "removeFaqUntitled": "Remove this question",
-      "moveUp": "Move up",
-      "moveDown": "Move down",
       "noFaqs": "No questions yet.",
       "faqCount": "{count} of 20"
     },
@@ -7406,7 +7353,6 @@
       "edit": "Edit",
       "editLabel": "Edit {name}",
       "resetPassword": "New password",
-      "resetLabel": "Give {name} a new password",
       "rolesLink": "Roles & permissions",
       "errors": {
         "emailExists": "Someone with this email is already on the staff here.",
@@ -7556,7 +7502,6 @@
         "orders": "Orders taken",
         "collected": "Collected",
         "tips": "Tips",
-        "planned": "Planned",
         "late": "Late",
         "plannedStart": "Planned start",
         "plannedEnd": "Planned end",
@@ -7566,7 +7511,6 @@
       }
     },
     "rota": {
-      "subtitle": "Plan who works when at {branch}, week by week. Staff see a week once you publish it.",
       "loading": "Loading the rota",
       "failed": "Couldn't load the rota. Try again.",
       "retry": "Try again",
@@ -7574,18 +7518,10 @@
       "nextWeek": "Next week",
       "thisWeek": "This week",
       "weekLabel": "Week of {date}",
-      "draft": "Draft · staff can't see this week yet",
       "published": "Published {date} by {name}",
       "publishedOn": "Published {date}",
-      "changes": {
-        "one": "{count} change since publishing · staff already see it",
-        "other": "{count} changes since publishing · staff already see them"
-      },
-      "types": "Shift types",
       "copy": "Copy last week",
-      "clear": "Clear week",
       "publish": "Publish",
-      "republish": "Publish again",
       "person": "Staff",
       "total": "Hours",
       "coverage": "On shift",
@@ -7594,15 +7530,12 @@
         "other": "{count} people"
       },
       "nobody": "Nobody",
-      "hours": "{hours} h",
-      "hoursMinutes": "{hours} h {minutes} min",
       "overLimit": "Over {limit} h this week",
       "add": "Add a shift for {name} on {day}",
       "edit": "{name} on {day}: {time}. Change",
       "overnight": "ends next day",
       "changed": "Changed",
       "noStaff": "Nobody can be planned yet. Add staff in Settings › Staff & roles › Staff.",
-      "noTypes": "Tip: add shift types like Morning or Evening to plan in one tap.",
       "dayPicker": "Day",
       "confirmClear": {
         "title": "Clear this week?",
@@ -8127,7 +8060,6 @@
   "adminSales": {
     "title": "Sales",
     "compared": "Compared with {period} ({span})",
-    "updated": "Updated {time}",
     "presets": {
       "label": "Show sales for",
       "today": "Today",
@@ -8200,7 +8132,6 @@
       "quiet": "Quietest day",
       "range": "{from} – {to}",
       "empty": "No sales on these days.",
-      "table": "Sales table",
       "pick": {
         "day": "Opens that day on its own.",
         "week": "Opens that week on its own.",
@@ -8319,8 +8250,6 @@
     "actions": {
       "export": "Excel",
       "exportLabel": "Download this report as an Excel file",
-      "exporting": "Preparing…",
-      "exportFailed": "We couldn't prepare the file. Try again.",
       "print": "Print",
       "printLabel": "Print this report",
       "pdf": "PDF",
@@ -8905,15 +8834,7 @@
       "title": "Client setup"
     },
     "title": "Client setup",
-    "subtitle": "Load a client's restaurant, menu and staff from one JSON before a demo. Developer only.",
-    "noBackend": "This page needs the real backend: set NEXT_PUBLIC_BACKEND_URL and rebuild.",
     "key": {
-      "label": "Developer key",
-      "hint": "The DEV_SETUP_KEY set on the server. Kept in this tab only.",
-      "unlock": "Unlock",
-      "lock": "Lock",
-      "wrong": "That key isn't right, or the server has no DEV_SETUP_KEY.",
-      "tooMany": "Too many wrong keys. Wait 10 minutes and try again.",
       "failed": "The server didn't answer. Check the backend is running."
     },
     "json": {
@@ -9362,7 +9283,6 @@
       "over": "{limit}: they have {used}, the new package allows {max}.",
       "overNote": "Nothing is deleted. The extra ones are locked: their owner chooses which stay, otherwise the oldest branches, the owners and longest-serving staff, the lowest table numbers and the best-selling dishes stay. A bigger package brings everything back.",
       "featuresOff": "Switching off: {features}",
-      "confirm": "Save anyway",
       "cancel": "Go back",
       "when": "When",
       "whenNow": "Now",
@@ -9401,7 +9321,6 @@
       "title": "Suspend {name}?",
       "body": "Once it starts, their staff and guests can't use Restova until you resume. Everything is kept.",
       "reason": "Private note (only you see it, in the history)",
-      "confirm": "Suspend",
       "cancel": "Cancel",
       "done": "{name} suspended",
       "resumed": "{name} resumed",

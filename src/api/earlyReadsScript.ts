@@ -20,7 +20,7 @@ interface Setup {
  * It runs on its own in the page's <head>, before any other script: only the browser's own
  * functions and `setup` exist in here.
  */
-export function readEarly(setup: Setup): void {
+function readEarly(setup: Setup): void {
   try {
     const { pathname, search } = window.location;
     const staff = /^\/admin\/(kitchen-)?dashboard(\/|$)/.test(pathname);

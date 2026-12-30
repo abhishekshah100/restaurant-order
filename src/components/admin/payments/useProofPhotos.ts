@@ -121,5 +121,3 @@ export function useProofPhotos(
 
   return { add, remove, move, drop, photosOf, keysOf, unsettled };
 }
-
-export type ProofPhotos = ReturnType<typeof useProofPhotos>;

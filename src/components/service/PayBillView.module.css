@@ -49,9 +49,6 @@
 .methodsTitle {
   margin: 0;
 }
-.fine {
-  composes: fine from '@/components/checkout/Checkout.module.css';
-}
 @media (min-width: 1024px) {
   .intro {
     gap: 10px;
@@ -121,12 +118,6 @@
 }
 .secure {
   composes: secure from '@/components/checkout/Processing.module.css';
-}
-.proto {
-  composes: proto from '@/components/checkout/Processing.module.css';
-}
-.protoLink {
-  composes: protoLink from '@/components/checkout/Processing.module.css';
 }
 .emptyHeader {
   composes: emptyHeader from '@/components/checkout/Processing.module.css';

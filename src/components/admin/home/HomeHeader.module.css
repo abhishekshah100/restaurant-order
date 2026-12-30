@@ -72,16 +72,6 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 20%, transparent);
 }
 
-/* The last half hour of orders: amber. */
-.soon {
-  color: var(--gold-ink);
-}
-
-.soon .dot {
-  background: var(--gold);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 25%, transparent);
-}
-
 .closed .dot {
   background: var(--ink-3);
   box-shadow: none;

@@ -34,13 +34,6 @@
   box-shadow: var(--sh-1);
 }
 
-.cardHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
 .cardTitle {
   display: flex;
   flex-wrap: wrap;
@@ -370,28 +363,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- A session in full ---------- */
-
-.facts {
-  display: grid;
-  gap: 8px;
-}
-
-.facts div {
-  display: grid;
-  grid-template-columns: 110px 1fr;
-  gap: 8px;
-}
-
-.facts dt {
-  color: var(--ink-2);
-  font: var(--font-small);
-}
-
-.facts dd {
-  font: var(--font-small-strong);
-}
-
 /* ---------- History: the days and a day in full ---------- */
 
 .dateField {
@@ -421,14 +392,6 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 12px;
-}
-
-.dayStatus {
-  padding: 10px 12px;
-  border-radius: var(--r-md);
-  background: var(--bg);
-  color: var(--ink-2);
-  font: var(--font-small-strong);
 }
 
 /* Sums by way, by day and by staff. */

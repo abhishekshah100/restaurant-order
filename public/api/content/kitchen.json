@@ -46,9 +46,6 @@
     "title": "Kitchen dashboard",
     "stats": {
       "label": "The kitchen now",
-      "new": "New",
-      "cooking": "Cooking",
-      "ready": "Ready",
       "late": "Late",
       "itemsToCook": "To cook",
       "average": "Avg ticket",
@@ -126,7 +123,6 @@
       "pickup": "Takeaway",
       "delivery": "Delivery"
     },
-    "tableCaption": "Table",
     "source": {
       "guest": "Guest app",
       "staff": "Waiter"
@@ -142,7 +138,6 @@
       "hours": "{hours} h {minutes} min",
       "justNow": "Just in"
     },
-    "tokenCaption": "Token",
     "due": "Due {time}",
     "dueIn": "in {count} min",
     "late": "{count} min late",
@@ -203,7 +198,6 @@
     "allergyWith": "Allergy: {list}",
     "open": "Open {where} large",
     "print": "Print ticket",
-    "selected": "Picked",
     "undo": {
       "preparing": "Started {where}",
       "ready": "{where} ready",
@@ -213,7 +207,6 @@
     "cancelled": "Cancelled · stop cooking",
     "dismiss": "Dismiss",
     "dismissLabel": "Dismiss cancelled order {order}",
-    "platedFailed": "Couldn't save the tick. Try again.",
     "rush": "Rush",
     "phoneUnconfirmed": "Number not confirmed",
     "message": "Message waiters",
@@ -310,8 +303,7 @@
       "search": "No dishes match “{query}”."
     },
     "loading": "Loading the menu",
-    "failed": "Couldn't load the menu. Try again.",
-    "retry": "Try again"
+    "failed": "Couldn't load the menu. Try again."
   },
   "settings": {
     "title": "Screen settings",
@@ -361,10 +353,6 @@
   "connection": {
     "live": "Live",
     "updated": "Updated {time}",
-    "stale": {
-      "one": "Not updated for {count} min",
-      "other": "Not updated for {count} min"
-    },
     "offline": "Offline",
     "offlineBanner": "You're offline. These tickets are from {time} and may have changed.",
     "staleBanner": "Can't reach the server. These tickets are from {time} and may have changed.",

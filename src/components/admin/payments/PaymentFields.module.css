@@ -207,20 +207,6 @@
   color: var(--ink-3);
 }
 
-.due {
-  padding: 10px 12px;
-  margin-top: 4px;
-  border-radius: var(--r-md);
-  background: var(--gold-tint);
-  color: var(--gold-ink);
-  font: var(--font-label);
-}
-
-.due dd {
-  color: var(--gold-ink);
-  font: var(--font-h3);
-}
-
 /* ---------- Compact: tiles in one short row, a smaller money field ---------- */
 
 .compact .tile {

@@ -154,7 +154,6 @@
     "noneBody": "You haven't asked for the bill at Table {table} yet.",
     "lede": "Your bill is on its way to Table {table}. You can pay by {paymentMethods}.",
     "comingLede": "{name} is bringing your bill to Table {table}. You can pay by {paymentMethods}.",
-    "payServer": "I'll pay the server",
     "payAtTable": "I'll pay at the table",
     "backToMenu": "Back to the menu",
     "paymentOptions": "Payment options"

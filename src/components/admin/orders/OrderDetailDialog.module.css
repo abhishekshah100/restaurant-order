@@ -185,7 +185,6 @@
 }
 
 .row,
-.total,
 .due {
   display: flex;
   align-items: baseline;
@@ -202,23 +201,6 @@
 .row dd {
   margin: 0;
   text-align: right;
-}
-
-.saving {
-  color: var(--success);
-}
-
-.total {
-  margin-top: 4px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--line);
-  color: var(--ink);
-  font: var(--font-label);
-}
-
-.total dd {
-  margin: 0;
-  font: var(--font-price);
 }
 
 .due dd {
@@ -400,22 +382,6 @@
 .step {
   display: grid;
   gap: 18px;
-}
-
-.amount {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 14px 16px;
-  border-radius: var(--r-lg);
-  background: var(--warn-tint);
-  color: var(--gold-ink);
-  font: var(--font-label);
-}
-
-.amount strong {
-  font: var(--font-price-lg);
-  font-variant-numeric: tabular-nums;
 }
 
 .stepNote {

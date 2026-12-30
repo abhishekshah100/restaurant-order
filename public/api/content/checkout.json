@@ -62,7 +62,6 @@
     },
     "pickup": {
       "title": "Pickup time",
-      "label": "When will you collect it?",
       "asap": "As soon as possible",
       "asapSub": "Ready around {time}",
       "later": "Later today",
@@ -76,12 +75,10 @@
     "address": {
       "title": "Delivery address",
       "saved": "Saved on this device",
-      "savedLabel": "Saved addresses",
       "useNew": "Use a new address",
       "line": "House / flat and street",
       "linePlaceholder": "e.g. Flat 3B, 12 Lake Road",
       "area": "Area",
-      "areaPlaceholder": "Choose your area",
       "landmark": "Landmark",
       "landmarkPlaceholder": "e.g. Opposite the park",
       "instructions": "Instructions for the rider",

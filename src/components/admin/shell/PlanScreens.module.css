@@ -9,11 +9,6 @@
   gap: 8px;
 }
 
-.body {
-  display: grid;
-  gap: 6px;
-}
-
 .limitNote {
   display: grid;
   gap: 8px;

@@ -115,7 +115,6 @@
       "one": "{count} person",
       "other": "{count} people"
     },
-    "servesChip": "Serves {count}",
     "allergens": "Allergens",
     "noAllergens": "None listed",
     "from": "from",

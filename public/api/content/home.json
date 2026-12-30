@@ -45,12 +45,9 @@
     "openUntil": "Open · orders until {time}",
     "closedOpens": "Closed · opens {time}",
     "paused": "Ordering paused",
-    "hours": "{opens} – {closes}",
-    "selected": "Selected",
     "modes": {
       "dineIn": {
         "title": "Dine-in",
-        "sub": "Order from your table",
         "unavailable": "Scan the QR code on your table to order dine-in",
         "tableReady": "You're at Table {table}"
       },
@@ -71,7 +68,6 @@
     "areaRequired": "Choose the area we should deliver to",
     "continue": "Start ordering",
     "continueMode": "Continue with {mode}",
-    "switching": "Opening your order…",
     "confirmBranch": {
       "title": "Switch to {branch}?",
       "body": "Each outlet has its own menu and prices, so your cart ({items}) will be emptied.",

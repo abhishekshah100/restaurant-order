@@ -9,12 +9,6 @@ export type Weekday = WeekdayCode;
 /** Content key of a promo code's description (cart › promo.codes). */
 export type PromoDescriptionKey = keyof (typeof cart)['promo']['codes'];
 
-/**
- * Content key of an automatic offer's own wording (cart › priceSummary.offers): what its bill
- * line said before offers had names, kept for orders from then.
- */
-export type OfferLabelKey = keyof (typeof cart)['priceSummary']['offers'];
-
 /** A code the guest types (or picks) in the cart. */
 export interface PromoCode {
   /** Upper case, e.g. "WELCOME10"; matched without regard to case or surrounding spaces. */

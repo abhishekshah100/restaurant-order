@@ -147,7 +147,7 @@ export function AmountInput({
 export function SumRows({
   rows,
 }: {
-  rows: readonly { label: ReactNode; value: ReactNode; tone?: 'total' | 'ok' | 'muted' | 'due' }[];
+  rows: readonly { label: ReactNode; value: ReactNode; tone?: 'total' | 'ok' | 'muted' }[];
 }) {
   return (
     <dl className={styles.sums}>

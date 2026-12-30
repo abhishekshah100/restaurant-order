@@ -72,7 +72,6 @@ export function matchesOrder(order: Pick<PurchaseOrder, 'number' | 'supplier'>, 
 
 /** The three steps an order shows: placed (and approved), sent, arrived. */
 export const ORDER_STEPS = ['placed', 'sent', 'arrived'] as const;
-export type OrderStep = (typeof ORDER_STEPS)[number];
 
 /**
  * How far along it is: the steps done (0–3), and whether the step it's on is waiting on someone

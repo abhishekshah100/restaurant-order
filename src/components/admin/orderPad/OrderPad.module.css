@@ -383,10 +383,6 @@
   font: var(--font-small);
 }
 
-.total strong {
-  font: var(--font-price);
-}
-
 /* The offer banner's "See Beverages": a text button, like the guest menu's link. */
 .offerShow {
   border: 0;

@@ -117,9 +117,6 @@
   display: block;
   min-height: 0;
 }
-.galleryTall {
-  grid-row: span 2;
-}
 /* The branch's one photo fills the gallery. */
 .galleryOne img {
   grid-column: span 2;

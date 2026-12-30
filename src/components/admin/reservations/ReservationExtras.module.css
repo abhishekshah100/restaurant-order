@@ -115,34 +115,6 @@
   color: var(--gold-ink);
 }
 
-/* How a period's bookings went (the history). */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px;
-}
-
-.stat {
-  padding: 10px 12px;
-  display: grid;
-  gap: 2px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-}
-
-.stat dt {
-  color: var(--ink-2);
-  font: var(--font-caption);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.stat dd {
-  font: var(--font-price);
-  font-variant-numeric: tabular-nums;
-}
-
 /* What's left of a seated party's deposit: its buttons go under the words when there's no room. */
 .depositLeft {
   flex-wrap: wrap;
