@@ -1143,7 +1143,9 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
 - **Business customer** (`BusinessBuyer`): registered name, GSTIN or PAN and address for the tax
   invoice, set before payment.
 - **Cash needs an open register:** while the cash register is closed, cash is refused
-  (409 `register_closed`); the form says so and offers Open register (`cash.manage`). Since audit
+  (409 `register_closed`); the form says so and offers Open register (`cash.manage`), right under
+  the amount so it's seen on a phone without scrolling (2026-12-30; after a split payment's ways,
+  by Collect). Since audit
   Phase 3c it opens the drawer right there on the collect form (`cash/OpenDrawerFields`, the same
   fields as the Cash page: amount, notes, the last count), so the payment being taken isn't lost;
   cash unlocks once it's open. UPI and card still work.

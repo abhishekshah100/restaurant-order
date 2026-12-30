@@ -8,11 +8,14 @@
 
 .form {
   display: grid;
+  /* Never wider than the dialog: a message with a button wraps on a narrow phone. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
 .block {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 

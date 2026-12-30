@@ -367,6 +367,39 @@ export function CollectFields({
     choice.left > 0 && t('adminPayments.collect.summary.left', { amount: format(choice.left) }),
   ].filter(Boolean);
 
+  // Why Collect waits: seen without scrolling on a phone. A split payment has it at its end, by the
+  // way being chosen.
+  const drawerClosed = choice.cashBlocked && (
+    <>
+      <Banner
+        tone="warn"
+        icon="lock"
+        live="polite"
+        action={
+          can('cash.manage') &&
+          !openingDrawer && (
+            <Button size="sm" variant="secondary" onClick={() => setOpeningDrawer(true)}>
+              {t('adminPayments.register.open')}
+            </Button>
+          )
+        }
+      >
+        <strong>{t('adminPayments.register.closed')}</strong>
+        <br />
+        {t('adminPayments.register.closedBody')}
+      </Banner>
+      {openingDrawer && (
+        <div
+          className={styles.openDrawer}
+          // Taller than what's left of a small screen: brought into view as it opens.
+          ref={(node) => node?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
+        >
+          <OpenDrawerFields id="collect-open-drawer" lastCounted={choice.lastCounted} />
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div className={styles.form}>
       <section className={styles.hero} aria-labelledby="collect-amount">
@@ -425,6 +458,7 @@ export function CollectFields({
         <PaymentPartsFields choice={choice} />
       ) : (
         <>
+          {drawerClosed}
           <RadioTiles<AtTableMethodKey>
             name="collect-method"
             legend={t('adminPayments.collect.method')}
@@ -573,34 +607,7 @@ export function CollectFields({
         </>
       )}
 
-      {choice.cashBlocked && (
-        <Banner
-          tone="warn"
-          icon="lock"
-          live="polite"
-          action={
-            can('cash.manage') &&
-            !openingDrawer && (
-              <Button size="sm" variant="secondary" onClick={() => setOpeningDrawer(true)}>
-                {t('adminPayments.register.open')}
-              </Button>
-            )
-          }
-        >
-          <strong>{t('adminPayments.register.closed')}</strong>
-          <br />
-          {t('adminPayments.register.closedBody')}
-        </Banner>
-      )}
-      {choice.cashBlocked && openingDrawer && (
-        <div
-          className={styles.openDrawer}
-          // Below the fold on most screens: brought into view as it opens.
-          ref={(node) => node?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
-        >
-          <OpenDrawerFields id="collect-open-drawer" lastCounted={choice.lastCounted} />
-        </div>
-      )}
+      {choice.rows && drawerClosed}
     </div>
   );
 }
