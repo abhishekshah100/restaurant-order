@@ -441,7 +441,8 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 - **Simpler Settings** (being built 2026-12-30, website only, not live yet): step 1, eight sections
   for ten, each saying what it's set to now; Find a setting; what needs fixing first; the rest of a
   page a tap away ([settings.md](settings.md#overview-menu-and-find-a-setting)). Step 2: one switch
-  per way to pay, and the same hours every day.
+  per way to pay ([settings.md](settings.md#ways-to-pay)), and the same hours every day
+  ([settings.md](settings.md#opening-hours)).
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

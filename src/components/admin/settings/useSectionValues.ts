@@ -23,6 +23,10 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
 
 const listed = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(' · ');
 
+/** "10:00 AM – 3:00 PM, 6:00 PM – 11:00 PM" breaking onto a new line only between sessions. */
+const unbroken = (hours: string) =>
+  hours.replace(/ ([AP]M)/g, '\u00a0$1').replace(/ – /g, '\u00a0–\u00a0');
+
 /**
  * What each section of Settings is set to now, in a line ("5 ways to pay · VAT 13% · service
  * charge 10%"), once it's read. Asks only for what this person may open (`sections`).
@@ -58,7 +62,7 @@ export function useSectionValues(
       );
       values.hours = today.closedToday
         ? t('adminSettings.topics.hours.nowClosed', { days })
-        : t('adminSettings.topics.hours.now', { days, today: today.hoursToday });
+        : t('adminSettings.topics.hours.now', { days, today: unbroken(today.hoursToday) });
     }
     const modes = planModes(branch).filter((m) => services[m]);
     values.ordering =

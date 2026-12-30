@@ -25,13 +25,15 @@ function spanOf(s: Session): 'nextDay' | 'allDay' | null {
 /**
  * One day's sessions (or a special date's): each with an optional name, opening and closing
  * times ("next day" past midnight, "all day" round the clock) and a remove button, then Add
- * session (up to 4).
+ * session (up to 4). `everyDay`: the hours of every open day at once, so there's always one, and
+ * a lone one without a name is just its two times.
  */
 export function SessionsEditor({
   sessions,
   onChange,
   idPrefix,
   dayName,
+  everyDay = false,
 }: {
   sessions: Session[];
   onChange: (next: Session[]) => void;
@@ -39,8 +41,12 @@ export function SessionsEditor({
   idPrefix: string;
   /** "Monday", for the remove buttons' names. */
   dayName: string;
+  everyDay?: boolean;
 }) {
   const t = useContent('common');
+  const lone = everyDay && sessions.length === 1;
+  // Emptied while it's typed in, the name is still there.
+  const justTimes = lone && sessions[0].label === undefined;
   const setSession = (index: number, next: Partial<Session>) =>
     onChange(sessions.map((s, i) => (i === index ? { ...s, ...next } : s)));
   return (
@@ -51,15 +57,17 @@ export function SessionsEditor({
           const span = spanOf(s);
           return (
             // Sessions have no id; their place in the day is theirs while editing.
-            <li key={i} className={styles.session}>
-              <Input
-                id={`${idPrefix}-${i}-label`}
-                label={t('adminSettings.hours.sessionLabel')}
-                placeholder={t('adminSettings.hours.sessionPlaceholder')}
-                value={s.label ?? ''}
-                maxLength={LIMITS.sessionLabel}
-                onChange={(event) => setSession(i, { label: event.target.value })}
-              />
+            <li key={i} className={justTimes ? styles.times : styles.session}>
+              {!justTimes && (
+                <Input
+                  id={`${idPrefix}-${i}-label`}
+                  label={t('adminSettings.hours.sessionLabel')}
+                  placeholder={t('adminSettings.hours.sessionPlaceholder')}
+                  value={s.label ?? ''}
+                  maxLength={LIMITS.sessionLabel}
+                  onChange={(event) => setSession(i, { label: event.target.value })}
+                />
+              )}
               <Input
                 id={`${idPrefix}-${i}-opens`}
                 type="time"
@@ -77,14 +85,16 @@ export function SessionsEditor({
                 value={asInput(s.closes)}
                 onChange={(event) => setSession(i, { closes: event.target.value })}
               />
-              <IconButton
-                icon="trash"
-                variant="soft"
-                size="sm"
-                className={styles.remove}
-                label={t('adminSettings.hours.removeSession', { day: dayName, n })}
-                onClick={() => onChange(sessions.filter((_, j) => j !== i))}
-              />
+              {!lone && (
+                <IconButton
+                  icon="trash"
+                  variant="soft"
+                  size="sm"
+                  className={styles.remove}
+                  label={t('adminSettings.hours.removeSession', { day: dayName, n })}
+                  onClick={() => onChange(sessions.filter((_, j) => j !== i))}
+                />
+              )}
             </li>
           );
         })}
@@ -93,11 +103,11 @@ export function SessionsEditor({
         variant="ghost"
         size="sm"
         iconStart="plus"
-        className={styles.add}
+        className={cx(styles.add, everyDay && styles.addFlush)}
         disabled={sessions.length >= LIMITS.sessionsPerDay}
         onClick={() => onChange([...sessions, { ...NEW_SESSION }])}
       >
-        {t('adminSettings.hours.addSession')}
+        {t(`adminSettings.hours.${lone ? 'addSecond' : 'addSession'}`)}
       </Button>
     </div>
   );

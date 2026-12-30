@@ -35,9 +35,14 @@
 }
 
 @media (hover: hover) {
-  .head:hover {
+  button.head:hover {
     background: var(--ink-a04);
   }
+}
+
+/* A row a link opened the page on (?at=) that has no button to put the focus on. */
+.asked {
+  box-shadow: inset 0 0 0 1px var(--brand-600);
 }
 
 .text {

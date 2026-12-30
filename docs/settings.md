@@ -8,9 +8,9 @@ draft and saves one section at a time; the same validation rules run in the page
 server, and saved settings reach guest screens through `GET /branches`.
 
 Made simpler on 2026-12-30: eight sections instead of ten, each saying what it's set to now; a
-box to find any setting; what needs fixing first; and on each page the everyday things first,
-with the rest a tap away and its value shown. Every setting, saved value, permission and page
-address stayed as it was.
+box to find any setting; what needs fixing first; on each page the everyday things first, with
+the rest a tap away and its value shown; one switch per way to pay, and hours set once for every
+day. Every setting, saved value, permission and page address stayed as it was.
 
 A few settings live on the page they belong to, not here: see
 [Settings kept elsewhere](#settings-kept-elsewhere).
@@ -164,13 +164,15 @@ Supporting pieces:
 - [`SettingsFolds` and `SettingsFold`](../src/components/admin/settings/shared/SettingsFold.tsx):
   settings changed less often, in one panel with a row each: its name and what it's set to now,
   opened with a tap. A part opens by itself, and stays open, while it holds a mistake (`hold`), and
-  when a link asks for it (`?at=<id>`). What was typed stays when it's closed.
+  when a link asks for it (`?at=<id>`). What was typed stays when it's closed. `SettingsOpenRow` is
+  a row of the panel that's always open, with a button of its own (Special dates › Add).
 - [`ServiceStatus`](../src/components/admin/settings/shared/ServiceStatus.tsx): a read-only note on
   the Delivery zones and Pickup pages saying whether that way to order is on, linking to Ways to
   order where it is switched.
 - `SettingsCard`, `FieldGrid`, `ToggleRow` and `SettingsNote` (same file as `SettingsEditor`) give
   every page the same layout. A card goes without a title when the page's own says it all, and has
-  an `id` when Find a setting links to it.
+  an `id` when Find a setting links to it. `ToggleRow plain` is a row of the panel it's in, without
+  a box of its own.
 
 Floor plan uses the same draft, save bar behaviour and leave guard, but keeps its own state
 because it saves through `PATCH .../floors`. Offers, Staff, Roles, Branches and Modules act
@@ -180,7 +182,7 @@ immediately through their own endpoints, without a draft.
 
 [`src/lib/branchSettings.ts`](../src/lib/branchSettings.ts) (a barrel over
 [`src/lib/branchSettings/`](../src/lib/branchSettings/): `checking.ts`, `help-page.ts`,
-`reading.ts`, `writing.ts`, `shared.ts`) is pure and imported by both the pages
+`pay-ways.ts`, `reading.ts`, `week.ts`, `writing.ts`, `shared.ts`) is pure and imported by both the pages
 and the mock handler
 [`src/api/mock/handlers/adminSettings.ts`](../src/api/mock/handlers/adminSettings.ts). The page
 shows the first problem; the server refuses the same draft with 400 `invalid_request`. Length and
@@ -393,8 +395,23 @@ Purpose: the weekly schedule guests see and ordering follows.
 
 - **Route:** `/admin/dashboard/settings/hours/`.
 - **Components:** [`OpeningHoursEditor`](../src/components/admin/settings/hours/OpeningHoursEditor.tsx),
-  `SessionsEditor`.
+  `WeekHours` (a week, set once or day by day), `SessionsEditor`.
 - **Section:** `hours` (`OpeningSchedule`, stored as `Branch.schedule`). Check: `hoursErrors`.
+
+**Same hours every day** ([`WeekHours`](../src/components/admin/settings/hours/WeekHours.tsx),
+[`src/lib/branchSettings/week.ts`](../src/lib/branchSettings/week.ts)). What's saved is each day's own
+sessions; the switch only changes how they're set:
+
+- **On**, as the page opens while the open days are alike (`sameEveryDay`; a closed day doesn't
+  count): one opening and closing time for all of them, a second session added below, and the days
+  it's open on, closed or opened with a tap.
+- **Off**, as it opens when they differ: each day on its own, with "Use Monday's sessions every day".
+- Switching it off changes nothing by itself. Switching it on while the days differ gives every open
+  day the first one's hours and says so; switched off again before anything else, each day has its
+  own back. The view never changes while a day is typed in, only by the switch, Save or Discard.
+
+Last order and the special dates are below it; takeaway's and delivery's own hours are folded away
+(their value says "Same as opening hours" or "Delivery: own hours") and are set the same two ways.
 
 Rules:
 
@@ -521,14 +538,31 @@ Rules:
 
 ## Ways to pay
 
-Purpose: which methods guests are offered on each screen, and in what order.
+Purpose: how guests can pay: one switch per way for every screen, or each screen's own list.
 
 - **Route:** `/admin/dashboard/settings/payments/`.
-- **Component:**
-  [`PaymentMethodsEditor`](../src/components/admin/settings/payments/PaymentMethodsEditor.tsx).
+- **Components:**
+  [`PaymentMethodsEditor`](../src/components/admin/settings/payments/PaymentMethodsEditor.tsx),
+  `PayWays` (the switches).
 - **Section:** `payments` (`PaymentSettings`). Check: `paymentErrors(value, choices.payments)`.
 
-Rules:
+**The switches** ([`PayWays`](../src/components/admin/settings/payments/PayWays.tsx),
+[`src/lib/branchSettings/pay-ways.ts`](../src/lib/branchSettings/pay-ways.ts)). A way to pay is one
+thing to a restaurant, though it's on up to five lists: eSewa at checkout, on Pay my bill, for
+takeaway, for delivery and at the table. Paying in person (at the counter, on pickup, to the rider,
+in cash at the table) is one way too, **Cash**.
+
+- A switch turns its way on wherever the country has it, or off everywhere (`withPayWay`). On, it
+  takes the place it had as saved on each list, and its "Fastest" mark if nothing has it now; off and
+  on again leaves nothing to save.
+- A row says where its way is on, counting only the ways to order that are on ("Everywhere", "Not on
+  delivery", "Counter, table, pickup and delivery"), and for one paid by scanning whether staff have
+  its QR code, with a link to add it.
+- Before saving it also says what isn't plain to see: a way that was on for some screens only will be
+  on all of them, and without Cash guests pay online when they order. A screen left without any way
+  to pay is named below the switches (Pay my bill takes only online ways).
+
+**Choose for each screen**, folded away, is each screen's own list:
 
 - Channels: dine-in checkout, Pay my bill, takeaway and delivery. Each lists methods on or off in
   display order. Checkout, takeaway and delivery can mark one method as "Fastest".

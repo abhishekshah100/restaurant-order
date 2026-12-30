@@ -11,3 +11,4 @@ export * from './branchSettings/checking';
 export * from './branchSettings/writing';
 export * from './branchSettings/help-page';
 export * from './branchSettings/pay-ways';
+export * from './branchSettings/week';

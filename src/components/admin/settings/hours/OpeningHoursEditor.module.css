@@ -1,4 +1,45 @@
-/* Settings › Opening hours: a row per day of the week with its sessions, then last orders. */
+/* Settings › Opening hours: every open day's times once, or a row per day; then last orders. */
+
+/* ---------- Same hours every day ---------- */
+
+.times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px 12px;
+}
+
+.openDays {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.openDays > legend {
+  margin-bottom: 6px;
+  color: var(--ink-2);
+  font: var(--font-small-strong);
+}
+
+/* The week on one line, on a phone too. */
+.openDays > div {
+  max-width: 480px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.openDays > div > button {
+  padding: 0;
+  justify-content: center;
+}
+
+/* ---------- Each day on its own ---------- */
+
+.copyAll {
+  justify-self: start;
+}
 
 .days {
   display: grid;
@@ -141,6 +182,15 @@
   justify-self: start;
 }
 
+/* For every day at once: its longer words start where the times do, on two lines if they must. */
+.sessions > .addFlush {
+  height: auto;
+  min-height: 40px;
+  margin-left: -10px;
+  text-align: left;
+  white-space: normal;
+}
+
 /* ---------- Takeaway and delivery hours ---------- */
 
 .mode {
@@ -196,6 +246,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.hint {
+  max-width: 62ch;
+  color: var(--ink-2);
+  font: var(--font-small);
 }
 
 .empty {

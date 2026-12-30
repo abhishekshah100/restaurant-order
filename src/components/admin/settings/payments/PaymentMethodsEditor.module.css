@@ -1,4 +1,67 @@
-/* Settings › Payment methods: per screen, each of the region's methods, offered or not, in order. */
+/* Settings › Ways to pay: a switch per way in one panel, then each screen's own list. */
+
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+  box-shadow: var(--sh-1);
+}
+
+.panel > ul {
+  list-style: none;
+}
+
+.way {
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.way + .way,
+.panel > ul + .way {
+  border-top: 1px solid var(--line);
+}
+
+/* Tapped above and below its line too; the row stays the height it is. */
+.addQr {
+  padding: 10px 0;
+  color: var(--brand-600);
+  font: var(--font-small);
+  font-weight: 700;
+}
+
+.addQr:focus-visible {
+  border-radius: var(--r-xs);
+  box-shadow: var(--focus);
+}
+
+@media (min-width: 768px) {
+  .way {
+    padding: 14px 20px;
+  }
+}
+
+/* ---------- Choose for each screen: its methods, offered or not, in order ---------- */
+
+.screen {
+  display: grid;
+  gap: 12px;
+}
+
+.screen + .screen {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.screenTitle {
+  font: var(--font-label);
+}
+
+.screenHint {
+  color: var(--ink-2);
+  font: var(--font-small);
+}
 
 .methods {
   display: grid;

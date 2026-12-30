@@ -120,6 +120,18 @@
   font: var(--font-meta);
 }
 
+/* A row of the panel it's in: no box of its own, and words the size of the panel's. */
+.plain {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.plain .toggleHint {
+  font: var(--font-small);
+}
+
 .switch {
   position: relative;
   width: 46px;

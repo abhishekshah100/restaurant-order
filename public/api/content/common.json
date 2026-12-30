@@ -6046,6 +6046,10 @@
           "name": "Ways to pay",
           "words": "payment methods, esewa, khalti, fonepay, upi, card, cash, online"
         },
+        "payScreens": {
+          "name": "Ways to pay on each screen",
+          "words": "order of payment methods, fastest, checkout, pay my bill, printed bill"
+        },
         "tax": {
           "name": "Tax and tax number",
           "words": "vat, gst, pan, gstin, registration number"
@@ -6502,7 +6506,7 @@
       "taxRate": "Use a rate from 0 to 50%, with up to two decimals.",
       "serviceRate": "Use a service charge from 0.01 to 30%.",
       "taxLines": "The taxes changed meanwhile. Discard and try again.",
-      "noMethods": "Offer at least one payment method here.",
+      "noMethods": "Each screen needs at least one way to pay.",
       "unknownMethod": "A payment method isn't available at this branch.",
       "recommended": "The method marked Fastest must be offered.",
       "noAtTable": "Accept at least one way to pay the printed bill.",
@@ -6632,9 +6636,13 @@
       }
     },
     "hours": {
-      "subtitle": "When this branch takes orders. A day can have several sessions, such as lunch and dinner, and a session can run past midnight. Outside them, and from last orders, guests see the branch as closed until the next session.",
-      "week": "The week",
-      "weekHint": "Each day's sessions, in the branch's local time. A day without any is closed.",
+      "subtitle": "When guests can order here. To pause or close early today, use the bar at the top of the page.",
+      "same": "Same hours every day",
+      "sameOn": "Switch off to set each day on its own",
+      "sameOff": "Switch on to set the hours once, for every open day",
+      "madeSame": "Every open day now has {day}'s hours. Switch off again to go back.",
+      "openDays": "Open on",
+      "noDays": "No day is open. Tap a day below to open it.",
       "copyAll": "Use {day}'s sessions every day",
       "days": {
         "mon": "Monday",
@@ -6649,13 +6657,13 @@
       "open": "Open",
       "closed": "Closed",
       "openOn": "Open on {day}",
-      "closedNote": "Staff can still pause, close for the day or open late from the bar at the top of every admin page.",
-      "lastOrders": "Last orders",
+      "lastOrders": "Last order",
       "lastOrdersHint": "Orders stop this long before each session closes. Seated guests can still ask for the bill and pay.",
       "lastOrdersLabel": "Last order",
-      "atClosing": "When each session closes",
-      "beforeClosing": "{minutes} min before each session closes",
+      "atClosing": "At closing time",
+      "beforeClosing": "{minutes} min before closing",
       "addSession": "Add session",
+      "addSecond": "Add a second session (lunch and dinner)",
       "sessionLabel": "Name (optional)",
       "sessionPlaceholder": "e.g. Lunch",
       "opens": "Opens",
@@ -6664,15 +6672,18 @@
       "allDay": "all day",
       "sessionOn": "{day}, session {n}",
       "removeSession": "Remove {day} session {n}",
+      "everyDays": "every day's",
       "closedDay": "Closed all day",
       "modes": "Takeaway and delivery hours",
       "modesHint": "Each follows the opening hours, unless you give it hours of its own (delivering later than the dining room, say).",
       "sameAsOpening": "Same as opening hours",
       "modeHours": "{mode}: own hours",
       "special": "Special dates",
-      "specialHint": "Holidays and festivals: close for the day, or open in other sessions. They replace the week for every way of ordering.",
+      "specialHint": "Close for the day, or open in other sessions. They replace the week for every way of ordering.",
+      "specialNone": "Holidays and festivals · none added",
+      "specialSome": "Holidays and festivals · {count} added",
+      "add": "Add",
       "addSpecial": "Add special date",
-      "noSpecial": "No special dates.",
       "specialFrom": "From",
       "specialTo": "To",
       "specialName": "Name (optional)",
@@ -6742,7 +6753,37 @@
       "note": "Orders already placed keep the rates they were priced with."
     },
     "payments": {
-      "subtitle": "How guests can pay at this branch, screen by screen. Methods are shown in the order you set.",
+      "subtitle": "One switch for each way guests can pay at this branch.",
+      "ways": {
+        "everywhere": "Everywhere",
+        "off": "Off",
+        "notOn": "Not on {screens}",
+        "onlyOn": "Only on {screens}",
+        "screens": {
+          "dineIn": "dine-in",
+          "checkout": "dine-in checkout",
+          "bill": "Pay my bill",
+          "atTable": "the printed bill",
+          "takeaway": "takeaway",
+          "delivery": "delivery"
+        },
+        "places": {
+          "checkout": "counter",
+          "atTable": "table",
+          "takeaway": "pickup",
+          "delivery": "delivery"
+        },
+        "qrAdded": "QR code added",
+        "qrFonepay": "uses the Fonepay QR code",
+        "addQr": "Add QR code",
+        "addQrFor": "Add QR code for {method}",
+        "nowEverywhere": "Saving puts {method} on every screen. To leave some out, use “{part}” below.",
+        "noCash": "Without it, guests pay online when they order: nothing at the counter, on pickup or to the rider.",
+        "none": "There's no way to pay on {screens}. Switch one on.",
+        "noneOnBill": "Pay my bill only takes online ways to pay. Keep one of them on."
+      },
+      "byScreen": "Choose for each screen",
+      "byScreenNow": "A different list for {modes}, the order shown, and “Fastest”",
       "channels": {
         "checkout": {
           "title": "Dine-in checkout",

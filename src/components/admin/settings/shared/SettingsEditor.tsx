@@ -244,13 +244,17 @@ export function FieldGrid({ children }: { children: ReactNode }) {
   return <div className={styles.grid}>{children}</div>;
 }
 
-/** An on / off setting: its name, what the current choice means, and a switch. */
+/**
+ * An on / off setting: its name, what the current choice means, and a switch. `plain`: a row of
+ * the panel it's in, without a box of its own.
+ */
 export function ToggleRow({
   id,
   label,
   hint,
   checked,
   disabled,
+  plain,
   onChange,
 }: {
   id: string;
@@ -258,12 +262,15 @@ export function ToggleRow({
   hint?: ReactNode;
   checked: boolean;
   disabled?: boolean;
+  plain?: boolean;
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <label className={styles.toggle} htmlFor={id}>
+    <label className={cx(styles.toggle, plain && styles.plain)} htmlFor={id}>
       <span className={styles.toggleText}>
-        <span className={styles.toggleLabel}>{label}</span>
+        <span className={styles.toggleLabel} id={`${id}-label`}>
+          {label}
+        </span>
         {hint && (
           <span className={styles.toggleHint} id={`${id}-hint`}>
             {hint}
@@ -277,6 +284,7 @@ export function ToggleRow({
         className={styles.switch}
         checked={checked}
         disabled={disabled}
+        aria-labelledby={`${id}-label`}
         aria-describedby={hint ? `${id}-hint` : undefined}
         onChange={(event) => onChange(event.target.checked)}
       />

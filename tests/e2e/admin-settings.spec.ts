@@ -52,10 +52,14 @@ test('opening hours, tax, payments, delivery and pickup save and show on Setting
     'Open 7 days',
   );
 
-  // Opening hours: Sunday off; a second Monday session that overlaps the first is refused, a
-  // late one after it is fine; and a special date (a holiday, closed).
+  // Opening hours, the same every day: Sunday off. Then each day on its own: a second Monday
+  // session that overlaps the first is refused, a late one after it is fine; and a special date
+  // (a holiday, closed).
   await openSetting(page, 'Opening hours', 'hours');
-  await page.getByRole('switch', { name: 'Open on Sunday' }).first().uncheck();
+  await expect(page.locator('#opening-0-opens')).toHaveValue('11:00');
+  await page.getByRole('button', { name: 'Sunday' }).click();
+  await page.getByRole('switch', { name: 'Same hours every day' }).uncheck();
+  await expect(page.getByRole('switch', { name: 'Open on Sunday' })).not.toBeChecked();
   // Monday's Add session (the week lists Monday first).
   await page.getByRole('button', { name: 'Add session' }).first().click();
   const bar = page.getByRole('region', { name: 'Unsaved changes' });
@@ -68,6 +72,8 @@ test('opening hours, tax, payments, delivery and pickup save and show on Setting
   await page.getByRole('button', { name: 'Add special date' }).click();
   await page.locator('#special-0-label').fill('Diwali');
   await saveChanges(page, 'Opening hours saved');
+  // Monday differs now, so each day stays on its own.
+  await expect(page.locator('#opening-mon-1-opens')).toHaveValue('21:30');
 
   // Tax: a 10% service charge, shown on the example bill. The branch charges GST, so its GSTIN
   // goes in first (ADR-096).
@@ -81,14 +87,20 @@ test('opening hours, tax, payments, delivery and pickup save and show on Setting
   await expect(page.getByText('Service charge (10%)')).toBeVisible();
   await saveChanges(page, 'Tax & service charge saved');
 
-  // Ways to pay: every method off at checkout is refused.
+  // Ways to pay: UPI and card both off leave Pay my bill without any, which is refused; one of
+  // them back is fine. Then, screen by screen, no online payment at checkout.
   await openSetting(page, 'Bills & payments', 'payments', { heading: 'Ways to pay' });
-  const checkout = page.locator('section').filter({ hasText: 'Dine-in checkout' });
+  await page.getByRole('switch', { name: 'UPI' }).uncheck();
+  await page.getByRole('switch', { name: 'Debit or credit card' }).uncheck();
+  await expect(page.getByText('Pay my bill only takes online ways to pay.')).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+  await page.getByRole('switch', { name: 'UPI' }).check();
+  await page.getByRole('button', { name: /^Choose for each screen/ }).click();
+  const checkout = page.getByRole('group', { name: 'Dine-in checkout' });
   await checkout.getByRole('checkbox', { name: /^Pay online now/ }).uncheck();
-  await checkout.getByRole('checkbox', { name: /^Pay at the counter/ }).uncheck();
-  await expect(checkout).toContainText('Offer at least one payment method here.');
-  await checkout.getByRole('checkbox', { name: /^Pay at the counter/ }).check();
+  await expect(page.locator('#pay-online-hint')).toHaveText('Not on dine-in checkout');
   await saveChanges(page, 'Ways to pay saved');
+  await expect(page.locator('#pay-card-hint')).toHaveText('Off');
 
   // Delivery: a new zone can't take an area another zone has.
   await openSetting(page, 'Ways to order', 'delivery', {

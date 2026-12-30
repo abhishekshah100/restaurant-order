@@ -4,6 +4,7 @@ import type { BranchSettingsResponse } from '@/api/contracts';
 import { BranchDetailsEditor } from '@/components/admin/settings/details/BranchDetailsEditor';
 import { HelpPageEditor } from '@/components/admin/settings/help/HelpPageEditor';
 import { OpeningHoursEditor } from '@/components/admin/settings/hours/OpeningHoursEditor';
+import { PaymentMethodsEditor } from '@/components/admin/settings/payments/PaymentMethodsEditor';
 import { ServicesEditor } from '@/components/admin/settings/services/ServicesEditor';
 import { AskedPart } from '@/components/admin/settings/shared/AskedPart';
 import { SettingsFold, SettingsFolds } from '@/components/admin/settings/shared/SettingsFold';
@@ -131,6 +132,7 @@ describe('the parts Find a setting links to', () => {
     help: HelpPageEditor,
     hours: OpeningHoursEditor,
     services: ServicesEditor,
+    payments: PaymentMethodsEditor,
     tax: TaxEditor,
   };
   const everything = () => true;
@@ -144,6 +146,7 @@ describe('the parts Find a setting links to', () => {
     'help-page': 'help',
     hours: 'hours',
     services: 'services',
+    payments: 'payments',
     tax: 'tax',
   };
 

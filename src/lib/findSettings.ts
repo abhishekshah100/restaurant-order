@@ -44,6 +44,7 @@ const ON_PAGES = [
   { id: 'pickup', page: 'pickup' },
   { id: 'delivery', page: 'delivery' },
   { id: 'payments', page: 'payments' },
+  { id: 'payScreens', page: 'payments', at: 'by-screen' },
   { id: 'tax', page: 'tax' },
   { id: 'taxRate', page: 'tax', at: 'tax-rates' },
   { id: 'serviceCharge', page: 'tax', at: 'service-charge' },

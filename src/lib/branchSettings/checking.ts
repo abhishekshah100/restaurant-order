@@ -5,6 +5,7 @@ import type {
   OrderMode,
   Session,
   TaxIdKey,
+  WeekSessions,
 } from '@/types/branch';
 import { WEEKDAYS } from '@/types/branch';
 import type {
@@ -188,6 +189,15 @@ function isDate(value: string): boolean {
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
+/** A week of sessions' problems (the opening hours, or takeaway's or delivery's own). */
+export const weekErrors = (week: WeekSessions, lastOrders: number): SettingsError[] => [
+  ...sessionsErrors(
+    WEEKDAYS.map((d) => week[d]),
+    lastOrders,
+    true,
+  ),
+];
+
 export function hoursErrors(s: OpeningSchedule): SettingsError[] {
   const errors = new Set<SettingsError>();
   if (WEEKDAYS.every((d) => s.days[d].length === 0)) errors.add('noOpenDay');
@@ -195,12 +205,7 @@ export function hoursErrors(s: OpeningSchedule): SettingsError[] {
   const lead = s.lastOrdersMinutes;
   // The opening hours, and takeaway's and delivery's own weeks (which may be closed all week).
   for (const week of [s.days, s.takeaway, s.delivery]) {
-    if (week)
-      sessionsErrors(
-        WEEKDAYS.map((d) => week[d]),
-        lead,
-        true,
-      ).forEach((e) => errors.add(e));
+    if (week) weekErrors(week, lead).forEach((e) => errors.add(e));
   }
   if (s.specialDays.length > LIMITS.specialDays) errors.add('tooManySpecialDays');
   if (s.specialDays.some((d) => (d.label?.trim().length ?? 0) > LIMITS.specialLabel)) {

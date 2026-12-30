@@ -2,10 +2,14 @@
 
 import { useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui';
+import { cx } from '@/lib/cx';
 import { useAskedPart } from './AskedPart';
 import styles from './SettingsFold.module.css';
 
-/** Settings changed less often, in one panel: a row each (SettingsFold), closed until tapped. */
+/**
+ * Settings changed less often, in one panel: a row each, closed until tapped (SettingsFold) or
+ * always open (SettingsOpenRow).
+ */
 export function SettingsFolds({ children }: { children: ReactNode }) {
   return <div className={styles.folds}>{children}</div>;
 }
@@ -65,6 +69,36 @@ export function SettingsFold({
         {hint && <p className={styles.hint}>{hint}</p>}
         {children}
       </div>
+    </section>
+  );
+}
+
+/** A row of the panel with a button of its own ("Special dates", Add); what it holds is below. */
+export function SettingsOpenRow({
+  id,
+  title,
+  value,
+  action,
+  children,
+}: {
+  id: string;
+  title: string;
+  /** What it's set to now ("2 added"). */
+  value: ReactNode;
+  action: ReactNode;
+  children?: ReactNode;
+}) {
+  const asked = useAskedPart()?.id === id;
+  return (
+    <section id={id} tabIndex={-1} className={cx(styles.fold, asked && styles.asked)}>
+      <div className={styles.head}>
+        <div className={styles.text}>
+          <h2 className={styles.name}>{title}</h2>
+          <p className={styles.value}>{value}</p>
+        </div>
+        {action}
+      </div>
+      {children && <div className={styles.part}>{children}</div>}
     </section>
   );
 }

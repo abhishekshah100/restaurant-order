@@ -1,11 +1,13 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useContent } from '@/api/hooks';
 import { Chip, Icon, IconButton } from '@/components/ui';
 import { planModes } from '@/lib/adminPlan';
-import { paymentErrors } from '@/lib/branchSettings';
+import { paymentErrors, type SettingsError } from '@/lib/branchSettings';
 import { PAYMENT_METHODS } from '@/lib/payments';
 import { cx } from '@/lib/cx';
+import { numberLocale } from '@/lib/money';
 import type {
   AtTableMethodKey,
   BillMethodKey,
@@ -19,7 +21,9 @@ import {
   type PaymentSettings,
 } from '@/types/branchSettings';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
-import { SettingsCard, SettingsEditor, SettingsNote } from '../shared/SettingsEditor';
+import { SettingsEditor, SettingsNote } from '../shared/SettingsEditor';
+import { SettingsFold, SettingsFolds } from '../shared/SettingsFold';
+import { PayWays } from './PayWays';
 import styles from './PaymentMethodsEditor.module.css';
 
 /** Moves `id` one place up (-1) or down (1) in the list. */
@@ -35,8 +39,12 @@ function move<T>(list: readonly T[], id: T, by: -1 | 1): T[] {
 /** Screens where one method can be marked "Fastest". */
 const MARKS_FASTEST = new Set<PaymentChannel>(['checkout', 'takeaway', 'delivery']);
 
+/** Mistakes only the screens' own lists can put right; the switches say the rest. */
+const IN_THE_LISTS = new Set<SettingsError>(['unknownMethod', 'recommended']);
+
 /**
- * Settings › Payment methods: for each screen guests pay on (dine-in checkout, Pay my bill,
+ * Settings › Ways to pay: a switch per way to pay, for every screen at once (PayWays). Folded
+ * away, "Choose for each screen": for each screen guests pay on (dine-in checkout, Pay my bill,
  * takeaway, delivery) the methods offered, in the order shown, and the one marked "Fastest";
  * and how the printed bill can be paid at the table. The methods are the region's.
  */
@@ -58,7 +66,7 @@ export function PaymentMethodsEditor() {
       subtitle={t('adminSettings.payments.subtitle')}
       check={(value, data) => paymentErrors(value, data.choices.payments, channels)}
     >
-      {({ value, set, data }) => {
+      {({ value, saved, set, data, errors }) => {
         const choices = data.choices.payments;
         const setChannel = (ch: PaymentChannel, next: PaymentChannelSettings) =>
           set({ ...value, [ch]: next });
@@ -82,15 +90,16 @@ export function PaymentMethodsEditor() {
           (ch === 'takeaway' && !region.modes.takeaway.enabled) ||
           (ch === 'delivery' && !region.modes.delivery.enabled);
 
-        return (
+        const lists = (
           <>
             {channels.map((ch) => {
               const settings = value[ch];
               const offered = settings.methods;
               const rest = choices[ch].map((c) => c.id).filter((id) => !offered.includes(id));
               return (
-                <SettingsCard
+                <Screen
                   key={ch}
+                  id={ch}
                   title={t(`adminSettings.payments.channels.${ch}.title`)}
                   hint={t(`adminSettings.payments.channels.${ch}.hint`)}
                 >
@@ -181,7 +190,7 @@ export function PaymentMethodsEditor() {
                       {t('adminSettings.errors.noMethods')}
                     </p>
                   )}
-                </SettingsCard>
+                </Screen>
               );
             })}
 
@@ -192,8 +201,53 @@ export function PaymentMethodsEditor() {
             />
           </>
         );
+
+        return (
+          <>
+            <PayWays value={value} saved={saved} data={data} onChange={set} />
+            <SettingsFolds>
+              <SettingsFold
+                id="by-screen"
+                title={t('adminSettings.payments.byScreen')}
+                value={t('adminSettings.payments.byScreenNow', {
+                  modes: new Intl.ListFormat(numberLocale(region), { type: 'disjunction' }).format(
+                    modes.map((m) => t(`adminSettings.payments.ways.screens.${m}`)),
+                  ),
+                })}
+                hold={errors.some((e) => IN_THE_LISTS.has(e))}
+              >
+                {lists}
+              </SettingsFold>
+            </SettingsFolds>
+          </>
+        );
       }}
     </SettingsEditor>
+  );
+}
+
+/** One screen's ways to pay, in "Choose for each screen". */
+function Screen({
+  id,
+  title,
+  hint,
+  children,
+}: {
+  id: string;
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
+  return (
+    <div role="group" aria-labelledby={`pay-on-${id}`} className={styles.screen}>
+      <div>
+        <h3 id={`pay-on-${id}`} className={styles.screenTitle}>
+          {title}
+        </h3>
+        <p className={styles.screenHint}>{hint}</p>
+      </div>
+      {children}
+    </div>
   );
 }
 
@@ -210,7 +264,8 @@ function AtTableCard({
   const t = useContent('common');
   const rest = choices.filter((m) => !value.includes(m));
   return (
-    <SettingsCard
+    <Screen
+      id="atTable"
       title={t('adminSettings.payments.atTable.title')}
       hint={t('adminSettings.payments.atTable.hint')}
     >
@@ -270,6 +325,6 @@ function AtTableCard({
           {t('adminSettings.errors.noAtTable')}
         </p>
       )}
-    </SettingsCard>
+    </Screen>
   );
 }
