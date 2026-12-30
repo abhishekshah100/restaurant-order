@@ -428,7 +428,7 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   website): tables, orders, invoice numbers, bookings, dishes and pages from any admin page; what
   staff search for no longer reaches the API's log
   ([staff-app.md](staff-app.md#the-search-box), API ADR-131).
-- **Counter sale** (built 2026-12-30, not live yet; no migration; API first, then website): a walk-in
+- **Counter sale** (live since 2026-12-30; no migration; API first, then website): a walk-in
   is served without a name or number, paid first, and gets a token
   ([staff-app.md](staff-app.md#waiter-ordering-at-the-table), API ADR-132). A full-screen counter
   page, an "eat here" mark and its own line in the Sales report are left for later.
