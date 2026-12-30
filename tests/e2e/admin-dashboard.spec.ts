@@ -204,6 +204,7 @@ test('Edit tabs: my own pages on the phone bar, kept after a reload, then back t
   await more.getByRole('button', { name: 'Edit tabs' }).click();
   const edit = page.getByRole('dialog', { name: 'Your tabs' });
   // Four already ticked (the default): one off before another goes on.
+  await expect(edit.getByRole('checkbox', { name: 'Tables' })).toContainText('Up to 4 pages');
   await edit.getByRole('checkbox', { name: 'Reports' }).click();
   await edit.getByRole('checkbox', { name: 'Tables' }).click();
   await edit.getByRole('button', { name: 'Save tabs' }).click();

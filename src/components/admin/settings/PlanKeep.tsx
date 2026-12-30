@@ -143,6 +143,7 @@ function KeepList({
         headingAs="h3"
         value={picked}
         max={max}
+        limitNote={t('options.limit', { max })}
         onChange={setPicked}
         choices={items.map((i) => ({
           id: i.id,

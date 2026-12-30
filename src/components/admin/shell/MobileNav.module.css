@@ -328,7 +328,20 @@
 
 /* Edit tabs: Back to default and Save side by side. */
 .tabsFooter {
+  flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+}
+
+/* A very small phone: both still fit, each as wide as its words. */
+@media (max-width: 359px) {
+  .tabsFooter {
+    grid-template-columns: auto auto;
+  }
+
+  .tabsFooter > button {
+    padding: 0 10px;
+  }
 }

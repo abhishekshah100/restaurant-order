@@ -101,6 +101,8 @@ export interface CheckboxGroupProps extends OptionGroupBase {
   onChange: (ids: string[]) => void;
   /** Max selectable; further unchecked rows become disabled. */
   max?: number;
+  /** Said under the rows that can't be ticked any more; "Up to 3 add-ons" when not given. */
+  limitNote?: string;
 }
 
 /** Titled group of OptionRows with radiogroup keyboard support (arrows move + select). */
@@ -175,7 +177,7 @@ export function OptionGroup(props: RadioGroupProps | CheckboxGroupProps) {
     );
   }
 
-  const { value, onChange, max } = props;
+  const { value, onChange, max, limitNote } = props;
   const atLimit = max !== undefined && value.length >= max;
   return (
     <div>
@@ -204,7 +206,9 @@ export function OptionGroup(props: RadioGroupProps | CheckboxGroupProps) {
               label={choice.label}
               sub={
                 choice.sub ??
-                (!checked && atLimit ? t('options.addOnLimit', { max: max ?? 0 }) : undefined)
+                (!checked && atLimit
+                  ? (limitNote ?? t('options.addOnLimit', { max: max ?? 0 }))
+                  : undefined)
               }
               price={choice.price}
               disabled={choice.disabled || (!checked && atLimit)}

@@ -137,7 +137,8 @@
     }
   },
   "options": {
-    "addOnLimit": "Up to {max} add-ons"
+    "addOnLimit": "Up to {max} add-ons",
+    "limit": "Up to {max}"
   },
   "otp": {
     "label": "One-time code",
@@ -943,6 +944,7 @@
       "body": "Choose up to {count} pages for the bar at the bottom. If you choose fewer than {count}, we fill the rest for you. Other pages stay in More. Saved on this phone, just for you.",
       "question": "Pages on the bar",
       "hint": "{picked} of {count}",
+      "limit": "Up to {count} pages",
       "save": "Save tabs",
       "reset": "Back to default",
       "saved": "Your tabs are saved on this phone"

@@ -58,6 +58,7 @@ export function EditTabsDialog({ onClose }: { onClose: () => void }) {
         title={t('adminShell.tabs.question')}
         hint={t('adminShell.tabs.hint', { picked: picked.length, count: PHONE_TABS })}
         max={PHONE_TABS}
+        limitNote={t('adminShell.tabs.limit', { count: PHONE_TABS })}
         value={picked}
         onChange={setPicked}
         choices={choices.map((i) => ({ id: i.id, label: t(`adminShell.nav.${i.id}`) }))}
