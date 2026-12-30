@@ -940,7 +940,7 @@
     "tabs": {
       "edit": "Edit tabs",
       "title": "Your tabs",
-      "body": "Choose up to {count} pages for the bar at the bottom. The rest stay in More. Saved on this phone, just for you.",
+      "body": "Choose up to {count} pages for the bar at the bottom. If you choose fewer than {count}, we fill the rest for you. Other pages stay in More. Saved on this phone, just for you.",
       "question": "Pages on the bar",
       "hint": "{picked} of {count}",
       "save": "Save tabs",
