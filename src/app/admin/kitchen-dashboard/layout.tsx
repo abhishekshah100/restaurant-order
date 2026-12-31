@@ -2,6 +2,7 @@ import { HydrationBoundary, dehydrate } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { makeQueryClient } from '@/api/queryClient';
 import { prefetchKitchenCopy } from '@/api/server';
+import { WithStaffCopy } from '@/app/WithStaffCopy';
 import { KitchenShell } from '@/components/kitchen/shell/KitchenShell';
 
 /**
@@ -14,7 +15,9 @@ export default async function KitchenDashboardLayout({ children }: { children: R
   await prefetchKitchenCopy(queryClient);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <KitchenShell>{children}</KitchenShell>
+      <WithStaffCopy part="kitchen">
+        <KitchenShell>{children}</KitchenShell>
+      </WithStaffCopy>
     </HydrationBoundary>
   );
 }

@@ -12,7 +12,7 @@ import type { AdminBranch } from '@/types/admin';
 import type { BranchStatus } from '@/types/branch';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { PlanLimitNote, usePlanRoom } from '../../shell/PlanLimit';
-import { SettingsNote, SettingsSkeleton } from '../shared/SettingsEditor';
+import { SettingsNote, SettingsSkeleton } from '../shared/SettingsParts';
 import editor from '../shared/SettingsEditor.module.css';
 import styles from './BranchesManager.module.css';
 

@@ -8,7 +8,7 @@ import type { ClientDetail, ClientPayment, ClientPaymentMethod } from '@/api/con
 import { failedMessage } from '@/api/formErrors';
 import { useContent, usePlatformSettings } from '@/api/hooks';
 import { useRecordPlatformPayment, useRemovePlatformPayment } from '@/api/mutations';
-import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
+import { SettingsCard } from '@/components/admin/settings/shared/SettingsParts';
 import { Banner, Button, Chip, Dialog, Input, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { IMAGE_ACCEPT, imageProblemOf, prepareImage } from '@/lib/imageUpload';

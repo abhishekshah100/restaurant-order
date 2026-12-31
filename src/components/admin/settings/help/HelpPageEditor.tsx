@@ -7,7 +7,8 @@ import { moveItem } from '@/lib/adminMenu';
 import { SOCIAL_NETWORKS, type HelpSocialNetwork } from '@/types/branch';
 import type { HelpSettings } from '@/types/branchSettings';
 import { RowButtons } from '../../menu/editor/parts';
-import { FieldGrid, SettingsCard, SettingsEditor } from '../shared/SettingsEditor';
+import { SettingsEditor } from '../shared/SettingsEditor';
+import { FieldGrid, SettingsCard } from '../shared/SettingsParts';
 import styles from './HelpPageEditor.module.css';
 
 const NETWORK_ICON = {

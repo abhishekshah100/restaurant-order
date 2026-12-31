@@ -28,13 +28,8 @@ import { createMoney } from '@/lib/money';
 import type { BranchSettingsResponse } from '@/api/contracts';
 import type { BranchDetails } from '@/types/branchSettings';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
-import {
-  FieldGrid,
-  SettingsCard,
-  SettingsEditor,
-  SettingsNote,
-  usePrefixWords,
-} from '../shared/SettingsEditor';
+import { SettingsEditor, usePrefixWords } from '../shared/SettingsEditor';
+import { FieldGrid, SettingsCard, SettingsNote } from '../shared/SettingsParts';
 import { SettingsFold, SettingsFolds } from '../shared/SettingsFold';
 import { BranchPhotoField } from './BranchPhotoField';
 

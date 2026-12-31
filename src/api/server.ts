@@ -18,7 +18,7 @@ import {
   type ContentMap,
   type ContentNamespace,
 } from './queries';
-import { guestCommon } from './staffCopy';
+import { guestCommon, pickStaffCopy, type StaffCopyPart } from './staffCopy';
 import { createTranslator, type Translator } from './translator';
 
 /*
@@ -40,7 +40,7 @@ const readMenu = (branchId: string) => readApiFile<MenuData>(`branches/${branchI
  * Fills the query cache with what every page needs, for the root layout to dehydrate: the copy,
  * the brand, every branch in brief and the default branch's rules (guests and staff both start
  * there). It's built into every page, so it stays small: `common` without the staff screens' keys
- * (their layouts add them), and another branch's rules are read in the
+ * (each staff area adds its own), and another branch's rules are read in the
  * browser when they're needed. No branch's menu or offers are built in: a guest's outlet is
  * known only in the browser, and the guest pages wait for its own (GuestSessionProvider).
  */
@@ -63,7 +63,7 @@ export async function prefetchAppData(client: QueryClient): Promise<void> {
         ...contentQuery(ns),
         queryFn: async () => {
           const dict = await readApiFile<ContentMap[typeof ns]>(`content/${ns}`);
-          // The staff screens' copy is added by their own layouts (getStaffCopy).
+          // The staff screens' copy is added by their own layouts and pages (getStaffCopy).
           return ns === 'common' ? guestCommon(dict) : dict;
         },
       }),
@@ -87,8 +87,9 @@ export async function prefetchLegalCopy(client: QueryClient): Promise<void> {
   });
 }
 
-/** The whole `common` copy, staff screens' keys included, for the staff layouts. */
-export const getStaffCopy = () => readApiFile<ContentMap['common']>('content/common');
+/** The staff words of one part of the staff app (STAFF_COPY), for its layout or page to add. */
+export const getStaffCopy = async (part: StaffCopyPart) =>
+  pickStaffCopy(await readApiFile<ContentMap['common']>('content/common'), part);
 
 /** Fills the query cache with the Help topics, for the help pages' layout to dehydrate. */
 export async function prefetchHelp(client: QueryClient): Promise<void> {

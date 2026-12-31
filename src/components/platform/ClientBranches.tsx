@@ -3,7 +3,7 @@
 import type { ClientSummary } from '@/api/contracts/platform';
 import { useContent } from '@/api/hooks';
 import { Button, Tag } from '@/components/ui';
-import { SettingsCard } from '../admin/settings/shared/SettingsEditor';
+import { SettingsCard } from '../admin/settings/shared/SettingsParts';
 import styles from './Platform.module.css';
 
 /**

@@ -5,7 +5,7 @@ import { useContent } from '@/api/hooks';
 import { Button, Chip } from '@/components/ui';
 import { onOpenDays, sameEveryDay } from '@/lib/branchSettings';
 import { WEEKDAYS, type Session, type Weekday, type WeekSessions } from '@/types/branch';
-import { SettingsNote, ToggleRow } from '../shared/SettingsEditor';
+import { SettingsNote, ToggleRow } from '../shared/SettingsParts';
 import { SessionsEditor, WeekEditor } from './SessionsEditor';
 import styles from './OpeningHoursEditor.module.css';
 

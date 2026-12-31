@@ -169,10 +169,11 @@ Supporting pieces:
 - [`ServiceStatus`](../src/components/admin/settings/shared/ServiceStatus.tsx): a read-only note on
   the Delivery zones and Pickup pages saying whether that way to order is on, linking to Ways to
   order where it is switched.
-- `SettingsCard`, `FieldGrid`, `ToggleRow` and `SettingsNote` (same file as `SettingsEditor`) give
-  every page the same layout. A card goes without a title when the page's own says it all, and has
-  an `id` when Find a setting links to it. `ToggleRow plain` is a row of the panel it's in, without
-  a box of its own.
+- `SettingsCard`, `FieldGrid`, `ToggleRow` and `SettingsNote`
+  ([`SettingsParts`](../src/components/admin/settings/shared/SettingsParts.tsx), apart from the
+  editor so other screens can use them without loading it) give every page the same layout. A card
+  goes without a title when the page's own says it all, and has an `id` when Find a setting links
+  to it. `ToggleRow plain` is a row of the panel it's in, without a box of its own.
 
 Floor plan uses the same draft, save bar behaviour and leave guard, but keeps its own state
 because it saves through `PATCH .../floors`. Offers, Staff, Roles, Branches and Modules act

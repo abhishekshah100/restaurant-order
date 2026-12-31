@@ -18,7 +18,7 @@ import {
   useResumePlatformClient,
   useUpdatePlatformClient,
 } from '@/api/mutations';
-import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
+import { SettingsCard } from '@/components/admin/settings/shared/SettingsParts';
 import {
   Banner,
   Button,

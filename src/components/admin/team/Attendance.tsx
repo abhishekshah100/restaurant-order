@@ -24,7 +24,7 @@ import { downloadXlsx, toXlsx } from '@/lib/xlsx';
 import type { ShiftListResponse } from '@/types/admin';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { SettingsSkeleton } from '../settings/shared/SettingsEditor';
+import { SettingsSkeleton } from '../settings/shared/SettingsParts';
 import { FixShiftDialog, type FixTarget } from './FixShiftDialog';
 import { useDuration } from './useDuration';
 import styles from './Attendance.module.css';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useContent } from '@/api/hooks';
-import { ToggleRow } from '@/components/admin/settings/shared/SettingsEditor';
+import { ToggleRow } from '@/components/admin/settings/shared/SettingsParts';
 import { Button, Dialog } from '@/components/ui';
 import { playChime } from './kitchenSound';
 import { TEXT_SIZES, useKitchenPrefs } from './useKitchenPrefs';

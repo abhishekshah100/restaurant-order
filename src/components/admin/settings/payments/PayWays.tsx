@@ -19,7 +19,7 @@ import { numberLocale } from '@/lib/money';
 import { qrFor } from '@/lib/payments';
 import type { PaymentSettings } from '@/types/branchSettings';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
-import { SettingsNote, ToggleRow } from '../shared/SettingsEditor';
+import { SettingsNote, ToggleRow } from '../shared/SettingsParts';
 import styles from './PaymentMethodsEditor.module.css';
 
 const DINE_IN = payScreens(['dineIn']);

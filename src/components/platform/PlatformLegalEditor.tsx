@@ -5,7 +5,7 @@ import type { LegalDoc, PlatformSettings } from '@/api/contracts';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, usePlatformLegal } from '@/api/hooks';
 import { useSavePlatformLegal } from '@/api/mutations';
-import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
+import { SettingsCard } from '@/components/admin/settings/shared/SettingsParts';
 import { LegalTextEditor } from '@/components/admin/settings/legal/LegalTextEditor';
 import { Banner, Button, Skeleton, Tabs } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';

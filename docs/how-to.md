@@ -131,6 +131,13 @@ page.
    `useContent('common')` under a new `common › admin<Area>` key. A page below a section (a
    history, a detail) renders `<ShellBack href={…} label={…} />` for the top bar's back arrow
    instead of a back link of its own.
+
+   A page carries only the words it's given: list its `common` keys as a part in `STAFF_COPY`
+   ([`src/api/staffCopy.ts`](../src/api/staffCopy.ts)) and wrap what the page (or its folder's
+   `layout.tsx`) renders in `<WithStaffCopy part="<part>">`
+   ([`src/app/WithStaffCopy.tsx`](../src/app/WithStaffCopy.tsx)). `tests/unit/staffCopy.test.ts`
+   names any word it can show but isn't given.
+
 4. Add its id to `AdminNavId` and an entry to `ADMIN_NAV`
    in [`src/lib/adminNav.ts`](../src/lib/adminNav.ts), following the Sales item:
 

@@ -125,10 +125,10 @@ src/
     layout/     SiteHeader, MobileHeader, BottomNav, CartBar, CheckoutSteps, page shells.
     home/ start/ menu/ cart/ checkout/ order/ service/ status/
                 Guest screens, one folder per area.
-    admin/      Staff pages: sign-in, branch picker, shell/ (AdminShell, Sidebar, MobileNav,
-                AdminWorkspace, IdleSignOut, SessionRenewal) and one folder per page (home,
-                tables, orders, requests, reservations, team, menu, payments, refunds, cash,
-                sales, inventory, purchasing, audit, orderPad, settings).
+    admin/      Staff pages: sign-in, branch picker, shell/ (AdminShell, WorkspaceGate, Sidebar,
+                MobileNav, AdminWorkspace, IdleSignOut, SessionRenewal) and one folder per page
+                (home, tables, orders, requests, reservations, team, menu, payments, refunds,
+                cash, sales, inventory, purchasing, audit, orderPad, settings).
     kitchen/    Kitchen workspace: shell/, board/, stock/, activity/.
   api/          Data access: transport, query options, read hooks, the refresh list
                 (refreshAfter.ts), backend routes (backend.ts), adapters, build-time helpers.
@@ -147,7 +147,8 @@ src/
                 branchSettings/ is split by step behind the branchSettings.ts barrel.
   types/        Domain and API types (Branch, Restaurant, Dish, CartLine, Order...).
   styles/       tokens.css, globals.css, patterns.module.css.
-  fonts/        Manrope and Newsreader .woff2 files, loaded with next/font/local.
+  fonts/        Manrope (one file for every weight) and Newsreader .woff2 files, loaded with
+                next/font/local.
 public/
   api/          Dummy API responses: restaurant.json, branches.json, orders.json, help.json,
                 branches/<id>/{menu,promotions,floors}.json, content/<namespace>.json.
@@ -287,12 +288,17 @@ The static pages are rendered with real data, so they show content before any Ja
    `public/api` from disk (`readApiFile`) and fills the cache with what every page needs: every
    content namespace, the restaurant and the branches (staff pages use their region rules too).
    `common` goes in without the staff screens' keys (`admin*`, `platform`, `devSetup`: about 95%
-   of the file; [`src/api/staffCopy.ts`](../src/api/staffCopy.ts)). The admin, platform and
-   dev-setup layouts pass the whole file to `StaffCopyProvider`
-   ([`src/context/StaffCopyContext.tsx`](../src/context/StaffCopyContext.tsx)), and
-   `useContent('common')` reads that one inside them. `tests/unit/staffCopy.test.ts` fails if code
-   outside the staff areas names a staff key. New staff copy in common needs one of those
-   prefixes, and staff screens must render under one of those layouts.
+   of the file). A staff page carries only the words it can show:
+   [`src/api/staffCopy.ts`](../src/api/staffCopy.ts) lists them by part (`STAFF_COPY`: signing
+   in, the menu and top bar, Home, stock, settings...), and each staff layout or page wraps its
+   content in `<WithStaffCopy part="...">`
+   ([`src/app/WithStaffCopy.tsx`](../src/app/WithStaffCopy.tsx)), which builds that part's words
+   into its HTML and joins them to those given above it
+   ([`src/context/StaffCopyContext.tsx`](../src/context/StaffCopyContext.tsx)).
+   `useContent('common')` reads them. `tests/unit/staffCopy.test.ts` follows every staff page's
+   imports, windows loaded later included: it fails when a page can show a word it isn't given,
+   when nothing uses a listed one, and when code outside the staff areas names a staff key. So new
+   staff copy in common needs one of those prefixes and its place in the list.
    No branch's menu or promotions are built in: a guest's outlet is known only in the browser
    (their saved session), so the guest pages show a loader until it is read (step 3).
 2. The layout passes `dehydrate(queryClient)` to `AppProviders`, which hands it to `QueryProvider`

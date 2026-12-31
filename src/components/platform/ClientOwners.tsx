@@ -5,7 +5,7 @@ import type { ClientOwner, OwnerPasswordReset } from '@/api/contracts';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, usePlatformOwners } from '@/api/hooks';
 import { useResetOwnerPassword } from '@/api/mutations';
-import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
+import { SettingsCard } from '@/components/admin/settings/shared/SettingsParts';
 import { Banner, Button, Dialog, Tag } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import styles from './Platform.module.css';

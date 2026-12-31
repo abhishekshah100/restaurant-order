@@ -9,7 +9,7 @@ import {
   useOrderPlatformAddons,
   useUpdatePlatformAddon,
 } from '@/api/mutations';
-import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
+import { SettingsCard } from '@/components/admin/settings/shared/SettingsParts';
 import { Button, IconButton, Input, Select, Tag } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { LIMITS, priceOf, rupees } from '@/lib/platform';

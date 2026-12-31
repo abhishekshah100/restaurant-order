@@ -5,7 +5,7 @@ import type { PackagePlan, PlatformSettings } from '@/api/contracts';
 import { failedMessage, useRefusedFields } from '@/api/formErrors';
 import { useContent } from '@/api/hooks';
 import { useUpdatePlatformSettings } from '@/api/mutations';
-import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
+import { SettingsCard } from '@/components/admin/settings/shared/SettingsParts';
 import { Banner, Button, Input, Select } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import styles from './Platform.module.css';

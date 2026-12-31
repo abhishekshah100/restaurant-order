@@ -8,7 +8,7 @@ import { useToast } from '@/context/ToastContext';
 import { dayParts } from '@/lib/clock';
 import { overnight, rotaMessage, spanLabel } from '@/lib/rota';
 import type { RotaWeekResponse } from '@/types/admin';
-import { ToggleRow } from '../settings/shared/SettingsEditor';
+import { ToggleRow } from '../settings/shared/SettingsParts';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import styles from './RotaPlanner.module.css';
 import { atNoon } from '@/lib/dayRange';

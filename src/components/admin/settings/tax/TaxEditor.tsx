@@ -15,13 +15,8 @@ import {
 import type { TaxLineSettings, TaxSettings } from '@/types/branchSettings';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { NumberField } from '../shared/NumberField';
-import {
-  SettingsCard,
-  SettingsEditor,
-  SettingsNote,
-  ToggleRow,
-  usePrefixWords,
-} from '../shared/SettingsEditor';
+import { SettingsEditor, usePrefixWords } from '../shared/SettingsEditor';
+import { SettingsCard, SettingsNote, ToggleRow } from '../shared/SettingsParts';
 import { SettingsFold, SettingsFolds } from '../shared/SettingsFold';
 import styles from './TaxEditor.module.css';
 

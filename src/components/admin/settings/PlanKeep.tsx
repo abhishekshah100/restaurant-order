@@ -9,7 +9,7 @@ import { Button, OptionGroup } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import type { BranchPlan, PlanKeep as Keep } from '@/types/admin';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { SettingsCard, SettingsNote } from './shared/SettingsEditor';
+import { SettingsCard, SettingsNote } from './shared/SettingsParts';
 import styles from './PlanSettings.module.css';
 
 type Kind = 'branches' | 'staff' | 'tables' | 'dishes';

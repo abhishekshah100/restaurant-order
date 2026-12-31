@@ -26,7 +26,7 @@ type PluralKey<T, P extends string = ''> = {
 }[keyof T & string];
 
 /** Dot paths to any value (lists and groups too): "faqs.items". */
-type AnyKey<T, P extends string = ''> = {
+export type AnyKey<T, P extends string = ''> = {
   [K in keyof T & string]:
     | `${P}${K}`
     | (T[K] extends readonly unknown[]

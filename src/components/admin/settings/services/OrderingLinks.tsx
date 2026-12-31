@@ -9,7 +9,7 @@ import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { copyBySelecting } from '../../tables/qr/QrCard';
 import { useOrigin } from '../../tables/qr/useOrigin';
 import { fileSlug } from '../../tables/qr/useQrDownload';
-import { SettingsCard } from '../shared/SettingsEditor';
+import { SettingsCard } from '../shared/SettingsParts';
 import styles from './ServicesEditor.module.css';
 
 type LinkMode = 'takeaway' | 'delivery';

@@ -13,7 +13,7 @@ import { moveItem } from '@/lib/adminMenu';
 import { RowButtons } from '../../menu/editor/parts';
 import { PlanLimitNote, usePlanRefusal, usePlanRoom } from '../../shell/PlanLimit';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
-import { SettingsCard, SettingsNote, SettingsSkeleton } from '../shared/SettingsEditor';
+import { SettingsCard, SettingsNote, SettingsSkeleton } from '../shared/SettingsParts';
 import editor from '../shared/SettingsEditor.module.css';
 import styles from './StationsManager.module.css';
 

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Input } from '@/components/ui';
-import { formatDecimal, parseDecimal, parseWhole, useNumberText } from './SettingsEditor';
+import { formatDecimal, parseDecimal, parseWhole, useNumberText } from './SettingsParts';
 
 /**
  * A number typed as text: a whole number (minutes, km) or a decimal with up to two places

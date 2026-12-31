@@ -11,7 +11,7 @@ import {
   useRemovePlatformFeature,
   useUpdatePlatformFeature,
 } from '@/api/mutations';
-import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
+import { SettingsCard } from '@/components/admin/settings/shared/SettingsParts';
 import { Button, Dialog, IconButton, Input, Select, Tag } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { FEATURE_GROUP_IDS } from '@/lib/platform';

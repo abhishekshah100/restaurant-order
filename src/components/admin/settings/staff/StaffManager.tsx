@@ -17,7 +17,7 @@ import type { AdminStaffMember, RemovedStaffMember } from '@/types/admin';
 import { useMenuStations } from '../../menu/useMenuStations';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { PlanLimitNote, usePlanRefusal, usePlanRoom } from '../../shell/PlanLimit';
-import { SettingsNote, SettingsSkeleton } from '../shared/SettingsEditor';
+import { SettingsNote, SettingsSkeleton } from '../shared/SettingsParts';
 import editor from '../shared/SettingsEditor.module.css';
 import {
   AddStaffDialog,

@@ -3,10 +3,10 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { useContent } from '@/api/hooks';
-import { WorkspaceGate } from '@/components/admin/shell/AdminShell';
 import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
 import { NoAccess } from '@/components/admin/shell/NoAccess';
 import { PlanBanner, PlanEnded } from '@/components/admin/shell/PlanScreens';
+import { WorkspaceGate } from '@/components/admin/shell/WorkspaceGate';
 import { hasFeature, planNotice } from '@/lib/adminPlan';
 import { KitchenBar } from './KitchenBar';
 import { cx } from '@/lib/cx';

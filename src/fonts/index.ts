@@ -8,19 +8,14 @@ import localFont from 'next/font/local';
  * Only the last subset of each chain carries the metric-adjusted fallback, so a
  * glyph missing from latin falls through to latin-ext before any system font.
  *
- * Weights: Manrope 400–800 (400 = UA default for form controls). Newsreader ships 500 only —
- * every --f-display use is weight 500; add a face here before using another display weight.
+ * Weights: Manrope is one variable file for all of them (400–800 in use; 400 = UA default for form
+ * controls), a third of the size of the five separate ones. Newsreader ships 500 only — every
+ * --f-display use is weight 500; add a face here before using another display weight.
  */
 // next/font needs literal arguments, so the unicode-range strings are repeated inline.
 
 const manrope = localFont({
-  src: [
-    { path: './manrope-latin-400-normal.woff2', weight: '400', style: 'normal' },
-    { path: './manrope-latin-500-normal.woff2', weight: '500', style: 'normal' },
-    { path: './manrope-latin-600-normal.woff2', weight: '600', style: 'normal' },
-    { path: './manrope-latin-700-normal.woff2', weight: '700', style: 'normal' },
-    { path: './manrope-latin-800-normal.woff2', weight: '800', style: 'normal' },
-  ],
+  src: [{ path: './manrope-latin-wght-normal.woff2', weight: '200 800', style: 'normal' }],
   declarations: [
     {
       prop: 'unicode-range',
@@ -34,13 +29,7 @@ const manrope = localFont({
 });
 
 const manropeExt = localFont({
-  src: [
-    { path: './manrope-latin-ext-400-normal.woff2', weight: '400', style: 'normal' },
-    { path: './manrope-latin-ext-500-normal.woff2', weight: '500', style: 'normal' },
-    { path: './manrope-latin-ext-600-normal.woff2', weight: '600', style: 'normal' },
-    { path: './manrope-latin-ext-700-normal.woff2', weight: '700', style: 'normal' },
-    { path: './manrope-latin-ext-800-normal.woff2', weight: '800', style: 'normal' },
-  ],
+  src: [{ path: './manrope-latin-ext-wght-normal.woff2', weight: '200 800', style: 'normal' }],
   declarations: [
     {
       prop: 'unicode-range',

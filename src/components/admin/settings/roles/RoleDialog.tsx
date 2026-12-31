@@ -14,7 +14,7 @@ import {
 import { pagesOf } from '@/lib/adminNav';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import type { StaffPermission } from '@/types/admin';
-import { ToggleRow } from '../shared/SettingsEditor';
+import { ToggleRow } from '../shared/SettingsParts';
 import styles from './RolesManager.module.css';
 
 /**

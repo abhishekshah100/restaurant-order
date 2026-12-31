@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
-import { getStaffCopy } from '@/api/server';
-import { StaffCopyProvider } from '@/context/StaffCopyContext';
+import { WithStaffCopy } from '@/app/WithStaffCopy';
 
-/** The staff app (/admin): login, branch picker, dashboard and kitchen board. Adds the staff screens' copy, which guest pages never load. */
-export default async function AdminLayout({ children }: Readonly<{ children: ReactNode }>) {
-  return <StaffCopyProvider common={await getStaffCopy()}>{children}</StaffCopyProvider>;
+/** The staff app (/admin): login, branch picker, dashboard and kitchen board. Each adds its own words to these. */
+export default function AdminLayout({ children }: Readonly<{ children: ReactNode }>) {
+  return <WithStaffCopy part="signIn">{children}</WithStaffCopy>;
 }

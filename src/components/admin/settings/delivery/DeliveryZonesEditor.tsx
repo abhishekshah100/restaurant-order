@@ -10,7 +10,8 @@ import type { DeliveryZone } from '@/types/branch';
 import type { DeliverySettings } from '@/types/branchSettings';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
 import { NumberField } from '../shared/NumberField';
-import { SettingsCard, SettingsEditor, SettingsNote, ToggleRow } from '../shared/SettingsEditor';
+import { SettingsEditor } from '../shared/SettingsEditor';
+import { SettingsCard, SettingsNote, ToggleRow } from '../shared/SettingsParts';
 import { ServiceStatus } from '../shared/ServiceStatus';
 import styles from './DeliveryZonesEditor.module.css';
 

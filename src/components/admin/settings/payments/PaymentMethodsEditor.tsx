@@ -21,7 +21,8 @@ import {
   type PaymentSettings,
 } from '@/types/branchSettings';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
-import { SettingsEditor, SettingsNote } from '../shared/SettingsEditor';
+import { SettingsEditor } from '../shared/SettingsEditor';
+import { SettingsNote } from '../shared/SettingsParts';
 import { SettingsFold, SettingsFolds } from '../shared/SettingsFold';
 import { PayWays } from './PayWays';
 import styles from './PaymentMethodsEditor.module.css';

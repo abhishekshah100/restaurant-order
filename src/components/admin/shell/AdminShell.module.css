@@ -3,8 +3,7 @@
  * 1024px a 264px sidebar beside the page. The cream page has the warm glow of the branch picker.
  */
 
-.shell,
-.fallback {
+.shell {
   min-height: 100dvh;
   background: radial-gradient(circle at 100% 0%, var(--brand-tint) 0, transparent 420px), var(--bg);
 }
@@ -37,11 +36,5 @@
 
   .main {
     padding: 32px clamp(24px, 3vw, 40px) 48px;
-  }
-
-  .fallback {
-    background:
-      linear-gradient(90deg, var(--ink) 0 264px, transparent 264px),
-      radial-gradient(circle at 100% 0%, var(--brand-tint) 0, transparent 420px), var(--bg);
   }
 }

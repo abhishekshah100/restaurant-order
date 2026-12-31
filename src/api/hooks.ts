@@ -51,7 +51,7 @@ import { createTranslator, type Translator } from './translator';
 /** Screen copy for one area: `const t = useContent('checkout'); t('verify.title')`. */
 export function useContent<N extends ContentNamespace>(ns: N): Translator<ContentMap[N]> {
   const { data } = useSuspenseQuery(contentQuery(ns));
-  // Pages embed `common` without the staff screens' keys; a staff layout gives all of it.
+  // Pages embed `common` without the staff screens' keys; the staff layouts and pages add theirs.
   const staffCopy = useStaffCopy();
   const dict = ns === 'common' && staffCopy ? (staffCopy as ContentMap[N]) : data;
   return useMemo(() => createTranslator(dict), [dict]);

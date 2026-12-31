@@ -10,7 +10,7 @@ import { useToast } from '@/context/ToastContext';
 import { daysLabel, atNoon } from '@/lib/dayRange';
 import { spanLabel } from '@/lib/rota';
 import type { SwapView, TimeOffView } from '@/types/admin';
-import { SettingsNote, SettingsSkeleton } from '../settings/shared/SettingsEditor';
+import { SettingsNote, SettingsSkeleton } from '../settings/shared/SettingsParts';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import editor from '../settings/shared/SettingsEditor.module.css';
 import styles from './RotaRequests.module.css';

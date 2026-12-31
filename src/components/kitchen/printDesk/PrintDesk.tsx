@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useContent } from '@/api/hooks';
-import { ToggleRow } from '@/components/admin/settings/shared/SettingsEditor';
+import { ToggleRow } from '@/components/admin/settings/shared/SettingsParts';
 import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
 import { Button, Chip, Icon } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';

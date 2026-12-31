@@ -1,0 +1,14 @@
+/* The admin's frame while the sign-in and the branch are checked: its colours, the sidebar's from 1024px. */
+
+.fallback {
+  min-height: 100dvh;
+  background: radial-gradient(circle at 100% 0%, var(--brand-tint) 0, transparent 420px), var(--bg);
+}
+
+@media (min-width: 1024px) {
+  .fallback {
+    background:
+      linear-gradient(90deg, var(--ink) 0 264px, transparent 264px),
+      radial-gradient(circle at 100% 0%, var(--brand-tint) 0, transparent 420px), var(--bg);
+  }
+}

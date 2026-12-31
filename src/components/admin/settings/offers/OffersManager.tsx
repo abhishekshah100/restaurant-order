@@ -21,7 +21,7 @@ import {
 } from '@/lib/adminOffers';
 import type { AutoOffer } from '@/types/promotion';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
-import { SettingsNote, SettingsSkeleton } from '../shared/SettingsEditor';
+import { SettingsNote, SettingsSkeleton } from '../shared/SettingsParts';
 import editor from '../shared/SettingsEditor.module.css';
 import styles from './OffersManager.module.css';
 

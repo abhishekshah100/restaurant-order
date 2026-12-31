@@ -2,7 +2,7 @@
 
 import type { ClientSummary } from '@/api/contracts';
 import { useContent, usePlatformPayments } from '@/api/hooks';
-import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
+import { SettingsCard } from '@/components/admin/settings/shared/SettingsParts';
 import { Button, Skeleton } from '@/components/ui';
 import { ENDING_SOON_DAYS, matchesFilter, rupees, type ClientFilter } from '@/lib/platform';
 import { RemindButton } from './RemindButton';

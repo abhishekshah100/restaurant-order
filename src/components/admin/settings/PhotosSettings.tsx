@@ -7,7 +7,7 @@ import { useUpdateBranchSettings } from '@/api/mutations';
 import { Button, Dialog } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { SettingsCard, SettingsNote, SettingsSkeleton, ToggleRow } from './shared/SettingsEditor';
+import { SettingsCard, SettingsNote, SettingsSkeleton, ToggleRow } from './shared/SettingsParts';
 import editor from './shared/SettingsEditor.module.css';
 
 /** The days a proof photo is kept when deletion is on (the server takes 30 to 3650). */

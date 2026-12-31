@@ -24,7 +24,7 @@ import {
 import type { RotaPerson, RotaShift, RotaWeekResponse, ShiftType } from '@/types/admin';
 import { OptionsList } from '../OptionsList';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { SettingsNote, SettingsSkeleton } from '../settings/shared/SettingsEditor';
+import { SettingsNote, SettingsSkeleton } from '../settings/shared/SettingsParts';
 import editor from '../settings/shared/SettingsEditor.module.css';
 import { useDuration } from './useDuration';
 import styles from './RotaPlanner.module.css';

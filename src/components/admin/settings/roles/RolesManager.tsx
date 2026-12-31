@@ -12,7 +12,7 @@ import { useToast } from '@/context/ToastContext';
 import { groupsFor, permissionNeeds, roleDraft, roleInput, type RoleDraft } from '@/lib/adminRoles';
 import type { AdminRole } from '@/types/admin';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
-import { SettingsNote, SettingsSkeleton } from '../shared/SettingsEditor';
+import { SettingsNote, SettingsSkeleton } from '../shared/SettingsParts';
 import editor from '../shared/SettingsEditor.module.css';
 import styles from './RolesManager.module.css';
 

@@ -11,7 +11,7 @@ import {
   useRemovePlatformPackage,
   useUpdatePlatformPackage,
 } from '@/api/mutations';
-import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
+import { SettingsCard } from '@/components/admin/settings/shared/SettingsParts';
 import { Banner, Button, IconButton, Input, Select, Tag } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { HISTORY_PRESETS, LIMITS, priceOf } from '@/lib/platform';

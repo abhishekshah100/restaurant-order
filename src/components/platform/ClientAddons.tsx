@@ -5,7 +5,7 @@ import type { ClientDetail } from '@/api/contracts';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, usePlatformAddons } from '@/api/hooks';
 import { useAddClientAddon, useRemoveClientAddon } from '@/api/mutations';
-import { SettingsCard } from '@/components/admin/settings/shared/SettingsEditor';
+import { SettingsCard } from '@/components/admin/settings/shared/SettingsParts';
 import { Button, Input, Select } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { rupees } from '@/lib/platform';

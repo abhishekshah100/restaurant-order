@@ -12,7 +12,8 @@ import { qrFor } from '@/lib/payments';
 import type { AtTableMethodKey } from '@/types/branch';
 import type { PaymentQr } from '@/types/branchSettings';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
-import { SettingsCard, SettingsEditor, SettingsNote } from '../shared/SettingsEditor';
+import { SettingsEditor } from '../shared/SettingsEditor';
+import { SettingsCard, SettingsNote } from '../shared/SettingsParts';
 import styles from './PaymentQrEditor.module.css';
 
 /**

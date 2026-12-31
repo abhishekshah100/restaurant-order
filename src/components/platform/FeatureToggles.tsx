@@ -2,7 +2,7 @@
 
 import type { FeatureInfo } from '@/api/contracts';
 import { useContent } from '@/api/hooks';
-import { ToggleRow } from '@/components/admin/settings/shared/SettingsEditor';
+import { ToggleRow } from '@/components/admin/settings/shared/SettingsParts';
 import { Tag } from '@/components/ui';
 import { FEATURE_GROUP_IDS, FEATURE_PARENT, inOrder, offered } from '@/lib/platform';
 import styles from './Platform.module.css';

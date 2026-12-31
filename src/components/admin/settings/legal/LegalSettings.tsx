@@ -12,7 +12,7 @@ import { Banner, Button, Tabs } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import type { LegalValues } from '@/lib/legalText';
 import { useAdminWorkspace } from '../../shell/AdminWorkspace';
-import { SettingsCard, SettingsNote, SettingsSkeleton, ToggleRow } from '../shared/SettingsEditor';
+import { SettingsCard, SettingsNote, SettingsSkeleton, ToggleRow } from '../shared/SettingsParts';
 import editor from '../shared/SettingsEditor.module.css';
 
 const DOCS: readonly LegalDoc[] = ['privacy', 'terms'];

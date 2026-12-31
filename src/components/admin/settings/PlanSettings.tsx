@@ -8,7 +8,7 @@ import { hasFeature } from '@/lib/adminPlan';
 import { PlanKeep } from './PlanKeep';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { PlanContact } from '../shell/PlanContact';
-import { SettingsCard, SettingsNote } from './shared/SettingsEditor';
+import { SettingsCard, SettingsNote } from './shared/SettingsParts';
 import editor from './shared/SettingsEditor.module.css';
 import styles from './PlanSettings.module.css';
 

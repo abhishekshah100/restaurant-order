@@ -3,7 +3,7 @@
 import { isApiError } from '@/api/client';
 import type { PlanLimit } from '@/api/contracts/platform';
 import { useContent } from '@/api/hooks';
-import { SettingsNote } from '../settings/shared/SettingsEditor';
+import { SettingsNote } from '../settings/shared/SettingsParts';
 import { useAdminWorkspace } from './AdminWorkspace';
 import { PlanContact } from './PlanContact';
 import styles from './PlanScreens.module.css';

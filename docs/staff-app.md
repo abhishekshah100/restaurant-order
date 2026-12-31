@@ -187,15 +187,16 @@ permissions (the mock) lets everything show; the server checks every action anyw
 Every `/admin/dashboard/` route renders inside
 [`AdminShell`](../src/components/admin/shell/AdminShell.tsx), mounted once by
 [`src/app/admin/dashboard/layout.tsx`](../src/app/admin/dashboard/layout.tsx) so it persists
-across page changes. Above it, [`src/app/admin/layout.tsx`](../src/app/admin/layout.tsx) (and
-the platform and dev-setup layouts) give the staff screens' copy: guest pages embed `common`
-without the `admin*`, `platform` and `devSetup` keys, so staff copy in `common` uses one of those
-prefixes (see architecture.md › Build-time prefetch).
+across page changes. Every page embeds `common` without the staff screens' words (the `admin*`,
+`platform` and `devSetup` keys); each staff layout and page adds the ones it shows with
+`<WithStaffCopy>`, so staff copy in `common` uses one of those prefixes and is listed in
+`STAFF_COPY` (see architecture.md › Build-time prefetch).
 
 ### Structure
 
-- `WorkspaceGate` = `AdminAccess` + `Workspace` (+ `SessionRenewal`). It is shared with the
-  kitchen shell.
+- [`WorkspaceGate`](../src/components/admin/shell/WorkspaceGate.tsx) = `AdminAccess` +
+  `Workspace` (+ `SessionRenewal`). It is shared with the kitchen shell, in a file of its own so
+  the kitchen's pages don't load the office menu and top bar.
 - `Workspace` resolves the selected branch from `GET /admin/branches` and its region rules from
   `GET /branches`, then provides `AdminWorkspace`. During a failed refresh of the admin's
   branches, the `GET /branches` entry stands in.
@@ -1238,7 +1239,8 @@ while there's more under the fold and it hasn't been scrolled (tap: scrolls down
   **Sales register** button downloads every tax invoice and credit note as CSV (days shown, This
   FY or Last FY).
 - **Invoices & credit notes** (`payments/invoices/`, from Payment history): the invoices and
-  credit notes issued on the days picked (31 at a time, back seven years), all or one kind. View
+  credit notes issued on the days picked (31 days at most, back seven years), all or one kind,
+  newest first, 50 at a time: under a longer list, how many are shown and **Show more**. View
   opens one exactly as issued (`InvoiceDoc`: seller with GSTIN or PAN, SAC and FSSAI, the Nepali
   date in Nepal, buyer, items, every charge); the first print is the original, later ones say
   "Copy of original – n", and each print is recorded. Backend only.
