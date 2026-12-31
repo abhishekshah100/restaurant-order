@@ -256,6 +256,8 @@ export async function adminSignIn(page: Page, branch = 'Udyog Vihar') {
   await page.goto('/admin/login/');
   await page.getByRole('button', { name: 'Use demo account' }).click();
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  // The server offers a PIN for this device first (the mock has none).
+  if (againstBackend) await page.getByRole('button', { name: 'Not now' }).click();
   await expect(page).toHaveURL(/\/admin\/select-branch\/$/);
   await chooseBranch(page, branch);
   // The address changes before the page has drawn: going elsewhere now could cut it off.

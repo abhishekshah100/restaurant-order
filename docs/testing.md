@@ -330,6 +330,9 @@ Writing specs that pass on both builds:
   report); the backend's own tests check the amounts.
 - Set times with the clock helpers, never `page.clock` alone, so the server agrees.
 
+Neither the demo run nor CI covers the server-only specs, so run them before a release. On 2026-12-31
+they found a real bug (no PDF of a sales report with sales in it) that had been there since 3 December.
+
 The six failures seen against the server on 2026-11-18 were test drift (changed labels and
 menus) and are fixed.
 

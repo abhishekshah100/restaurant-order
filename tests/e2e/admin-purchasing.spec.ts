@@ -68,7 +68,7 @@ test('a supplier, an order, a delivery and a return', async ({ page }, info) => 
   await dialog.getByRole('button', { name: 'Tomorrow' }).click();
   await expect(dialog.getByText('About ₹')).toBeVisible();
   await dialog.getByRole('button', { name: 'Save order', exact: true }).click();
-  await expect(page.getByText(/PO-\d+ saved/)).toBeVisible();
+  await expect(page.getByText(/Supplier order #\d+ saved/)).toBeVisible();
 
   // No approval by default: ready to send. Sent another way, it's to receive.
   await page.getByRole('tab', { name: 'Orders' }).click();
@@ -92,7 +92,7 @@ test('a supplier, an order, a delivery and a return', async ({ page }, info) => 
   await dialog.getByLabel(/Refused at the door/).fill('1');
   await dialog.getByRole('button', { name: 'Damaged' }).click();
   await dialog.getByRole('button', { name: 'Save delivery' }).click();
-  await expect(page.getByText(/GRN-\d+ saved/)).toBeVisible();
+  await expect(page.getByText(/Delivery #\d+ saved/)).toBeVisible();
 
   // The delivery says so; one onion goes back, expired.
   await page.getByRole('tab', { name: 'Deliveries' }).click();
@@ -104,7 +104,7 @@ test('a supplier, an order, a delivery and a return', async ({ page }, info) => 
   await dialog.getByRole('button', { name: 'One more Onion' }).click();
   await dialog.getByRole('button', { name: 'Expired' }).click();
   await dialog.getByRole('button', { name: 'Save return' }).click();
-  await expect(page.getByText(/RTN-\d+ saved/)).toBeVisible();
+  await expect(page.getByText(/Purchase return #\d+ saved/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByText(`Sent back to ${name}`)).toBeVisible();
 });

@@ -81,14 +81,27 @@
 }
 
 .heatCell {
+  position: relative;
   min-width: 0;
   aspect-ratio: 1;
   max-height: 32px;
   border: 0;
   border-radius: 4px;
-  /* Quiet cells a faint tint; the busiest the full brand colour. */
-  background: color-mix(in srgb, var(--brand-600) calc(var(--heat, 0) * 100%), var(--bg));
+  background: var(--bg);
   cursor: pointer;
+}
+
+/*
+ * Quiet cells a faint tint; the busiest the full brand colour. A see-through layer, not
+ * color-mix(): the PDF's html2canvas can't read that and the whole PDF failed.
+ */
+.heatCell::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--brand-600);
+  opacity: var(--heat, 0);
+  content: '';
 }
 
 .heatCell:focus-visible {

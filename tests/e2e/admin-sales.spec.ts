@@ -22,7 +22,9 @@ test.describe('against the server', () => {
   test("today's sales, the presets, picked days and one day from the chart", async ({ page }) => {
     test.slow();
     await scan(page, 'table=5');
+    // Two dishes: Best sellers offers its orders (by sales, by quantity) from the second.
     await addDish(page, 'starters', 'Dahi Kebab');
+    await addDish(page, 'starters', 'Hara Bhara Kebab');
     // A number of this run's own (the server limits the codes one number gets).
     await orderAtCounter(page, `98${String(Date.now()).slice(-8)}`);
 
