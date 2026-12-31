@@ -131,7 +131,7 @@ describe('markOrdersPaid', () => {
   it('marks only the listed unpaid orders as paid online', () => {
     const { orders, marked } = markOrdersPaid([unpaid, paid, other], ['A105', 'A106'], payment);
     expect(marked.map((o) => o.id)).toEqual(['A105']);
-    expect(orders[0].payment).toEqual({ method: 'online', status: 'paid', ...payment });
+    expect(orders[0]!.payment).toEqual({ method: 'online', status: 'paid', ...payment });
     // Already paid and unlisted orders are left exactly as they were.
     expect(orders[1]).toBe(paid);
     expect(orders[2]).toBe(other);

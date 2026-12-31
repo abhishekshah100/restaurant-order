@@ -142,7 +142,7 @@ export function calculateBill(
         id: p.id,
         labelKey: p.labelKey,
         vars: { rate: formatRate(p.rateBp) },
-        amountMinor: split[i],
+        amountMinor: split[i] ?? 0,
       }));
     }
     billLines.push(taxLine);

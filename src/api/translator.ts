@@ -82,7 +82,7 @@ function renderRich(text: string, tags: Record<string, TagRenderer>): ReactNode 
   let last = 0;
   for (let match = pattern.exec(text); match; match = pattern.exec(text)) {
     if (match.index > last) parts.push(text.slice(last, match.index));
-    const render = tags[match[1]];
+    const render = tags[match[1]!];
     parts.push(
       createElement(Fragment, { key: parts.length }, render ? render(match[2]) : match[2]),
     );

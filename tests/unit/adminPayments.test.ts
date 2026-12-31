@@ -134,7 +134,7 @@ describe('the ledger', () => {
     const entries = all
       .flatMap((o) => ledgerOf(o).map((t) => ({ ...t, order: o })))
       .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || b.id.localeCompare(a.id));
-    expect(entries[0].id).toBe('A101-T3');
+    expect(entries[0]!.id).toBe('A101-T3');
     expect(entries.map((e) => e.order.id)).toContain('A102');
     const by = (filters: Partial<Parameters<typeof filterEntries>[1]>) =>
       filterEntries(entries, { method: 'all', channel: 'all', query: '', ...filters }).map(
@@ -186,7 +186,7 @@ describe('to collect', () => {
     ]);
     // Two orders at table 12 (a New order): two bills, not one.
     expect(groups[3]).toMatchObject({ kind: 'table', table: 12, due: 200, paid: 100 });
-    expect(groups[3].kind === 'table' && groups[3].orders.map((o) => o.id)).toEqual(['A105']);
+    expect(groups[3]!.kind === 'table' && groups[3]!.orders.map((o) => o.id)).toEqual(['A105']);
     expect(groups[0]).toMatchObject({ request: asked });
   });
 

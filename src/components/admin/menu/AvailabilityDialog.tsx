@@ -176,7 +176,7 @@ export function AvailabilityDialog({
                 <li key={v.id} className={styles.size}>
                   <span>{v.name}</span>
                   <Switch
-                    checked={sizes[v.id]}
+                    checked={sizes[v.id] ?? false}
                     onChange={(on) => setSizes({ ...sizes, [v.id]: on })}
                     label={t('adminMenu.availability.sizeToggle', { size: v.name })}
                   />

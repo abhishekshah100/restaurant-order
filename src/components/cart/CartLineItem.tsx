@@ -44,7 +44,7 @@ export function CartLineItem({ row, discounts, variant = 'page' }: CartLineItemP
   const instructions = describeInstructions(line);
   const kept = keptNote(row);
   const most = keptAtMost(row, dish);
-  const oneEach = parts.every((p) => p.unitPrice === parts[0].unitPrice);
+  const oneEach = parts.every((p) => p.unitPrice === parts[0]?.unitPrice);
   const editable = isCustomisable(dish);
 
   return (
@@ -94,7 +94,7 @@ export function CartLineItem({ row, discounts, variant = 'page' }: CartLineItemP
         {money.format(partsTotal(parts).was)}
         {variant === 'page' && line.quantity > 1 && oneEach && (
           <span className={styles.each}>
-            {t('line.each', { price: money.format(parts[0].unitPrice) })}
+            {t('line.each', { price: money.format(parts[0]!.unitPrice) })}
           </span>
         )}
       </span>

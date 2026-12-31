@@ -65,7 +65,7 @@ describe('requests page', () => {
   it('marks someone on the way before the server confirms, keeping whoever was first', () => {
     const next = withAcknowledged(service, 'w1', 'Priya', at(6));
     expect(next.requests[0]).toMatchObject({ acknowledgedBy: 'Priya', acknowledgedAt: at(6) });
-    expect(withAcknowledged(service, 'b1', 'Priya', at(6)).requests[1].acknowledgedBy).toBe(
+    expect(withAcknowledged(service, 'b1', 'Priya', at(6)).requests[1]!.acknowledgedBy).toBe(
       'Abhishek Saha',
     );
   });

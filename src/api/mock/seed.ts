@@ -124,7 +124,7 @@ export function querySeed(
     const gone = new Set(removed);
     return [
       ...base.filter((b) => !gone.has(b.id)).map((b) => saved[b.id] ?? b),
-      ...added.flatMap((a) => (saved[a.id] && !gone.has(a.id) ? [saved[a.id]] : [])),
+      ...added.flatMap((a) => (saved[a.id] && !gone.has(a.id) ? [saved[a.id]!] : [])),
     ];
   };
   const branches = async () => {

@@ -71,7 +71,7 @@ export function PickupTimeFields({
           id="pickup-slot"
           icon="clock"
           label={t('details.pickup.slotLabel')}
-          value={(slot ?? slots[0]).toISOString()}
+          value={(slot ?? slots[0]!).toISOString()}
           onChange={(event) => onChange(event.target.value)}
         >
           {slots.map((s) => (

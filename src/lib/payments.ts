@@ -51,7 +51,7 @@ export function pickMethod<T extends { id: PaymentMethodId }>(
   options: readonly T[],
   chosen: PaymentMethodId | null,
 ): PaymentMethodId {
-  return options.find((o) => o.id === chosen)?.id ?? options[0].id;
+  return options.find((o) => o.id === chosen)?.id ?? options[0]!.id;
 }
 
 /** What the guest does while a payment is processing (an in-person payment never processes). */

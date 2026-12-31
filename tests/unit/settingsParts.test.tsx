@@ -151,7 +151,7 @@ describe('the parts Find a setting links to', () => {
   };
 
   it.each(parts)('$at is on $path', async ({ path, at }) => {
-    const page = PAGES[PATHS[path.split('/').filter(Boolean).at(-1)!]];
+    const page = PAGES[PATHS[path.split('/').filter(Boolean).at(-1)!]!];
     expect(page, `a page to look for ${at} on`).toBeDefined();
     const Page = page!;
     ask(at);

@@ -51,13 +51,13 @@ const order = (id: string, rounds: OrderRound[]): Order => ({
   customerName: 'Guest',
   placedBy: 'other',
   sessionId: 's1',
-  placedAt: rounds[0].placedAt,
+  placedAt: rounds[0]!.placedAt,
   status: 'received',
   items: rounds.flatMap((r) => r.items),
   itemTotal: 0,
   total: 0,
   payment: { method: 'counter', status: 'unpaid' },
-  timeline: rounds[0].timeline,
+  timeline: rounds[0]!.timeline,
   rounds,
 });
 
@@ -123,10 +123,10 @@ describe('kitchen outbox', () => {
       ],
       'b1',
     );
-    expect(shown[0].rounds?.[0].status).toBe('ready');
-    expect(shown[0].rounds?.[0].items.map((i) => i.plated)).toEqual([undefined, true]);
+    expect(shown[0]!.rounds?.[0]!.status).toBe('ready');
+    expect(shown[0]!.rounds?.[0]!.items.map((i) => i.plated)).toEqual([undefined, true]);
     // The server's orders are left as they were.
-    expect(orders[0].rounds?.[0].status).toBe('received');
+    expect(orders[0]!.rounds?.[0]!.status).toBe('received');
   });
 
   it('reads back only well-formed taps', () => {

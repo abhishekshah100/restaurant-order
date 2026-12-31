@@ -125,15 +125,15 @@ describe('display helpers', () => {
 
   it('names the size only when it is not the default', () => {
     const [tikka, pasta, latte] = byId('A104').items;
-    expect(itemLabel(tikka, menu)).toBe('1 × Paneer Tikka (Full)');
-    expect(itemLabel(pasta, menu)).toBe('1 × Truffle Mushroom Pasta');
-    expect(itemLabel(latte, menu)).toBe('2 × Iced Hazelnut Latte');
+    expect(itemLabel(tikka!, menu)).toBe('1 × Paneer Tikka (Full)');
+    expect(itemLabel(pasta!, menu)).toBe('1 × Truffle Mushroom Pasta');
+    expect(itemLabel(latte!, menu)).toBe('2 × Iced Hazelnut Latte');
   });
 
   it('derives item status from the order when the kitchen has not set one', () => {
     const rohan = byId('A101');
-    expect(itemStatus(rohan.items[0], rohan)).toBe('preparing');
-    expect(itemStatus(byId('A104').items[1], byId('A104'))).toBe('queued');
+    expect(itemStatus(rohan.items[0]!, rohan)).toBe('preparing');
+    expect(itemStatus(byId('A104').items[1]!, byId('A104'))).toBe('queued');
   });
 
   it('keys payment and totals', () => {

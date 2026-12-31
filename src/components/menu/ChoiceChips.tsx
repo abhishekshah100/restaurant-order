@@ -18,7 +18,7 @@ export interface ChoiceChipsProps {
 export function ChoiceChips({ id, labelledBy, choices, value, onChange, icons }: ChoiceChipsProps) {
   const move = (from: number, delta: number) => {
     const next = (from + delta + choices.length) % choices.length;
-    onChange(choices[next]);
+    onChange(choices[next]!);
     document.getElementById(`${id}-${next}`)?.focus();
   };
   const onKeyDown = (index: number) => (event: KeyboardEvent<HTMLButtonElement>) => {

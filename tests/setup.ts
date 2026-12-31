@@ -14,7 +14,7 @@ async function staticApi(input: RequestInfo | URL): Promise<Response> {
   const match = /^\/api\/(.+\.json)$/.exec(url);
   if (!match) return new Response(null, { status: 404 });
   try {
-    const body = await readFile(path.join(process.cwd(), 'public', 'api', match[1]), 'utf8');
+    const body = await readFile(path.join(process.cwd(), 'public', 'api', match[1]!), 'utf8');
     return new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
   } catch {
     return new Response(null, { status: 404 });

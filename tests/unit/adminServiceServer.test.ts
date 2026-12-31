@@ -422,7 +422,7 @@ describe('GET /admin/branches/:branchId/tables/:table (mock)', () => {
       seatedAt: older.placedAt,
     });
     expect(body.orders.map((o) => o.id)).toEqual([newer.id, older.id]);
-    expect(body.orders[0].items[0]).toMatchObject({ dishSlug: 'dahi-kebab', quantity: 2 });
+    expect(body.orders[0]!.items[0]).toMatchObject({ dishSlug: 'dahi-kebab', quantity: 2 });
     expect(body.requests.map((r) => r.id)).toEqual([request.id]);
   });
 
@@ -452,7 +452,7 @@ describe('Orders a waiter takes at the table (mock)', () => {
       payment: { method: 'counter', status: 'unpaid' },
     });
     expect(order.sessionId).toBeUndefined();
-    expect(order.timeline[0].note).toBe(`Taken by ${DEMO_ADMIN.name}`);
+    expect(order.timeline[0]!.note).toBe(`Taken by ${DEMO_ADMIN.name}`);
     // Priced by the server: the item total plus GST.
     expect(order.total).toBeGreaterThan(order.itemTotal);
 
@@ -484,7 +484,7 @@ describe('Orders a waiter takes at the table (mock)', () => {
       [2, 'received'],
     ]);
     expect(order.rounds?.[1]).toMatchObject({ kitchenNote: 'With the mains' });
-    expect(order.rounds?.[1].timeline[0].note).toBe(`Taken by ${DEMO_ADMIN.name}`);
+    expect(order.rounds?.[1]!.timeline[0]!.note).toBe(`Taken by ${DEMO_ADMIN.name}`);
     expect(order.total).toBeGreaterThan(placed.total);
     expect(order.payment).toMatchObject({ method: 'counter', status: 'unpaid' });
 
@@ -674,18 +674,18 @@ describe('Changing an order and paying at any time (mock)', () => {
   it('keeps the price a dish was ordered at when its round is changed (ADR-124)', async () => {
     const placed = await place(await guest('blr-indiranagar', { mode: 'dineIn', table: 5 }));
     const [was] = placed.items;
-    const price = was.unitPrice + 30;
+    const price = was!.unitPrice + 30;
     const raised = await call(
       'PATCH',
       'admin/branches/blr-indiranagar/menu/prices',
-      { prices: [{ dish: was.dishSlug, was: was.unitPrice, price }] },
+      { prices: [{ dish: was!.dishSlug, was: was!.unitPrice, price }] },
       admin,
     );
     expect(raised.status).toBe(200);
-    const more = linesOf('blr-indiranagar', was.dishSlug, was.quantity + 1);
+    const more = linesOf('blr-indiranagar', was!.dishSlug, was!.quantity + 1);
     const { order } = (await change(placed.id, 1, { lines: more })).body as OrderChangeResponse;
     expect(order.items.map((i) => [i.quantity, i.unitPrice])).toEqual([
-      [was.quantity, was.unitPrice],
+      [was!.quantity, was!.unitPrice],
       [1, price],
     ]);
   });
@@ -694,18 +694,18 @@ describe('Changing an order and paying at any time (mock)', () => {
     const atFive = await guest('blr-indiranagar', { mode: 'dineIn', table: 5 });
     const placed = await place(atFive);
     const [was] = placed.items;
-    const lines = (quantity: number) => linesOf('blr-indiranagar', was.dishSlug, quantity);
+    const lines = (quantity: number) => linesOf('blr-indiranagar', was!.dishSlug, quantity);
     await call(
       'PATCH',
-      `admin/branches/blr-indiranagar/menu/dishes/${was.dishSlug}/availability`,
+      `admin/branches/blr-indiranagar/menu/dishes/${was!.dishSlug}/availability`,
       { availability: { status: 'sold-out' } },
       admin,
     );
-    const kept = await change(placed.id, 1, { lines: lines(was.quantity) });
+    const kept = await change(placed.id, 1, { lines: lines(was!.quantity) });
     expect((kept.body as OrderChangeResponse).order.total).toBe(placed.total);
-    expect(await change(placed.id, 1, { lines: lines(was.quantity + 1) })).toMatchObject({
+    expect(await change(placed.id, 1, { lines: lines(was!.quantity + 1) })).toMatchObject({
       status: 422,
-      body: { error: 'item_unavailable', items: [was.name] },
+      body: { error: 'item_unavailable', items: [was!.name] },
     });
   });
 
@@ -752,7 +752,7 @@ describe('Changing an order and paying at any time (mock)', () => {
     });
     expect(res.status).toBe(200);
     const { order, refunded } = res.body as OrderChangeResponse;
-    expect(order.items[0].quantity).toBe(1);
+    expect(order.items[0]!.quantity).toBe(1);
     expect(order.total).toBeLessThan(placed.total);
     expect(order.rounds?.[0]).toMatchObject({ kitchenNote: 'One less, please' });
     expect(refunded).toBe(0);
@@ -1052,7 +1052,7 @@ describe('POST /admin/branches/:branchId/tables/:table/free (mock)', () => {
     });
     const plan = (await call('GET', 'admin/branches/blr-indiranagar/tables', undefined, admin))
       .body as FloorPlanResponse;
-    expect(plan.floors[0].tables.find((t) => t.table === 5)).toMatchObject({
+    expect(plan.floors[0]!.tables.find((t) => t.table === 5)).toMatchObject({
       status: 'cleaning',
       freed: true,
     });

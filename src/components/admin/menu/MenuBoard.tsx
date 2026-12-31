@@ -391,7 +391,7 @@ export function MenuBoard() {
                       icon: 'sort',
                       title: t('adminMenu.moreItems.reorder.title'),
                       body: t('adminMenu.moreItems.reorder.bodySimple'),
-                      onSelect: () => startReorder(menu.categories[0].id),
+                      onSelect: () => startReorder(menu.categories[0]!.id),
                     }
                   : {
                       key: 'reorder',
@@ -420,7 +420,7 @@ export function MenuBoard() {
           <DishEditor
             menu={menu}
             dish={open.dish}
-            category={category === 'all' ? menu.categories[0].id : category}
+            category={category === 'all' ? menu.categories[0]!.id : category}
             onClose={() => setOpen(null)}
           />
         )}

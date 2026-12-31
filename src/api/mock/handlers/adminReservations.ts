@@ -145,7 +145,7 @@ async function bookingFields(ctx: MockContext, branch: Branch, body: unknown, ex
   }
   const note = typeof raw.note === 'string' ? raw.note.trim() : '';
   return {
-    table: numbers[0],
+    table: numbers[0]!,
     tables: numbers,
     guestName: String(raw.guestName).trim(),
     ...(typeof raw.phone === 'string' ? { phone: raw.phone } : {}),

@@ -64,7 +64,7 @@ export function SortMenu({
       setActive((i) => (i - 1 + options.length) % options.length);
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      choose(options[active]);
+      choose(options[active]!);
     } else if (e.key === 'Escape' || e.key === 'Tab') {
       e.preventDefault();
       close();

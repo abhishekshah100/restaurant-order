@@ -184,9 +184,9 @@ export function describeInMenu(
   lines: readonly CartLine[],
   labels: CartLineLabels,
 ): string | undefined {
-  if (lines.length === 0) return undefined;
-  if (lines.length > 1) return labels.versions(lines.length);
   const [line] = lines;
+  if (!line) return undefined;
+  if (lines.length > 1) return labels.versions(lines.length);
   const variant = shortVariant(dish, line);
   const options = optionLabels(dish, line, labels).length + line.removals.length;
   const addOns = line.addOnIds.length;

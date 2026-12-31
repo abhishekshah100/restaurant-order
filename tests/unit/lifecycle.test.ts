@@ -74,7 +74,7 @@ describe('changeWindow', () => {
   it("doesn't apply to cancelled orders or the drawn history (no rounds)", () => {
     expect(changeWindow(order({ status: 'cancelled' }), PLACED)).toBeNull();
     const [drawn] = testOrderHistory().history;
-    expect(changeWindow(drawn, PLACED)).toBeNull();
+    expect(changeWindow(drawn!, PLACED)).toBeNull();
   });
 });
 
@@ -170,11 +170,11 @@ describe('reorderLines', () => {
 
   it('finds the size by name when only that was recorded, and defaults the rest', () => {
     const { lines } = reorderLines(byId('A033').items, testMenu());
-    expect(lines[0].config).toMatchObject({ variantId: 'full', options: { spice: 'Mild' } });
+    expect(lines[0]!.config).toMatchObject({ variantId: 'full', options: { spice: 'Mild' } });
   });
 
   it("skips what can't be ordered now, by name", () => {
-    const [chai] = byId('A097').items;
+    const chai = byId('A097').items[0]!;
     const items = [
       chai,
       { ...chai, dishSlug: 'wild-mushroom-risotto', name: 'Wild Mushroom Risotto' },
@@ -184,7 +184,7 @@ describe('reorderLines', () => {
     const { lines, skipped } = reorderLines(items, testMenu('ktm-thamel'));
     expect(lines.map((l) => l.dish.slug)).toEqual(['masala-chai']);
     // At today's menu prices, in this branch's currency.
-    expect(lines[0].dish.price).toBe(160);
+    expect(lines[0]!.dish.price).toBe(160);
     expect(skipped).toEqual(['Wild Mushroom Risotto', 'Chicken Malai Tikka', 'Mystery Dish']);
     // Changing the round they're on: what sold out since can stay.
     const change = reorderLines(items, testMenu('ktm-thamel'), { ordered: true });

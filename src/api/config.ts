@@ -25,7 +25,7 @@ export const isMockApi = () => process.env.NEXT_PUBLIC_API_MOCK !== 'false';
  */
 export function mockLatencyRange(): [number, number] {
   const raw = process.env.NEXT_PUBLIC_API_MOCK_LATENCY_MS ?? '200-400';
-  const [min, max = min] = raw.split('-').map((n) => Math.max(0, Number(n) || 0));
+  const [min = 0, max = min] = raw.split('-').map((n) => Math.max(0, Number(n) || 0));
   return [min, Math.max(min, max)];
 }
 

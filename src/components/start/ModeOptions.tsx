@@ -83,6 +83,7 @@ export function ModeOptions({
     event.preventDefault();
     const index = value ? choosable.indexOf(value) : -1;
     const next = choosable[(index + step + choosable.length) % choosable.length];
+    if (!next) return;
     onChange(next);
     groupRef.current?.querySelector<HTMLButtonElement>(`[data-mode="${next}"]`)?.focus();
   };

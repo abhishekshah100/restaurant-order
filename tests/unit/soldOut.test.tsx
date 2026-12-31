@@ -138,12 +138,12 @@ describe('several at once', () => {
   it('marks a station’s dishes together, any left out, with one Undo', async () => {
     const dialog = open();
     const [out, ...rest] = starters;
-    fireEvent.click(dialog.getByRole('checkbox', { name: new RegExp(out.name) }));
+    fireEvent.click(dialog.getByRole('checkbox', { name: new RegExp(out!.name) }));
     fireEvent.click(dialog.getByRole('button', { name: `Mark ${rest.length} sold out` }));
     expect(screen.queryByRole('dialog')).toBeNull();
     const message = await said(`${rest.length} dishes are sold out`);
     expect(sent.map((s) => s.slug).sort()).toEqual(rest.map((d) => d.slug).sort());
-    expect(isOn(out.name)).toBe(true);
+    expect(isOn(out!.name)).toBe(true);
     expect(rest.some((d) => isOn(d.name))).toBe(false);
     fireEvent.click(message.getByRole('button', { name: 'Undo' }));
     await said(`${rest.length} dishes are back as they were`);
@@ -178,14 +178,14 @@ describe('several at once', () => {
   });
 
   it('names a dish the server refused, and shows it as it was', async () => {
-    refused.add(starters[1].slug);
+    refused.add(starters[1]!.slug);
     const dialog = open();
     fireEvent.click(dialog.getByRole('button', { name: `Mark ${starters.length} sold out` }));
     await said(
-      `${starters.length - 1} dishes are sold out. Couldn't change: ${starters[1].name}. Try again.`,
+      `${starters.length - 1} dishes are sold out. Couldn't change: ${starters[1]!.name}. Try again.`,
     );
-    expect(isOn(starters[1].name)).toBe(true);
-    expect(isOn(starters[0].name)).toBe(false);
+    expect(isOn(starters[1]!.name)).toBe(true);
+    expect(isOn(starters[0]!.name)).toBe(false);
   });
 });
 
@@ -203,8 +203,8 @@ describe('Mark sold out on the home', () => {
   it('marks the dish tapped and closes', () => {
     fireEvent.click(button('Mark Dahi Kebab sold out'));
     expect(onClose).toHaveBeenCalled();
-    expect(onChange.mock.calls[0][0].map((d: { slug: string }) => d.slug)).toEqual(['dahi-kebab']);
-    expect(onChange.mock.calls[0][1]).toEqual({ status: 'sold-out' });
+    expect(onChange.mock.calls[0]![0].map((d: { slug: string }) => d.slug)).toEqual(['dahi-kebab']);
+    expect(onChange.mock.calls[0]![1]).toEqual({ status: 'sold-out' });
   });
 
   it('marks all a search finds together', async () => {
@@ -214,7 +214,7 @@ describe('Mark sold out on the home', () => {
     fireEvent.click(button(`Mark ${found.length} sold out`));
     await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(found.length));
     fireEvent.click(button(`Mark ${found.length} sold out`));
-    expect(onChange.mock.calls[0][0]).toHaveLength(found.length);
+    expect(onChange.mock.calls[0]![0]).toHaveLength(found.length);
     expect(onClose).toHaveBeenCalled();
   });
 });

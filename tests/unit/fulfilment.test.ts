@@ -116,8 +116,8 @@ describe('pickup slots (branch time zone)', () => {
     const { asap, slots } = pickupOptions(nepal, now);
     const clock = createClock(nepal);
     expect(asap && clock.time(asap)).toBe('7:40 PM');
-    expect(clock.time(slots[0])).toBe('7:45 PM');
-    expect(clock.time(slots[slots.length - 1])).toBe('10:00 PM');
+    expect(clock.time(slots[0]!)).toBe('7:45 PM');
+    expect(clock.time(slots[slots.length - 1]!)).toBe('10:00 PM');
     expect(isPickupSlot(nepal, now, '2026-10-03T19:45:00+05:45')).toBe(true);
     expect(isPickupSlot(nepal, now, '2026-10-03T19:50:00+05:45')).toBe(false);
   });
@@ -127,14 +127,14 @@ describe('pickup slots (branch time zone)', () => {
     const { asap, slots } = pickupOptions(india, now);
     const clock = createClock(india);
     expect(asap && clock.time(asap)).toBe('7:20 PM');
-    expect(clock.time(slots[0])).toBe('7:30 PM');
-    expect(clock.time(slots[slots.length - 1])).toBe('9:00 PM');
+    expect(clock.time(slots[0]!)).toBe('7:30 PM');
+    expect(clock.time(slots[slots.length - 1]!)).toBe('9:00 PM');
   });
 
   it('before opening: no ASAP, slots from opening plus the prep time; after closing: none', () => {
     const early = pickupOptions(india, new Date('2026-10-03T03:30:00Z')); // 9:00 AM IST
     expect(early.asap).toBeNull();
-    expect(createClock(india).time(early.slots[0])).toBe('11:30 AM');
+    expect(createClock(india).time(early.slots[0]!)).toBe('11:30 AM');
     const late = pickupOptions(india, new Date('2026-10-03T16:30:00Z')); // 10:00 PM IST
     expect(late).toEqual({ asap: null, slots: [] });
   });
@@ -157,7 +157,7 @@ describe('pickup slots (branch time zone)', () => {
     // Saturday 3 Oct, 4:00 PM IST: in the break.
     const { asap, slots } = pickupOptions(split, new Date('2026-10-03T10:30:00Z'));
     expect(asap).toBeNull();
-    expect(clock.time(slots[0])).toBe('7:30 PM');
+    expect(clock.time(slots[0]!)).toBe('7:30 PM');
     expect(slots.every((s) => s.getTime() >= Date.parse('2026-10-03T14:00:00Z'))).toBe(true);
   });
 
@@ -170,7 +170,7 @@ describe('pickup slots (branch time zone)', () => {
     // Saturday 1:00 PM IST: the dining room is open, takeaway isn't yet.
     const { asap, slots } = pickupOptions(branch, new Date('2026-10-03T07:30:00Z'));
     expect(asap).toBeNull();
-    expect(createClock(india).time(slots[0])).toBe('6:30 PM');
+    expect(createClock(india).time(slots[0]!)).toBe('6:30 PM');
   });
 });
 

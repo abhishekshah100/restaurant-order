@@ -158,7 +158,7 @@ describe('the booking form', () => {
     book();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(saved).toHaveLength(1);
-    expect(saved[0].body).toMatchObject({ at: at('19:30'), partySize: 4, tables: [2] });
+    expect(saved[0]!.body).toMatchObject({ at: at('19:30'), partySize: 4, tables: [2] });
     expect(toasts[0]).toMatch(/^Table 2 booked for/);
   });
 
@@ -239,7 +239,7 @@ describe('the booking form', () => {
     expect(screen.queryByText(said)).toBeNull();
     book();
     await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0].body.tables).toEqual([3]);
+    expect(saved[0]!.body.tables).toEqual([3]);
   });
 
   it('says when no free table fits, and while the tables are still being read', () => {

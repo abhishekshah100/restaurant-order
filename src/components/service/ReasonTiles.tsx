@@ -22,6 +22,7 @@ export function ReasonTiles({ value, onChange, idPrefix }: ReasonTilesProps) {
     if (!delta) return;
     event.preventDefault();
     const next = WAITER_REASONS[(from + delta + WAITER_REASONS.length) % WAITER_REASONS.length];
+    if (!next) return;
     onChange(next.id);
     document.getElementById(`${idPrefix}-${next.id}`)?.focus();
   };

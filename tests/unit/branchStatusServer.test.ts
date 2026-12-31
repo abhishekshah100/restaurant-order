@@ -43,7 +43,7 @@ const guestBranch = async () =>
   ((await call('GET', 'branches')).body as Branch[]).find((b) => b.id === 'blr-indiranagar');
 const adminBranch = async () =>
   ((await call('GET', 'admin/branches', undefined, admin)).body as { branches: AdminBranch[] })
-    .branches[0];
+    .branches[0]!;
 
 const kebab = testMenu('blr-indiranagar').getDish('dahi-kebab') as Dish;
 const lines = () => {

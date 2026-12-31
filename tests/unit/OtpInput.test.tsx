@@ -40,7 +40,7 @@ describe('OtpInput', () => {
     const onComplete = vi.fn();
     const user = userEvent.setup();
     render(<Controlled onComplete={onComplete} />);
-    await user.click(boxes()[0]);
+    await user.click(boxes()[0]!);
     await user.keyboard('1234');
     expect(boxes()[4]).toHaveFocus();
     await user.keyboard('56');
@@ -51,7 +51,7 @@ describe('OtpInput', () => {
   it('ignores non-digits', async () => {
     const user = userEvent.setup();
     render(<Controlled />);
-    await user.click(boxes()[0]);
+    await user.click(boxes()[0]!);
     await user.keyboard('a1b2');
     expect(screen.getByTestId('value')).toHaveTextContent('12');
   });
@@ -60,7 +60,7 @@ describe('OtpInput', () => {
     const onComplete = vi.fn();
     const user = userEvent.setup();
     render(<Controlled onComplete={onComplete} />);
-    await user.click(boxes()[0]);
+    await user.click(boxes()[0]!);
     await user.paste('123 456');
     expect(screen.getByTestId('value')).toHaveTextContent('123456');
     expect(boxes().map((b) => (b as HTMLInputElement).value)).toEqual([
@@ -77,20 +77,20 @@ describe('OtpInput', () => {
   it('handles SMS autofill of the whole code into the first box', () => {
     render(<Controlled />);
     // Autofill sets the whole value at once on the first box.
-    fireEvent.change(boxes()[0], { target: { value: '654321' } });
+    fireEvent.change(boxes()[0]!, { target: { value: '654321' } });
     expect(screen.getByTestId('value')).toHaveTextContent('654321');
   });
 
   it('replaces an existing code when a full code is autofilled again', () => {
     render(<Controlled initial="111111" />);
-    fireEvent.change(boxes()[0], { target: { value: '123456' } });
+    fireEvent.change(boxes()[0]!, { target: { value: '123456' } });
     expect(screen.getByTestId('value')).toHaveTextContent('123456');
   });
 
   it('Backspace clears and steps back', async () => {
     const user = userEvent.setup();
     render(<Controlled initial="123" />);
-    await user.click(boxes()[3]);
+    await user.click(boxes()[3]!);
     expect(boxes()[3]).toHaveFocus();
     await user.keyboard('{Backspace}');
     expect(screen.getByTestId('value')).toHaveTextContent('12');
@@ -100,14 +100,14 @@ describe('OtpInput', () => {
   it('keeps entry contiguous: clicking a later empty box focuses the next empty one', async () => {
     const user = userEvent.setup();
     render(<Controlled initial="1" />);
-    await user.click(boxes()[5]);
+    await user.click(boxes()[5]!);
     expect(boxes()[1]).toHaveFocus();
   });
 
   it('moves with arrow keys', async () => {
     const user = userEvent.setup();
     render(<Controlled initial="123" />);
-    await user.click(boxes()[2]);
+    await user.click(boxes()[2]!);
     await user.keyboard('{ArrowLeft}');
     expect(boxes()[1]).toHaveFocus();
     await user.keyboard('{ArrowRight}');

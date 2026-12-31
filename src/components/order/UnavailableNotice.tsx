@@ -14,7 +14,7 @@ export function UnavailableNotice({ order, className }: { order: Order; classNam
   if (names.length === 0 || order.status === 'cancelled') return null;
   const dishes =
     names.length === 1
-      ? names[0]
+      ? names[0]!
       : `${names.slice(0, -1).join(', ')}${t('unavailable.and')}${names.at(-1)}`;
   return (
     <Banner tone="warn" icon="alert" className={className}>

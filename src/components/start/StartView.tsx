@@ -87,7 +87,7 @@ export function StartView() {
     pickedBranch ??
     visit.choice.branchId ??
     session?.branchId ??
-    (branches.length === 1 ? branches[0].id : null);
+    (branches.length === 1 ? (branches[0]?.id ?? null) : null);
   const branch = branches.find((b) => b.id === branchId) ?? null;
   // The chosen outlet's own photo; none: the brand alone (never another restaurant's food).
   const photo = branch?.image ?? null;

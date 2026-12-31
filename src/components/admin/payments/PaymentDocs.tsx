@@ -117,7 +117,7 @@ export function BillDoc({ orders, copy }: { orders: Order[]; copy?: number }) {
   const title = titleKey ? service(`region.taxInvoice.${titleKey}`) : billTitle;
   const creditNotes = invoices?.flatMap((i) => i.creditNotes ?? []) ?? [];
   const buyer = invoice?.buyer.business ? invoice.buyer : undefined;
-  const first = orders[0];
+  const first = orders[0]!;
   const guests = [...new Set(orders.map((o) => o.customerName))].join(', ');
   const now = new Date();
 

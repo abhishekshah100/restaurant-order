@@ -49,7 +49,7 @@ export function DepositDialog({
   const amountText = typed ?? (asked > 0 ? String(asked) : '');
   const methods = region.payments.atTable;
   const [method, setMethod] = useState<AtTableMethodKey>(
-    methods.includes('cash') ? 'cash' : methods[0],
+    methods.includes('cash') ? 'cash' : methods[0]!,
   );
   const amount = parseAmount(amountText);
   const photos = method === 'cash' ? [] : proofs.keysOf(PROOF_ROW);

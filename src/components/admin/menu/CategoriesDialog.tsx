@@ -380,7 +380,7 @@ export function CategoriesDialog({ menu, onClose }: { menu: MenuCatalog; onClose
           {/* No categories yet (a new branch): nothing to keep or delete, so no note. */}
           {rows.length === 0 ? null : simple ? (
             <p className={styles.note}>
-              {t('adminMenu.categoriesDialog.simpleNote', { name: rows[0].name })}
+              {t('adminMenu.categoriesDialog.simpleNote', { name: rows[0]!.name })}
             </p>
           ) : (
             <p className={styles.note}>{t('adminMenu.categoriesDialog.toSimple')}</p>

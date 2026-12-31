@@ -534,11 +534,11 @@ export function tableChoices(
 /** Every number of seats `size` of the tables can have between them. */
 function seatSums(tables: readonly TableChoice[], size: number): Set<number> {
   const sums = Array.from({ length: size + 1 }, () => new Set<number>());
-  sums[0].add(0);
+  sums[0]!.add(0);
   for (const { seats } of tables) {
-    for (let n = size; n > 0; n--) for (const sum of sums[n - 1]) sums[n].add(sum + seats);
+    for (let n = size; n > 0; n--) for (const sum of sums[n - 1]!) sums[n]!.add(sum + seats);
   }
-  return sums[size];
+  return sums[size]!;
 }
 
 /**
@@ -552,20 +552,20 @@ function closestTables(tables: readonly TableChoice[], size: number, seats: numb
   inOrder.forEach((first, i) => {
     // The sets that start with this table, by how many tables, then seats, they have.
     const sets = Array.from({ length: size + 1 }, () => new Map<number, number[]>());
-    sets[1].set(first.seats, [first.table]);
+    sets[1]!.set(first.seats, [first.table]);
     for (const next of inOrder.slice(i)) {
       const reach = next.table - first.table;
       if (reach >= spread) return;
       if (next !== first) {
         for (let n = size - 1; n > 0; n--) {
-          for (const [sum, set] of sets[n]) {
+          for (const [sum, set] of sets[n]!) {
             const more = sum + next.seats;
-            if (more <= seats && !sets[n + 1].has(more))
-              sets[n + 1].set(more, [...set, next.table]);
+            if (more <= seats && !sets[n + 1]!.has(more))
+              sets[n + 1]!.set(more, [...set, next.table]);
           }
         }
       }
-      const found = sets[size].get(seats);
+      const found = sets[size]!.get(seats);
       if (found) {
         best = found;
         spread = reach;
@@ -593,14 +593,14 @@ export function suggestTables(
     const bySize = [...free].sort((a, b) => b.seats - a.seats);
     let fewest = 0;
     for (let sum = 0; fewest < bySize.length && sum < partySize; fewest++) {
-      sum += bySize[fewest].seats;
+      sum += bySize[fewest]!.seats;
     }
     const fits = bySize.slice(0, fewest).reduce((sum, c) => sum + c.seats, 0) >= partySize;
     if (!fits || fewest === 0 || fewest > MAX_TABLES) continue;
     if (best && fewest > best.tables.length) continue;
     const seats = Math.min(...[...seatSums(free, fewest)].filter((sum) => sum >= partySize));
     const tables = closestTables(free, fewest, seats);
-    const spread = tables[tables.length - 1] - tables[0];
+    const spread = tables[tables.length - 1]! - tables[0]!;
     const better =
       !best ||
       tables.length < best.tables.length ||

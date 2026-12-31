@@ -379,11 +379,11 @@ describe('tax and service charge', () => {
 
     const next = withTax(india, {
       ...tax,
-      lines: [{ ...tax.lines[0], rateBp: 1800 }],
+      lines: [{ ...tax.lines[0]!, rateBp: 1800 }],
       serviceChargeBp: 1000,
       roundTotal: false,
     });
-    expect(next.tax.lines[0].splitInto?.map((p) => p.rateBp)).toEqual([900, 900]);
+    expect(next.tax.lines[0]!.splitInto?.map((p) => p.rateBp)).toEqual([900, 900]);
     expect(next.tax.serviceCharge).toEqual({ labelKey: 'serviceCharge', rateBp: 1000 });
     expect(next.tax.rounding).toEqual({ unit: 1, showRoundOff: false });
     const bill = calculateBill([{ unitPrice: 1000, quantity: 1 }], next);
@@ -405,7 +405,7 @@ describe('tax and service charge', () => {
   it('refuses rates out of range and a different set of taxes', () => {
     const tax = { ...taxOf(nepal), taxId: '601234567' };
     expect(taxErrors(tax, tax)).toEqual([]);
-    expect(taxErrors({ ...tax, lines: [{ ...tax.lines[0], rateBp: 6000 }] }, tax)).toEqual([
+    expect(taxErrors({ ...tax, lines: [{ ...tax.lines[0]!, rateBp: 6000 }] }, tax)).toEqual([
       'taxRate',
     ]);
     expect(taxErrors({ ...tax, serviceChargeBp: 0 }, tax)).toEqual(['serviceRate']);
@@ -496,9 +496,13 @@ describe('delivery zones and pickup', () => {
   it('refuses an area in two zones, a missing name and delivery on without zones', () => {
     const delivery = settingsOf(india).delivery;
     expect(deliveryErrors(delivery)).toEqual([]);
-    const [near, mid] = delivery.zones;
+    const near = delivery.zones[0]!;
+    const mid = delivery.zones[1]!;
     expect(
-      deliveryErrors({ ...delivery, zones: [near, { ...mid, areas: [...mid.areas, ' domlur '] }] }),
+      deliveryErrors({
+        ...delivery,
+        zones: [near, { ...mid, areas: [...mid.areas, ' domlur '] }],
+      }),
     ).toContain('areaTaken');
     expect(deliveryErrors({ ...delivery, zones: [{ ...near, name: '' }] })).toContain('zoneName');
     expect(deliveryErrors({ ...delivery, zones: [] })).toEqual(['noZones']);

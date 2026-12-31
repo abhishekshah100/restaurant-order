@@ -236,7 +236,7 @@ const STEPS = [
 function dishAt(menu: MenuCatalog, category: CategoryId, index: number): Dish {
   const list = menu.dishesIn(category);
   const from = list.length > 0 ? list : menu.dishes;
-  return from[index % from.length];
+  return from[index % from.length]!;
 }
 
 function demoOrder(demo: DemoOrder, branch: Branch, menu: MenuCatalog, now: number): Order {

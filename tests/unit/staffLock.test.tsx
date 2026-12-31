@@ -93,7 +93,7 @@ describe('the people on one device', () => {
     lockOn('Hari', '/admin/dashboard/payments/', 'ktm-patan');
     expect(names()).toEqual(['Hari', 'Sita']);
 
-    const sita = lockedStaff()[1];
+    const sita = lockedStaff()[1]!;
     expect(sita).toMatchObject({ path: '/admin/dashboard/tables/?table=5', branch: 'ktm-thamel' });
     const opening = vi.fn(() => expect(adminSession()).toBeNull());
     await unlockStaff(sita, '4826', opening);
@@ -135,9 +135,9 @@ describe('telling the server', () => {
     api.lockAdminSession.mockRejectedValueOnce(refusal(0));
     lockOn('Sita', '/admin/dashboard/');
     await act(async () => undefined);
-    expect(lockedStaff()[0].pending).toBe(true);
+    expect(lockedStaff()[0]!.pending).toBe(true);
     sendPendingLocks(lockedStaff());
-    await waitFor(() => expect(lockedStaff()[0].pending).toBe(false));
+    await waitFor(() => expect(lockedStaff()[0]!.pending).toBe(false));
     sendPendingLocks(lockedStaff());
     expect(api.lockAdminSession).toHaveBeenCalledTimes(2);
   });
@@ -153,7 +153,7 @@ describe('telling the server', () => {
     let arrive = () => {};
     api.lockAdminSession.mockReturnValueOnce(new Promise<void>((done) => (arrive = done)));
     lockOn('Sita', '/admin/dashboard/');
-    const opened = unlockStaff(lockedStaff()[0], '4826', () => undefined);
+    const opened = unlockStaff(lockedStaff()[0]!, '4826', () => undefined);
     await act(async () => undefined);
     expect(api.unlockAdminSession).not.toHaveBeenCalled();
     arrive();

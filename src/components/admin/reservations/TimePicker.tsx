@@ -35,7 +35,7 @@ export function TimePicker({
       {hours.length > 0 && (
         <div className={styles.times} role="group" aria-labelledby="res-time">
           {hours.map((hour) => (
-            <Chip key={hour.key} pressed={hour === picked} onClick={() => onChange(hour.slots[0])}>
+            <Chip key={hour.key} pressed={hour === picked} onClick={() => onChange(hour.slots[0]!)}>
               {hour.label}
             </Chip>
           ))}

@@ -74,7 +74,7 @@ describe('Opening hours', () => {
   });
   const show = () => open(<OpeningHoursEditor />, 'Opening hours');
   const type = (label: string, value: string, at = 0) =>
-    fireEvent.change(screen.getAllByLabelText(label)[at], { target: { value } });
+    fireEvent.change(screen.getAllByLabelText(label)[at]!, { target: { value } });
   const day = (name: string) => screen.getByRole('button', { name });
   const all = (sessions: Session[], but: Partial<Record<Weekday, Session[]>> = {}) => ({
     ...Object.fromEntries(WEEKDAYS.map((d) => [d, sessions])),
@@ -111,7 +111,7 @@ describe('Opening hours', () => {
 
   it('need one open day, and take the saved hours back with the first one', async () => {
     await show();
-    WEEKDAYS.forEach((_, i) => fireEvent.click(within(week()).getAllByRole('button')[i]));
+    WEEKDAYS.forEach((_, i) => fireEvent.click(within(week()).getAllByRole('button')[i]!));
     expect(screen.queryByLabelText('Opens')).toBeNull();
     expect(bar()).toHaveTextContent('Open the branch on at least one day.');
     fireEvent.click(day('Monday'));

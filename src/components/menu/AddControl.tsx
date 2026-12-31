@@ -91,6 +91,7 @@ export function AddControl({ dish, size = 'md', customisableHint, className }: A
           onChange={(next) => {
             // The stepper acts on the most recent configuration of this dish.
             const last = lines[lines.length - 1];
+            if (!last) return;
             restoreFocus.current = next === 0;
             setQuantity(last.key, last.quantity + (next - count));
           }}

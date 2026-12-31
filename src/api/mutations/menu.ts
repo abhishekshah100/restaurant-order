@@ -89,7 +89,7 @@ export function useSetAvailabilities() {
         }
       };
       await Promise.all(Array.from({ length: DISHES_AT_ONCE }, send));
-      if (refused.length > 0 && refused.length === changes.length) throw refused[0].error;
+      if (refused.length > 0 && refused.length === changes.length) throw refused[0]!.error;
       return { refused: refused.map((r) => r.slug) };
     },
     onMutate: async ({ branchId, changes }) => {

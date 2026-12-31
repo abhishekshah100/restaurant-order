@@ -487,7 +487,7 @@ const DishPrices = memo(function DishPrices({
   const t = useContent('common');
   const { money } = useAdminWorkspace();
   const prices = rows.map((row) => (on ? newPrice(row, typed, rule) : row.was));
-  const changes = prices.some((price, i) => price !== null && price !== rows[i].was);
+  const changes = prices.some((price, i) => price !== null && price !== rows[i]?.was);
   return (
     <li className={styles.dish} data-off={!on || undefined}>
       <label className={styles.name}>
@@ -500,7 +500,7 @@ const DishPrices = memo(function DishPrices({
         <span>{dish.name}</span>
       </label>
       {rows.map((row, i) => {
-        const price = prices[i];
+        const price = prices[i] ?? null;
         const byHand = typed[row.size] !== undefined;
         const note =
           !on || price === null

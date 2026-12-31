@@ -37,7 +37,7 @@ export function useReservationText() {
     /** "Table 4", or "Tables 4 + 5" for a party on several. */
     tables(tables: readonly number[]) {
       return tables.length === 1
-        ? t('adminReservations.table', { table: tables[0] })
+        ? t('adminReservations.table', { table: tables[0]! })
         : t('adminReservations.tables', { tables: tables.join(' + ') });
     },
     /**

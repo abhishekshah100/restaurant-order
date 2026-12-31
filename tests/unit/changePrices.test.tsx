@@ -98,7 +98,7 @@ describe('the Change prices window', () => {
     press('+10%');
     press('+5%');
     // 329, 549 and 289, to the nearest 1 (they don't all end in 0 or 5).
-    expect([box(TIKKA[0]).value, box(TIKKA[1]).value, box('Dahi Kebab').value]).toEqual([
+    expect([box(TIKKA[0]!).value, box(TIKKA[1]!).value, box('Dahi Kebab').value]).toEqual([
       '345',
       '576',
       '303',
@@ -143,12 +143,12 @@ describe('the Change prices window', () => {
     press('+10%');
     expect(box('Dahi Kebab').value).toBe('310');
     fireEvent.click(screen.getByLabelText('Paneer Tikka'));
-    expect(box(TIKKA[0])).toMatchObject({ value: '329', disabled: true });
+    expect(box(TIKKA[0]!)).toMatchObject({ value: '329', disabled: true });
     const starters = screen.getByLabelText<HTMLInputElement>(/^All of .*Starters/);
     expect(starters.indeterminate).toBe(true);
     press('Save 2 prices');
     await screen.findByText('2 prices changed');
-    expect(sent[0].map((p) => [p.dish, p.price])).toEqual([
+    expect(sent[0]!.map((p) => [p.dish, p.price])).toEqual([
       ['dahi-kebab', 310],
       ['dal-makhani', 329],
     ]);
@@ -197,7 +197,7 @@ describe('the Change prices window', () => {
     expect(said.getByText(/Dal Makhani is no longer on the menu/)).toBeTruthy();
     expect(screen.queryByLabelText('New price of Dal Makhani')).toBeNull();
     expect(box('Dahi Kebab').value).toBe('310');
-    expect(box(TIKKA[1]).value).toBe('630');
+    expect(box(TIKKA[1]!).value).toBe('630');
     answer = () => Promise.resolve({});
     press('Save 3 prices');
     await screen.findByText('3 prices changed');
@@ -234,7 +234,7 @@ describe('the Change prices window', () => {
 describe('the dish editor', () => {
   it('shows a price changed meanwhile, keeps the other edits, and saves with it', async () => {
     const [tikka] = some('paneer-tikka');
-    show(<DishEditor menu={menu} dish={tikka} category={tikka.categoryId} onClose={onClose} />);
+    show(<DishEditor menu={menu} dish={tikka} category={tikka!.categoryId} onClose={onClose} />);
     fireEvent.change(screen.getByLabelText(/^Dish name|^Name/), {
       target: { value: 'Paneer Tikka Special' },
     });
@@ -248,7 +248,7 @@ describe('the dish editor', () => {
     answer = () => Promise.resolve({ slug: 'paneer-tikka', name: 'Paneer Tikka Special' });
     press('Save dish');
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(dishes[0].pricesWere).toEqual([
+    expect(dishes[0]!.pricesWere).toEqual([
       { size: 'half', price: 329 },
       { size: 'full', price: 549 },
     ]);
@@ -259,6 +259,6 @@ describe('the dish editor', () => {
         { size: 'full', price: 600 },
       ],
     });
-    expect(dishes[1].variants?.map((v) => v.price)).toEqual([329, 600]);
+    expect(dishes[1]!.variants?.map((v) => v.price)).toEqual([329, 600]);
   });
 });

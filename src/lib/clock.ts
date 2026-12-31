@@ -85,7 +85,7 @@ export function createClock(region: ClockRegion): Clock {
 
   const dayKey = (at: Date | string) => day.format(toDate(at));
   /** "+05:45" (Intl says "GMT+05:45", or just "GMT" for UTC). */
-  const utcOffset = (at: Date) => partsOf(offset, at).timeZoneName.replace('GMT', '') || '+00:00';
+  const utcOffset = (at: Date) => partsOf(offset, at).timeZoneName?.replace('GMT', '') || '+00:00';
 
   const calendar = region.calendar === 'bs' ? 'bs' : 'ad';
 
@@ -94,7 +94,7 @@ export function createClock(region: ClockRegion): Clock {
     time(at) {
       // One style everywhere, as drawn: "7:42 PM" (en-IN alone would write "7:42 pm").
       const p = partsOf(timeParts, at);
-      return `${p.hour}:${p.minute} ${p.dayPeriod.toUpperCase()}`;
+      return `${p.hour}:${p.minute} ${p.dayPeriod?.toUpperCase()}`;
     },
     date(at) {
       const nepali = calendar === 'bs' ? nepaliDayText(dayKey(at)) : null;

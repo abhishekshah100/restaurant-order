@@ -190,7 +190,7 @@ describe('GET and PATCH /admin/branches/:branchId/floors (mock)', () => {
 
     expect((await saveLayout(off(await layout(), 3))).status).toBe(200);
     const plan = (await call('GET', `${BASE}/tables`, undefined, admin)).body as AdminFloorPlan;
-    expect(plan.floors[0].tables.find((tb) => tb.table === 3)).toMatchObject({
+    expect(plan.floors[0]!.tables.find((tb) => tb.table === 3)).toMatchObject({
       status: 'outOfService',
       disabled: true,
     });

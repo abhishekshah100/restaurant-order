@@ -59,7 +59,7 @@ describe('GET /branches', () => {
   it('every branch serves the same dishes, priced in its own currency', () => {
     const [first, ...rest] = branches.map((b) => testMenu(b.id));
     for (const menu of rest) {
-      expect(menu.dishes.map((d) => d.slug)).toEqual(first.dishes.map((d) => d.slug));
+      expect(menu.dishes.map((d) => d.slug)).toEqual(first!.dishes.map((d) => d.slug));
     }
     const nepal = testMenu('ktm-thamel');
     expect(nepal.dishes.every((d) => d.price % 5 === 0)).toBe(true);

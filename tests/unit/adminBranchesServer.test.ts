@@ -117,6 +117,6 @@ describe('GET /admin/branches (mock)', () => {
       path: 'admin/branches',
       headers: bearer((login.body as AdminSignInResponse).token),
     })) as ApiResponse;
-    expect((res.body as AdminBranchesResponse).branches[0].modes).toEqual(['dineIn', 'takeaway']);
+    expect((res.body as AdminBranchesResponse).branches[0]!.modes).toEqual(['dineIn', 'takeaway']);
   });
 });

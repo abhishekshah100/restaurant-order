@@ -544,6 +544,6 @@ export function moveItem<T>(items: readonly T[], index: number, by: -1 | 1): T[]
   const to = index + by;
   if (to < 0 || to >= items.length) return [...items];
   const next = [...items];
-  [next[index], next[to]] = [next[to], next[index]];
+  [next[index], next[to]] = [next[to]!, next[index]!];
   return next;
 }

@@ -61,7 +61,7 @@ export function DueList({
             ? { kind: 'table', table: group.table }
             : {
                 kind: 'order',
-                id: group.kind === 'table' ? group.orders[0].id : group.order.id,
+                id: group.kind === 'table' ? group.orders[0]!.id : group.order.id,
               },
         )
       }

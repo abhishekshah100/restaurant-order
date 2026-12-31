@@ -99,7 +99,7 @@ export function useSectionValues(
     const usable = codes.filter((c) => runs(promoStanding(c, now, region.timezone))).length;
     values.offers = listed(
       on.length === 1
-        ? on[0].name
+        ? on[0]?.name
         : on.length > 1 && t.plural('adminSettings.topics.offers.offers', on.length),
       usable > 0 && t.plural('adminSettings.topics.offers.codes', usable),
     );

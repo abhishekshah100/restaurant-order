@@ -45,7 +45,7 @@ const bill = {
 };
 
 const order = (over: Partial<Order>): Order => ({
-  ...mockOrders[0],
+  ...mockOrders[0]!,
   placedAt: '2026-10-03T19:42:00+05:30',
   ...over,
 });
@@ -220,8 +220,8 @@ describe('table orders and bill', () => {
   });
 
   it('merges device orders over the mock history without duplicates', () => {
-    const merged = allOrders([a, { ...mockOrders[0], total: 1 }], mockOrders);
-    expect(merged.filter((o) => o.id === mockOrders[0].id)).toHaveLength(1);
-    expect(merged.find((o) => o.id === mockOrders[0].id)?.total).toBe(1);
+    const merged = allOrders([a, { ...mockOrders[0]!, total: 1 }], mockOrders);
+    expect(merged.filter((o) => o.id === mockOrders[0]!.id)).toHaveLength(1);
+    expect(merged.find((o) => o.id === mockOrders[0]!.id)?.total).toBe(1);
   });
 });

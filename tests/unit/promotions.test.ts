@@ -25,7 +25,7 @@ const india = testBranch();
 const nepal = testBranch('ktm-thamel');
 const indiaPromos = testPromotions();
 const nepalPromos = testPromotions('ktm-thamel');
-const [happyHour] = indiaPromos.offers;
+const happyHour = indiaPromos.offers[0]!;
 const KOLKATA = india.timezone;
 const KATHMANDU = nepal.timezone;
 
@@ -73,7 +73,7 @@ describe('promotions data', () => {
           value: 20,
         }),
       ]);
-      expect(promos.offers[0].days).toHaveLength(7);
+      expect(promos.offers[0]!.days).toHaveLength(7);
     }
   });
 

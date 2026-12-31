@@ -47,5 +47,5 @@ export function useKitchenTheme(): [KitchenTheme, () => void] {
  */
 export function useKitchenThemeClass(): string {
   const [theme] = useKitchenTheme();
-  return themes[theme];
+  return themes[theme] ?? '';
 }

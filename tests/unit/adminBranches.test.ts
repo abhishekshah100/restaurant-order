@@ -87,7 +87,7 @@ describe('adminLanding (after sign-in)', () => {
   });
 
   it('goes back to where they were, while that branch is still theirs', () => {
-    const place = { branch: BRANCHES[1].id, path: '/admin/dashboard/tables/view/?table=5' };
+    const place = { branch: BRANCHES[1]!.id, path: '/admin/dashboard/tables/view/?table=5' };
     expect(adminLanding(BRANCHES, place)).toEqual({ to: place.path, select: place.branch });
     expect(adminLanding(BRANCHES, { ...place, branch: 'not-theirs' })).toEqual({
       to: ADMIN_PATHS.selectBranch,

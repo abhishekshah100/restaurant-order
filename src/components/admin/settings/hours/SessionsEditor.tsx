@@ -46,7 +46,7 @@ export function SessionsEditor({
   const t = useContent('common');
   const lone = everyDay && sessions.length === 1;
   // Emptied while it's typed in, the name is still there.
-  const justTimes = lone && sessions[0].label === undefined;
+  const justTimes = lone && sessions[0]?.label === undefined;
   const setSession = (index: number, next: Partial<Session>) =>
     onChange(sessions.map((s, i) => (i === index ? { ...s, ...next } : s)));
   return (

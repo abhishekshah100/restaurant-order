@@ -56,7 +56,7 @@ describe('kitchenItem', () => {
     const view = kitchenItem(hot, lababdar);
     expect(view.choices).toEqual([{ group: 'Spice level', choice: 'Hot' }]);
     expect(view.removals).toEqual(['Onion']);
-    expect(view.size).toBe(lababdar.variants?.[0].name);
+    expect(view.size).toBe(lababdar.variants?.[0]!.name);
   });
 
   it('names add-ons, and keeps the order’s own lines when the choices are not known', () => {
@@ -73,7 +73,7 @@ describe('kitchenItem', () => {
 describe('stockIssue', () => {
   it('says when the dish or its size went off the menu', () => {
     const lababdar = dish('paneer-lababdar');
-    const item = itemOf('paneer-lababdar', { variantId: lababdar.variants?.[1].id });
+    const item = itemOf('paneer-lababdar', { variantId: lababdar.variants?.[1]!.id });
     expect(stockIssue(item, lababdar)).toBeNull();
     expect(stockIssue(item, { ...lababdar, availability: { status: 'sold-out' } })).toBe('soldOut');
     expect(stockIssue(item, { ...lababdar, availability: { status: 'unavailable-today' } })).toBe(

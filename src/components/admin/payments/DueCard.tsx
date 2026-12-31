@@ -41,7 +41,7 @@ export function DueCard({
   const [expanded, setExpanded] = useState(false);
   const request = group.kind === 'table' ? group.request : undefined;
   const orders = group.kind === 'table' ? group.orders : [group.order];
-  const first = orders[0];
+  const first = orders[0]!;
   const several = orders.length > 1;
   const listId = `due-orders-${group.key}`;
 

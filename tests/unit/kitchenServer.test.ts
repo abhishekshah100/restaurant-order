@@ -96,7 +96,7 @@ describe('PATCH …/orders/:id/rounds/:round/status (mock)', () => {
     const started = await mark(order.id, 1, 'preparing');
     expect(started.status).toBe(200);
     expect((started.body as Order).status).toBe('preparing');
-    expect((started.body as Order).rounds?.[0].kitchen?.started).toEqual({
+    expect((started.body as Order).rounds?.[0]!.kitchen?.started).toEqual({
       at: new Date(now).toISOString(),
       by: DEMO_ADMIN.name,
     });
@@ -131,7 +131,7 @@ describe('PATCH …/orders/:id/rounds/:round/status (mock)', () => {
     expect(startedAfter.status).toBe(200);
     expect((startedAfter.body as Order).status).toBe('ready');
     const again = await mark(order.id, 1, 'ready');
-    expect((again.body as Order).rounds?.[0].kitchen?.ready?.at).toBe(
+    expect((again.body as Order).rounds?.[0]!.kitchen?.ready?.at).toBe(
       new Date(START).toISOString(),
     );
   });

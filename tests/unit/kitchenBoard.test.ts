@@ -86,13 +86,13 @@ function order(id: string, rounds: OrderRound[], over: Partial<Order> = {}): Ord
     customerName: 'Guest',
     placedBy: 'other',
     sessionId: 's1',
-    placedAt: rounds[0].placedAt,
+    placedAt: rounds[0]!.placedAt,
     status: rounds.at(-1)?.status ?? 'received',
     items: rounds.flatMap((r) => r.items),
     itemTotal: 0,
     total: 0,
     payment: { method: 'counter', status: 'unpaid' },
-    timeline: rounds[0].timeline,
+    timeline: rounds[0]!.timeline,
     rounds,
     ...over,
   };
@@ -125,7 +125,7 @@ describe('kitchen tickets', () => {
 
   it('says who placed it: the guest app, or a waiter (no guest session)', () => {
     const waiter = order('A3', [round(1, 2, 'received', [item('naan')])], { sessionId: undefined });
-    waiter.rounds![0].timeline[0].note = 'Taken by Abhishek';
+    waiter.rounds![0]!.timeline[0]!.note = 'Taken by Abhishek';
     const [ticket] = kitchenTickets([waiter], branch);
     expect(ticket).toMatchObject({ source: 'staff', takenBy: 'Taken by Abhishek' });
   });
@@ -160,10 +160,10 @@ describe('kitchen tickets', () => {
       branch,
     ).sort((a, b) => a.orderId.localeCompare(b.orderId));
     // Dine-in is due 18 minutes after it's ordered.
-    expect(ticketUrgency(nearlyDue, NOW)).toBe('soon');
-    expect(ticketUrgency(fresh, NOW)).toBe('onTime');
-    expect(ticketUrgency(late, NOW)).toBe('late');
-    expect(boardStats([nearlyDue, fresh, late], NOW)).toMatchObject({
+    expect(ticketUrgency(nearlyDue!, NOW)).toBe('soon');
+    expect(ticketUrgency(fresh!, NOW)).toBe('onTime');
+    expect(ticketUrgency(late!, NOW)).toBe('late');
+    expect(boardStats([nearlyDue!, fresh!, late!], NOW)).toMatchObject({
       late: 1,
       cooking: 2,
       new: 1,
@@ -177,9 +177,9 @@ describe('kitchen tickets', () => {
       pickup: { asap: false, at: new Date(NOW.getTime() + 60 * 60_000).toISOString() },
     });
     const [ticket] = kitchenTickets([takeaway], branch);
-    expect(ticket.dueAt).toBe(takeaway.pickup?.at);
-    expect(isScheduled(ticket, NOW, branch)).toBe(true);
-    expect(isScheduled(ticket, new Date(NOW.getTime() + 45 * 60_000), branch)).toBe(false);
+    expect(ticket!.dueAt).toBe(takeaway.pickup?.at);
+    expect(isScheduled(ticket!, NOW, branch)).toBe(true);
+    expect(isScheduled(ticket!, new Date(NOW.getTime() + 45 * 60_000), branch)).toBe(false);
   });
 
   it('filters by type, station and search', () => {
@@ -235,8 +235,8 @@ describe('kitchen tickets', () => {
       ['mains', 1],
       ['breads-rice', 5],
     ]);
-    expect(groups[2].lines[0]).toMatchObject({ name: 'naan', quantity: 5, tickets: 2 });
-    expect(groups[0].lines[0].variant).toBe('Half');
+    expect(groups[2]!.lines[0]).toMatchObject({ name: 'naan', quantity: 5, tickets: 2 });
+    expect(groups[0]!.lines[0]!.variant).toBe('Half');
   });
 
   it('moves a round on in the cache before the server answers', () => {
@@ -251,10 +251,10 @@ describe('kitchen tickets', () => {
       }),
     ];
     const started = withKitchenStep(orders, 'A1', 2, 'preparing');
-    expect(started[0].rounds?.map((r) => r.status)).toEqual(['preparing', 'preparing']);
-    expect(started[0].status).toBe('preparing');
+    expect(started[0]!.rounds?.map((r) => r.status)).toEqual(['preparing', 'preparing']);
+    expect(started[0]!.status).toBe('preparing');
     const sent = withKitchenStep(orders, 'A2', 1, 'ready');
-    expect(sent[1].status).toBe('outForDelivery');
+    expect(sent[1]!.status).toBe('outForDelivery');
     expect(sent[0]).toBe(orders[0]);
   });
 
@@ -453,16 +453,16 @@ describe('preparation stations', () => {
 
   it("puts a ticket in the lane of the station's own part", () => {
     const [ticket] = kitchenTickets([withParts('preparing', 'ready', 'cooking')], branch);
-    expect(ticket.stage).toBe('cooking');
-    const atBar = ticketAtStation(ticket, 'bar');
+    expect(ticket!.stage).toBe('cooking');
+    const atBar = ticketAtStation(ticket!, 'bar');
     expect(atBar).toMatchObject({ stage: 'ready', station: 'bar' });
-    expect(ticketAtStation(ticket, 'kitchen').stage).toBe('cooking');
+    expect(ticketAtStation(ticket!, 'kitchen').stage).toBe('cooking');
     // Taken by a waiter: off the bar's screen.
     const [taken] = kitchenTickets([withParts('preparing', 'handedOver', 'cooking')], branch);
-    expect(ticketAtStation(taken, 'bar').stage).toBe('done');
+    expect(ticketAtStation(taken!, 'bar').stage).toBe('done');
     expect(
       boardTickets(
-        [ticketAtStation(taken, 'bar')],
+        [ticketAtStation(taken!, 'bar')],
         { mode: 'all', station: 'bar', query: '' },
         stationOf,
       ),
@@ -472,20 +472,20 @@ describe('preparation stations', () => {
   it('on All stations shows a card per station in its own lane, one card once all are ready', () => {
     // The kitchen started, the bar hasn't: the drinks stay in New.
     const [ticket] = kitchenTickets([withParts('preparing', 'new', 'cooking')], branch);
-    const cards = ticketsByStation([ticket]);
+    const cards = ticketsByStation([ticket!]);
     expect(cards.map((c) => [c.key, c.station, c.stage])).toEqual([
       ['A1:1@kitchen', 'kitchen', 'cooking'],
       ['A1:1@bar', 'bar', 'new'],
     ]);
     expect(laneTickets(cards).new.map((c) => c.key)).toEqual(['A1:1@bar']);
-    expect(roundKey(cards[1])).toBe('A1:1');
+    expect(roundKey(cards[1]!)).toBe('A1:1');
     const [ready] = kitchenTickets([withParts('ready', 'ready', 'ready')], branch);
-    expect(ticketsByStation([ready])).toEqual([ready]);
+    expect(ticketsByStation([ready!])).toEqual([ready]);
     const [kitchenOnly] = kitchenTickets(
       [order('A2', [round(1, 5, 'preparing', [item('curry')])])],
       branch,
     );
-    expect(ticketsByStation([kitchenOnly])).toEqual([kitchenOnly]);
+    expect(ticketsByStation([kitchenOnly!])).toEqual([kitchenOnly]);
   });
 
   it('a round made at the main kitchen alone keeps its own stage', () => {
@@ -493,7 +493,7 @@ describe('preparation stations', () => {
       [order('A2', [round(1, 5, 'preparing', [item('curry')])])],
       branch,
     );
-    expect(ticketAtStation(ticket, 'kitchen')).toMatchObject({
+    expect(ticketAtStation(ticket!, 'kitchen')).toMatchObject({
       stage: 'cooking',
       station: 'kitchen',
     });
@@ -502,23 +502,23 @@ describe('preparation stations', () => {
   it("steps one station's part, and the round follows its parts", () => {
     const orders = [withParts('received', 'new', 'new')];
     const barReady = withKitchenStep(orders, 'A1', 1, 'ready', 'bar');
-    expect(barReady[0].rounds?.[0].stations?.map((p) => p.status)).toEqual(['new', 'ready']);
-    expect(barReady[0].rounds?.[0].status).toBe('preparing');
+    expect(barReady[0]!.rounds?.[0]!.stations?.map((p) => p.status)).toEqual(['new', 'ready']);
+    expect(barReady[0]!.rounds?.[0]!.status).toBe('preparing');
     const allReady = withKitchenStep(barReady, 'A1', 1, 'ready', 'kitchen');
-    expect(allReady[0].rounds?.[0].status).toBe('ready');
-    expect(allReady[0].status).toBe('ready');
+    expect(allReady[0]!.rounds?.[0]!.status).toBe('ready');
+    expect(allReady[0]!.status).toBe('ready');
     // A recall at the bar takes the round back.
     const recalled = withKitchenStep(allReady, 'A1', 1, 'preparing', 'bar', true);
-    expect(recalled[0].rounds?.[0].stations?.map((p) => p.status)).toEqual(['ready', 'cooking']);
-    expect(recalled[0].rounds?.[0].status).toBe('preparing');
+    expect(recalled[0]!.rounds?.[0]!.stations?.map((p) => p.status)).toEqual(['ready', 'cooking']);
+    expect(recalled[0]!.rounds?.[0]!.status).toBe('preparing');
     // The whole round at once (the pass) moves every part.
     const whole = withKitchenStep(orders, 'A1', 1, 'ready');
-    expect(whole[0].rounds?.[0].stations?.map((p) => p.status)).toEqual(['ready', 'ready']);
+    expect(whole[0]!.rounds?.[0]!.stations?.map((p) => p.status)).toEqual(['ready', 'ready']);
   });
 
   it('the pass counts a station that marked its part ready as done', () => {
     const [ticket] = kitchenTickets([withParts('preparing', 'ready', 'cooking')], branch);
-    expect(stationProgress(ticket, stationOf)).toEqual([
+    expect(stationProgress(ticket!, stationOf)).toEqual([
       { station: 'kitchen', done: 0, total: 1 },
       { station: 'bar', done: 1, total: 1 },
     ]);

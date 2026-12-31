@@ -98,7 +98,7 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
       : undefined;
   const [advance, setAdvance] = useState<AdvanceInput>(() => ({
     amountText: held ? String(held.amount) : '',
-    method: methods.includes('cash') ? 'cash' : methods[0],
+    method: methods.includes('cash') ? 'cash' : methods[0]!,
   }));
   const advanceDue = canAdvance ? advanceAmount(advance) : 0;
   // The held advance's new amount: more than 0 (giving it back is cancelling the booking).

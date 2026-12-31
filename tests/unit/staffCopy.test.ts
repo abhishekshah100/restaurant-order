@@ -100,12 +100,12 @@ const fileOf = (from: string, spec: string): string | undefined => {
 const importsOf = remembered((file) => {
   const text = textOf(file);
   const now = [...text.matchAll(/^(?:import|export)\s+(?!type\b)([^;]*?)\bfrom\s+'([^']+)'/gm)]
-    .filter(([, names]) => !onlyTypes(names))
+    .filter(([, names]) => !onlyTypes(names!))
     .map(([, , spec]) => spec);
   const later = [...text.matchAll(/\bimport\(\s*'([^']+)'/g)].map(([, spec]) => spec);
   // The mock server answers with data, not with screens.
   return [...now, ...later]
-    .map((spec) => fileOf(file, spec))
+    .map((spec) => fileOf(file, spec!))
     .filter((found) => found !== undefined && !found.startsWith('src/api/mock/')) as string[];
 });
 
@@ -119,10 +119,10 @@ const namedIn = remembered((file) => {
   const text = textOf(file);
   if (file === 'src/api/staffCopy.ts' || text.includes("from '@/api/server'")) return [];
   const keys = [...text.matchAll(/(['"`])((?:admin|platform|devSetup)[\w.]*)(\1|\$\{)/g)].map(
-    ([, , key, end]) => (end === '${' ? key.replace(/\.?[^.]*$/, '') : key),
+    ([, , key, end]) => (end === '${' ? key!.replace(/\.?[^.]*$/, '') : key),
   );
   // 'platform' alone is a word like any other; a whole section is only ever read by its name.
-  return keys.filter((key) => (key.includes('.') || /^admin/.test(key)) && wordsAt(key));
+  return keys.filter((key) => (key!.includes('.') || /^admin/.test(key!)) && wordsAt(key!));
 });
 
 const reachedFrom = (root: string): Set<string> => {
@@ -172,7 +172,7 @@ describe('the words each staff page carries', () => {
     for (const frame of framesOf(page)) {
       given.push(...partsIn(frame).flatMap((part) => [...STAFF_COPY[part]]));
       for (const key of namedFrom(frame)) {
-        if (!given.some((entry) => covers(entry, key))) missing.push(`${key} (${frame})`);
+        if (!given.some((entry) => covers(entry, key!))) missing.push(`${key} (${frame})`);
       }
     }
     expect(missing).toEqual([]);
@@ -188,7 +188,7 @@ describe('the words each staff page carries', () => {
         const named = frames.slice(i).flatMap(namedFrom);
         for (const part of partsIn(frame)) {
           for (const entry of STAFF_COPY[part]) {
-            if (named.some((key) => covers(entry, key))) used.add(`${part}: ${entry}`);
+            if (named.some((key) => covers(entry, key!))) used.add(`${part}: ${entry}`);
             if (above.some((given) => covers(given, entry))) repeated.add(`${part}: ${entry}`);
           }
           above.push(...STAFF_COPY[part]);

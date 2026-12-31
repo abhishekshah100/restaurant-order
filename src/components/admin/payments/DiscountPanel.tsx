@@ -59,7 +59,7 @@ export function DiscountPanel({
   const [chosen, setChosen] = useState<string | null>(null);
   if (!canGiveDiscount(orders, can)) return null;
   // A table's bill: one order at a time (a discount belongs to an order's bill).
-  const order = orders.find((o) => o.id === chosen) ?? orders[0];
+  const order = orders.find((o) => o.id === chosen) ?? orders[0]!;
   return (
     <Panel
       key={order.id}

@@ -49,7 +49,7 @@ describe('the floor plan', () => {
     // Terrace and terrace-2 are taken.
     expect(newAreaId(addArea(plan, 'Terrace 2'), 'Terrace!')).toBe('terrace-3');
     expect(newAreaId(plan, '★')).toBe('area');
-    expect(renameArea(plan, 'terrace', 'Garden').floors[1].name).toBe('Garden');
+    expect(renameArea(plan, 'terrace', 'Garden').floors[1]!.name).toBe('Garden');
     expect(moveArea(plan, 'terrace', -1).floors.map((f) => f.id)).toEqual(['terrace', 'ground']);
     expect(moveArea(plan, 'ground', -1)).toBe(plan);
     expect(removeArea(plan, 'terrace').floors.map((f) => f.id)).toEqual(['ground']);
@@ -59,7 +59,7 @@ describe('the floor plan', () => {
     expect(numbersIn(addTables(plan, 'ground', [5, 4], 2), 'ground')).toEqual([1, 2, 3, 4, 5]);
     const moved = updateTable(plan, 3, { number: 12, seats: 8, areaId: 'terrace' });
     expect(numbersIn(moved, 'ground')).toEqual([1, 2]);
-    expect(moved.floors[1].tables).toEqual([table(10), table(12, 8)]);
+    expect(moved.floors[1]!.tables).toEqual([table(10), table(12, 8)]);
     expect(numbersIn(removeTable(plan, 2), 'ground')).toEqual([1, 3]);
     expect(removedNumbers(plan, moved)).toEqual([3]);
   });
@@ -98,15 +98,15 @@ describe('the floor plan', () => {
 
   it('takes a table out of service and back, keeping it on the plan', () => {
     const off = updateTable(plan, 2, { number: 2, seats: 4, areaId: 'ground', disabled: true });
-    expect(off.floors[0].tables[1]).toEqual({ number: 2, seats: 4, freed: false, disabled: true });
+    expect(off.floors[0]!.tables[1]).toEqual({ number: 2, seats: 4, freed: false, disabled: true });
     expect(isOutOfService(off, 2)).toBe(true);
     expect(layoutTotals(off)).toMatchObject({ tables: 4, outOfService: 1 });
     expect(disabledNumbers(plan, off)).toEqual([2]);
     expect(sameLayout(plan, off)).toBe(false);
-    expect(cleanLayout(off).floors[0].tables[1].disabled).toBe(true);
+    expect(cleanLayout(off).floors[0]!.tables[1]!.disabled).toBe(true);
     // Back in service: the flag goes, and nothing was newly disabled.
     const on = updateTable(off, 2, { number: 2, seats: 4, areaId: 'ground', disabled: false });
-    expect(on.floors[0].tables[1]).toEqual(table(2));
+    expect(on.floors[0]!.tables[1]).toEqual(table(2));
     expect(disabledNumbers(off, on)).toEqual([]);
     // A table added out of service isn't "taken out" of service.
     expect(disabledNumbers({ floors: [] }, off)).toEqual([]);

@@ -386,7 +386,7 @@ describe('bill payments', () => {
       .body as SettledPaymentResponse;
     expect(settled.payment.status).toBe('succeeded');
     expect(settled.orders).toHaveLength(1);
-    expect(settled.orders[0].payment).toEqual({
+    expect(settled.orders[0]!.payment).toEqual({
       method: 'online',
       status: 'paid',
       detail: 'UPI',

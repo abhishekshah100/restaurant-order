@@ -38,7 +38,7 @@ export function ItemStatusList({ order }: { order: Order }) {
             </span>
           ) : null}
           {showStatus && item.quantity > 0 && (
-            <StatusPill status={itemPillStatus(statuses[i])} className={styles.pill}>
+            <StatusPill status={itemPillStatus(statuses[i]!)} className={styles.pill}>
               {statuses[i] === 'queued'
                 ? t('itemStatus.queued')
                 : t(`steps.${statuses[i] as Exclude<ItemStatus, 'queued'>}`)}

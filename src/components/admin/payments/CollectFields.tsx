@@ -69,7 +69,7 @@ export function useCollectChoice(orders: readonly Order[]) {
   const { branch, region, money } = useAdminWorkspace();
   // Cash first, and chosen to start with: most guests at a table pay that way.
   const methods = cashFirst(region.payments.atTable);
-  const [method, chooseMethod] = useState<AtTableMethodKey>(methods[0]);
+  const [method, chooseMethod] = useState<AtTableMethodKey>(methods[0]!);
   const proofs = useProofPhotos(branch.id);
   // Cash needs the branch's cash register open (the server refuses it otherwise), where the
   // package has the cash register; without it, cash is taken with no drawer.

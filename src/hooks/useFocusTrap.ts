@@ -34,12 +34,12 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active: boolean
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Tab' || !root) return;
       const items = focusables(root);
-      if (items.length === 0) {
+      const first = items[0];
+      const last = items.at(-1);
+      if (!first || !last) {
         event.preventDefault();
         return;
       }
-      const first = items[0];
-      const last = items[items.length - 1];
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();

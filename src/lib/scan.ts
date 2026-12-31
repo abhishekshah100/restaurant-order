@@ -27,7 +27,7 @@ const QR_TOKEN = /^[\w.~-]{1,512}$/;
 
 /** The branch with this id (e.g. GET /restaurant › defaultBranchId), or the first one listed. */
 export const resolveBranch = <B extends { id: string }>(branches: readonly B[], id: string): B =>
-  branches.find((b) => b.id === id) ?? branches[0];
+  branches.find((b) => b.id === id) ?? branches[0]!;
 
 /** A table number as a QR link carries it: 1 to 9999. Whether the branch has it, the server says. */
 const TABLE = /^[1-9]\d{0,3}$/;

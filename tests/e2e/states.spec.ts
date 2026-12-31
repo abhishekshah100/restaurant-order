@@ -110,7 +110,7 @@ test('offline: a banner while browsing, and checkout waits for the connection', 
   await expect(
     page.getByRole('heading', { level: 1, name: 'No internet connection' }),
   ).toBeVisible();
-  await expect(visible(page, restaurant.wifiName)).toBeVisible();
+  await expect(visible(page, restaurant!.wifiName)).toBeVisible();
   await page.getByRole('button', { name: 'Try again' }).click();
   // Back online: checkout takes over (an empty cart goes to /cart).
   await expect(page).toHaveURL(/\/cart\/$/);

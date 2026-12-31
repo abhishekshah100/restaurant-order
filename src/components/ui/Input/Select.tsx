@@ -153,9 +153,9 @@ export function Select({
   const placeholder = choices.find((c) => c.value === '' && c.disabled);
   const isPlaceholder = !shown || shown === placeholder;
   const needle = searchable ? query.trim().toLowerCase() : '';
-  const matches = (i: number) => !needle || choices[i].text.toLowerCase().includes(needle);
-  const pickable = (i: number) =>
-    i >= 0 && i < choices.length && !choices[i].disabled && matches(i);
+  const matches = (i: number) =>
+    !needle || (choices[i]?.text.toLowerCase().includes(needle) ?? false);
+  const pickable = (i: number) => choices[i] !== undefined && !choices[i].disabled && matches(i);
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -163,9 +163,7 @@ export function Select({
     if (disabled || !fieldRef.current) return;
     setPlace(placeList(fieldRef.current));
     setQuery('');
-    setActive(
-      chosen >= 0 && !choices[chosen].disabled ? chosen : choices.findIndex((c) => !c.disabled),
-    );
+    setActive(shown && !shown.disabled ? chosen : choices.findIndex((c) => !c.disabled));
     setOpen(true);
   };
 
@@ -185,10 +183,11 @@ export function Select({
   };
 
   const choose = (i: number) => {
-    if (!pickable(i)) return;
+    const picked = choices[i];
+    if (!picked || !pickable(i)) return;
     setOpen(false);
     fieldRef.current?.focus();
-    const next = choices[i].value;
+    const next = picked.value;
     if (next === current) return;
     const target = { value: next, name } as HTMLSelectElement;
     onChange?.({ target, currentTarget: target } as ChangeEvent<HTMLSelectElement>);
@@ -239,9 +238,9 @@ export function Select({
     const from = open ? active : chosen;
     const order = choices.map((_, i) => (from + 1 + i) % choices.length);
     // Typing one letter again moves to the next option starting with it.
-    const search = /^(.)\1*$/.test(text) ? text[0] : text;
+    const search = /^(.)\1*$/.test(text) ? text[0]! : text;
     const match = order.find(
-      (i) => pickable(i) && choices[i].text.trim().toLowerCase().startsWith(search.toLowerCase()),
+      (i) => pickable(i) && choices[i]!.text.trim().toLowerCase().startsWith(search.toLowerCase()),
     );
     if (match === undefined) return;
     if (open) setActive(match);

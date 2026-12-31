@@ -64,7 +64,7 @@ export function OutletList({ branches, value, onChange, label }: OutletListProps
     if (step === 0) return;
     event.preventDefault();
     const index = branches.findIndex((b) => b.id === value);
-    const next = branches[(index + step + branches.length) % branches.length].id;
+    const next = branches[(index + step + branches.length) % branches.length]!.id;
     onChange(next);
     groupRef.current?.querySelector<HTMLButtonElement>(`[data-branch="${next}"]`)?.focus();
   };

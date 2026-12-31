@@ -144,7 +144,7 @@ function Editor<K extends BranchSettingsSection>({
         <SaveBar
           problem={
             errors.length > 0
-              ? t(`adminSettings.errors.${errors[0]}`, messageVars?.(value, data))
+              ? t(`adminSettings.errors.${errors[0]!}`, messageVars?.(value, data))
               : undefined
           }
           saving={save.isPending}

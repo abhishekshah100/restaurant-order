@@ -120,7 +120,7 @@ export function simulateOrder(order: Order, now: Date, clock: Clock, branch: Bra
   const at = stageTimes(order, branch);
   const steps: readonly TrackStep[] = TRACK_STEPS[order.mode];
   const reached = steps.filter((step, i) => i === 0 || t >= (at[step] ?? Infinity));
-  const status = reached[reached.length - 1];
+  const status = reached[reached.length - 1]!;
   // The time the guest is waiting for: ready (dine-in, takeaway) or at the door (delivery).
   const awaitedAt = (order.mode === 'delivery' ? at.delivered : at.ready) ?? t;
   const waiting = reached.length < (order.mode === 'delivery' ? 4 : 3);

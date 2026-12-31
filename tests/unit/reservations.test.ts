@@ -243,15 +243,15 @@ describe('the Reservations page', () => {
     // Friday's hours (the day booked), from the week.
     const [friday] = branch.schedule.days.fri;
     const tomorrow = timeSlots(branch, 1, new Date(NOW));
-    expect(clock.time(tomorrow[0])).toBe(
-      clock.time(clock.localTimestamp(-1, friday.opens, new Date(NOW))),
+    expect(clock.time(tomorrow[0]!)).toBe(
+      clock.time(clock.localTimestamp(-1, friday!.opens, new Date(NOW))),
     );
     expect(tomorrow.every((s) => clock.dayKey(s) === '2026-10-16')).toBe(true);
-    expect(Date.parse(tomorrow[1]) - Date.parse(tomorrow[0])).toBe(15 * MIN);
+    expect(Date.parse(tomorrow[1]!) - Date.parse(tomorrow[0]!)).toBe(15 * MIN);
     const today = timeSlots(branch, 0, new Date(NOW));
-    expect(clock.time(today[0])).toBe('6:30 PM');
+    expect(clock.time(today[0]!)).toBe('6:30 PM');
     const closes = Date.parse(
-      clock.localTimestamp(0, branch.schedule.days.thu[0].closes, new Date(NOW)),
+      clock.localTimestamp(0, branch.schedule.days.thu[0]!.closes, new Date(NOW)),
     );
     expect(Date.parse(today.at(-1) ?? '')).toBe(closes - 60 * MIN);
   });
@@ -314,8 +314,8 @@ describe('the booking form and table picker', () => {
       partySize: 2,
     });
 
-    expect(withoutTime.tables[0]?.bestFit).toBe(false);
-    expect(withTime.tables[0]?.bestFit).toBe(true);
+    expect(withoutTime!.tables[0]?.bestFit).toBe(false);
+    expect(withTime!.tables[0]?.bestFit).toBe(true);
   });
 
   it('says a table is being cleaned for a booking within the hour, and suggests another', () => {
@@ -335,13 +335,13 @@ describe('the booking form and table picker', () => {
       partySize: 2,
     });
     const [soon] = tableChoices(floors, [], slot(30), undefined, new Date(NOW));
-    expect(soon.tables.map((c) => [c.table, c.cleaning, c.inUse, c.bestFit])).toEqual([
+    expect(soon!.tables.map((c) => [c.table, c.cleaning, c.inUse, c.bestFit])).toEqual([
       [1, true, false, false],
       [2, false, false, true],
     ]);
     // Later tonight: it'll be clean by then.
     const [later] = tableChoices(floors, [], slot(180), undefined, new Date(NOW));
-    expect(later.tables[0]?.cleaning).toBe(false);
+    expect(later!.tables[0]?.cleaning).toBe(false);
   });
 
   it('checks the name, mobile, time and table, and builds the request', () => {
@@ -396,7 +396,7 @@ describe('the booking form and table picker', () => {
     const form = { at: '2026-10-15T14:00:00.000Z', minutes: 90, partySize: 3, tables: [] };
     const [ground] = tableChoices(floors, [reservation()], form);
     expect(
-      ground.tables.map(({ table, clash, tooSmall, bestFit }) => ({
+      ground!.tables.map(({ table, clash, tooSmall, bestFit }) => ({
         table,
         clash: clash?.id,
         tooSmall,
@@ -415,10 +415,10 @@ describe('the booking form and table picker', () => {
       { ...reservation(), partySize: 4 },
       'R1001',
     );
-    expect(own.tables.find((c) => c.table === 6)).toMatchObject({ bestFit: true });
+    expect(own!.tables.find((c) => c.table === 6)).toMatchObject({ bestFit: true });
     // Its party has come and gone, the table freed: it can be booked again.
     const [left] = tableChoices(floors, [reservation({ status: 'seated', here: [] })], form);
-    expect(left.tables.find((c) => c.table === 6)).toMatchObject({
+    expect(left!.tables.find((c) => c.table === 6)).toMatchObject({
       clash: undefined,
       bestFit: true,
     });
@@ -462,7 +462,7 @@ describe('the booking form and table picker', () => {
     expect(suggest(20)).toEqual([]);
     // Each table suggested is marked Best fit.
     const [ground] = tableChoices(floors, [], slot(8));
-    expect(ground.tables.filter((c) => c.bestFit).map((c) => c.table)).toEqual([4, 5]);
+    expect(ground!.tables.filter((c) => c.bestFit).map((c) => c.table)).toEqual([4, 5]);
   });
 
   it('finds the best fit for a big party in a big room at once', () => {
@@ -515,13 +515,13 @@ describe('the booking form and table picker', () => {
     const slot = { at: '2026-10-15T14:00:00.000Z', minutes: 90, partySize: 4 };
     // 30 minutes before: table 6's guests are still there, so 7 is the suggestion.
     const [soon] = tableChoices(floors, [], slot, undefined, new Date('2026-10-15T13:30:00Z'));
-    expect(soon.tables.map(({ table, inUse, bestFit }) => ({ table, inUse, bestFit }))).toEqual([
+    expect(soon!.tables.map(({ table, inUse, bestFit }) => ({ table, inUse, bestFit }))).toEqual([
       { table: 6, inUse: true, bestFit: false },
       { table: 7, inUse: false, bestFit: true },
     ]);
     // Tonight, hours away: who sits there now doesn't matter; the smallest fit wins again.
     const [later] = tableChoices(floors, [], slot, undefined, new Date('2026-10-15T09:00:00Z'));
-    expect(later.tables.find((c) => c.table === 6)).toMatchObject({ inUse: false, bestFit: true });
+    expect(later!.tables.find((c) => c.table === 6)).toMatchObject({ inUse: false, bestFit: true });
   });
 });
 

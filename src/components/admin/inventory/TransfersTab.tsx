@@ -21,7 +21,7 @@ const TransferDialog = dynamic(() => import('./TransferDialog').then((m) => m.Tr
 
 export function TransferStatusChip({ transfer }: { transfer: StockTransfer }) {
   const t = useContent('common');
-  const tone: Record<TransferStatus, string> = {
+  const tone: Record<TransferStatus, string | undefined> = {
     sent: transfer.direction === 'in' ? styles.out : styles.low,
     received: styles.ok,
     cancelled: '',

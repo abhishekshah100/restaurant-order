@@ -2,7 +2,13 @@ import type { ApiRequest, ApiResponse, HttpMethod } from '../client';
 import { matchPath } from '../paths';
 import { mockLatencyRange } from '../config';
 import { getQueryClient } from '../queryClient';
-import { MockHttpError, randomId, type Handler, type MockContext } from './context';
+import {
+  type MockRequest,
+  MockHttpError,
+  randomId,
+  type Handler,
+  type MockContext,
+} from './context';
 import { createStorageDb } from './db';
 import {
   acknowledgeServiceRequest,
@@ -196,10 +202,10 @@ export { matchPath };
 const wire = <T>(value: T): T => (value === undefined ? value : JSON.parse(JSON.stringify(value)));
 
 /** The handler for a request and its path params; null when the mock doesn't own the endpoint. */
-function route(request: ApiRequest): { handler: Handler; params: Record<string, string> } | null {
+function route(request: ApiRequest): { handler: Handler; params: MockRequest['params'] } | null {
   for (const [method, pattern, handler] of ROUTES) {
     const params = method === request.method ? matchPath(pattern, request.path) : null;
-    if (params) return { handler, params };
+    if (params) return { handler, params: params as MockRequest['params'] };
   }
   return null;
 }

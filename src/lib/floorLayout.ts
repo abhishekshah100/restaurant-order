@@ -84,7 +84,7 @@ export function moveArea(layout: FloorPlanLayout, id: string, by: -1 | 1): Floor
   const to = index + by;
   if (index < 0 || to < 0 || to >= layout.floors.length) return layout;
   const floors = [...layout.floors];
-  [floors[index], floors[to]] = [floors[to], floors[index]];
+  [floors[index], floors[to]] = [floors[to]!, floors[index]!];
   return { floors };
 }
 

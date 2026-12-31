@@ -19,9 +19,15 @@ export interface MockContext {
   newId(): string;
 }
 
+/** The names routes give the parts of their paths. A handler reads only those its route has. */
+type PathParams = Record<
+  'branchId' | 'categoryId' | 'id' | 'round' | 'seq' | 'slug' | 'table',
+  string
+>;
+
 /** A request as a handler sees it: the path's `:params`, the parsed JSON body and the headers (lower-case names). */
-interface MockRequest {
-  params: Record<string, string>;
+export interface MockRequest {
+  params: PathParams;
   /** The address's ?query, read like the server reads it. */
   query: Record<string, string>;
   body: unknown;

@@ -37,7 +37,7 @@ describe('menu page', () => {
     expect(starters.map((s) => s.id)).toEqual(['starters']);
     const found = menuSections(menu, { status: 'all', category: 'mains', query: 'kebab' });
     expect(found).toHaveLength(1);
-    expect(found[0].dishes.map((d) => d.slug)).toContain('dahi-kebab');
+    expect(found[0]!.dishes.map((d) => d.slug)).toContain('dahi-kebab');
   });
 
   it('offers sold-out-until times on the half hour, at least 15 minutes away', () => {
@@ -47,7 +47,7 @@ describe('menu page', () => {
       '2026-10-15T15:00:00.000Z',
       '2026-10-15T15:30:00.000Z',
     ]);
-    expect(backAtTimes(new Date('2026-10-15T14:20:00Z'), 1)[0].toISOString()).toBe(
+    expect(backAtTimes(new Date('2026-10-15T14:20:00Z'), 1)[0]!.toISOString()).toBe(
       '2026-10-15T15:00:00.000Z',
     );
   });

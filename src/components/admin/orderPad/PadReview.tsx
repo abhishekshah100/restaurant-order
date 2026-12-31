@@ -132,7 +132,7 @@ export function PadReview({
             const kept = keptNote(row);
             const most = keptAtMost(row, dish);
             const { price, was } = partsTotal(row.parts);
-            const given = discounts.rows[index];
+            const given = discounts.rows[index] ?? [];
             const givenMinor = given.reduce((sum, d) => sum + d.amountMinor, 0);
             return (
               <li key={line.key} className={styles.line}>

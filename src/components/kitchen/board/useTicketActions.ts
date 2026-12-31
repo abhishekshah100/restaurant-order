@@ -160,7 +160,7 @@ export function useArrivals(
     if (before) {
       const arrived = fresh.filter((ticket) => !before.fresh.has(ticket.key));
       if (arrived.length === 1) {
-        const [ticket] = arrived;
+        const ticket = arrived[0]!;
         announce(
           t.plural('board.announce.new', 1, { where: whereOf(ticket), order: ticket.orderId }),
         );

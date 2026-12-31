@@ -109,14 +109,14 @@ describe('keepOrderedPrices', () => {
       { kind: 'kept', price: 250, now: 289 },
     ]);
     const [row] = keep([line('cold-coffee', 3)], [item('cold-coffee', 2, 179, {}, happy(72))]);
-    expect(keptNote(row)).toEqual({
+    expect(keptNote(row!)).toEqual({
       kind: 'split',
       parts: [
         { count: 2, price: 143 },
         { count: 1, price: 179 },
       ],
     });
-    expect(partsTotal(row.parts)).toEqual({ was: 537, price: 465 });
+    expect(partsTotal(row!.parts)).toEqual({ was: 537, price: 465 });
   });
 });
 
@@ -154,7 +154,7 @@ describe('a discount staff gave on a dish of the round', () => {
     const now = line('dahi-kebab', 1).unitPrice;
     const items = [item('dahi-kebab', 3, now)];
     const { rows, bill } = kept([line('dahi-kebab', 2), noted], items, [given(0, { amount: 100 })]);
-    expect(rows.map(([r]) => [r.count, r.amountMinor])).toEqual([
+    expect(rows.map(([r]) => [r!.count, r!.amountMinor])).toEqual([
       [2, 6667],
       [1, 3333],
     ]);
@@ -163,8 +163,8 @@ describe('a discount staff gave on a dish of the round', () => {
     const [row] = keepOrderedPrices([line('dahi-kebab', 3)], [item('dahi-kebab', 1, now)], menu, [
       given(0, { percent: 10 }),
     ]);
-    expect(row.parts.map((p) => p.quantity)).toEqual([1, 2]);
-    expect(keptNote(row)).toBeNull();
+    expect(row!.parts.map((p) => p.quantity)).toEqual([1, 2]);
+    expect(keptNote(row!)).toBeNull();
   });
 
   it('counts a second one on what the first left, never past what the dish costs', () => {

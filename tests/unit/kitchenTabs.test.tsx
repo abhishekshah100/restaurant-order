@@ -135,8 +135,8 @@ describe('on a tablet', () => {
     expect(tab).toHaveTextContent('New & cooking31 new');
     // Which is which is said on each.
     const [, started, fresh] = screen.getAllByRole('article');
-    expect(within(started).getByText('Cooking')).toBeInTheDocument();
-    expect(within(fresh).getByText('New')).toBeInTheDocument();
+    expect(within(started!).getByText('Cooking')).toBeInTheDocument();
+    expect(within(fresh!).getByText('New')).toBeInTheDocument();
   });
 
   it('takes a double tap as one, so food isn’t called ready before it’s cooked', async () => {

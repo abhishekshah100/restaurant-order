@@ -310,7 +310,7 @@ export function SearchWindow({
                 clock.dateTime(b.at),
                 t.plural('adminReservations.guests', b.partySize),
                 b.tables.length === 1
-                  ? t('adminReservations.table', { table: b.tables[0] })
+                  ? t('adminReservations.table', { table: b.tables[0]! })
                   : t('adminReservations.tables', { tables: b.tables.join(' + ') }),
               ].join(' · ')}
               side={bookingState(b)}

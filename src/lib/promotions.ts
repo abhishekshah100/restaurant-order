@@ -44,18 +44,18 @@ export function localWeekTime(
     localFormats.set(timeZone, format);
   }
   const parts = Object.fromEntries(format.formatToParts(at).map((p) => [p.type, p.value]));
-  const day = WEEKDAYS.find((d) => d === parts.weekday.slice(0, 3).toLowerCase()) ?? 'sun';
+  const day = WEEKDAYS.find((d) => d === parts.weekday?.slice(0, 3).toLowerCase()) ?? 'sun';
   const date = `${parts.year}-${parts.month}-${parts.day}`;
   return { day, minutes: Number(parts.hour) * 60 + Number(parts.minute), date };
 }
 
 /** "16:30" → 990. */
 const toMinutes = (time: string) => {
-  const [h, m] = time.split(':').map(Number);
+  const [h = 0, m = 0] = time.split(':').map(Number);
   return h * 60 + m;
 };
 
-const dayBefore = (day: Weekday) => WEEKDAYS[(WEEKDAYS.indexOf(day) + 6) % 7];
+const dayBefore = (day: Weekday) => WEEKDAYS[(WEEKDAYS.indexOf(day) + 6) % 7]!;
 
 /** The calendar day before "2026-11-01". */
 const previousDate = (date: string) =>

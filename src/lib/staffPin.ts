@@ -10,7 +10,7 @@ export const isPin = (text: string): boolean => /^\d{4}$/.test(text);
 /** The first anyone would try: one digit four times, or four in a row up or down (1234, 0987). */
 export function isEasyPin(pin: string): boolean {
   const digits = Array.from(pin, Number);
-  const steps = digits.slice(1).map((digit, i) => (digit - digits[i] + 10) % 10);
+  const steps = digits.slice(1).map((digit, i) => (digit - digits[i]! + 10) % 10);
   return [0, 1, 9].some((step) => steps.every((s) => s === step));
 }
 

@@ -36,7 +36,7 @@ export function expenseMonths(
   const first = firstPlanDay(today, planDays) ?? '';
   const firstOf = (day: string): string =>
     calendar === 'bs' && inNepaliTable(day)
-      ? nepaliMonthDays(nepaliMonthOf(day))[0]
+      ? nepaliMonthDays(nepaliMonthOf(day))[0]!
       : `${day.slice(0, 8)}01`;
   const from = firstOf(today);
   const lastTo = shiftDay(from, -1);

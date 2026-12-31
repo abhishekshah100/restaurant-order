@@ -52,20 +52,20 @@ describe('cartReducer', () => {
     let s = add(EMPTY_CART, pasta());
     s = add(s, pasta({ addOnIds: ['parmesan'] }), 2);
     expect(s.lines).toHaveLength(1);
-    expect(s.lines[0].quantity).toBe(3);
+    expect(s.lines[0]!.quantity).toBe(3);
   });
 
   it('"at least" brings a line up to the quantity, never adds on or lowers it (Order again)', () => {
     const atLeast = (state: CartState, quantity: number) =>
       cartReducer(state, { type: 'add', config: pasta(), unitPrice: 409, quantity, atLeast: true });
     let s = atLeast(EMPTY_CART, 2);
-    expect(s.lines[0].quantity).toBe(2);
+    expect(s.lines[0]!.quantity).toBe(2);
     s = atLeast(s, 2);
     s = atLeast(s, 2);
-    expect(s.lines[0].quantity).toBe(2);
+    expect(s.lines[0]!.quantity).toBe(2);
     s = add(s, pasta(), 3);
     s = atLeast(s, 2);
-    expect(s.lines[0].quantity).toBe(5);
+    expect(s.lines[0]!.quantity).toBe(5);
   });
 
   it('a different configuration is a separate line', () => {
@@ -76,16 +76,16 @@ describe('cartReducer', () => {
 
   it('caps quantity at 20 and ignores zero adds', () => {
     let s = add(EMPTY_CART, pasta(), 25);
-    expect(s.lines[0].quantity).toBe(20);
+    expect(s.lines[0]!.quantity).toBe(20);
     s = add(EMPTY_CART, pasta(), 0);
     expect(s.lines).toHaveLength(0);
   });
 
   it('updates quantity; 0 removes the line', () => {
     let s = add(EMPTY_CART, pasta());
-    const key = s.lines[0].key;
+    const key = s.lines[0]!.key;
     s = cartReducer(s, { type: 'setQuantity', key, quantity: 4 });
-    expect(s.lines[0].quantity).toBe(4);
+    expect(s.lines[0]!.quantity).toBe(4);
     s = cartReducer(s, { type: 'setQuantity', key, quantity: 0 });
     expect(s.lines).toHaveLength(0);
   });
@@ -99,15 +99,15 @@ describe('cartReducer', () => {
       289,
     );
     const [first] = s.lines;
-    s = cartReducer(s, { type: 'remove', key: first.key });
+    s = cartReducer(s, { type: 'remove', key: first!.key });
     expect(s.lines.map((l) => l.dishSlug)).toEqual(['dahi-kebab']);
-    s = cartReducer(s, { type: 'restore', line: first, index: 0 });
+    s = cartReducer(s, { type: 'restore', line: first!, index: 0 });
     expect(s.lines.map((l) => l.dishSlug)).toEqual(['truffle-mushroom-pasta', 'dahi-kebab']);
   });
 
   it('edits options in place and re-keys the line', () => {
     let s = add(EMPTY_CART, pasta());
-    const key = s.lines[0].key;
+    const key = s.lines[0]!.key;
     const edited = pasta({ variantId: 'large', addOnIds: [] });
     s = cartReducer(s, { type: 'edit', key, config: edited, unitPrice: 469, quantity: 2 });
     expect(s.lines).toHaveLength(1);
@@ -122,7 +122,7 @@ describe('cartReducer', () => {
   it('merges an edited line into an identical existing line', () => {
     let s = add(EMPTY_CART, pasta());
     s = add(s, pasta({ variantId: 'large' }), 1, 509);
-    const largeKey = s.lines[1].key;
+    const largeKey = s.lines[1]!.key;
     s = cartReducer(s, {
       type: 'edit',
       key: largeKey,
@@ -131,7 +131,7 @@ describe('cartReducer', () => {
       quantity: 2,
     });
     expect(s.lines).toHaveLength(1);
-    expect(s.lines[0].quantity).toBe(3);
+    expect(s.lines[0]!.quantity).toBe(3);
   });
 
   it('sets the kitchen note (max 120 chars) and clears the cart', () => {
@@ -199,7 +199,7 @@ describe('editing an order', () => {
     });
     // Changes while editing touch the order's lines only.
     const changed = add(editing, kebab, 1, 289);
-    expect(changed.lines[0].quantity).toBe(3);
+    expect(changed.lines[0]!.quantity).toBe(3);
     expect(changed.editing?.stash.lines).toBe(cart.lines);
 
     // Editing another order keeps the cart from before the first.

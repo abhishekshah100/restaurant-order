@@ -67,7 +67,7 @@ describe('CartProvider', () => {
     expect(result.current.hydrated).toBe(true);
     expect(result.current.lines).toHaveLength(1);
     expect(result.current.lines[0]).toMatchObject({ dishSlug: 'dahi-kebab', quantity: 2 });
-    expect(result.current.lines[0].unitPrice).toBe(kebab.price);
+    expect(result.current.lines[0]!.unitPrice).toBe(kebab.price);
   });
 
   it('says an add on the cart bar for a moment, or in a short toast without one', () => {
@@ -99,14 +99,14 @@ describe('CartProvider', () => {
       result.current.addItem(kebab, defaultConfig(kebab));
       result.current.addItem(kebab, defaultConfig(kebab));
     });
-    expect(result.current.lines[0].quantity).toBe(2);
-    act(() => result.current.setQuantity(result.current.lines[0].key, 1));
-    expect(result.current.lines[0].quantity).toBe(1);
+    expect(result.current.lines[0]!.quantity).toBe(2);
+    act(() => result.current.setQuantity(result.current.lines[0]!.key, 1));
+    expect(result.current.lines[0]!.quantity).toBe(1);
 
     // Remove right after adding another dish: the removed line is restored intact.
     act(() => {
       result.current.addItem(paneer, defaultConfig(paneer), 1, { toast: false });
-      result.current.removeLine(result.current.lines[0].key);
+      result.current.removeLine(result.current.lines[0]!.key);
     });
     expect(result.current.lines.map((l) => l.dishSlug)).toEqual(['paneer-tikka']);
     undo();
@@ -138,7 +138,7 @@ describe('CartProvider', () => {
     expect(result.current.lines).toBe(lines);
     expect(result.current.actions).toBe(actions);
 
-    act(() => actions.setQuantity(lines[0].key, 3));
+    act(() => actions.setQuantity(lines[0]!.key, 3));
     expect(result.current.quantity).toBe(3);
   });
 

@@ -114,10 +114,10 @@ describe('optimistic updates', () => {
 
   it('withoutReadyRound drops one round, or every ready round without one', () => {
     const one = withoutReadyRound(service, 'A105', 2);
-    expect(one.orders[0].readyRounds.map((r) => r.round)).toEqual([1]);
+    expect(one.orders[0]!.readyRounds.map((r) => r.round)).toEqual([1]);
     expect(one.counts.readyToServe).toBe(1);
     const all = withoutReadyRound(service, 'A105');
-    expect(all.orders[0].readyRounds).toEqual([]);
+    expect(all.orders[0]!.readyRounds).toEqual([]);
     expect(all.counts.readyToServe).toBe(0);
     expect(withoutReadyRound(service, 'A106')).toBe(service);
   });
@@ -155,7 +155,7 @@ describe('optimistic updates', () => {
         .map((i) => i.key),
     ).toEqual(['ready:A107:1:bar', 'ready:A107:1:kitchen']);
     const served = withoutReadyRound(parts, 'A107', 1, 'bar');
-    expect(served.orders[0].readyRounds.map((r) => r.station?.id)).toEqual(['kitchen']);
+    expect(served.orders[0]!.readyRounds.map((r) => r.station?.id)).toEqual(['kitchen']);
     expect(served.counts.readyToServe).toBe(1);
   });
 });

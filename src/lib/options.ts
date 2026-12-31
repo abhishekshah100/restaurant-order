@@ -56,9 +56,7 @@ export function normaliseConfig(dish: Dish, config: LineConfig): LineConfig {
   for (const group of groupsFor(dish, config.variantId)) {
     const choices = choicesFor(group, config.variantId);
     const current = config.options[group.id];
-    options[group.id] = choices.some((c) => c.name === current)
-      ? current
-      : (choices[0]?.name ?? '');
+    options[group.id] = (choices.find((c) => c.name === current) ?? choices[0])?.name ?? '';
   }
   return {
     ...config,

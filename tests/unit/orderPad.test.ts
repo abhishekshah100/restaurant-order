@@ -98,12 +98,12 @@ describe('order pad', () => {
     lines = addLine(addLine(lines, tikka, half, 2), tikka, full);
     expect(lines).toHaveLength(3);
     expect(dishCount(lines, tikka.slug)).toBe(3);
-    expect(lines[2].unitPrice).toBe(tikka.variants?.[1]?.price);
+    expect(lines[2]!.unitPrice).toBe(tikka.variants?.[1]?.price);
   });
 
   it('changes a quantity and takes a line off at 0', () => {
     const lines = addLine([], kebab, defaultConfig(kebab));
-    expect(setQuantity(lines, plainKey(kebab), 3)[0].quantity).toBe(3);
+    expect(setQuantity(lines, plainKey(kebab), 3)[0]!.quantity).toBe(3);
     expect(setQuantity(lines, plainKey(kebab), 0)).toEqual([]);
   });
 
@@ -121,7 +121,7 @@ describe('order pad', () => {
     expect(request[1]).toMatchObject({ dishSlug: 'paneer-tikka', quantity: 1, note: 'No onion' });
     expect(request[1]).not.toHaveProperty('key');
     expect(request[1]).not.toHaveProperty('unitPrice');
-    expect(lineKey(request[1])).toBe(lines[1].key);
+    expect(lineKey(request[1]!)).toBe(lines[1]!.key);
   });
 });
 

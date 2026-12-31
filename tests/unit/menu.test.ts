@@ -49,7 +49,7 @@ describe('filters', () => {
       'price-asc',
     );
     expect(list.every((d) => d.price < 400)).toBe(true);
-    expect(list[list.length - 1].availability.status).not.toBe('available');
+    expect(list[list.length - 1]!.availability.status).not.toBe('available');
   });
 });
 
@@ -94,7 +94,7 @@ describe('createMenuCatalog', () => {
   });
 
   it('works over any menu, not just the dummy data', () => {
-    const [dish] = data.dishes;
+    const dish = data.dishes[0]!;
     const tiny = createMenuCatalog({
       ...data,
       dishes: [{ ...dish, slug: 'only', name: 'Only Dish', categoryId: 'desserts' }],

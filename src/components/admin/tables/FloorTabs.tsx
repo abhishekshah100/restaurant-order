@@ -35,7 +35,7 @@ export function FloorTabs({
     }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    onChange(floors[next].id);
+    onChange(floors[next]!.id);
     listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   };
 

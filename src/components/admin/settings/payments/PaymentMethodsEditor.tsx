@@ -33,7 +33,7 @@ function move<T>(list: readonly T[], id: T, by: -1 | 1): T[] {
   const to = from + by;
   if (from < 0 || to < 0 || to >= list.length) return [...list];
   const next = [...list];
-  [next[from], next[to]] = [next[to], next[from]];
+  [next[from], next[to]] = [next[to]!, next[from]!];
   return next;
 }
 

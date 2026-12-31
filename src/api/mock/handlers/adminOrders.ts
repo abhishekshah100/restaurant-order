@@ -450,7 +450,7 @@ export const refundOrder: Handler = async (ctx, { params, body, headers }) => {
       i === picks.length - 1
         ? leftMinor
         : weightTotal > 0
-          ? Math.floor((Math.round(amount * minor) * weights[i]) / weightTotal)
+          ? Math.floor((Math.round(amount * minor) * weights[i]!) / weightTotal)
           : 0;
     leftMinor -= share;
     return {

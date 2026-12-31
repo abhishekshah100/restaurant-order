@@ -56,7 +56,7 @@ describe('options that depend on the size', () => {
 
   it('offers the gluten-free base only on the 10"', () => {
     const pizza = dish('wood-fired-margherita');
-    const crust = groupsFor(pizza, 'regular')[0];
+    const crust = groupsFor(pizza, 'regular')[0]!;
     expect(choicesFor(crust, 'regular').map((c) => c.name)).toContain('Gluten-free');
     expect(choicesFor(crust, 'large').map((c) => c.name)).not.toContain('Gluten-free');
   });

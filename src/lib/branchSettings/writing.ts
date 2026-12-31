@@ -209,7 +209,7 @@ export function withTax(branch: Branch, t: TaxSettings): Branch {
           rateBp: line.rateBp,
           base: line.base,
           ...(line.parts
-            ? { splitInto: line.parts.map((p, j) => ({ ...p, rateBp: rates[j] })) }
+            ? { splitInto: line.parts.map((p, j) => ({ ...p, rateBp: rates[j]! })) }
             : {}),
         };
       }),

@@ -192,7 +192,7 @@ function Editor({ saved }: { saved: FloorPlanLayout }) {
             <Button
               iconStart="table"
               disabled={!tableRoom}
-              onClick={() => setTableDialog({ mode: 'add', areaId: layout.floors[0].id })}
+              onClick={() => setTableDialog({ mode: 'add', areaId: layout.floors[0]!.id })}
             >
               {t('adminSettings.floorPlan.addTables')}
             </Button>
@@ -257,7 +257,7 @@ function Editor({ saved }: { saved: FloorPlanLayout }) {
             <strong>{t('adminSettings.floorPlan.save.unsaved')}</strong>
             <span>
               {errors.length > 0
-                ? t(`adminSettings.floorPlan.errors.${errors[0]}`)
+                ? t(`adminSettings.floorPlan.errors.${errors[0]!}`)
                 : t('adminSettings.floorPlan.save.summary')}
             </span>
           </div>

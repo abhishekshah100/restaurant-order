@@ -141,7 +141,7 @@ export function Dialog({
     if (!body || page === shownPage.current) return;
     const back = behind.current.findIndex((p) => p.page === page);
     if (back >= 0) {
-      body.scrollTop = behind.current[back].top;
+      body.scrollTop = behind.current[back]!.top;
       behind.current = behind.current.slice(0, back);
     } else {
       behind.current.push({ page: shownPage.current, top: lastTop.current });

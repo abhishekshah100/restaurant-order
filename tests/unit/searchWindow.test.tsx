@@ -243,14 +243,14 @@ describe('the search window', () => {
   });
 
   it('finds dishes for who has the Menu page', async () => {
-    const dish = (await import('../apiState')).testMenu().dishes[0].name;
+    const dish = (await import('../apiState')).testMenu().dishes[0]!.name;
     const waiter = await open();
     waiter.type(dish);
     await waitFor(() => expect(group('Dishes')).not.toBeNull());
   });
 
   it('leaves dishes out for a cashier', async () => {
-    const dish = (await import('../apiState')).testMenu().dishes[0].name;
+    const dish = (await import('../apiState')).testMenu().dishes[0]!.name;
     const cashier = await open(['orders.view', 'payments.collect']);
     cashier.type(dish);
     expect(await screen.findByText(/Nothing found/)).toBeVisible();

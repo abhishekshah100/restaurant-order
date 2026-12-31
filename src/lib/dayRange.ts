@@ -77,7 +77,7 @@ const DAY_MS = 86_400_000;
 /** The calendar day `days` after (or before) a day: ("2026-11-01", -1) → "2026-10-31". */
 export function shiftDay(key: string, days: number): string {
   const [year, month, day] = key.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day) + days * DAY_MS).toISOString().slice(0, 10);
+  return new Date(Date.UTC(year!, month! - 1, day) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
 /** The last `days` days, today counted. */

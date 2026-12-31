@@ -130,7 +130,7 @@ export function Tabs({ items, value, onChange, label, flush, className }: TabsPr
     else if (event.key === 'End') next = buttons.length - 1;
     else return;
     event.preventDefault();
-    buttons[next].focus();
+    buttons[next]?.focus();
   }
 
   return (

@@ -163,7 +163,7 @@ export function keepOrderedPrices<L extends PricedLine>(
     for (const part of all) {
       const at = merged.findIndex((m) => sameTerms(m, part));
       if (at === -1) merged.push(part);
-      else merged[at] = some(merged[at], merged[at].quantity + part.quantity);
+      else merged[at] = some(merged[at]!, merged[at]!.quantity + part.quantity);
     }
     return { line, parts: merged, ordered: line.quantity - left + spare(line) };
   });
@@ -220,7 +220,7 @@ export function keptDiscounts<L extends PricedLine>(
           : Math.min(costs, i === 0 ? whole - rest : share(part.quantity));
       taken.set(part, before + takes);
       amountMinor += takes;
-      byRow[index].push({ discount, count: part.quantity, amountMinor: takes });
+      byRow[index]!.push({ discount, count: part.quantity, amountMinor: takes });
     });
     bill.push({ kind: 'manual', id: discount.id, reason: discount.reason, amountMinor });
   }
@@ -266,7 +266,7 @@ export function keptNote({ line, parts }: KeptRow<CartLine & { offer?: AppliedOf
   }
   const note: KeptNote =
     prices.length === 1
-      ? { kind: 'kept', price: prices[0].price, now }
+      ? { kind: 'kept', price: prices[0]!.price, now }
       : { kind: 'split', parts: prices };
   return note;
 }

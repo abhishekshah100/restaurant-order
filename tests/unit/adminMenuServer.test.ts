@@ -258,13 +258,13 @@ describe('adding and editing dishes (mock)', () => {
   it('edits the parts of a dish: a size, a choice price, an add-on, a leave-out', async () => {
     const thali = await dish('veg-thali');
     const form = dishForm(thali, thali.categoryId);
-    form.groups[0].choices[0].price = '25';
+    form.groups[0]!.choices[0]!.price = '25';
     form.addOns = [{ key: 'a', name: 'Extra papad', price: '20', onlySizes: [], sizePrices: null }];
     form.removables = [{ key: 'r', name: 'Onion' }];
     form.quickInstructions = ['Jain'];
     const res = await update('veg-thali', dishInputOf(form));
     const saved = res.body as DishResponse;
-    expect(saved.optionGroups?.[0].choices[0]).toEqual({ name: 'Dal Makhani', price: 25 });
+    expect(saved.optionGroups?.[0]!.choices[0]).toEqual({ name: 'Dal Makhani', price: 25 });
     expect(saved.optionGroups).toHaveLength(5);
     expect(saved.addOns).toEqual([{ id: 'extra-papad', name: 'Extra papad', price: 20 }]);
     expect(saved.removables).toEqual([{ id: 'onion', name: 'Onion' }]);
@@ -351,7 +351,7 @@ describe('removing, reordering, categories, pictures (mock)', () => {
     expect(after.categories.map((c) => c.id)).toEqual(next.map((c) => c.id));
     expect(after.categories.find((c) => c.id === 'starters')?.name).toBe('Small plates');
     // Dishes follow their category's order.
-    expect(after.dishes[0].categoryId).toBe(next[0].id);
+    expect(after.dishes[0]!.categoryId).toBe(next[0]!.id);
     expect((await call('PATCH', path, { categories: next.slice(1) }, admin)).status).toBe(400);
     expect(
       (await call('PATCH', path, { categories: next.map((c) => ({ ...c, name: 'Same' })) }, admin))

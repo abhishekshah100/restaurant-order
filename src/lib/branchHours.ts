@@ -93,7 +93,7 @@ export function sessionsBetween(
   const today = WEEKDAYS.indexOf(weekdayAt(now, branch.timezone));
   const sessions: SessionAt[] = [];
   for (let ahead = fromDays; ahead <= toDays; ahead += 1) {
-    const day = WEEKDAYS[(((today + ahead) % 7) + 7) % 7];
+    const day = WEEKDAYS[(((today + ahead) % 7) + 7) % 7]!;
     const start = clock.localTimestamp(-ahead, '00:00', now);
     const midnight = Date.parse(start);
     const list = sessionsOn(branch.schedule, start.slice(0, 10), day, mode)

@@ -190,7 +190,7 @@ function DeliveryForm({
                   </dl>
                   {problems.length > 0 && (
                     <p className={styles.problem} role="alert">
-                      {t(`adminSettings.errors.${problems[0]}`)}
+                      {t(`adminSettings.errors.${problems[0]!}`)}
                     </p>
                   )}
                 </li>

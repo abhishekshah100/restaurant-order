@@ -31,9 +31,9 @@ describe('a week with the same hours every day', () => {
   it('isn’t when one day opens, closes or is named otherwise', () => {
     expect(sameEveryDay(week(DAY, { fri: [{ opens: '10:00', closes: '23:00' }] }))).toBe(false);
     expect(sameEveryDay(week(DAY, { fri: LUNCH_AND_DINNER }))).toBe(false);
-    expect(sameEveryDay(week(DAY, { fri: [{ ...DAY[0], label: 'Dinner' }] }))).toBe(false);
+    expect(sameEveryDay(week(DAY, { fri: [{ ...DAY[0]!, label: 'Dinner' }] }))).toBe(false);
     // An empty name is none.
-    expect(sameEveryDay(week(DAY, { fri: [{ ...DAY[0], label: ' ' }] }))).toBe(true);
+    expect(sameEveryDay(week(DAY, { fri: [{ ...DAY[0]!, label: ' ' }] }))).toBe(true);
   });
 
   it('gets its hours on the open days only', () => {
@@ -45,7 +45,7 @@ describe('a week with the same hours every day', () => {
 
 describe('a week’s mistakes', () => {
   it('are found for takeaway’s own hours as for the opening hours', () => {
-    const overlapping = week([DAY[0], { opens: '19:00', closes: '23:00' }]);
+    const overlapping = week([DAY[0]!, { opens: '19:00', closes: '23:00' }]);
     expect(weekErrors(week(DAY), 30)).toEqual([]);
     expect(weekErrors(overlapping, 30)).toEqual(['sessionOverlap']);
     expect(weekErrors(week([{ opens: '10:00', closes: '11:00' }]), 60)).toEqual(['lastOrders']);

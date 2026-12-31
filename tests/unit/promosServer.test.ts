@@ -221,13 +221,13 @@ describe('happy hour on the server', () => {
     now = HAPPY_HOUR;
     const session = await guest();
     const order = (await place(session, drinks())).body as Order;
-    expect(order.items[0].offer).toEqual({
+    expect(order.items[0]!.offer).toEqual({
       id: 'happy-hour',
       labelKey: 'happyHour',
       name: 'Happy hour',
       discount: 72,
     });
-    expect(order.items[1].offer).toBeUndefined();
+    expect(order.items[1]!.offer).toBeUndefined();
     // ₹657 − ₹72 = ₹585 + GST ₹29.25 = ₹614.25 → ₹614.
     expect(order).toMatchObject({
       itemTotal: 657,

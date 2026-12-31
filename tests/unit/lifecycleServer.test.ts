@@ -149,8 +149,11 @@ describe('POST /orders/:id/rounds', () => {
       [1, 'received'],
       [2, 'received'],
     ]);
-    expect(tab.rounds?.[1].timeline[0]).toMatchObject({ status: 'received', note: 'On your bill' });
-    expect(tab.rounds?.[1].changeableUntil).toBe(new Date(now + 120 * SECOND).toISOString());
+    expect(tab.rounds?.[1]!.timeline[0]).toMatchObject({
+      status: 'received',
+      note: 'On your bill',
+    });
+    expect(tab.rounds?.[1]!.changeableUntil).toBe(new Date(now + 120 * SECOND).toISOString());
     // Paid at the end of the meal: the whole tab is still to pay.
     expect(tab.payment).toEqual({ method: 'counter', status: 'unpaid' });
     expect(amountDue(tab)).toBe(187);
@@ -247,7 +250,7 @@ describe('POST /orders/:id/rounds', () => {
     const tab = res.body as Order;
     // Round 2 is paid; round 1 is still to pay at the counter.
     expect(tab.payment).toMatchObject({ method: 'counter', status: 'unpaid', paid: 272 });
-    expect(tab.rounds?.[1].timeline[0].note).toBe('Paid online');
+    expect(tab.rounds?.[1]!.timeline[0]!.note).toBe('Paid online');
     // A payment is used once.
     const again = await addRound(
       session,
@@ -292,7 +295,7 @@ describe('PATCH /orders/:id', () => {
     now = START - 60 * SECOND; // 18:59, till 19:00
     const session = await guest();
     const order = await place(session, 'cold-coffee', 'counter', 2);
-    expect(order.items[0].offer?.discount).toBe(72);
+    expect(order.items[0]!.offer?.discount).toBe(72);
     now = START + 30 * SECOND;
     const res = await change(session, order, linesOf('blr-indiranagar', 'cold-coffee', 3));
     const { items } = (res.body as OrderChangeResponse).order;

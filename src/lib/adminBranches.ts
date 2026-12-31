@@ -68,7 +68,7 @@ export function adminLanding(
     return { to: place.path, select: place.branch };
   }
   return branches.length === 1
-    ? { to: ADMIN_PATHS.dashboard, select: branches[0].id }
+    ? { to: ADMIN_PATHS.dashboard, select: branches[0]!.id }
     : { to: ADMIN_PATHS.selectBranch };
 }
 
@@ -130,6 +130,6 @@ export function adminAccess(input: AdminAccessInput): AdminAccessDecision {
     return { kind: 'wait' };
   }
   if (branches.some((branch) => branch.id === selectedId)) return { kind: 'allow' };
-  if (branches.length === 1) return { kind: 'select', branchId: branches[0].id };
+  if (branches.length === 1) return { kind: 'select', branchId: branches[0]!.id };
   return { kind: 'redirect', to: ADMIN_PATHS.selectBranch };
 }

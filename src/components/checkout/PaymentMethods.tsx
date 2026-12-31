@@ -44,7 +44,7 @@ export function PaymentMethods<T extends string>({
     if (step === 0) return;
     event.preventDefault();
     const index = methods.findIndex((m) => m.id === value);
-    const next = methods[(index + step + methods.length) % methods.length].id;
+    const next = methods[(index + step + methods.length) % methods.length]!.id;
     onChange(next);
     groupRef.current?.querySelector<HTMLButtonElement>(`[data-method="${next}"]`)?.focus();
   };

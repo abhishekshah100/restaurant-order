@@ -43,15 +43,15 @@ describe('GET /admin/branches/:branchId/tables/qr-codes (mock)', () => {
       seats: 6,
       floor: { id: 'ground', name: 'Ground floor' },
     });
-    expect(all[4].path).toMatch(/^\/\?branch=blr-indiranagar&table=5&qr=[\w.~-]+$/);
-    expect((await codes())[4].path).toBe(all[4].path);
+    expect(all[4]!.path).toMatch(/^\/\?branch=blr-indiranagar&table=5&qr=[\w.~-]+$/);
+    expect((await codes())[4]!.path).toBe(all[4]!.path);
     // Another branch's table 5 has its own code.
-    expect((await codes('ktm-thamel'))[4].path).not.toBe(all[4].path);
+    expect((await codes('ktm-thamel'))[4]!.path).not.toBe(all[4]!.path);
     expect((await call('GET', 'admin/branches/blr-indiranagar/tables/qr-codes')).status).toBe(401);
   });
 
   it('opens a dine-in session at that table when scanned', async () => {
-    const link = tableLink('https://olive.example', (await codes())[4].path);
+    const link = tableLink('https://olive.example', (await codes())[4]!.path);
     const request = parseScan(new URL(link).search, testBranches(), 'blr-indiranagar');
     expect(request).toMatchObject({ branchId: 'blr-indiranagar', table: 5 });
     expect(request?.qrToken).toBeTruthy();

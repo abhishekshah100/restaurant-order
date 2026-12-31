@@ -89,7 +89,7 @@ export function ReservationsBoard() {
     const all = reservations.data.reservations;
     const days = bookingDays(clock, nowDate);
     const range = bookingRange(clock, nowDate);
-    const day = dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : days[0].key;
+    const day = dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : days[0]!.key;
     if (!days.some((d) => d.key === day)) {
       days.push({ key: day, offset: dayOffset(clock, nowDate, day) });
     }
@@ -116,7 +116,7 @@ export function ReservationsBoard() {
             counts={counts}
             label={t('adminReservations.days.label')}
             onChange={(key) =>
-              router.replace(reservationsPath(key === days[0].key ? undefined : key), {
+              router.replace(reservationsPath(key === days[0]!.key ? undefined : key), {
                 scroll: false,
               })
             }

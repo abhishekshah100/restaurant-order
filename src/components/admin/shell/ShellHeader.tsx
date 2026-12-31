@@ -58,7 +58,7 @@ export function ShellHeader({
   const back = own ?? parent;
   // The keys as this computer names them (not known while the page is built).
   const mac = useSyncExternalStore(neverChanges, isMac, () => false);
-  const backLink = (className: string) =>
+  const backLink = (className: string | undefined) =>
     back && (
       <Link
         href={back.href}
@@ -69,7 +69,7 @@ export function ShellHeader({
         <Icon name="back" size="sm" />
       </Link>
     );
-  const menuLink = (className: string) =>
+  const menuLink = (className: string | undefined) =>
     MENU &&
     can(...(MENU.needs ?? [])) && (
       <Link
@@ -88,7 +88,7 @@ export function ShellHeader({
     : alerts.needsTap
       ? t('adminShell.alerts.needsTap')
       : t('adminShell.alerts.on');
-  const bell = (className: string) => (
+  const bell = (className: string | undefined) => (
     <button
       type="button"
       className={cx(className, alerts.on && alerts.needsTap && styles.bellWaiting)}

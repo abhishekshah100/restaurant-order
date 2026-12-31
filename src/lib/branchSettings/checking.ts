@@ -167,7 +167,7 @@ function sessionsErrors(days: readonly (readonly Session[])[], lastOrders: numbe
     sessions.map((x) => sessionMinutes(x)).sort((a, b) => a.opens - b.opens),
   );
   const overlaps = week.some((sessions, i) => {
-    const next = wraps || i + 1 < week.length ? week[(i + 1) % week.length][0] : undefined;
+    const next = wraps || i + 1 < week.length ? week[(i + 1) % week.length]![0] : undefined;
     return sessions.some((x, j) => {
       const after = sessions[j + 1];
       return after ? x.closes > after.opens : next !== undefined && x.closes - 1440 > next.opens;
@@ -182,8 +182,8 @@ function sessionsErrors(days: readonly (readonly Session[])[], lastOrders: numbe
 function isDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [y, m, d] = value.split('-').map(Number);
-  const at = new Date(Date.UTC(y, m - 1, d));
-  return at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d;
+  const at = new Date(Date.UTC(y!, m! - 1, d));
+  return at.getUTCFullYear() === y && at.getUTCMonth() === m! - 1 && at.getUTCDate() === d;
 }
 
 const daysBetween = (from: string, to: string) =>
@@ -221,7 +221,7 @@ export function hoursErrors(s: OpeningSchedule): SettingsError[] {
   if (!dated) errors.add('specialDates');
   else {
     const sorted = [...s.specialDays].sort((a, b) => a.from.localeCompare(b.from));
-    if (sorted.some((d, i) => i > 0 && d.from <= sorted[i - 1].to)) errors.add('specialOverlap');
+    if (sorted.some((d, i) => i > 0 && d.from <= sorted[i - 1]!.to)) errors.add('specialOverlap');
   }
   for (const d of s.specialDays) {
     // A range repeats its day: a session past midnight runs into the next day's first.
@@ -261,7 +261,7 @@ export function taxErrors(t: TaxSettings, current: TaxSettings, country = ''): S
   }
   const sameLines =
     t.lines.length === current.lines.length &&
-    t.lines.every((l, i) => l.id === current.lines[i].id);
+    t.lines.every((l, i) => l.id === current.lines[i]!.id);
   if (!sameLines) errors.push('taxLines');
   if (t.lines.some((l) => !isWhole(l.rateBp, 0, LIMITS.taxBp))) errors.push('taxRate');
   if (t.serviceChargeBp !== null && !isWhole(t.serviceChargeBp, 1, LIMITS.serviceBp)) {

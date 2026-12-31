@@ -272,7 +272,7 @@ export function TaxEditor() {
                         line.parts && !bad
                           ? splitRate(line.rateBp, line.parts.length)
                               .map((rate, j) =>
-                                cart(`priceSummary.lines.${line.parts![j].labelKey}`, {
+                                cart(`priceSummary.lines.${line.parts![j]!.labelKey}`, {
                                   rate: formatRate(rate),
                                 }),
                               )

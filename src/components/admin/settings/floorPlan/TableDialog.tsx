@@ -179,8 +179,8 @@ function AddTables({
         {!error && (
           <p className={styles.preview} role="status">
             {t.plural('adminSettings.floorPlan.tableDialog.preview', count, {
-              first: numbers[0],
-              last: numbers.at(-1) ?? numbers[0],
+              first: numbers[0]!,
+              last: numbers.at(-1)!,
               seats: seatsLabel,
             })}
           </p>
