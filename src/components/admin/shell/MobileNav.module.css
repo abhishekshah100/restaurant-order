@@ -150,7 +150,8 @@
   text-overflow: ellipsis;
 }
 
-.branchStatus {
+/* Twice, so it wins over the shared part's own whichever file loads first. */
+.branchStatus.branchStatus {
   height: 22px;
   padding: 0 8px;
 }

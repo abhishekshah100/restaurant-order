@@ -40,6 +40,9 @@
 .change {
   composes: textLink from '@/styles/patterns.module.css';
   flex: none;
+}
+/* Twice, so it wins over the shared part's own whichever file loads first. */
+.change.change {
   min-height: 36px;
   font: var(--font-small-strong);
 }

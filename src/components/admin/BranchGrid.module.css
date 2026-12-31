@@ -58,7 +58,8 @@
   gap: 8px;
 }
 
-.skPill {
+/* Twice, so it wins over the shared part's own whichever file loads first. */
+.skPill.skPill {
   grid-area: pill;
   width: 64px;
   height: 26px;

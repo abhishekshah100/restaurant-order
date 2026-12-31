@@ -340,6 +340,9 @@
 .change {
   composes: textLink hitArea from '@/styles/patterns.module.css';
   --hit-inset: -12px -16px;
+}
+/* Twice, so it wins over the shared part's own whichever file loads first. */
+.change.change {
   min-height: 0;
   margin-top: 4px;
   font: var(--font-small-strong);

@@ -113,7 +113,8 @@
   color: var(--ink-2);
   margin-left: auto;
 }
-.steps {
+/* Twice, so it wins over the shared part's own whichever file loads first. */
+.steps.steps {
   margin: 0 auto;
 }
 .steps + .secure {

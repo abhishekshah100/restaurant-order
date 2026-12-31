@@ -101,8 +101,8 @@
   }
 }
 
-/* Radio badge used by tiles; hidden in row mode */
-.badge {
+/* Radio badge used by tiles; hidden in row mode (over .check's own, whichever loads first) */
+.check.badge {
   display: none;
 }
 

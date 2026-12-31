@@ -450,8 +450,11 @@ Next, each on its own approval: the last 12 months side by side; branches side b
 - **Lighter and faster website** (approved 2026-12-31, built step by step, not live yet; website
   first, no migration). Step 1, faster start: pages ask for their first answers before the app's
   scripts arrive ([data-and-api.md](data-and-api.md#early-reads), API ADR-134), the next page's
-  files download ahead, and devices keep scripts and styles for a year. Next: step 2, unused and
-  repeated code; step 3, each page with its own styles.
+  files download ahead, and devices keep scripts and styles for a year. Step 2, clean-up: unused
+  texts, styles and pictures are gone, and the repeated parts of the reports, histories, stock
+  windows and suggestion windows are written once (on the API: bills priced again, stock, exports).
+  Step 3, each page loads its own styles
+  ([architecture.md](architecture.md#which-styles-a-page-loads), API ADR-135).
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

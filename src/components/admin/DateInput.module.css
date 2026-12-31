@@ -57,7 +57,8 @@
   color: var(--ink-3);
 }
 
-.clear {
+/* Twice, so it wins over the shared part's own whichever file loads first. */
+.clear.clear {
   position: absolute;
   top: 50%;
   right: 6px;

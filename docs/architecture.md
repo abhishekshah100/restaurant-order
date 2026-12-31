@@ -15,6 +15,7 @@ codebase serves both the mobile and the desktop layout. Read it before your firs
 - [State management](#state-management)
 - [Responsive strategy](#responsive-strategy)
 - [Routes](#routes)
+- [Which styles a page loads](#which-styles-a-page-loads)
 - [Related](#related)
 
 ## System at a glance
@@ -616,6 +617,18 @@ role-based routing is planned (see [roadmap.md](roadmap.md)).
 Errors: [`src/app/error.tsx`](../src/app/error.tsx) and
 [`src/app/global-error.tsx`](../src/app/global-error.tsx) show a "Something went wrong" screen
 with a retry action instead of a blank page.
+
+## Which styles a page loads
+
+Each page loads its own styles and the shared ones, not every page's: `experimental.cssChunking:
+'graph'` in [`next.config.ts`](../next.config.ts) (Turbopack). A page takes about 80 KB of styles
+instead of 350 (before compression).
+
+The files can load in another order than the code imports them, and between two rules of the same
+strength the later file wins. Where a component sets a property that a shared part it's placed on,
+or a class it `composes`, sets too, name the class twice (`.change.change { … }`), so its rule wins
+in any order. The shared buttons, windows, icons and boxes load first on every page but sign-in and
+the legal pages, so a class passed to one of those is safe as it is.
 
 ## Related
 
