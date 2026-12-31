@@ -34,14 +34,16 @@ tested by the backend's own tests and by specs that run against the server.
 
 ## Commands
 
-| Command              | What it does                                                                |
-| -------------------- | --------------------------------------------------------------------------- |
-| `npm test`           | Runs every unit test once (`vitest run`)                                    |
-| `npm run test:watch` | Vitest in watch mode                                                        |
-| `npm run build`      | Static export to `out/` plus the CSP step; required before end-to-end tests |
-| `npm run test:e2e`   | Playwright, mobile and desktop projects                                     |
-| `npm run typecheck`  | `tsc --noEmit`                                                              |
-| `npm run lint`       | ESLint with `--max-warnings=0`                                              |
+| Command                 | What it does                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| `npm test`              | Runs every unit test once (`vitest run`)                                                        |
+| `npm run test:watch`    | Vitest in watch mode                                                                            |
+| `npm run test:coverage` | Every unit test, with how much of `src` they run; fails under the limits in `vitest.config.mts` |
+| `npm run build`         | Static export to `out/` plus the CSP step; required before end-to-end tests                     |
+| `npm run test:e2e`      | Playwright, mobile and desktop projects                                                         |
+| `npm run test:e2e:main` | The main journeys only: what CI runs on every change                                            |
+| `npm run typecheck`     | `tsc --noEmit`                                                                                  |
+| `npm run lint`          | ESLint with `--max-warnings=0`                                                                  |
 
 Useful variations:
 

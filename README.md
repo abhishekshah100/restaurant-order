@@ -140,9 +140,11 @@ Production: the web app on **Vercel**, the API on **Render**, the database on **
 on **Upstash**. Pushing `main` deploys both apps. Database migrations go on Neon by hand, before
 the API is pushed, and the API before this app (restaurant-backend › README › Deployment).
 
-CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the type check, lint, format check,
-unit tests and a live-style build on every push; the browser tests when asked for (Actions › CI ›
-Run workflow). It holds a deploy back only once Vercel › Deployment Checks requires `verify`.
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push: the type check, lint,
+format check, unit tests and a live-style build (`verify`); how much of the code the unit tests run
+(`coverage`); and the main browser journeys (`e2e`). Every browser test runs when asked for
+(Actions › CI › Run workflow). A deploy is held back only by the checks Vercel › Deployment Checks
+requires: `verify`, and `e2e` too.
 
 - URLs use trailing slashes (`/menu/`); every page is an `index.html` in its own folder. Serve
   `404.html` for unknown paths.
