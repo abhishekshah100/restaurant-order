@@ -4,38 +4,35 @@ import { useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import type { HistoryOrder, OrderHistoryResponse, OrderHistoryStatus } from '@/api/contracts';
-import { api } from '@/api/endpoints';
+import type { OrderHistoryResponse, OrderHistoryStatus } from '@/api/contracts';
 import { branchOrderQuery, useBranchOrder, useContent, useOrderHistory } from '@/api/hooks';
+import { ShellBack } from '@/components/admin/shell/ShellBack';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
-import { Button, Chip, EmptyState, Icon, SearchField, StatusPill } from '@/components/ui';
+import { Button, Chip, EmptyState, Icon, SearchField } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
-import { useAdminToken } from '@/hooks/useAdminSession';
 import { useAddressDays } from '@/hooks/useAddressDays';
+import { useAdminToken } from '@/hooks/useAdminSession';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { orderHistoryPath, ordersPath } from '@/lib/adminNav';
 import type { ModeFilter } from '@/lib/adminOrders';
 import { planModeFilters } from '@/lib/adminPlan';
-import { cx } from '@/lib/cx';
 import {
   HISTORY_OPENS_ON,
   HISTORY_PRESETS,
-  ORDER_HISTORY_LIMITS,
-  groupByDay,
   lastDays,
+  ORDER_HISTORY_LIMITS,
   type DayRange,
 } from '@/lib/dayRange';
-import { downloadXlsx, toXlsx } from '@/lib/xlsx';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { LoadFailed } from '../LoadFailed';
-import { usePaymentText } from '../payments/usePaymentText';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { PaymentBadge } from './PaymentBadge';
-import styles from './OrderHistory.module.css';
+import { OrderHistoryDays } from './OrderHistoryDays';
+import { OrderHistorySummary } from './OrderHistorySummary';
+import { useOrderHistoryExport } from './useOrderHistoryExport';
 import cards from '../HistorySummary.module.css';
-import { ShellBack } from '@/components/admin/shell/ShellBack';
+import styles from './OrderHistory.module.css';
 
 const OrderDetailDialog = dynamic(
   () => import('./OrderDetailDialog').then((m) => m.OrderDetailDialog),
@@ -58,10 +55,9 @@ const parseStatus = (value: string | null): OrderHistoryStatus =>
 export function OrderHistory() {
   const t = useContent('common');
   const router = useRouter();
-  const { branch, clock, filePrefix } = useAdminWorkspace();
+  const { branch, clock } = useAdminWorkspace();
   const token = useAdminToken();
   const { showToast } = useToast();
-  const text = usePaymentText();
   const now = useNow(60_000);
   const today = clock.dayKey(now ?? new Date());
   const days = useAddressDays(today, ORDER_HISTORY_LIMITS) ?? lastDays(today, HISTORY_OPENS_ON);
@@ -73,7 +69,6 @@ export function OrderHistory() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const queryClient = useQueryClient();
-  const [exporting, setExporting] = useState(false);
   const opened = useBranchOrder(branch.id, openId);
 
   /** Reads the order, then opens it (one that can't be read is said so). */
@@ -112,76 +107,7 @@ export function OrderHistory() {
           to: dayLabel(days.to),
         });
 
-  const cancelText = (o: HistoryOrder) =>
-    o.cancelledBy === 'guest'
-      ? t('adminOrders.history.row.cancelledByGuest')
-      : t('adminOrders.history.row.cancelled', {
-          reason: t(`adminOrder.cancel.reasons.${o.cancelReason ?? 'other'}`),
-        });
-  const paymentText = (o: HistoryOrder) => t(`adminDashboard.paymentStatus.${o.paymentStatus}`);
-
-  /** Every matching order, a thousand at a time, into one Excel file (oldest first). */
-  const exportAll = async () => {
-    if (!token) return;
-    setExporting(true);
-    try {
-      const all: HistoryOrder[] = [];
-      let cursor: string | undefined;
-      do {
-        const page = await api.orderHistory(token, branch.id, {
-          ...query,
-          limit: 1000,
-          ...(cursor ? { cursor } : {}),
-        });
-        all.push(...page.orders);
-        cursor = page.next;
-      } while (cursor);
-      const c = (key: Parameters<typeof t>[0]) => t(key);
-      const workbook = toXlsx(
-        t('adminOrders.history.title'),
-        all.reverse(),
-        [
-          c('adminOrders.history.columns.time'),
-          c('adminOrders.history.columns.order'),
-          c('adminOrders.history.columns.where'),
-          c('adminOrders.history.columns.guest'),
-          c('adminOrders.history.columns.items'),
-          c('adminOrders.history.columns.total'),
-          c('adminOrders.history.columns.payment'),
-          c('adminOrders.history.columns.due'),
-          c('adminOrders.history.columns.method'),
-          c('adminOrders.history.columns.status'),
-          c('adminOrders.history.columns.cancelReason'),
-          c('adminOrders.history.columns.takenBy'),
-        ],
-        (o: HistoryOrder) => [
-          clock.dateTime(o.placedAt),
-          o.id,
-          text.where(o),
-          o.customerName,
-          o.items,
-          o.total,
-          o.status === 'cancelled' ? '' : paymentText(o),
-          o.due || '',
-          text.methodName(o.method),
-          t(`orderStatus.${o.status}`),
-          o.status === 'cancelled' ? cancelText(o) : '',
-          o.takenBy ?? t('adminOrders.history.row.byGuest'),
-        ],
-      );
-      downloadXlsx(
-        workbook,
-        t('adminOrders.history.exportFile', {
-          branch: filePrefix,
-          date: days.from === days.to ? days.from : `${days.from}_${days.to}`,
-        }),
-      );
-    } catch {
-      showToast(t('adminOrders.history.exportFailed'), { tone: 'error' });
-    } finally {
-      setExporting(false);
-    }
-  };
+  const { exporting, exportAll } = useOrderHistoryExport(query, days);
 
   let content;
   if (first) {
@@ -193,91 +119,16 @@ export function OrderHistory() {
       unpaid: summary.unpaidOrders,
       cancelled: summary.cancelled,
     };
-    // Under their day, as placed.
-    const byDay = groupByDay(orders, (o) => clock.dayKey(o.placedAt));
 
     content = (
       <>
-        <section className={styles.summary} aria-labelledby="order-history-sales">
-          <div className={cards.hero}>
-            <p className={cards.eyebrow}>{period}</p>
-            <h2 id="order-history-sales" className={cards.heroLabel}>
-              {t('adminOrders.history.sales')}
-            </h2>
-            <p className={cards.bigValue}>{text.amount(summary.sales)}</p>
-            <p className={cards.heroHint}>
-              {t('adminOrders.history.salesHint', {
-                orders: t.plural('adminOrders.history.orders', summary.orders - summary.cancelled),
-              })}
-            </p>
-            {summary.byMode.length > 0 && (
-              <div className={styles.modes}>
-                {summary.byMode.map((m) => (
-                  <span key={m.mode}>
-                    {t(`modes.${m.mode}`)} <b>{text.amount(m.sales)}</b>{' '}
-                    <span className={styles.modeCount}>
-                      ({t.plural('adminOrders.history.orders', m.orders)})
-                    </span>
-                  </span>
-                ))}
-              </div>
-            )}
-            <div className={cards.heroActions}>
-              <Button
-                variant="secondary"
-                size="sm"
-                iconStart="list"
-                loading={exporting}
-                disabled={summary.orders === 0}
-                onClick={() => void exportAll()}
-              >
-                {exporting ? t('adminOrders.history.exporting') : t('adminOrders.history.export')}
-              </Button>
-            </div>
-          </div>
-          <div className={styles.kpis}>
-            <div className={cards.kpi}>
-              <span className={cards.kpiLabel}>
-                <Icon name="receipt" size="xs" />
-                {t('adminOrders.history.kpis.orders')}
-              </span>
-              <span className={cards.kpiValue}>{summary.orders}</span>
-              <span className={cards.kpiHint}>
-                {t('adminOrders.history.kpis.ordersHint', {
-                  completed: summary.completed,
-                  cancelled: summary.cancelled,
-                })}
-                {summary.inProgress > 0 &&
-                  ` · ${t('adminOrders.history.kpis.inProgress', { count: summary.inProgress })}`}
-              </span>
-            </div>
-            <div className={cards.kpi}>
-              <span className={cards.kpiLabel}>
-                <Icon name="tag" size="xs" />
-                {t('adminOrders.history.kpis.average')}
-              </span>
-              <span className={cards.kpiValue}>{text.amount(summary.averageBill)}</span>
-              <span className={cards.kpiHint}>{t('adminOrders.history.kpis.averageHint')}</span>
-            </div>
-            <button
-              type="button"
-              className={cx(cards.kpi, styles.kpiButton, summary.unpaid > 0 && styles.toCollect)}
-              disabled={summary.unpaidOrders === 0}
-              onClick={() => goTo(days, 'unpaid')}
-            >
-              <span className={cards.kpiLabel}>
-                <Icon name="cash" size="xs" />
-                {t('adminOrders.history.kpis.unpaid')}
-              </span>
-              <span className={cards.kpiValue}>{text.amount(summary.unpaid)}</span>
-              <span className={cards.kpiHint}>
-                {summary.unpaidOrders > 0
-                  ? t.plural('adminOrders.history.kpis.unpaidHint', summary.unpaidOrders)
-                  : t('adminOrders.history.kpis.unpaidNone')}
-              </span>
-            </button>
-          </div>
-        </section>
+        <OrderHistorySummary
+          summary={summary}
+          period={period}
+          exporting={exporting}
+          onExport={() => void exportAll()}
+          onUnpaid={() => goTo(days, 'unpaid')}
+        />
         <p className={cards.note}>
           <Icon name="info" size="xs" />
           {t('adminOrders.history.note')}
@@ -317,74 +168,13 @@ export function OrderHistory() {
             </div>
           </div>
 
-          {byDay.length > 0 ? (
+          {orders.length > 0 ? (
             <>
-              {byDay.map(({ day, items: ofDay }) => (
-                <section key={day} aria-labelledby={`order-history-${day}`}>
-                  <h3 id={`order-history-${day}`} className={styles.day}>
-                    {t.plural('adminOrders.history.day', ofDay.length, { date: dayLabel(day) })}
-                  </h3>
-                  <ul className={styles.list}>
-                    {ofDay.map((order) => (
-                      <li key={order.id}>
-                        <button
-                          type="button"
-                          className={styles.row}
-                          aria-label={t('adminOrders.history.row.open', { order: order.id })}
-                          disabled={loadingId !== null}
-                          onClick={() => void openOrder(order.id)}
-                        >
-                          <span className={styles.time}>{clock.time(order.placedAt)}</span>
-                          <span className={styles.main}>
-                            <span className={styles.name}>
-                              {t('adminOrders.history.row.title', {
-                                order: order.id,
-                                name: order.customerName,
-                              })}
-                            </span>
-                            <span className={styles.meta}>
-                              {[
-                                text.where(order),
-                                t.plural('adminOrders.history.row.items', order.items),
-                                order.takenBy
-                                  ? t('adminOrders.history.row.takenBy', { name: order.takenBy })
-                                  : t('adminOrders.history.row.byGuest'),
-                              ].join(' · ')}
-                            </span>
-                            {order.status === 'cancelled' && (
-                              <span className={styles.cancelled}>{cancelText(order)}</span>
-                            )}
-                          </span>
-                          <span className={styles.side}>
-                            <span
-                              className={cx(
-                                styles.total,
-                                order.status === 'cancelled' && styles.struck,
-                              )}
-                            >
-                              {text.amount(order.total)}
-                            </span>
-                            {order.status === 'cancelled' ? (
-                              <StatusPill status={order.status} />
-                            ) : order.due > 0 ? (
-                              <span className={styles.due}>
-                                {t('adminOrders.history.row.due', {
-                                  amount: text.amount(order.due),
-                                })}
-                              </span>
-                            ) : (
-                              <PaymentBadge status={order.paymentStatus}>
-                                {paymentText(order)}
-                              </PaymentBadge>
-                            )}
-                          </span>
-                          <Icon name="chev" size="sm" className={styles.chevron} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
+              <OrderHistoryDays
+                orders={orders}
+                opening={loadingId !== null}
+                onOpen={(id) => void openOrder(id)}
+              />
               <div className={styles.more}>
                 <span className="t-small c3">
                   {t('adminOrders.history.showing', {

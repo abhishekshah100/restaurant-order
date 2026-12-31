@@ -12,7 +12,7 @@ import { firstName } from '@/lib/service';
 import type { Dish } from '@/types/menu';
 import { useSoldOut } from '../menu/useSoldOut';
 import { CounterSaleButton } from '../orderPad/CounterSaleButton';
-import type { PadTarget } from '../orderPad/OrderPad';
+import type { PadTarget } from '../orderPad/padTarget';
 import { PhoneOrderButton } from '../orderPad/PhoneOrderButton';
 import type { EditorTarget } from '../reservations/ReservationEditor';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';

@@ -1,35 +1,27 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, useRotaWeek } from '@/api/hooks';
 import { useRotaWeekAction, useSaveRotaShift } from '@/api/mutations';
-import { Button, Chip, Dialog, Icon, IconButton } from '@/components/ui';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
+import { Button, Dialog, IconButton } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useNow } from '@/hooks/useNow';
-import { dayParts } from '@/lib/clock';
-import { cx } from '@/lib/cx';
-import {
-  addDays,
-  copyOutcome,
-  coverageByDay,
-  minutesByPerson,
-  mondayOf,
-  overnight,
-  spanLabel,
-} from '@/lib/rota';
-import type { RotaPerson, RotaShift, RotaWeekResponse, ShiftType } from '@/types/admin';
-import { OptionsList } from '../OptionsList';
-import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { SettingsNote, SettingsSkeleton } from '../settings/shared/SettingsParts';
-import editor from '../settings/shared/SettingsEditor.module.css';
-import { useDuration } from './useDuration';
-import styles from './RotaPlanner.module.css';
-import tones from './shiftTones.module.css';
 import { atNoon } from '@/lib/dayRange';
+import { addDays, copyOutcome, mondayOf } from '@/lib/rota';
+import type { RotaWeekResponse } from '@/types/admin';
+import { OptionsList } from '../OptionsList';
+import { SettingsNote, SettingsSkeleton } from '../settings/shared/SettingsParts';
+import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { RotaConfirmDialog } from './RotaConfirmDialog';
+import { RotaSteps } from './RotaSteps';
+import { RotaWeek } from './RotaWeek';
+import { timeOffOn, type Open } from './rotaOpen';
+import editor from '../settings/shared/SettingsEditor.module.css';
+import styles from './RotaPlanner.module.css';
 
 // Popups: each downloaded the first time it opens.
 const RotaShiftDialog = dynamic(() => import('./RotaDialogs').then((m) => m.RotaShiftDialog), {
@@ -48,16 +40,6 @@ const WhatsAppDialog = dynamic(() => import('./RotaExtras').then((m) => m.WhatsA
   ssr: false,
   loading: () => <LoadingSignal />,
 });
-
-type Open =
-  | { kind: 'shift'; person: RotaPerson; day: string; shift?: RotaShift }
-  | { kind: 'types' }
-  | { kind: 'settings' }
-  | { kind: 'more' }
-  | { kind: 'whatsapp' }
-  | { kind: 'clear' }
-  | { kind: 'publish' }
-  | null;
 
 /**
  * Team › Rota (`rota.plan`): a week, Monday to Sunday, person by person — tap a day to plan
@@ -88,7 +70,6 @@ export function RotaPlanner() {
         : failedMessage(t, error, t('adminSettings.rota.toast.failed')),
       { tone: 'error' },
     );
-  const hours = useDuration();
 
   if (query.isError && !query.data) {
     return (
@@ -103,21 +84,7 @@ export function RotaPlanner() {
   const data: RotaWeekResponse | undefined = query.data;
   if (!data) return <SettingsSkeleton label={t('adminSettings.rota.loading')} />;
 
-  const typeOf = (id?: string): ShiftType | undefined => data.types.find((ty) => ty.id === id);
-  const shiftOf = (person: string, day: string) =>
-    data.shifts.find((s) => s.staffId === person && s.day === day);
-  const totals = minutesByPerson(data.shifts);
-  const coverage = coverageByDay(data.shifts, data.days);
   const changes = data.shifts.filter((s) => s.changed).length;
-  const activeDay =
-    phoneDay && data.days.includes(phoneDay)
-      ? phoneDay
-      : (data.days.find((d) => d === today) ?? data.days[0] ?? shown);
-  // "Mon 15", the day in the branch's calendar ("Mon 29" in Mangsir).
-  const dayLabel = (day: string) => {
-    const p = dayParts(day, clock.calendar);
-    return `${p.weekday} ${p.day}`;
-  };
 
   const weekAction = (kind: 'copy' | 'clear' | 'publish') =>
     action.mutate(
@@ -143,114 +110,6 @@ export function RotaPlanner() {
         onError: failed,
       },
     );
-
-  /** Time off covering someone's day: approved first, else asked for. */
-  const offOn = (person: string, day: string) => {
-    const on = data.timeOff.filter((r) => r.staff.id === person && r.from <= day && r.to >= day);
-    return on.find((r) => r.status === 'approved') ?? on[0];
-  };
-
-  const cell = (person: RotaPerson, day: string) => {
-    const shift = shiftOf(person.id, day);
-    const off = offOn(person.id, day);
-    const type = typeOf(shift?.typeId);
-    const label = { name: person.name, day: clock.date(atNoon(day)) };
-    if (!shift) {
-      return (
-        <button
-          type="button"
-          className={styles.empty}
-          aria-label={
-            off
-              ? `${t('adminSettings.rota.add', label)} (${t(`adminSettings.rota.timeOff.${off.status === 'approved' ? 'approved' : 'pending'}`)})`
-              : t('adminSettings.rota.add', label)
-          }
-          data-off={off?.status}
-          onClick={() => setOpen({ kind: 'shift', person, day })}
-        >
-          {off ? (
-            <span className={styles.offLabel}>
-              {t(
-                `adminSettings.rota.timeOff.${off.status === 'approved' ? 'approved' : 'pending'}`,
-              )}
-            </span>
-          ) : (
-            <Icon name="plus" size="xs" />
-          )}
-        </button>
-      );
-    }
-    const time = spanLabel(shift.startsAt, shift.endsAt);
-    const marked = Boolean(shift.note || shift.swappedFrom || shift.changed);
-    return (
-      <button
-        type="button"
-        className={cx(
-          styles.shift,
-          tones[type?.color ?? 'none'],
-          off?.status === 'approved' && styles.clash,
-        )}
-        aria-label={[
-          t('adminSettings.rota.edit', { ...label, time }),
-          overnight(shift.startsAt, shift.endsAt) && t('adminSettings.rota.overnight'),
-          shift.note,
-          shift.swappedFrom && t('adminSettings.rota.swappedFrom', { name: shift.swappedFrom }),
-          shift.changed && t('adminSettings.rota.changed'),
-        ]
-          .filter(Boolean)
-          .join('. ')}
-        title={
-          [
-            shift.note,
-            shift.swappedFrom && t('adminSettings.rota.swappedFrom', { name: shift.swappedFrom }),
-            shift.changed && t('adminSettings.rota.changed'),
-          ]
-            .filter(Boolean)
-            .join(' · ') || undefined
-        }
-        onClick={() => setOpen({ kind: 'shift', person, day, shift })}
-      >
-        {/* Small marks (the words are in the box's name and on opening it). */}
-        <span className={styles.marks} aria-hidden="true">
-          {shift.note && <Icon name="msg" size="xs" />}
-          {shift.swappedFrom && <Icon name="swap" size="xs" />}
-          {shift.changed && <span className={styles.changedDot} />}
-        </span>
-        {type && (
-          <span className={cx(styles.shiftName, marked && styles.withMarks)}>{type.name}</span>
-        )}
-        <span className={cx(styles.shiftTime, !type && marked && styles.withMarks)}>
-          {time}
-          {overnight(shift.startsAt, shift.endsAt) && ' ⁺¹'}
-        </span>
-        {off?.status === 'approved' && (
-          <span className={styles.clashNote}>{t('adminSettings.rota.timeOff.clash')}</span>
-        )}
-      </button>
-    );
-  };
-
-  const total = (person: RotaPerson) => {
-    const minutes = totals.get(person.id) ?? 0;
-    const limit = data.weekHoursLimit;
-    const over = limit !== null && minutes > limit * 60;
-    return (
-      <span
-        className={cx(styles.total, over && styles.over)}
-        title={over ? t('adminSettings.rota.overLimit', { limit: limit ?? 0 }) : undefined}
-      >
-        {minutes > 0 ? hours(minutes) : '–'}
-        {over && (
-          <>
-            <Icon name="alert" size="xs" />
-            <span className="visually-hidden">
-              {t('adminSettings.rota.overLimit', { limit: limit ?? 0 })}
-            </span>
-          </>
-        )}
-      </span>
-    );
-  };
 
   // Where the week stands, in one sentence, and the one thing to do next.
   const stage: 'empty' | 'draft' | 'changed' | 'published' =
@@ -380,126 +239,19 @@ export function RotaPlanner() {
         ) : (
           <>
             {stage === 'empty' && (
-              <ol className={styles.steps} aria-label={t('adminTeam.rota.steps.label')}>
-                {(['types', 'fill', 'publish'] as const).map((step, i) => (
-                  <li key={step} className={styles.step}>
-                    <span className={styles.stepNumber}>{i + 1}</span>
-                    <span className={styles.stepText}>
-                      <strong>{t(`adminTeam.rota.steps.${step}.title`)}</strong>
-                      <span>{t(`adminTeam.rota.steps.${step}.body`)}</span>
-                    </span>
-                    {step === 'types' && (
-                      <Button
-                        size="sm"
-                        variant={data.types.length === 0 ? 'primary' : 'secondary'}
-                        iconStart="clock"
-                        onClick={() => setOpen({ kind: 'types' })}
-                      >
-                        {data.types.length === 0
-                          ? t('adminTeam.rota.steps.types.action')
-                          : t('adminTeam.rota.steps.types.edit')}
-                      </Button>
-                    )}
-                  </li>
-                ))}
-              </ol>
+              <RotaSteps
+                hasTypes={data.types.length > 0}
+                onTypes={() => setOpen({ kind: 'types' })}
+              />
             )}
 
-            {/* Tablet and desktop: the whole week. */}
-            <div className={styles.gridWrap}>
-              <table className={styles.grid}>
-                <thead>
-                  <tr>
-                    <th scope="col" className={styles.personHead}>
-                      {t('adminSettings.rota.person')}
-                    </th>
-                    {data.days.map((day) => (
-                      <th
-                        key={day}
-                        scope="col"
-                        className={cx(styles.dayHead, day === today && styles.today)}
-                      >
-                        {dayLabel(day)}
-                      </th>
-                    ))}
-                    <th scope="col" className={styles.totalHead}>
-                      {t('adminSettings.rota.total')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.staff.map((person) => (
-                    <tr key={person.id}>
-                      <th scope="row" className={styles.person}>
-                        <span className={styles.personName}>{person.name}</span>
-                        <span className={styles.personRole}>{person.role}</span>
-                      </th>
-                      {data.days.map((day) => (
-                        <td key={day} className={cx(styles.cell, day === today && styles.today)}>
-                          {cell(person, day)}
-                        </td>
-                      ))}
-                      <td className={styles.totalCell}>{total(person)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row" className={styles.person}>
-                      {t('adminSettings.rota.coverage')}
-                    </th>
-                    {coverage.map((c) => (
-                      <td key={c.day} className={cx(styles.coverage, c.people === 0 && styles.gap)}>
-                        <span>
-                          {c.people === 0
-                            ? t('adminSettings.rota.nobody')
-                            : t.plural('adminSettings.rota.people', c.people)}
-                        </span>
-                        {c.minutes > 0 && (
-                          <span className={styles.coverageHours}>{hours(c.minutes)}</span>
-                        )}
-                      </td>
-                    ))}
-                    <td className={styles.totalCell}>
-                      {hours(data.shifts.reduce((sum, s) => sum + s.minutes, 0))}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-
-            {/* Phone: one day at a time. */}
-            <div className={styles.phone}>
-              <div
-                className={styles.dayChips}
-                role="group"
-                aria-label={t('adminSettings.rota.dayPicker')}
-              >
-                {coverage.map((c) => (
-                  <Chip
-                    key={c.day}
-                    pressed={c.day === activeDay}
-                    count={c.people}
-                    onClick={() => setPhoneDay(c.day)}
-                  >
-                    {dayLabel(c.day)}
-                  </Chip>
-                ))}
-              </div>
-              <ul className={styles.dayList}>
-                {data.staff.map((person) => (
-                  <li key={person.id} className={styles.dayRow}>
-                    <span className={styles.person}>
-                      <span className={styles.personName}>{person.name}</span>
-                      <span className={styles.personRole}>
-                        {person.role} · {t('adminSettings.rota.total')}: {total(person)}
-                      </span>
-                    </span>
-                    <span className={styles.dayCell}>{cell(person, activeDay)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <RotaWeek
+              data={data}
+              today={today}
+              phoneDay={phoneDay}
+              onPhoneDay={setPhoneDay}
+              onOpen={setOpen}
+            />
           </>
         )}
       </section>
@@ -511,7 +263,7 @@ export function RotaPlanner() {
           dayLabel={clock.date(atNoon(open.day))}
           shift={open.shift}
           types={data.types}
-          timeOff={offOn(open.person.id, open.day)}
+          timeOff={timeOffOn(data, open.person.id, open.day)}
           saving={save.isPending}
           onClose={() => setOpen(null)}
           onSave={(body) =>
@@ -578,37 +330,12 @@ export function RotaPlanner() {
         <ShiftTypesDialog types={data.types} onClose={() => setOpen(null)} onFailed={failed} />
       )}
       {(open?.kind === 'clear' || open?.kind === 'publish') && (
-        <Dialog
-          open
+        <RotaConfirmDialog
+          kind={open.kind}
+          busy={action.isPending}
+          onConfirm={() => weekAction(open.kind === 'clear' ? 'clear' : 'publish')}
           onClose={() => setOpen(null)}
-          presentation="adaptive"
-          title={t(
-            `adminSettings.rota.${open.kind === 'clear' ? 'confirmClear' : 'confirmPublish'}.title`,
-          )}
-          footer={
-            <div className={styles.confirmActions}>
-              <Button variant="secondary" onClick={() => setOpen(null)}>
-                {t('adminSettings.rota.cancel')}
-              </Button>
-              <Button
-                className={open.kind === 'clear' ? styles.danger : undefined}
-                iconStart={open.kind === 'clear' ? 'trash' : 'check'}
-                loading={action.isPending}
-                onClick={() => weekAction(open.kind === 'clear' ? 'clear' : 'publish')}
-              >
-                {t(
-                  `adminSettings.rota.${open.kind === 'clear' ? 'confirmClear' : 'confirmPublish'}.confirm`,
-                )}
-              </Button>
-            </div>
-          }
-        >
-          <p className="t-small c2">
-            {t(
-              `adminSettings.rota.${open.kind === 'clear' ? 'confirmClear' : 'confirmPublish'}.body`,
-            )}
-          </p>
-        </Dialog>
+        />
       )}
     </div>
   );

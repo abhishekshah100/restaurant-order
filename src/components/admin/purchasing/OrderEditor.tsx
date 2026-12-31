@@ -5,44 +5,24 @@ import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useInventoryStock, useSuppliers } from '@/api/hooks';
 import { useSavePurchaseOrder } from '@/api/mutations';
-import { Button, Icon, Input, SearchField, Select, Textarea } from '@/components/ui';
-import { DateInput } from '@/components/admin/DateInput';
+import { Button, Icon, Select } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { INVENTORY_READERS } from '@/lib/adminNav';
-import { cx } from '@/lib/cx';
 import { measureInput, newEntryId, parseCost, parseQuantity, quantityText } from '@/lib/inventory';
 import { editableLines, lowSuggestions } from '@/lib/purchasingFlow';
 import type { OrderLineInput, PurchaseOrder, SupplierItemView } from '@/types/purchasing';
 import { InfoTip } from '../inventory/InfoTip';
 import { NewIngredientButton } from '../inventory/NewIngredientButton';
-import { NewSupplierButton } from './NewSupplierButton';
+import { draftKey } from '../inventory/draftKey';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { Qty } from './Qty';
-import { useSendOrder } from './useSendOrder';
-import { IngredientSelect } from '../inventory/StockLineParts';
-import { ExtraItem, PackSelect } from './ItemParts';
+import { NewSupplierButton } from './NewSupplierButton';
+import { OrderExtras } from './OrderExtras';
+import { OrderItems } from './OrderItems';
+import { OrderWhen } from './OrderWhen';
+import { blankExtra, extraProblem, type Extra } from './extraItems';
 import { usePurchasingText } from './usePurchasingText';
+import { useSendOrder } from './useSendOrder';
 import styles from './Purchasing.module.css';
-
-/** Something not on the supplier's list, added by hand. */
-interface Extra {
-  key: number;
-  ingredientId: string;
-  /** "pack:<id>", a unit code, or "" (the ingredient's unit). */
-  measure: string;
-  quantity: string;
-  price: string;
-}
-let nextKey = 1;
-const blank = (ingredientId = ''): Extra => ({
-  key: nextKey++,
-  ingredientId,
-  measure: '',
-  quantity: '',
-  price: '',
-});
-
-const ISO_DAY = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
  * A new order, or one not sent yet changed. Pick the supplier; their items are listed (search
@@ -65,7 +45,7 @@ export function OrderEditor({
   frame: (body: ReactNode, footer?: ReactNode) => ReactNode;
 }) {
   const t = useContent('common');
-  const { branch, can, clock } = useAdminWorkspace();
+  const { branch, can } = useAdminWorkspace();
   const text = usePurchasingText();
   const { showToast } = useToast();
   const save = useSavePurchaseOrder();
@@ -113,7 +93,7 @@ export function OrderEditor({
     );
     setExtras(
       byHand.map((e) => ({
-        key: nextKey++,
+        key: draftKey(),
         ingredientId: e.ingredientId,
         measure: e.measure,
         quantity: quantityText(e.quantity),
@@ -137,30 +117,13 @@ export function OrderEditor({
       }));
     }
   }
-  const levels = new Map(stock?.map((s) => [s.ingredientId, s]));
-  const byId = new Map(ingredients.map((i) => [i.id, i]));
-  const q = search.trim().toLowerCase();
-  // What's low first, then by name.
-  const rows = [...catalog]
-    .filter((i) => !q || i.name.toLowerCase().includes(q))
-    .sort(
-      (a, b) =>
-        Number(suggested.has(b.ingredientId)) - Number(suggested.has(a.ingredientId)) ||
-        a.name.localeCompare(b.name),
-    );
 
   const priceOf = (item: SupplierItemView) => {
     const typed = prices[item.ingredientId];
     return typed?.trim() ? parseCost(typed) : (item.price ?? null);
   };
   const chosen = catalog.filter((i) => (parseQuantity(qty[i.ingredientId] ?? '') ?? 0) > 0);
-  const extraProblems = extras.map((e) => {
-    if (!e.ingredientId) return 'ingredient';
-    const n = parseQuantity(e.quantity);
-    if (n === null || n <= 0) return 'quantity';
-    if (e.price.trim() && parseCost(e.price) === null) return 'price';
-    return null;
-  });
+  const extraProblems = extras.map(extraProblem);
   const taxRate = tax.trim() ? parseCost(tax) : 0;
   const taxBad = taxRate === null || (taxRate ?? 0) > 100;
   const subtotal =
@@ -261,9 +224,6 @@ export function OrderEditor({
     );
   }
 
-  const today = clock.dayKey(new Date());
-  const tomorrow = ISO_DAY(new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000));
-
   const footer = supplier ? (
     <div className={styles.editorFoot}>
       <p className={styles.runningTotal}>
@@ -352,142 +312,40 @@ export function OrderEditor({
               {t('adminPurchasing.orders.noCatalog')}
             </p>
           ) : (
-            <>
-              {catalog.length > 6 && (
-                <SearchField
-                  value={search}
-                  onChange={setSearch}
-                  label={t('adminPurchasing.orders.searchItems')}
-                  placeholder={t('adminPurchasing.orders.searchItems')}
-                />
-              )}
-              <ul className={styles.items}>
-                {rows.map((item) => {
-                  const level = levels.get(item.ingredientId);
-                  const want = suggested.get(item.ingredientId);
-                  const price = priceOf(item);
-                  const n = parseQuantity(qty[item.ingredientId] ?? '') ?? 0;
-                  return (
-                    <li key={item.ingredientId} className={cx(styles.item, n > 0 && styles.itemOn)}>
-                      <span className={styles.itemText}>
-                        <span className={styles.itemName}>
-                          {item.name}
-                          {want !== undefined && (
-                            <span className={styles.lowBadge}>
-                              {t('adminPurchasing.orders.low')}
-                            </span>
-                          )}
-                        </span>
-                        <span className={styles.itemMeta}>
-                          {[
-                            !(item.pack.size === 1 && item.pack.name === item.pack.unit) &&
-                              text.pack(item.pack),
-                            price !== null && text.perPack(price, item.pack),
-                            level &&
-                              t('adminPurchasing.orders.inStock', {
-                                quantity: text.quantity(level.onHand, level.unit),
-                              }),
-                            want !== undefined &&
-                              t('adminPurchasing.orders.suggest', { count: want }),
-                          ]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </span>
-                        {more && (
-                          <Input
-                            id={`po-price-${item.ingredientId}`}
-                            label={t('adminPurchasing.orders.price')}
-                            inputMode="decimal"
-                            className={styles.itemPrice}
-                            value={
-                              prices[item.ingredientId] ??
-                              (item.price !== undefined ? String(item.price) : '')
-                            }
-                            onChange={(e) =>
-                              setPrices((all) => ({ ...all, [item.ingredientId]: e.target.value }))
-                            }
-                          />
-                        )}
-                      </span>
-                      <Qty
-                        id={`po-qty-${item.ingredientId}`}
-                        label={t('adminPurchasing.orders.qtyLabel', { item: item.name })}
-                        less={t('adminPurchasing.orders.less', { item: item.name })}
-                        more={t('adminPurchasing.orders.moreOf', { item: item.name })}
-                        value={qty[item.ingredientId] ?? ''}
-                        onChange={(v) => setQty((all) => ({ ...all, [item.ingredientId]: v }))}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
+            <OrderItems
+              catalog={catalog}
+              stock={stock}
+              suggested={suggested}
+              search={search}
+              onSearch={setSearch}
+              qty={qty}
+              onQty={setQty}
+              prices={prices}
+              onPrices={setPrices}
+              priceOf={priceOf}
+              showPrices={more}
+            />
           )}
 
-          {extras.map((extra, index) => {
-            const ingredient = byId.get(extra.ingredientId);
-            const problem = tried ? extraProblems[index] : null;
-            const update = (change: Partial<Extra>) =>
-              setExtras((all) => all.map((e) => (e.key === extra.key ? { ...e, ...change } : e)));
-            return (
-              <ExtraItem
-                key={extra.key}
-                onRemove={() => setExtras((all) => all.filter((e) => e.key !== extra.key))}
-              >
-                <IngredientSelect
-                  id={`po-x-${extra.key}`}
-                  choices={ingredients.filter(
-                    (i) => !inCatalog.has(i.id) || i.id === extra.ingredientId,
-                  )}
-                  value={extra.ingredientId}
-                  missing={problem === 'ingredient'}
-                  onPick={(ingredientId) => update({ ingredientId, measure: '' })}
-                />
-                <div className={styles.extraRow}>
-                  <Input
-                    id={`po-x-${extra.key}-q`}
-                    label={t('adminPurchasing.orders.packs')}
-                    inputMode="decimal"
-                    value={extra.quantity}
-                    error={
-                      problem === 'quantity' ? t('adminInventory.entry.quantityError') : undefined
-                    }
-                    onChange={(e) => update({ quantity: e.target.value })}
-                  />
-                  {ingredient && (
-                    <PackSelect
-                      id={`po-x-${extra.key}-m`}
-                      label={t('adminPurchasing.orders.pack')}
-                      item={ingredient}
-                      value={extra.measure}
-                      onChange={(measure) => update({ measure })}
-                    />
-                  )}
-                  <Input
-                    id={`po-x-${extra.key}-p`}
-                    label={t('adminPurchasing.orders.price')}
-                    optional
-                    inputMode="decimal"
-                    value={extra.price}
-                    error={problem === 'price' ? t('adminInventory.entry.costError') : undefined}
-                    onChange={(e) => update({ price: e.target.value })}
-                  />
-                </div>
-              </ExtraItem>
-            );
-          })}
+          <OrderExtras
+            extras={extras}
+            onExtras={setExtras}
+            problems={tried ? extraProblems : null}
+            ingredients={ingredients}
+            inCatalog={inCatalog}
+          />
           <Button
             variant="ghost"
             size="sm"
             iconStart="plus"
             className={styles.addExtra}
-            onClick={() => setExtras((all) => [...all, blank()])}
+            onClick={() => setExtras((all) => [...all, blankExtra()])}
           >
             {t('adminPurchasing.orders.addExtra')}
           </Button>
           <NewIngredientButton
             className={styles.addExtra}
-            onAdded={(i) => setExtras((all) => [...all, blank(i.id)])}
+            onAdded={(i) => setExtras((all) => [...all, blankExtra(i.id)])}
           />
           {tried && lineCount === 0 && (
             <p className={styles.error} role="alert">
@@ -498,65 +356,17 @@ export function OrderEditor({
       )}
 
       {supplier && (
-        <section className={styles.editorBlock}>
-          <span className={styles.blockTitle}>{t('adminPurchasing.orders.whenQuestion')}</span>
-          <div className={styles.dayChips}>
-            {(
-              [
-                { key: 'today', day: today },
-                { key: 'tomorrow', day: tomorrow },
-              ] as const
-            ).map(({ key, day }) => (
-              <button
-                key={key}
-                type="button"
-                className={styles.dayChip}
-                aria-pressed={expectedOn === day}
-                onClick={() => setExpectedOn(expectedOn === day ? '' : day)}
-              >
-                {t(`adminPurchasing.orders.days.${key}`)}
-              </button>
-            ))}
-            <DateInput
-              id="po-expected"
-              label={t('adminPurchasing.orders.days.pick')}
-              hideLabel
-              className={styles.dayPick}
-              value={expectedOn}
-              onChange={(event) => setExpectedOn(event.target.value)}
-            />
-          </div>
-          <Textarea
-            id="po-note"
-            label={t('adminPurchasing.orders.noteLabel')}
-            optional
-            rows={2}
-            maxLength={300}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-          />
-          <button
-            type="button"
-            className={styles.moreToggle}
-            aria-expanded={more}
-            onClick={() => setMore(!more)}
-          >
-            <Icon name={more ? 'chevd' : 'chev'} size="xs" />
-            {t('adminPurchasing.orders.moreOptions')}
-          </button>
-          {more && (
-            <Input
-              id="po-tax"
-              label={t('adminPurchasing.orders.taxAll')}
-              hint={t('adminPurchasing.orders.taxAllHint')}
-              optional
-              inputMode="decimal"
-              value={tax}
-              error={taxBad ? t('adminPurchasing.orders.taxError') : undefined}
-              onChange={(e) => setTax(e.target.value)}
-            />
-          )}
-        </section>
+        <OrderWhen
+          expectedOn={expectedOn}
+          onExpectedOn={setExpectedOn}
+          note={note}
+          onNote={setNote}
+          more={more}
+          onMore={setMore}
+          tax={tax}
+          onTax={setTax}
+          taxBad={taxBad}
+        />
       )}
     </div>,
     footer,

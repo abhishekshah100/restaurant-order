@@ -19,7 +19,7 @@ import { cx } from '@/lib/cx';
 import { dueOn, editableRound, readyRounds, roundChangeable } from '@/lib/adminOrders';
 import type { AdminTableDetail } from '@/types/admin';
 import type { Order } from '@/types/order';
-import type { PadTarget } from '../orderPad/OrderPad';
+import type { PadTarget } from '../orderPad/padTarget';
 import type { OrderDialogView } from '../orders/OrderDetailDialog';
 import type { EditorTarget } from '../reservations/ReservationEditor';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';

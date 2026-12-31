@@ -2,10 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
-import { isBackendEnabled } from '@/api/backend';
 import { isApiError } from '@/api/client';
 import { useContent } from '@/api/hooks';
-import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import {
   useCancelByStaff,
   useCancelRound,
@@ -13,33 +11,26 @@ import {
   useMarkServed,
   useSetRush,
 } from '@/api/mutations';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Button, Dialog } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
-import {
-  canHandOver,
-  dueOn,
-  editableRound,
-  isFreeBill,
-  liveRounds,
-  roundOpenForStaff,
-} from '@/lib/adminOrders';
-import { paidAmount } from '@/lib/lifecycle';
+import { dueOn, isFreeBill, liveRounds } from '@/lib/adminOrders';
 import { newEntryId } from '@/lib/inventory';
-import { isFinished } from '@/lib/orders';
+import { paidAmount } from '@/lib/lifecycle';
 import type { CancelReason } from '@/types/admin';
 import type { Order, OrderRound } from '@/types/order';
-import { hasFeature } from '@/lib/adminPlan';
-import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { useTicketPrints } from '../shell/TicketPrints';
-import { useReceiptAfterCollect } from '../shell/ReceiptPrints';
-import { usePaymentPrint } from '../payments/PaymentPrint';
 import { useCollectChoice } from '../payments/CollectFields';
 import { CollectScreen } from '../payments/CollectScreen';
 import { DiscountPanel } from '../payments/DiscountPanel';
-import screen from '../payments/CollectScreen.module.css';
+import { usePaymentPrint } from '../payments/PaymentPrint';
 import { usePaymentText } from '../payments/usePaymentText';
+import { useAdminWorkspace } from '../shell/AdminWorkspace';
+import { useReceiptAfterCollect } from '../shell/ReceiptPrints';
 import { CancelOrderView } from './OrderActionViews';
+import { OrderActions } from './OrderActions';
 import { OrderSummary } from './OrderSummary';
+import { RoundActions } from './RoundActions';
+import screen from '../payments/CollectScreen.module.css';
 import styles from './OrderDetailDialog.module.css';
 
 export type OrderDialogView = 'details' | 'collect' | 'cancel' | 'cancelRound' | 'editDetails';
@@ -62,7 +53,7 @@ const EditOrderDetails = dynamic(
  * cancelling open their own step in the dialog (how they paid; why it's cancelled), with Back
  * to the order.
  */
-interface OrderDetailDialogProps {
+export interface OrderDetailDialogProps {
   order: Order | undefined;
   onClose: () => void;
   /** Opens the order pad on this order; Add round shows only with it. */
@@ -110,7 +101,6 @@ function OrderDialog({
   const [reason, setReason] = useState<CancelReason>('outOfStock');
 
   const due = dueOn(order);
-  const finished = isFinished(order);
   const failed = () => showToast(t('adminOrder.failed'), { tone: 'error' });
   const collectFailed = (error: unknown) =>
     isApiError(error, 'nothing_to_pay')
@@ -130,7 +120,6 @@ function OrderDialog({
           : isApiError(error, 'waive_limit')
             ? showToast(waiveLimit(error.body), { tone: 'error' })
             : failed();
-  const tickets = useTicketPrints();
   // The bill (a receipt once it's paid), from here as on Payments.
   const print = usePaymentPrint();
   const target = { branchId: branch.id, orderId: order.id };
@@ -148,49 +137,21 @@ function OrderDialog({
   const past = clock.dayKey(order.placedAt) < clock.dayKey(new Date());
   // An order of several rounds: a ready round is served from its own heading.
   const severalRounds = liveRounds(order).length > 1;
-  const roundActions = (round: OrderRound) =>
-    severalRounds && round.status === 'ready' && can('service.respond') ? (
-      <span className={styles.roundActions}>
-        <Button
-          size="sm"
-          iconStart="check"
-          loading={serve.isPending}
-          aria-label={t('adminOrder.round_actions.serveLabel', { round: round.number })}
-          onClick={() => serve.mutate({ ...target, round: round.number }, { onError: failed })}
-        >
-          {order.mode === 'takeaway'
-            ? t('adminOrder.round_actions.handOver', { round: round.number })
-            : t('adminOrder.round_actions.serve', { round: round.number })}
-        </Button>
-      </span>
-    ) : !past && can('orders.take') && roundOpenForStaff(order, round) ? (
-      <span className={styles.roundActions}>
-        {onChangeItems && round.madeAt === undefined && (
-          <Button
-            size="sm"
-            variant="secondary"
-            iconStart="pencil"
-            aria-label={t('adminOrder.round_actions.changeLabel', { round: round.number })}
-            onClick={() => onChangeItems(order, round.number)}
-          >
-            {t('adminOrder.round_actions.change')}
-          </Button>
-        )}
-        <Button
-          size="sm"
-          variant="ghost"
-          iconStart="xc"
-          className={styles.cancelLink}
-          aria-label={t('adminOrder.round_actions.cancelLabel', { round: round.number })}
-          onClick={() => {
-            setRoundToCancel(round.number);
-            setView('cancelRound');
-          }}
-        >
-          {t('adminOrder.round_actions.cancel')}
-        </Button>
-      </span>
-    ) : null;
+  const roundActions = (round: OrderRound) => (
+    <RoundActions
+      order={order}
+      round={round}
+      past={past}
+      severalRounds={severalRounds}
+      serving={serve.isPending}
+      onServe={() => serve.mutate({ ...target, round: round.number }, { onError: failed })}
+      onChangeItems={onChangeItems}
+      onCancel={() => {
+        setRoundToCancel(round.number);
+        setView('cancelRound');
+      }}
+    />
+  );
   let body = <OrderSummary order={order} roundActions={roundActions} />;
   let footer;
 
@@ -341,29 +302,6 @@ function OrderDialog({
       </Button>
     );
   } else {
-    // A counter sale can be handed over at any time, once it's paid.
-    const ready = order.status === 'ready' || canHandOver(order);
-    const paysFirst = handsOver || (order.counter === true && due > 0);
-    // What their role here lets them do (the rest isn't offered).
-    const take = can('orders.take');
-    const dineIn = take && !past && order.mode === 'dineIn' && order.status !== 'cancelled';
-    // Still to pay: more goes on this bill. Paid in full: more is a new order, not a reopened bill.
-    const canAdd = onAddItems && dineIn && due > 0;
-    const canNew = onNewOrder && dineIn && due === 0;
-    // A running order's rounds each have their own Change (in their heading).
-    const multiRound = (order.rounds ?? []).filter((r) => r.status !== 'cancelled').length > 1;
-    const canChange =
-      take && !past && !multiRound && onChangeItems && editableRound(order) !== null;
-    const live = !past && !finished;
-    const canRush = live && take;
-    // Cancelling gives back what's paid: without the package's refunds, only an unpaid order
-    // (or a bill discounted to nothing: nothing was paid).
-    const paidSome = paidAmount(order) > 0;
-    // A delivery that only looks delivered because its time passed, unpaid (refused at the door).
-    const canCancel =
-      (live || order.deliveredByClock === true) &&
-      can('orders.cancel') &&
-      (!paidSome || hasFeature(branch, 'refunds'));
     // A bill discounted to nothing and never paid: its discounts, each with Take off.
     if (!past && isFreeBill(order)) {
       body = (
@@ -373,149 +311,33 @@ function OrderDialog({
         </>
       );
     }
-    // A phone order's caller's details: changeable until it's picked up or delivered.
-    const canEditDetails =
-      take && order.byPhone === true && order.status !== 'cancelled' && !finished;
-    // Today's station tickets (KOT, BOT…) printed again on this device, marked COPY.
-    const canPrint =
-      isBackendEnabled() &&
-      !past &&
-      order.status !== 'cancelled' &&
-      (order.rounds?.length ?? 0) > 0 &&
-      can('orders.take', 'kitchen.update');
-    const canPrintBill = order.status !== 'cancelled';
     footer = (
-      <div className={styles.actions}>
-        {ready && !severalRounds && can('service.respond') && (
-          <Button
-            block
-            variant={paysFirst && can('payments.collect') ? 'secondary' : 'primary'}
-            iconStart="check"
-            loading={serve.isPending}
-            onClick={() => serve.mutate(target, { onSuccess: onClose, onError: failed })}
-          >
-            {order.mode === 'takeaway' ? t('adminOrder.handOver') : t('adminOrder.serve')}
-          </Button>
-        )}
-        {due > 0 && can('payments.collect') && (
-          <Button
-            block
-            variant={ready && !severalRounds && !paysFirst ? 'secondary' : 'primary'}
-            iconStart="cash"
-            meta={money.format(due)}
-            onClick={() => setView('collect')}
-          >
-            {t(handsOver ? 'adminOrder.collectHandOver' : 'adminOrder.collectPayment')}
-          </Button>
-        )}
-        {(canAdd ||
-          canNew ||
-          canChange ||
-          canEditDetails ||
-          canRush ||
-          canPrint ||
-          canPrintBill ||
-          canCancel) && (
-          <div className={styles.secondary}>
-            {canRush && (
-              <Button
-                size="sm"
-                variant={order.rush ? 'primary' : 'secondary'}
-                iconStart="flame"
-                aria-pressed={order.rush === true}
-                loading={rush.isPending}
-                onClick={() =>
-                  rush.mutate(
-                    { ...target, rush: !order.rush },
-                    {
-                      onSuccess: () =>
-                        showToast(
-                          t(order.rush ? 'adminOrder.rushOff' : 'adminOrder.rushOn', {
-                            order: order.id,
-                          }),
-                        ),
-                      onError: failed,
-                    },
-                  )
-                }
-              >
-                {order.rush ? t('adminOrder.removeRush') : t('adminOrder.markRush')}
-              </Button>
-            )}
-            {canAdd && (
-              <Button
-                size="sm"
-                variant="secondary"
-                iconStart="plus"
-                onClick={() => onAddItems(order)}
-              >
-                {t('adminOrder.addItems')}
-              </Button>
-            )}
-            {canNew && (
-              <Button
-                size="sm"
-                variant="secondary"
-                iconStart="plus"
-                onClick={() => onNewOrder(order)}
-              >
-                {t('adminOrder.newOrder')}
-              </Button>
-            )}
-            {canChange && (
-              <Button
-                size="sm"
-                variant="secondary"
-                iconStart="pencil"
-                onClick={() => onChangeItems(order)}
-              >
-                {t('adminOrder.changeItems')}
-              </Button>
-            )}
-            {canEditDetails && (
-              <Button
-                size="sm"
-                variant="secondary"
-                iconStart="user"
-                onClick={() => setView('editDetails')}
-              >
-                {t('adminOrder.editDetails')}
-              </Button>
-            )}
-            {canPrint && (
-              <Button
-                size="sm"
-                variant="secondary"
-                iconStart="printer"
-                onClick={() => tickets.print({ kind: 'copy', order })}
-              >
-                {t('adminOrder.printTickets')}
-              </Button>
-            )}
-            {canPrintBill && (
-              <Button
-                size="sm"
-                variant="secondary"
-                iconStart="receipt"
-                onClick={() => print.bill([order])}
-              >
-                {t('adminPayments.due.printBill')}
-              </Button>
-            )}
-            {canCancel && (
-              <Button
-                size="sm"
-                variant="ghost"
-                iconStart="xc"
-                className={styles.cancelLink}
-                onClick={() => setView('cancel')}
-              >
-                {t('adminOrder.cancelOrder')}
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
+      <OrderActions
+        order={order}
+        past={past}
+        severalRounds={severalRounds}
+        handsOver={handsOver}
+        serving={serve.isPending}
+        onServe={() => serve.mutate(target, { onSuccess: onClose, onError: failed })}
+        rushing={rush.isPending}
+        onRush={() =>
+          rush.mutate(
+            { ...target, rush: !order.rush },
+            {
+              onSuccess: () =>
+                showToast(
+                  t(order.rush ? 'adminOrder.rushOff' : 'adminOrder.rushOn', { order: order.id }),
+                ),
+              onError: failed,
+            },
+          )
+        }
+        onAddItems={onAddItems}
+        onNewOrder={onNewOrder}
+        onChangeItems={onChangeItems}
+        onPrintBill={() => print.bill([order])}
+        onView={setView}
+      />
     );
   }
 

@@ -1,7 +1,7 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useQueryClient } from '@tanstack/react-query';
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import {
   branchOrderQuery,
@@ -11,17 +11,15 @@ import {
   usePaymentHistory,
 } from '@/api/hooks';
 import { useRefundReceived } from '@/api/mutations';
-import { Button, Chip, Icon, SearchField, Select } from '@/components/ui';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
+import { Button, Chip, Icon } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useAdminToken } from '@/hooks/useAdminSession';
 import { useNow } from '@/hooks/useNow';
 import { cx } from '@/lib/cx';
 import {
-  dayCount,
   daysBefore,
   firstDay,
-  groupByDay,
   ordersFilter,
   shiftDay,
   withPlanHistory,
@@ -32,7 +30,6 @@ import {
   isLateRefund,
   reasonTotals,
   refundEntriesOf,
-  refundStaff,
   refundsEntries,
   refundsSummary,
   type RefundsEntry,
@@ -41,10 +38,13 @@ import {
 import type { Order } from '@/types/order';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { toLine } from '../payments/historyLines';
-import { usePaymentText } from '../payments/usePaymentText';
-import { useSpanBefore } from '../sales/useSpanBefore';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { OrderPicker } from './OrderPicker';
+import { RefundsByDay } from './RefundsByDay';
+import { ALL_REFUNDS, RefundsFilterBar } from './RefundsFilterBar';
+import { RefundsReasons } from './RefundsReasons';
+import { RefundsTiles } from './RefundsTiles';
+import { RefundsWaiting } from './RefundsWaiting';
 import styles from './RefundsPage.module.css';
 
 const RefundDialog = dynamic(() => import('../payments/RefundDialog').then((m) => m.RefundDialog), {
@@ -91,9 +91,7 @@ type Open =
  */
 export function RefundsPage() {
   const t = useContent('common');
-  const { branch, clock, money, can } = useAdminWorkspace();
-  const { methodName } = usePaymentText();
-  const spanBefore = useSpanBefore();
+  const { branch, clock, can } = useAdminWorkspace();
   const { showToast } = useToast();
   const now = useNow();
   const today = clock.dayKey(now ?? new Date());
@@ -105,12 +103,7 @@ export function RefundsPage() {
   const first = planDays === null ? null : firstDay(today, withPlanHistory(undefined, planDays));
   const within = (day: string) => first === null || day >= first;
   const waitingFrom = shiftDay(today, -(WAITING_DAYS - 1));
-  const [filters, setFilters] = useState<RefundsFilters>({
-    kind: 'all',
-    reason: 'all',
-    staff: 'all',
-    query: '',
-  });
+  const [filters, setFilters] = useState<RefundsFilters>(ALL_REFUNDS);
   const [moreFilters, setMoreFilters] = useState(false);
   const [open, setOpen] = useState<Open>(null);
   const refunds = usePaymentHistory(branch.id, {
@@ -129,7 +122,6 @@ export function RefundsPage() {
     kind: 'refunds',
     limit: REFUNDS_PAGE,
   });
-  const received = useRefundReceived();
   // Try again after a failed read. (After a refund, a cancellation or a refund received, what
   // changed is read again by the central list, api/refreshAfter.)
   const retry = () => {
@@ -156,12 +148,20 @@ export function RefundsPage() {
   };
   const late = (e: RefundsEntry) => isLateRefund(e, now ?? new Date());
 
-  const reasonLabel = (kind: RefundsEntry['kind'], reason: string) =>
-    !reason
-      ? t('adminRefunds.reasons.none')
-      : kind === 'refund'
-        ? t(`adminPayments.entry.reasons.${reason as 'complaint'}`)
-        : reason;
+  const received = useRefundReceived();
+  const markReceived = (e: RefundsEntry) =>
+    e.kind === 'refund' &&
+    received.mutate(
+      { branchId: branch.id, orderId: e.order.id, seq: e.seq },
+      {
+        onSuccess: () => {
+          showToast(t('adminRefunds.pending.receivedToast', { order: e.order.id }), {
+            tone: 'success',
+          });
+        },
+        onError: () => showToast(t('adminRefunds.pending.failed'), { tone: 'error' }),
+      },
+    );
 
   let content;
   if (refunds.isError || orders.isError) {
@@ -187,322 +187,51 @@ export function RefundsPage() {
     });
     const summary = refundsSummary(entries);
     const reasons = reasonTotals(entries);
-    const staff = refundStaff(entries);
     // Every online refund on its way from the last 30 days (the days shown, until that's read).
     const pending = waiting.data
       ? refundEntriesOf(waiting.data.pages.flatMap((p) => p.transactions).map(toLine)).filter(
           (e) => e.pending,
         )
       : entries.filter((e) => e.kind === 'refund' && e.pending);
-    const pendingAmount = pending.reduce((sum, e) => sum + e.amount, 0);
     const lateCount = pending.filter(late).length;
-    const previous = refunds.data?.pages[0]?.previous;
     const shown = filterRefunds(entries, filters);
-    const filtered =
-      filters.kind !== 'all' ||
-      (filters.part ?? 'all') !== 'all' ||
-      filters.reason !== 'all' ||
-      filters.staff !== 'all' ||
-      filters.query.trim() !== '';
-    const counts = {
-      all: entries.length,
-      refund: entries.filter((e) => e.kind === 'refund').length,
-      cancel: entries.filter((e) => e.kind === 'cancel').length,
-    };
-    const partCounts = {
-      all: counts.cancel,
-      order: summary.cancelled,
-      round: summary.cancelledRounds,
-      ranOut: summary.ranOut,
-    };
-    const largest = Math.max(1, ...reasons.map((r) => r.amount));
-    const markReceived = (e: RefundsEntry) =>
-      e.kind === 'refund' &&
-      received.mutate(
-        { branchId: branch.id, orderId: e.order.id, seq: e.seq },
-        {
-          onSuccess: () => {
-            showToast(t('adminRefunds.pending.receivedToast', { order: e.order.id }), {
-              tone: 'success',
-            });
-          },
-          onError: () => showToast(t('adminRefunds.pending.failed'), { tone: 'error' }),
-        },
-      );
-    const byDay = groupByDay(shown, (e) => clock.dayKey(e.at));
-
     content = (
       <>
-        <dl className={styles.tiles}>
-          <div className={styles.tile}>
-            <dt className={styles.tileLabel}>
-              <Icon name="refresh" size="xs" />
-              {t('adminRefunds.summary.refunded')}
-            </dt>
-            <dd className={styles.tileValue}>{money.format(summary.refunded)}</dd>
-            <dd className={styles.tileSub}>
-              {t('adminRefunds.summary.refundedSub', {
-                inPerson: money.format(summary.refundedInPerson),
-                online: money.format(summary.refundedOnline),
-              })}
-            </dd>
-            {previous && (
-              <dd className={styles.tileCompare}>
-                {t('adminRefunds.summary.before', {
-                  days: spanBefore.previous(dayCount(previous), previous.upTo),
-                  amount: money.format(previous.refunds),
-                })}
-              </dd>
-            )}
-          </div>
-          <div className={styles.tile}>
-            <dt className={styles.tileLabel}>
-              <Icon name="x" size="xs" />
-              {t('adminRefunds.summary.cancelled')}
-            </dt>
-            <dd className={styles.tileValue}>{money.format(summary.cancelledValue)}</dd>
-            <dd className={styles.tileSub}>
-              {counts.cancel > 0
-                ? (
-                    [
-                      ['orders', summary.cancelled],
-                      ['rounds', summary.cancelledRounds],
-                      ['ranOut', summary.ranOut],
-                    ] as const
-                  )
-                    .filter(([, count]) => count > 0)
-                    .map(([part, count]) =>
-                      t(`adminRefunds.summary.cancelledParts.${part}`, { count }),
-                    )
-                    .join(' · ')
-                : t('adminRefunds.summary.cancelledNone')}
-            </dd>
-          </div>
-          <div className={cx(styles.tile, pending.length > 0 && styles.tileWarn)}>
-            <dt className={styles.tileLabel}>
-              <Icon name="clock" size="xs" />
-              {t('adminRefunds.summary.pending')}
-            </dt>
-            <dd className={styles.tileValue}>{pending.length}</dd>
-            <dd className={styles.tileSub}>
-              {pending.length > 0
-                ? t('adminRefunds.summary.pendingSub', {
-                    amount: money.format(pendingAmount),
-                  })
-                : t('adminRefunds.summary.pendingNone')}
-            </dd>
-            {lateCount > 0 && (
-              <dd className={cx(styles.chip, styles.late)}>
-                {t('adminRefunds.summary.pendingLate', { count: lateCount })}
-              </dd>
-            )}
-          </div>
-        </dl>
-
+        <RefundsTiles
+          summary={summary}
+          previous={refunds.data.pages[0]?.previous}
+          pending={pending}
+          lateCount={lateCount}
+        />
         {pending.length > 0 && (
-          <section className={cx(styles.card, styles.waiting)} aria-labelledby="refunds-pending">
-            <h2 id="refunds-pending" className={styles.cardTitle}>
-              <Icon name="clock" size="sm" />
-              {t('adminRefunds.pending.title')}
-            </h2>
-            <p className={styles.muted}>{t('adminRefunds.pending.body')}</p>
-            <ul className={styles.rows}>
-              {pending.map((e) => (
-                <li key={e.key} className={cx(styles.row, late(e) && styles.lateRow)}>
-                  <span className={styles.rowMain}>
-                    <button
-                      type="button"
-                      className={styles.orderLink}
-                      onClick={() => void openOrder(e.order.id)}
-                    >
-                      {t('adminPayments.collect.orderLine', {
-                        order: e.order.id,
-                        name: e.order.customerName,
-                      })}
-                    </button>
-                    {late(e) && (
-                      <span className={styles.lateLine}>
-                        <span className={cx(styles.chip, styles.late)}>
-                          {t('adminRefunds.pending.late')}
-                        </span>
-                        <span className={styles.muted}>{t('adminRefunds.pending.lateHint')}</span>
-                      </span>
-                    )}
-                    <span className={styles.muted}>
-                      {[
-                        clock.dateTime(e.at),
-                        e.kind === 'refund' && methodName(e.transaction.method),
-                        e.reason && reasonLabel('refund', e.reason),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </span>
-                  <span className={styles.rowEnd}>
-                    <strong>{money.format(e.amount)}</strong>
-                    {can('refunds.give') && (
-                      <Button
-                        size="sm"
-                        iconStart="check"
-                        loading={received.isPending && received.variables?.orderId === e.order.id}
-                        onClick={() => markReceived(e)}
-                      >
-                        {t('adminRefunds.pending.received')}
-                      </Button>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <RefundsWaiting
+            pending={pending}
+            late={late}
+            receivingOrderId={received.isPending ? received.variables?.orderId : undefined}
+            onReceived={markReceived}
+            onOpenOrder={(orderId) => void openOrder(orderId)}
+          />
         )}
-
         {reasons.length > 0 && (
-          <section className={styles.card} aria-labelledby="refunds-reasons">
-            <div className={styles.cardHead}>
-              <h2 id="refunds-reasons" className={styles.cardTitle}>
-                {t('adminRefunds.reasons.title')}
-              </h2>
-              <p className={styles.muted}>{t('adminRefunds.reasons.hint')}</p>
-            </div>
-            <ul className={styles.reasonList}>
-              {reasons.map((r) => {
-                const key = `${r.kind}:${r.reason}`;
-                return (
-                  <li key={key}>
-                    <button
-                      type="button"
-                      className={styles.reason}
-                      aria-pressed={filters.reason === key}
-                      onClick={() =>
-                        setFilters({
-                          ...filters,
-                          reason: filters.reason === key ? 'all' : key,
-                        })
-                      }
-                    >
-                      <span className={styles.reasonHead}>
-                        <span className={cx(styles.kind, styles[r.kind])}>
-                          {t(`adminRefunds.list.${r.kind}`)}
-                        </span>
-                        <span className={styles.reasonName}>{reasonLabel(r.kind, r.reason)}</span>
-                        <span className={styles.reasonCount}>
-                          {t('adminRefunds.reasons.count', { count: r.count })}
-                        </span>
-                        <strong>{money.format(r.amount)}</strong>
-                      </span>
-                      <span className={styles.bar} aria-hidden="true">
-                        <span
-                          className={styles[r.kind]}
-                          style={{ width: `${(r.amount / largest) * 100}%` }}
-                        />
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+          <RefundsReasons
+            reasons={reasons}
+            chosen={filters.reason}
+            onChoose={(reason) => setFilters({ ...filters, reason })}
+          />
         )}
-
         <section className={styles.card} aria-labelledby="refunds-list">
           <h2 id="refunds-list" className={styles.cardTitle}>
             {t('adminRefunds.list.title')}
           </h2>
-          <div className={styles.tabs} role="group" aria-label={t('adminRefunds.filters.label')}>
-            {(['all', 'refund', 'cancel'] as const).map((k) => (
-              <Chip
-                key={k}
-                pressed={filters.kind === k}
-                count={counts[k]}
-                onClick={() => setFilters({ ...filters, kind: k, part: 'all' })}
-              >
-                {t(`adminRefunds.filters.${k}`)}
-              </Chip>
-            ))}
-          </div>
-          {filters.kind === 'cancel' && counts.cancel > 0 && (
-            <div
-              className={styles.parts}
-              role="group"
-              aria-label={t('adminRefunds.filters.parts.label')}
-            >
-              {(['all', 'order', 'round', 'ranOut'] as const).map((p) => (
-                <Chip
-                  key={p}
-                  pressed={(filters.part ?? 'all') === p}
-                  count={partCounts[p]}
-                  onClick={() => setFilters({ ...filters, part: p })}
-                >
-                  {t(`adminRefunds.filters.parts.${p}`)}
-                </Chip>
-              ))}
-            </div>
-          )}
-          <div className={styles.searchRow}>
-            <SearchField
-              value={filters.query}
-              onChange={(query) => setFilters({ ...filters, query })}
-              label={t('adminRefunds.filters.search')}
-              placeholder={t('adminRefunds.filters.search')}
-            />
-            <Button
-              size="sm"
-              variant="secondary"
-              iconStart="sliders"
-              className={styles.moreButton}
-              aria-expanded={moreFilters}
-              onClick={() => setMoreFilters(!moreFilters)}
-            >
-              {t('adminRefunds.filters.more')}
-            </Button>
-            {filtered && (
-              <Button
-                size="sm"
-                variant="ghost"
-                iconStart="x"
-                className={styles.clear}
-                onClick={() =>
-                  setFilters({ kind: 'all', part: 'all', reason: 'all', staff: 'all', query: '' })
-                }
-              >
-                {t('adminRefunds.filters.clear')}
-              </Button>
-            )}
-          </div>
-          {moreFilters && (
-            <div className={styles.filters}>
-              <Select
-                id="refunds-reason"
-                label={t('adminRefunds.filters.reason')}
-                value={filters.reason}
-                onChange={(event) => setFilters({ ...filters, reason: event.target.value })}
-              >
-                <option value="all">{t('adminRefunds.filters.allReasons')}</option>
-                {reasons.map((r) => (
-                  <option key={`${r.kind}:${r.reason}`} value={`${r.kind}:${r.reason}`}>
-                    {t('adminRefunds.reasons.option', {
-                      kind: t(`adminRefunds.list.${r.kind}`),
-                      reason: reasonLabel(r.kind, r.reason),
-                    })}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                id="refunds-staff"
-                label={t('adminRefunds.filters.staff')}
-                value={filters.staff}
-                onChange={(event) => setFilters({ ...filters, staff: event.target.value })}
-              >
-                <option value="all">{t('adminRefunds.filters.allStaff')}</option>
-                {staff.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
+          <RefundsFilterBar
+            filters={filters}
+            onFilters={setFilters}
+            moreFilters={moreFilters}
+            onMoreFilters={setMoreFilters}
+            entries={entries}
+            summary={summary}
+            reasons={reasons}
+          />
 
           {entries.length === 0 ? (
             <p className={styles.empty}>
@@ -512,136 +241,11 @@ export function RefundsPage() {
           ) : shown.length === 0 ? (
             <p className={styles.muted}>{t('adminRefunds.list.noMatch')}</p>
           ) : (
-            byDay.map(({ day, items }) => {
-              const givenBack = items.reduce(
-                (sum, e) => sum + (e.kind === 'refund' ? e.amount : 0),
-                0,
-              );
-              return (
-                <section key={day} className={styles.day} aria-label={day}>
-                  <h3 className={styles.dayHead}>
-                    <span>{clock.day(day)}</span>
-                    {givenBack > 0 && (
-                      <span className={styles.muted}>
-                        {t('adminRefunds.list.dayTotal', { amount: money.format(givenBack) })}
-                      </span>
-                    )}
-                  </h3>
-                  <ul className={styles.rows}>
-                    {items.map((e) => (
-                      <li key={e.key} className={cx(styles.row, styles.linkRow)}>
-                        <button
-                          type="button"
-                          className={styles.rowButton}
-                          title={t('adminRefunds.list.open', { order: e.order.id })}
-                          onClick={() => void openOrder(e.order.id)}
-                        >
-                          <span className={cx(styles.rowIcon, styles[e.kind])} aria-hidden="true">
-                            <Icon
-                              name={
-                                e.kind === 'refund'
-                                  ? 'refresh'
-                                  : e.part === 'ranOut'
-                                    ? 'alert'
-                                    : 'x'
-                              }
-                              size="xs"
-                            />
-                          </span>
-                          <span className={styles.rowMain}>
-                            <strong>
-                              {e.kind === 'refund'
-                                ? t('adminRefunds.list.refundLine', {
-                                    amount: money.format(e.amount),
-                                    method: methodName(e.transaction.method),
-                                  })
-                                : e.part === 'round'
-                                  ? t('adminRefunds.list.roundLine', {
-                                      round: e.round ?? 0,
-                                      amount: money.format(e.amount),
-                                    })
-                                  : e.part === 'ranOut'
-                                    ? t('adminRefunds.list.ranOutLine', {
-                                        dishes: e.dishes ?? '',
-                                        amount: money.format(e.amount),
-                                      })
-                                    : t('adminRefunds.list.cancelLine', {
-                                        amount: money.format(e.amount),
-                                      })}
-                            </strong>
-                            <span className={styles.rowOrder}>
-                              {t('adminPayments.collect.orderLine', {
-                                order: e.order.id,
-                                name: e.order.customerName,
-                              })}
-                            </span>
-                            <span className={styles.muted}>
-                              {[
-                                clock.time(e.at),
-                                e.reason && reasonLabel(e.kind, e.reason),
-                                e.kind === 'refund'
-                                  ? [
-                                      e.by && t('adminRefunds.list.by', { name: e.by }),
-                                      e.transaction.note,
-                                    ]
-                                      .filter(Boolean)
-                                      .join(' · ')
-                                  : [
-                                      e.by
-                                        ? t('adminRefunds.list.by', { name: e.by })
-                                        : e.who &&
-                                          t(
-                                            e.who === 'guest'
-                                              ? 'adminRefunds.list.byGuest'
-                                              : 'adminRefunds.list.byRestaurant',
-                                          ),
-                                      e.note,
-                                      e.refundedAuto && t('adminRefunds.list.autoRefund'),
-                                    ]
-                                      .filter(Boolean)
-                                      .join(' · '),
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </span>
-                          </span>
-                          <span className={styles.rowEnd}>
-                            {e.kind === 'refund' ? (
-                              <span
-                                className={cx(
-                                  styles.chip,
-                                  late(e) ? styles.late : e.pending ? styles.onWay : styles.given,
-                                )}
-                              >
-                                {late(e)
-                                  ? t('adminRefunds.list.late')
-                                  : e.pending
-                                    ? t('adminRefunds.list.onWay')
-                                    : t('adminRefunds.list.given')}
-                              </span>
-                            ) : (
-                              <span
-                                className={cx(
-                                  styles.chip,
-                                  e.part === 'ranOut' ? styles.ranOutChip : styles.cancelChip,
-                                )}
-                              >
-                                {e.part === 'round'
-                                  ? t('adminRefunds.list.roundChip')
-                                  : e.part === 'ranOut'
-                                    ? t('adminRefunds.list.ranOutChip')
-                                    : t('adminRefunds.list.cancel')}
-                              </span>
-                            )}
-                            <Icon name="chev" size="xs" />
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })
+            <RefundsByDay
+              entries={shown}
+              late={late}
+              onOpenOrder={(orderId) => void openOrder(orderId)}
+            />
           )}
         </section>
       </>

@@ -3,43 +3,42 @@
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { isBackendEnabled } from '@/api/backend';
-import { api } from '@/api/endpoints';
-import { useAdminToken } from '@/hooks/useAdminSession';
 import type { PaymentHistoryResponse } from '@/api/contracts';
+import { api } from '@/api/endpoints';
 import { useContent, usePaymentHistory } from '@/api/hooks';
-import { Button, Chip, EmptyState, Icon, SearchField, Select } from '@/components/ui';
+import { ShellBack } from '@/components/admin/shell/ShellBack';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
+import { Button, Chip, EmptyState } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useAddressDays } from '@/hooks/useAddressDays';
+import { useAdminToken } from '@/hooks/useAdminSession';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
-import { ADMIN_LINKS, paymentHistoryPath, paymentsPath } from '@/lib/adminNav';
-import { hasFeature } from '@/lib/adminPlan';
+import { paymentHistoryPath, paymentsPath } from '@/lib/adminNav';
 import type { ChannelFilter } from '@/lib/adminPayments';
+import { hasFeature } from '@/lib/adminPlan';
 import {
   HISTORY_OPENS_ON,
   HISTORY_PRESETS,
-  PAYMENT_HISTORY_LIMITS,
-  groupByDay,
   lastDays,
+  PAYMENT_HISTORY_LIMITS,
   type DayRange,
 } from '@/lib/dayRange';
+import { downloadFile } from '@/lib/saveFile';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { LoadFailed } from '../LoadFailed';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { moneyLines, useAllPayments } from './historyLines';
-import { LedgerRow } from './LedgerRow';
+import { HistoryDays } from './HistoryDays';
+import { HistoryFilters } from './HistoryFilters';
+import { HistorySummary } from './HistorySummary';
 import { MethodBreakdown } from './MethodBreakdown';
+import { moneyLines, useAllPayments } from './historyLines';
 import { useLedgerExport } from './paymentsExport';
-import { useMethodLabels, usePaymentText } from './usePaymentText';
-import styles from './PaymentsBoard.module.css';
+import { useMethodLabels } from './usePaymentText';
 import own from './PaymentHistory.module.css';
-import { downloadFile } from '@/lib/saveFile';
-import { ShellBack } from '@/components/admin/shell/ShellBack';
+import styles from './PaymentsBoard.module.css';
 
-const CHANNELS: readonly ChannelFilter[] = ['all', 'online', 'inPerson'];
 const NO_METHODS: readonly { method: string; channel: 'online' | 'inPerson' }[] = [];
 const VIEWS = ['transactions', 'refunds'] as const;
 type View = (typeof VIEWS)[number];
@@ -65,11 +64,10 @@ const OrderBill = dynamic(() => import('../audit/AuditBill').then((m) => m.Audit
 export function PaymentHistory() {
   const t = useContent('common');
   const router = useRouter();
-  const { branch, clock, can, filePrefix } = useAdminWorkspace();
+  const { branch, clock, filePrefix } = useAdminWorkspace();
   const token = useAdminToken();
   const [registerBusy, setRegisterBusy] = useState(false);
   const { showToast } = useToast();
-  const text = usePaymentText();
   const exportLedger = useLedgerExport();
   const allPayments = useAllPayments();
   const now = useNow(60_000);
@@ -156,130 +154,16 @@ export function PaymentHistory() {
       setChannel('all');
       setMethod('all');
     };
-    const small: { key: string; label: string; value: string; tone?: string }[] = [
-      {
-        key: 'online',
-        label: t('adminPayments.history.online'),
-        value: text.amount(summary.online),
-      },
-      {
-        key: 'inPerson',
-        label: t(
-          summary.cashHidden ? 'adminPayments.noCash.inPerson' : 'adminPayments.history.inPerson',
-        ),
-        value: text.amount(summary.inPerson),
-      },
-      { key: 'tips', label: t('adminPayments.history.tips'), value: text.amount(summary.tips) },
-      ...(withRefunds
-        ? [
-            {
-              key: 'refunds',
-              label: t('adminPayments.history.refunds'),
-              value: text.amount(summary.refunds),
-              tone: summary.refunds > 0 ? own.refunds : undefined,
-            },
-          ]
-        : []),
-      ...(summary.waived > 0
-        ? [
-            {
-              key: 'left',
-              label: t('adminPayments.history.left'),
-              value: text.amount(summary.waived),
-            },
-          ]
-        : []),
-      ...(summary.cashHidden
-        ? []
-        : [
-            {
-              key: 'cash',
-              label: t('adminPayments.history.cash'),
-              value: text.amount(summary.cashTaken),
-            },
-          ]),
-    ];
-    // Newest first, each day under its heading with what's listed that day.
-    const byDay = groupByDay(lines, (l) => clock.dayKey(l.at));
 
     content = (
       <>
-        <section className={own.summary} aria-labelledby="history-net">
-          <div className={own.summaryHead}>
-            <p className={own.period}>{period}</p>
-            <div className={own.actions}>
-              {/* Tax invoices are the server's: the mock issues none. */}
-              {isBackendEnabled() && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  iconStart="receipt"
-                  href={ADMIN_LINKS.invoices}
-                >
-                  {t('adminInvoices.link')}
-                </Button>
-              )}
-              {/* The register is for tax filing: also for cash reviewers, without the sales report. */}
-              {isBackendEnabled() && can('reports.view', 'cash.review') && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  iconStart="receipt"
-                  loading={registerBusy}
-                  aria-label={t('adminPayments.history.registerLabel')}
-                  onClick={() => void downloadRegister()}
-                >
-                  {t('adminPayments.history.register')}
-                </Button>
-              )}
-              {!summary.cashHidden && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  iconStart="list"
-                  loading={exporting}
-                  aria-label={t('adminPayments.history.exportLabel')}
-                  onClick={() => void exportAll()}
-                >
-                  {exporting
-                    ? t('adminPayments.history.exporting')
-                    : t('adminPayments.history.export')}
-                </Button>
-              )}
-            </div>
-          </div>
-          <div className={own.net}>
-            <h2 id="history-net" className={own.netLabel}>
-              {t(summary.cashHidden ? 'adminPayments.noCash.net' : 'adminPayments.history.net')}
-            </h2>
-            <p className={own.netValue}>{text.amount(summary.net)}</p>
-            <p className={own.netHint}>
-              {summary.cashHidden
-                ? t('adminPayments.noCash.hint')
-                : t('adminPayments.history.netHint', {
-                    collected: text.amount(summary.collected),
-                    refunds: text.amount(summary.refunds),
-                    payments: t.plural('adminPayments.history.payments', summary.payments),
-                  })}
-            </p>
-          </div>
-          <dl className={own.small}>
-            {small.map((s) => (
-              <div key={s.key} className={own.item}>
-                <dt>{s.label}</dt>
-                <dd className={s.tone}>{s.value}</dd>
-              </div>
-            ))}
-          </dl>
-          {summary.refundsPending > 0 && (
-            <p className={own.pending}>
-              <Icon name="clock" size="xs" />
-              {t('adminPayments.history.refundsHint', {
-                pending: text.amount(summary.refundsPending),
-              })}
-            </p>
-          )}
-        </section>
+        <HistorySummary
+          summary={summary}
+          period={period}
+          withRefunds={withRefunds}
+          register={{ busy: registerBusy, onDownload: () => void downloadRegister() }}
+          exporting={{ busy: exporting, onExport: () => void exportAll() }}
+        />
 
         <div className={styles.columns}>
           <section className={styles.panel} aria-label={t(`adminPayments.history.views.${view}`)}>
@@ -301,96 +185,26 @@ export function PaymentHistory() {
                 </Chip>
               ))}
             </div>
-            <div className={own.tools}>
-              <SearchField
-                value={typed}
-                onChange={setTyped}
-                label={t('adminPayments.search.ledger')}
-                placeholder={t('adminPayments.search.ledger')}
-              />
-              <div className={own.selects}>
-                <Select
-                  id="history-channel"
-                  label={t('adminPayments.channels.label')}
-                  hideLabel
-                  value={channel}
-                  onChange={(event) =>
-                    setChannel(CHANNELS.find((c) => c === event.target.value) ?? 'all')
-                  }
-                >
-                  {CHANNELS.map((c) => (
-                    <option key={c} value={c}>
-                      {c === 'all'
-                        ? t('adminPayments.history.channelAll')
-                        : t(`adminPayments.channels.${c}`)}
-                    </option>
-                  ))}
-                </Select>
-                {methods.length > 1 && (
-                  <Select
-                    id="history-method"
-                    label={t('adminPayments.methodFilter.label')}
-                    hideLabel
-                    value={method}
-                    onChange={(event) => setMethod(event.target.value)}
-                  >
-                    <option value="all">{t('adminPayments.history.methodAll')}</option>
-                    {methods.map((m) => (
-                      <option key={m} value={m}>
-                        {methodLabel(m)}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </div>
-              {filtered && (
-                <p className={own.filterNote}>
-                  <span>{t('adminPayments.history.totalsNote')}</span>
-                  <button type="button" className={own.clear} onClick={clear}>
-                    {t('adminPayments.history.clear')}
-                  </button>
-                </p>
-              )}
-            </div>
+            <HistoryFilters
+              typed={typed}
+              onTyped={setTyped}
+              channel={channel}
+              onChannel={setChannel}
+              method={method}
+              onMethod={setMethod}
+              methods={methods}
+              methodLabel={methodLabel}
+              filtered={filtered}
+              onClear={clear}
+            />
             <div className={styles.body}>
               {lines.length > 0 ? (
                 <>
-                  {byDay.map(({ day, items }) => {
-                    const net = items.reduce(
-                      (sum, l) => sum + (l.kind === 'refund' ? -l.amount : l.amount),
-                      0,
-                    );
-                    const count = t.plural(
-                      'adminPayments.history.payments',
-                      items.filter((l) => l.kind === 'payment').length,
-                    );
-                    return (
-                      <section key={day} className={own.day} aria-label={dayLabel(day)}>
-                        <h3 className={own.dayHead}>
-                          <span>{dayLabel(day)}</span>
-                          <span className={own.dayTotal}>
-                            {summary.cashHidden
-                              ? count
-                              : t('adminPayments.history.dayLine', {
-                                  count,
-                                  amount: text.amount(net),
-                                })}
-                          </span>
-                        </h3>
-                        <ul className={styles.ledger}>
-                          {items.map((line) => (
-                            <LedgerRow
-                              key={line.id}
-                              entry={line}
-                              onOpen={
-                                line.bookingAdvance ? undefined : () => setOpenOrder(line.order.id)
-                              }
-                            />
-                          ))}
-                        </ul>
-                      </section>
-                    );
-                  })}
+                  <HistoryDays
+                    lines={lines}
+                    cashHidden={summary.cashHidden === true}
+                    onOpenOrder={setOpenOrder}
+                  />
                   <div className={own.more}>
                     <span className="t-small c3">
                       {t('adminPayments.history.showing', {

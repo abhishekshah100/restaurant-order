@@ -5,87 +5,31 @@ import { isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import { useContent, useIngredients, useOrdersToReceive, useSuppliers } from '@/api/hooks';
 import { useReceive } from '@/api/mutations';
-import { Button, Dialog, Icon, Input, Select, Textarea } from '@/components/ui';
-import { DateInput } from '@/components/admin/DateInput';
+import { Button, Dialog, Icon } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useNow } from '@/hooks/useNow';
-import { cx } from '@/lib/cx';
-import { isDayKey, shiftDay } from '@/lib/dayRange';
-import { measureInput, newEntryId, parseCost, parseQuantity, quantityText } from '@/lib/inventory';
-import type { PackView, PurchaseOrder, ReceiptLineInput, ReturnReason } from '@/types/purchasing';
-import { ProofPicker } from '../payments/ProofPicker';
+import { newEntryId, parseCost } from '@/lib/inventory';
+import type { PurchaseOrder } from '@/types/purchasing';
 import { useProofPhotos } from '../payments/useProofPhotos';
-import { InfoTip } from '../inventory/InfoTip';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { Qty } from './Qty';
-import { IngredientSelect } from '../inventory/StockLineParts';
-import { ExtraItem, PackSelect } from './ItemParts';
-import { usePurchasingText } from './usePurchasingText';
-import { NewIngredientButton } from '../inventory/NewIngredientButton';
-import { NewSupplierButton } from './NewSupplierButton';
-import { PriceNote } from './PriceNote';
-import styles from './Purchasing.module.css';
+import { BILL_PHOTO, EMPTY_BILL, ReceiveBill, type BillDraft } from './ReceiveBill';
+import { ReceiveChecklist } from './ReceiveChecklist';
+import { ReceiveDirect } from './ReceiveDirect';
+import { ReceiveLineDetails } from './ReceiveLineDetails';
+import {
+  cameOf,
+  counted,
+  expiresOf,
+  lineInput,
+  orderLines,
+  problemOf,
+  type Line,
+} from './receiveLines';
 import { ReceivePicker } from './ReceivePicker';
-import { RETURN_REASONS } from '@/lib/purchasingFlow';
+import { usePurchasingText } from './usePurchasingText';
+import styles from './Purchasing.module.css';
 
 const ON_THE_WAY = ['approved', 'sent', 'partly_received'];
-const PHOTO = 'invoice';
-
-/** An item of the order: not checked yet, came as ordered, or something was different. */
-type Check = 'open' | 'ok' | 'different';
-
-interface Line {
-  key: number;
-  /** Against an order: its line, and how much of it is still to come. */
-  orderLineId?: string;
-  expected?: number;
-  ingredientId: string;
-  name?: string;
-  pack?: PackView;
-  /** Bought without an order, not on the supplier's list: "pack:<id>", a unit, or "". */
-  measure: string;
-  check: Check;
-  /** What came (when different, or bought without an order). */
-  quantity: string;
-  rejected: string;
-  reason: ReturnReason | '';
-  price: string;
-  expectedPrice?: number;
-  expires?: string;
-  lot?: string;
-}
-let nextKey = 1;
-/** Something bought that isn't on the supplier's list. */
-const extraLine = (ingredientId = ''): Line => ({
-  key: nextKey++,
-  ingredientId,
-  measure: '',
-  check: 'ok',
-  quantity: '',
-  rejected: '',
-  reason: '',
-  price: '',
-});
-
-const orderLines = (order: PurchaseOrder): Line[] =>
-  order.lines
-    .filter((l) => l.quantity - l.received > 0)
-    .map((l) => ({
-      key: nextKey++,
-      orderLineId: l.id,
-      expected: l.quantity - l.received,
-      ingredientId: l.ingredientId,
-      name: l.name,
-      pack: l.pack,
-      measure: '',
-      // Ticked as ordered: most deliveries are, so it's pick the order, then Save.
-      check: 'ok',
-      quantity: '',
-      rejected: '',
-      reason: '',
-      price: '',
-      ...(l.price !== undefined ? { expectedPrice: l.price } : {}),
-    }));
 
 /**
  * A delivery received, made quick. First, what arrived: one of the orders on the way (late ones
@@ -137,11 +81,7 @@ export function ReceiveDialog({
   const [order, setOrder] = useState<PurchaseOrder>();
   const [supplierId, setSupplierId] = useState('');
   const [lines, setLines] = useState<Line[] | null>(null);
-  const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [note, setNote] = useState('');
-  const [billTotal, setBillTotal] = useState('');
-  const [dueOn, setDueOn] = useState('');
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [bill, setBill] = useState<BillDraft>(EMPTY_BILL);
   const [tried, setTried] = useState(false);
   const now = useNow();
   const today = clock.dayKey(now ?? new Date());
@@ -158,40 +98,16 @@ export function ReceiveDialog({
   const byId = new Map(ingredients.map((i) => [i.id, i]));
   const update = (key: number, change: Partial<Line>) =>
     setLines((all) => (all ?? []).map((l) => (l.key === key ? { ...l, ...change } : l)));
+  const expires = (l: Line) => expiresOf(l, byId.get(l.ingredientId), today);
+  const problem = (l: Line) => problemOf(l, expires(l), prices);
 
-  /** How much came: as ordered when ticked, else what was typed. */
-  const cameOf = (l: Line) =>
-    l.orderLineId && l.check === 'ok' ? (l.expected ?? 0) : (parseQuantity(l.quantity) ?? 0);
-  /** An item that tracks expiry: the date typed, else today + its shelf life ("" to type). */
-  const expiresOf = (l: Line): string | undefined => {
-    const expiry = byId.get(l.ingredientId)?.expiry;
-    if (!expiry) return undefined;
-    if (l.expires !== undefined) return l.expires;
-    return expiry.shelfLifeDays ? shiftDay(today, expiry.shelfLifeDays) : '';
-  };
-  const counted = (l: Line) => (l.orderLineId ? l.check !== 'open' : cameOf(l) > 0);
-
-  const problems = shown.map((l) => {
-    if (!counted(l)) return null;
-    if (!l.ingredientId) return 'ingredient';
-    const q = cameOf(l);
-    if ((l.check === 'different' || !l.orderLineId) && parseQuantity(l.quantity) === null) {
-      return 'quantity';
-    }
-    const r = l.rejected.trim() ? parseQuantity(l.rejected) : 0;
-    if (r === null || r > q) return 'rejected';
-    if (prices && l.price.trim() && parseCost(l.price) === null) return 'price';
-    const expires = expiresOf(l);
-    if (expires !== undefined && q - r > 0 && !isDayKey(expires)) return 'expires';
-    return null;
-  });
   const arriving = shown.filter((l) => counted(l) && cameOf(l) > 0);
-  const uploading = photos.unsettled([PHOTO]);
-  const billTotalWrong = billTotal.trim() !== '' && parseCost(billTotal) === null;
+  const uploading = photos.unsettled([BILL_PHOTO]);
+  const billTotalWrong = bill.total.trim() !== '' && parseCost(bill.total) === null;
   const ready =
     Boolean(supplierOf) &&
     arriving.length > 0 &&
-    problems.every((p) => p === null) &&
+    shown.every((l) => problem(l) === null) &&
     !billTotalWrong &&
     !uploading;
   const checkedCount = shown.filter((l) => l.orderLineId && l.check !== 'open').length;
@@ -199,7 +115,7 @@ export function ReceiveDialog({
   const submit = () => {
     setTried(true);
     if (!ready) return;
-    const proofKey = photos.keysOf(PHOTO)[0];
+    const proofKey = photos.keysOf(BILL_PHOTO)[0];
     receive.mutate(
       {
         branchId: branch.id,
@@ -207,35 +123,12 @@ export function ReceiveDialog({
           entryId,
           supplierId: supplierOf,
           ...(orderId ? { orderId } : {}),
-          ...(invoiceNumber.trim() ? { invoiceNumber: invoiceNumber.trim() } : {}),
+          ...(bill.number.trim() ? { invoiceNumber: bill.number.trim() } : {}),
           ...(proofKey ? { proofKey } : {}),
-          ...(note.trim() ? { note: note.trim() } : {}),
-          ...(billed && billTotal.trim() ? { billTotal: parseCost(billTotal) ?? 0 } : {}),
-          ...(billed && dueOn ? { dueOn } : {}),
-          lines: arriving.map<ReceiptLineInput>((l) => {
-            const rejected = l.rejected.trim() ? (parseQuantity(l.rejected) ?? 0) : 0;
-            const expires = expiresOf(l);
-            return {
-              ...(l.orderLineId
-                ? { orderLineId: l.orderLineId }
-                : {
-                    ingredientId: l.ingredientId,
-                    ...measureInput(l.measure),
-                  }),
-              quantity: cameOf(l),
-              ...(rejected > 0
-                ? {
-                    rejected,
-                    ...(l.reason
-                      ? { rejectReason: t(`adminPurchasing.returns.reasons.${l.reason}`) }
-                      : {}),
-                  }
-                : {}),
-              ...(prices && l.price.trim() ? { price: parseCost(l.price) ?? 0 } : {}),
-              ...(expires ? { expiresOn: expires } : {}),
-              ...(expires && l.lot?.trim() ? { lot: l.lot.trim() } : {}),
-            };
-          }),
+          ...(bill.note.trim() ? { note: bill.note.trim() } : {}),
+          ...(billed && bill.total.trim() ? { billTotal: parseCost(bill.total) ?? 0 } : {}),
+          ...(billed && bill.dueOn ? { dueOn: bill.dueOn } : {}),
+          lines: arriving.map((l) => lineInput(l, expires(l), prices, t)),
         },
       },
       {
@@ -285,141 +178,17 @@ export function ReceiveDialog({
   }
 
   /* ---------- Checking it in ---------- */
-  const catalog = source === 'direct' ? (supplier?.items ?? []) : [];
-  const catalogQty = (ingredientId: string) =>
-    shown.find((l) => !l.orderLineId && l.ingredientId === ingredientId && l.name !== undefined);
-  const setCatalogQty = (ingredientId: string, value: string) =>
-    setLines((all) => {
-      const list = all ?? [];
-      const found = list.find(
-        (l) => !l.orderLineId && l.ingredientId === ingredientId && l.name !== undefined,
-      );
-      if (found) return list.map((l) => (l === found ? { ...l, quantity: value } : l));
-      const item = catalog.find((i) => i.ingredientId === ingredientId);
-      return [
-        ...list,
-        {
-          key: nextKey++,
-          ingredientId,
-          name: item?.name ?? '',
-          ...(item ? { pack: item.pack } : {}),
-          measure: '',
-          check: 'ok',
-          quantity: value,
-          rejected: '',
-          reason: '',
-          price: '',
-          ...(item?.price !== undefined ? { expectedPrice: item.price } : {}),
-        },
-      ];
-    });
-  const extras = shown.filter((l) => !l.orderLineId && l.name === undefined);
-
-  const details = (l: Line, index: number) => {
-    const problem = tried ? problems[index] : null;
-    const id = `grn-${l.key}`;
-    const rejected = parseQuantity(l.rejected) ?? 0;
-    const expires = expiresOf(l);
-    // More than the order still brings: said, not refused (a supplier may send extra).
-    const more =
-      l.orderLineId && l.check === 'different' && l.expected !== undefined && l.pack
-        ? (parseQuantity(l.quantity) ?? 0) > l.expected + 1e-9
-        : false;
-    return (
-      <div className={styles.different}>
-        <div className={styles.extraRow}>
-          {/* A ticked line came as ordered (cameOf): only its expiry is asked. */}
-          {((l.orderLineId && l.check !== 'ok') || l.name === undefined) && (
-            <Input
-              id={`${id}-q`}
-              label={t('adminPurchasing.receive.came')}
-              inputMode="decimal"
-              value={l.quantity}
-              error={problem === 'quantity' ? t('adminInventory.entry.quantityError') : undefined}
-              onChange={(e) => update(l.key, { quantity: e.target.value })}
-            />
-          )}
-          <Input
-            id={`${id}-r`}
-            label={t('adminPurchasing.receive.rejected')}
-            optional
-            inputMode="decimal"
-            value={l.rejected}
-            error={problem === 'rejected' ? t('adminPurchasing.receive.rejectedError') : undefined}
-            onChange={(e) => update(l.key, { rejected: e.target.value })}
-          />
-          {more && l.pack && (
-            <p className={styles.overNote} role="status">
-              <Icon name="alert" size="xs" />
-              {t('adminPurchasing.receive.more', {
-                packs: text.packs(l.expected ?? 0, l.pack),
-              })}
-            </p>
-          )}
-          {prices && (
-            <Input
-              id={`${id}-p`}
-              label={t('adminPurchasing.receive.billPrice')}
-              optional
-              inputMode="decimal"
-              placeholder={l.expectedPrice !== undefined ? String(l.expectedPrice) : undefined}
-              value={l.price}
-              error={problem === 'price' ? t('adminInventory.entry.costError') : undefined}
-              onChange={(e) => update(l.key, { price: e.target.value })}
-            />
-          )}
-        </div>
-        {prices && (
-          <PriceNote typed={l.price} expected={l.expectedPrice} alert={purchasing?.priceAlert} />
-        )}
-        {rejected > 0 && (
-          <div
-            className={styles.reasons}
-            role="group"
-            aria-label={t('adminPurchasing.receive.rejectReason')}
-          >
-            <span className={styles.reasonsLabel}>
-              {t('adminPurchasing.receive.rejectReason')}
-              <InfoTip label={t('adminInventory.tips.label')}>
-                {t('adminPurchasing.tips.refused')}
-              </InfoTip>
-            </span>
-            {RETURN_REASONS.map((r) => (
-              <button
-                key={r}
-                type="button"
-                className={styles.dayChip}
-                aria-pressed={l.reason === r}
-                onClick={() => update(l.key, { reason: l.reason === r ? '' : r })}
-              >
-                {t(`adminPurchasing.returns.reasons.${r}`)}
-              </button>
-            ))}
-          </div>
-        )}
-        {expires !== undefined && (
-          <div className={styles.extraRow}>
-            <DateInput
-              id={`${id}-x`}
-              label={t('adminInventory.expiry.expires')}
-              value={expires}
-              error={problem === 'expires' ? t('adminInventory.expiry.dateError') : undefined}
-              onChange={(e) => update(l.key, { expires: e.target.value })}
-            />
-            <Input
-              id={`${id}-lot`}
-              label={t('adminInventory.expiry.lot')}
-              optional
-              maxLength={40}
-              autoComplete="off"
-              value={l.lot ?? ''}
-              onChange={(e) => update(l.key, { lot: e.target.value })}
-            />
-          </div>
-        )}
-      </div>
-    );
-  };
+  const problemShown = (l: Line) => (tried ? problem(l) : null);
+  const detailsOf = (l: Line) => (
+    <ReceiveLineDetails
+      line={l}
+      problem={problemShown(l)}
+      expires={expires(l)}
+      prices={prices}
+      priceAlert={purchasing?.priceAlert}
+      onChange={(change) => update(l.key, change)}
+    />
+  );
 
   const title = order
     ? t('adminPurchasing.receive.titleOrder', { n: order.number })
@@ -484,295 +253,55 @@ export function ReceiveDialog({
             </p>
           ))}
         {order && (
-          <section className={styles.editorBlock}>
-            <div className={styles.blockHead}>
-              <span className={styles.rowMain}>
-                <span className={styles.orderSupplierBig}>{order.supplier.name}</span>
-                <span className={styles.muted}>{t('adminPurchasing.receive.checkIntro')}</span>
-              </span>
-            </div>
-            <Button
-              variant={shown.every((l) => l.check === 'ok') ? 'secondary' : 'primary'}
-              iconStart="checkc"
-              onClick={() =>
-                setLines((all) =>
-                  (all ?? []).map((l) => ({
-                    ...l,
-                    check: 'ok',
-                    quantity: '',
-                    rejected: '',
-                    reason: '',
-                  })),
-                )
-              }
-            >
-              {t('adminPurchasing.receive.allCame')}
-            </Button>
-            {shown.length === 0 && (
-              <p className={styles.note}>{t('adminPurchasing.receive.nothingLeft')}</p>
-            )}
-            <ul className={styles.checklist}>
-              {shown.map((l, index) => (
-                <li key={l.key} className={styles.checkItem} data-check={l.check}>
-                  <div className={styles.checkRow}>
-                    <button
-                      type="button"
-                      className={styles.tick}
-                      aria-pressed={l.check === 'ok'}
-                      aria-label={t('adminPurchasing.receive.tick', { item: l.name ?? '' })}
-                      onClick={() =>
-                        update(l.key, { check: l.check === 'ok' ? 'open' : 'ok', quantity: '' })
-                      }
-                    >
-                      {l.check === 'ok' && <Icon name="check" size="sm" />}
-                    </button>
-                    <span className={styles.rowMain}>
-                      <span className={styles.rowTitle}>{l.name}</span>
-                      <span className={styles.rowMeta}>
-                        {[
-                          l.pack && l.expected !== undefined && text.packs(l.expected, l.pack),
-                          prices &&
-                            l.expectedPrice !== undefined &&
-                            l.pack &&
-                            text.perPack(l.expectedPrice, l.pack),
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      className={styles.differentToggle}
-                      aria-pressed={l.check === 'different'}
-                      onClick={() =>
-                        update(l.key, {
-                          check: l.check === 'different' ? 'open' : 'different',
-                          quantity: l.check === 'different' ? '' : quantityText(l.expected ?? 0),
-                        })
-                      }
-                    >
-                      {t('adminPurchasing.receive.different')}
-                    </button>
-                  </div>
-                  {l.check === 'different' && details(l, index)}
-                  {l.check === 'ok' && expiresOf(l) !== undefined && details(l, index)}
-                </li>
-              ))}
-            </ul>
-            {tried && arriving.length === 0 && (
-              <p className={styles.error} role="alert">
-                {t('adminPurchasing.receive.nothingChecked')}
-              </p>
-            )}
-          </section>
+          <ReceiveChecklist
+            order={order}
+            lines={shown}
+            prices={prices}
+            nothingChecked={tried && arriving.length === 0}
+            // Ticked as ordered, only a last good day is asked.
+            detailsOf={(l) =>
+              l.check === 'different' || expires(l) !== undefined ? detailsOf(l) : null
+            }
+            onChange={update}
+            onAllCame={() =>
+              setLines((all) =>
+                (all ?? []).map((l) => ({
+                  ...l,
+                  check: 'ok',
+                  quantity: '',
+                  rejected: '',
+                  reason: '',
+                })),
+              )
+            }
+          />
         )}
-
-        {/* Bought without an order: the supplier, then what came. */}
         {source === 'direct' && (
-          <section className={styles.editorBlock}>
-            <Select
-              id="grn-supplier"
-              searchable
-              label={t('adminPurchasing.receive.fromWho')}
-              value={supplierId}
-              error={tried && !supplierId ? t('adminPurchasing.orders.pickSupplier') : undefined}
-              onChange={(event) => {
-                setSupplierId(event.target.value);
-                setLines([]);
-              }}
-            >
-              <option value="" disabled>
-                {t('adminPurchasing.orders.pickSupplier')}
-              </option>
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-            <NewSupplierButton
-              className={styles.addExtra}
-              onAdded={(s) => {
-                setSupplierId(s.id);
-                setLines([]);
-              }}
-            />
-            {supplier && catalog.length > 0 && (
-              <ul className={styles.items}>
-                {catalog.map((item) => {
-                  const line = catalogQty(item.ingredientId);
-                  const index = line ? shown.indexOf(line) : -1;
-                  const n = line ? (parseQuantity(line.quantity) ?? 0) : 0;
-                  return (
-                    <li
-                      key={item.ingredientId}
-                      className={cx(styles.itemStack, n > 0 && styles.itemOn)}
-                    >
-                      <div className={styles.item}>
-                        <span className={styles.itemText}>
-                          <span className={styles.itemName}>{item.name}</span>
-                          <span className={styles.itemMeta}>
-                            {[
-                              text.pack(item.pack),
-                              prices &&
-                                item.price !== undefined &&
-                                text.perPack(item.price, item.pack),
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </span>
-                        </span>
-                        <Qty
-                          id={`grn-qty-${item.ingredientId}`}
-                          label={t('adminPurchasing.receive.cameOf', { item: item.name })}
-                          less={t('adminPurchasing.orders.less', { item: item.name })}
-                          more={t('adminPurchasing.orders.moreOf', { item: item.name })}
-                          value={line?.quantity ?? ''}
-                          onChange={(v) => setCatalogQty(item.ingredientId, v)}
-                        />
-                      </div>
-                      {line && n > 0 && details(line, index)}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {supplier &&
-              extras.map((l) => {
-                const index = shown.indexOf(l);
-                const problem = tried ? problems[index] : null;
-                const ingredient = byId.get(l.ingredientId);
-                return (
-                  <ExtraItem
-                    key={l.key}
-                    onRemove={() => setLines((all) => (all ?? []).filter((x) => x.key !== l.key))}
-                  >
-                    <div className={styles.extraRow}>
-                      <IngredientSelect
-                        id={`grn-${l.key}-i`}
-                        choices={ingredients}
-                        value={l.ingredientId}
-                        missing={problem === 'ingredient'}
-                        onPick={(ingredientId) => update(l.key, { ingredientId, measure: '' })}
-                      />
-                      {ingredient && (
-                        <PackSelect
-                          id={`grn-${l.key}-m`}
-                          label={t('adminPurchasing.orders.pack')}
-                          item={ingredient}
-                          value={l.measure}
-                          onChange={(measure) => update(l.key, { measure })}
-                        />
-                      )}
-                    </div>
-                    {details(l, index)}
-                  </ExtraItem>
-                );
-              })}
-            {supplier && (
-              <Button
-                variant="ghost"
-                size="sm"
-                iconStart="plus"
-                className={styles.addExtra}
-                onClick={() => setLines((all) => [...(all ?? []), extraLine()])}
-              >
-                {catalog.length > 0
-                  ? t('adminPurchasing.orders.addExtra')
-                  : t('adminPurchasing.receive.addItem')}
-              </Button>
-            )}
-            {supplier && (
-              <NewIngredientButton
-                className={styles.addExtra}
-                onAdded={(i) => setLines((all) => [...(all ?? []), extraLine(i.id)])}
-              />
-            )}
-            {tried && supplier && arriving.length === 0 && (
-              <p className={styles.error} role="alert">
-                {t('adminPurchasing.receive.nothingCame')}
-              </p>
-            )}
-          </section>
+          <ReceiveDirect
+            suppliers={suppliers}
+            supplier={supplier}
+            ingredients={ingredients}
+            lines={shown}
+            prices={prices}
+            tried={tried}
+            nothingCame={tried && arriving.length === 0}
+            problemOf={problemShown}
+            detailsOf={detailsOf}
+            onSupplier={(id) => {
+              setSupplierId(id);
+              setLines([]);
+            }}
+            onLines={(next) => setLines((all) => next(all ?? []))}
+          />
         )}
-
-        {/* The supplier's bill: a photo first, its number and a note if wanted. */}
         {(order || supplier) && (
-          <section className={styles.billBox}>
-            <span className={styles.blockTitle}>
-              {t('adminPurchasing.receive.billTitle')}
-              <InfoTip label={t('adminInventory.tips.label')}>
-                {t('adminPurchasing.tips.bill')}
-              </InfoTip>
-            </span>
-            <span className={styles.muted}>{t('adminPurchasing.receive.billHint')}</span>
-            <ProofPicker
-              id="grn-photo"
-              photos={photos.photosOf(PHOTO)}
-              onAdd={(files) => photos.add(PHOTO, files.slice(0, 1))}
-              onRemove={(photoId) => photos.remove(PHOTO, photoId)}
-              label={t('adminPurchasing.receive.photoLabel')}
-              max={1}
-            />
-            {billed && (
-              <div className={styles.billRow}>
-                <Input
-                  id="grn-bill-total"
-                  label={t('adminPurchasing.receive.billTotal')}
-                  optional
-                  inputMode="decimal"
-                  autoComplete="off"
-                  maxLength={10}
-                  hint={t('adminPurchasing.receive.billTotalHint')}
-                  value={billTotal}
-                  error={
-                    tried && billTotalWrong
-                      ? t('adminPurchasing.receive.billTotalError')
-                      : undefined
-                  }
-                  onChange={(event) => setBillTotal(event.target.value.replace(/[^\d.]/g, ''))}
-                />
-                <DateInput
-                  id="grn-due"
-                  label={t('adminPurchasing.receive.dueOn')}
-                  optional
-                  hint={t('adminPurchasing.receive.dueOnHint')}
-                  value={dueOn}
-                  onChange={(event) => setDueOn(event.target.value)}
-                />
-              </div>
-            )}
-            <button
-              type="button"
-              className={styles.moreToggle}
-              aria-expanded={moreOpen}
-              onClick={() => setMoreOpen(!moreOpen)}
-            >
-              <Icon name={moreOpen ? 'chevd' : 'chev'} size="xs" />
-              {t('adminPurchasing.receive.billMore')}
-            </button>
-            {moreOpen && (
-              <>
-                <Input
-                  id="grn-invoice"
-                  label={t('adminPurchasing.receive.invoice')}
-                  optional
-                  maxLength={40}
-                  value={invoiceNumber}
-                  onChange={(event) => setInvoiceNumber(event.target.value)}
-                />
-                <Textarea
-                  id="grn-note"
-                  label={t('adminInventory.entry.note')}
-                  optional
-                  rows={2}
-                  maxLength={300}
-                  value={note}
-                  onChange={(event) => setNote(event.target.value)}
-                />
-              </>
-            )}
-          </section>
+          <ReceiveBill
+            bill={bill}
+            onBill={(change) => setBill((was) => ({ ...was, ...change }))}
+            billed={billed}
+            totalWrong={tried && billTotalWrong}
+            photos={photos}
+          />
         )}
       </div>
     </Dialog>

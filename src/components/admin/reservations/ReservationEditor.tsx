@@ -2,27 +2,21 @@
 
 import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
-import { isApiError } from '@/api/client';
-import { failedMessage } from '@/api/formErrors';
 import { useContent, useFloorPlan, useReservations } from '@/api/hooks';
-import { useChangeDeposit, useRecordDeposit, useSaveReservation } from '@/api/mutations';
 import { Button, Chip, Dialog, Input, PhoneInput, Textarea } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { bookingDetailsFrom, takeBack } from '@/lib/knownGuest';
 import {
-  DURATIONS,
-  MAX_NAME,
-  MAX_NOTE,
-  MAX_TABLES,
   bookingDays,
   bookingRange,
   dayOffset,
   depositAsked,
+  DURATIONS,
+  MAX_NAME,
+  MAX_NOTE,
   reservationErrors,
   reservationForm,
-  reservationInput,
   sameTimeIn,
-  tableChoices,
   timeSlots,
   type ReservationForm,
 } from '@/lib/reservations';
@@ -31,14 +25,16 @@ import { KnownGuestCard } from '../guests/KnownGuestCard';
 import { useKnownGuest } from '../guests/useKnownGuest';
 import { useProofPhotos } from '../payments/useProofPhotos';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { ADVANCE_PROOFS, AdvanceFields, advanceAmount, type AdvanceInput } from './AdvanceFields';
+import { ADVANCE_PROOFS, advanceAmount, AdvanceFields, type AdvanceInput } from './AdvanceFields';
 import { DayStrip } from './DayStrip';
+import { EditorTables } from './EditorTables';
 import { GuestNote } from './GuestNote';
 import { PartyPicker } from './PartyPicker';
-import { TablePicker } from './TablePicker';
 import { TimePicker } from './TimePicker';
 import { useGuestNoShows } from './useGuestNoShows';
 import { useReservationText } from './useReservationText';
+import { useSaveBooking } from './useSaveBooking';
+import { useTableChoice } from './useTableChoice';
 import styles from './ReservationEditor.module.css';
 
 /**
@@ -79,9 +75,6 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
   const reservationsData = useReservations(branch.id).data;
   const reservations = reservationsData?.reservations;
   const rules = reservationsData?.rules;
-  const save = useSaveReservation();
-  const record = useRecordDeposit();
-  const changeDeposit = useChangeDeposit();
   const proofs = useProofPhotos(branch.id);
   const editing = target.kind === 'edit' ? target.reservation : undefined;
   // The form's "now": times on offer and the days are from when it opened.
@@ -111,7 +104,7 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
   // The held advance's new amount: more than 0 (giving it back is cancelling the booking).
   const heldTo = held ? advanceAmount(advance) || null : 0;
   const heldChanged = held !== undefined && heldTo !== null && heldTo !== held.amount;
-  const saving = save.isPending || record.isPending || changeDeposit.isPending;
+  const { saveBooking, saving } = useSaveBooking({ editing, auto, advance, proofs, onClose });
   const noShows = useGuestNoShows(form.phone);
   const asked = depositAsked(rules, form.partySize, noShows);
   const set = (fields: Partial<ReservationForm>) => setForm((f) => ({ ...f, ...fields }));
@@ -140,55 +133,18 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
   if (form.at && clock.dayKey(form.at) === form.day && !slots.some((s) => sameTime(s, form.at))) {
     slots.unshift(form.at);
   }
-  // Which tables are free is known once the floor and the bookings are read.
-  const tablesRead = floors !== undefined && reservations !== undefined;
-  const areas = tableChoices(floors ?? [], reservations ?? [], form, editing?.id, now);
-  const choices = areas.flatMap((a) => a.tables);
-  const suggested = tablesRead
-    ? choices
-        .filter((c) => c.bestFit)
-        .map((c) => c.table)
-        .sort((a, b) => a - b)
-    : [];
-  const booking: ReservationForm = auto ? { ...form, tables: suggested } : form;
-  const picked = choices.filter((c) => booking.tables.includes(c.table));
-  const seats = picked.reduce((sum, c) => sum + c.seats, 0);
-  const short = Math.max(0, form.partySize - seats);
-  const sameAsSuggested =
-    suggested.length === booking.tables.length &&
-    suggested.every((n) => booking.tables.includes(n));
-  // A table staff picked that is booked at the time picked since.
-  const clash = picked.find((c) => c.clash);
-  const clashText =
-    clash?.clash &&
-    t('adminReservations.toast.taken', {
-      table: clash.table,
-      name: clash.clash.guestName,
-      time: clock.dateTime(clash.clash.at),
-    });
+  const choice = useTableChoice({
+    form,
+    set,
+    auto,
+    setAuto,
+    floors,
+    reservations,
+    editing,
+    now,
+  });
+  const { booking, seats, clashText } = choice;
   const errors = tried ? reservationErrors(booking, region.mobile, seats) : {};
-
-  /**
-   * A table tapped: on or off; one in another area starts the party again there. The first tap
-   * on the tables chosen for staff starts their own pick, with that table.
-   */
-  const toggleTable = (table: number, areaId: string) => {
-    if (auto) {
-      setAuto(false);
-      set({ tables: [table] });
-      return;
-    }
-    if (form.tables.includes(table)) {
-      set({ tables: form.tables.filter((n) => n !== table) });
-      return;
-    }
-    // One booked then can't be tapped off: the next pick drops it.
-    const kept = form.tables.filter((n) => !picked.some((c) => c.table === n && c.clash));
-    const areaOf = (n: number) => areas.find((a) => a.tables.some((c) => c.table === n))?.id;
-    const sameArea = kept.every((n) => areaOf(n) === areaId);
-    if (!sameArea) set({ tables: [table] });
-    else if (kept.length < MAX_TABLES) set({ tables: [...kept, table] });
-  };
 
   /** Another day keeps the time of day picked, when that day offers it. */
   const pickDay = (day: string) => {
@@ -203,91 +159,7 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
       showToast(clashText, { tone: 'error' });
       return;
     }
-    let saved: Reservation;
-    try {
-      saved = await save.mutateAsync({
-        branchId: branch.id,
-        id: editing?.id,
-        body: reservationInput(booking),
-      });
-    } catch (error) {
-      // Read again by now, so the best fit is another table, or the one picked says it's booked.
-      const chosenTaken = auto && isApiError(error, 'table_taken');
-      showToast(
-        chosenTaken ? t('adminReservations.editor.chosenTaken') : text.error(error, booking.tables),
-        { tone: 'error' },
-      );
-      return;
-    }
-    const booked = editing
-      ? t('adminReservations.toast.updated', { id: saved.id })
-      : t('adminReservations.toast.created', {
-          tables: text.tables(saved.tables ?? [saved.table]),
-          name: saved.guestName,
-          time: clock.dateTime(saved.at),
-        });
-    if (held && heldChanged && heldTo) {
-      try {
-        await changeDeposit.mutateAsync({
-          branchId: branch.id,
-          id: saved.id,
-          body: { amount: heldTo },
-        });
-      } catch (error) {
-        // The booking is saved: only the advance kept its old amount.
-        const reason = isApiError(error, 'register_closed')
-          ? t('adminReservations.deposit.registerClosed')
-          : failedMessage(t, error, t('adminReservations.deposit.failed'));
-        showToast(t('adminReservations.editor.advance.notChanged', { id: saved.id, reason }), {
-          tone: 'error',
-        });
-        onClose();
-        return;
-      }
-      showToast(
-        t('adminReservations.editor.advance.changed', {
-          booking: booked,
-          amount: money.format(heldTo),
-        }),
-        { tone: 'success' },
-      );
-      onClose();
-      return;
-    }
-    if (advanceDue > 0) {
-      const photos = advance.method === 'cash' ? [] : proofs.keysOf(ADVANCE_PROOFS);
-      try {
-        await record.mutateAsync({
-          branchId: branch.id,
-          id: saved.id,
-          body: {
-            amount: advanceDue,
-            method: advance.method,
-            ...(photos.length > 0 ? { proofs: photos } : {}),
-          },
-        });
-      } catch (error) {
-        // The booking is made: only the advance is missing, to record from the booking.
-        const reason = isApiError(error, 'register_closed')
-          ? t('adminReservations.deposit.registerClosed')
-          : failedMessage(t, error, t('adminReservations.deposit.failed'));
-        showToast(t('adminReservations.editor.advance.notRecorded', { id: saved.id, reason }), {
-          tone: 'error',
-        });
-        onClose();
-        return;
-      }
-    }
-    showToast(
-      advanceDue > 0
-        ? t('adminReservations.editor.advance.recorded', {
-            booking: booked,
-            amount: money.format(advanceDue),
-          })
-        : booked,
-      { tone: 'success' },
-    );
-    onClose();
+    await saveBooking({ booking, advanceDue, heldTo: heldChanged ? heldTo : undefined });
   };
 
   // The booking so far, by Save: who, how many, when, where, the advance.
@@ -427,94 +299,7 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
           </div>
         </section>
 
-        <section
-          className={`${styles.section} ${styles.tables}`}
-          aria-labelledby="table-picker-label"
-        >
-          <div className={styles.headingRow}>
-            <h3 id="table-picker-label" className={styles.heading}>
-              {t('adminReservations.editor.table')}
-            </h3>
-            <p className={styles.hint}>
-              {!form.at
-                ? t('adminReservations.editor.pickTimeFirst')
-                : !tablesRead
-                  ? t('adminReservations.editor.loadingTables')
-                  : auto && suggested.length > 0
-                    ? t('adminReservations.editor.tableChosen')
-                    : t('adminReservations.editor.tableHint')}
-            </p>
-          </div>
-          {form.at && tablesRead && (
-            <div className={styles.seatsBar} data-short={short > 0 || Boolean(clash) || undefined}>
-              <div className={styles.seatsText}>
-                <p className={styles.seatsCount} aria-live="polite">
-                  {clashText ||
-                    (auto && suggested.length === 0
-                      ? t('adminReservations.editor.noFit')
-                      : booking.tables.length === 0
-                        ? t('adminReservations.editor.seatsPicked', {
-                            seats: 0,
-                            party: form.partySize,
-                          })
-                        : short > 0
-                          ? t('adminReservations.editor.seatsShort', {
-                              seats,
-                              count: short,
-                              party: form.partySize,
-                            })
-                          : t('adminReservations.editor.seatsEnough', {
-                              seats,
-                              party: form.partySize,
-                            }))}
-                </p>
-                {booking.tables.length > 0 && (
-                  <p className={styles.seatsTables}>{text.tables(booking.tables)}</p>
-                )}
-                <span className={styles.meter} aria-hidden="true">
-                  <span style={{ width: `${Math.min(100, (seats / form.partySize) * 100)}%` }} />
-                </span>
-              </div>
-              <div className={styles.seatsActions}>
-                {suggested.length > 0 && !sameAsSuggested && (
-                  <Button
-                    size="sm"
-                    variant={short > 0 || clash ? 'primary' : 'secondary'}
-                    iconStart="sparkle"
-                    onClick={() => {
-                      setAuto(true);
-                      set({ tables: [] });
-                    }}
-                  >
-                    {t('adminReservations.editor.useSuggested', {
-                      tables: text.tables(suggested),
-                    })}
-                  </Button>
-                )}
-                {!auto && form.tables.length > 0 && (
-                  <button
-                    type="button"
-                    className={styles.clear}
-                    onClick={() => set({ tables: [] })}
-                  >
-                    {t('adminReservations.editor.clearTables')}
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-          <TablePicker
-            areas={areas}
-            value={booking.tables}
-            disabled={!form.at}
-            error={
-              errors.table === 'seats'
-                ? t('adminReservations.editor.errors.seats', { count: short })
-                : errors.table && t('adminReservations.editor.errors.table')
-            }
-            onToggle={toggleTable}
-          />
-        </section>
+        <EditorTables form={form} auto={auto} choice={choice} error={errors.table} />
 
         {(canAdvance || held) && (
           <AdvanceFields

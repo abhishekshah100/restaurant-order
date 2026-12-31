@@ -8,6 +8,7 @@ enforced by ESLint, TypeScript or tests; the rest are enforced in code review.
 
 - [Styling](#styling)
 - [Copy and content](#copy-and-content)
+- [Size of a component](#size-of-a-component)
 - [Accessibility](#accessibility)
 - [Naming and file organisation](#naming-and-file-organisation)
 - [Logic and data](#logic-and-data)
@@ -133,6 +134,18 @@ styleguide:
 Region-specific wording is data too. Copy must read correctly for every branch (India and Nepal);
 words that name a region's payment methods or taxes come from the branch record or the masters.
 `tests/unit/regionCopy.test.tsx` checks region-neutral copy.
+
+## Size of a component
+
+A component or hook is at most 400 lines (`max-lines-per-function` in
+[`eslint.config.mjs`](../eslint.config.mjs)). Before it gets there, split it beside the original:
+
+- a part of the screen becomes its own component (`RefundsTiles`, `TicketFoot`);
+- state and its rules become a hook (`usePadLines`, `useTableChoice`);
+- words, sums and drafts become plain functions (`receiveLines`, `auditWords`).
+
+Keep state and mutations in the parent when the part can leave the screen before they finish:
+their callbacks are lost with it.
 
 ## Accessibility
 

@@ -1,9 +1,9 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import type { HandBack } from '@/api/contracts';
 import {
   useBranchOrder,
   useBranchOrders,
@@ -12,39 +12,40 @@ import {
   useHandBacks,
   useTodayPayments,
 } from '@/api/hooks';
-import type { HandBack } from '@/api/contracts';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
+import { Button, Chip } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
-import { Button, Chip, Icon, SearchField } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { paymentHistoryPath, paymentsPath } from '@/lib/adminNav';
 import { dueOn } from '@/lib/adminOrders';
 import {
-  PAYMENTS_VIEWS,
   dueGroups,
   dueSections,
   filterEntries,
   filterGroups,
   parsePaymentsView,
+  PAYMENTS_VIEWS,
   type ChannelFilter,
-  type DueGroup,
 } from '@/lib/adminPayments';
+import { ordersFilter, shiftDay } from '@/lib/dayRange';
 import type { Order } from '@/types/order';
 import type { BillRequest } from '@/types/service';
-import { ordersFilter, shiftDay } from '@/lib/dayRange';
 import { HistoryButton } from '../HistoryButton';
+import { LoadFailed } from '../LoadFailed';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import type { CollectTarget } from './CollectDialog';
-import { DueCard } from './DueCard';
-import { HandBackRow } from './HandBacks';
-import { moneyLines, useAllPayments } from './historyLines';
+import { DueList } from './DueList';
 import { LedgerRow } from './LedgerRow';
 import { MethodBreakdown } from './MethodBreakdown';
-import { useLedgerExport } from './paymentsExport';
 import { usePaymentPrint } from './PaymentPrint';
+import { PaymentsEmpty } from './PaymentsEmpty';
+import { PaymentsTools } from './PaymentsTools';
 import { TodayStrip } from './TodayStrip';
-import { useMethodLabels, usePaymentText } from './usePaymentText';
-import { LoadFailed } from '../LoadFailed';
+import { tableBills, type CollectKey } from './collectKey';
+import { moneyLines, useAllPayments } from './historyLines';
+import { useLedgerExport } from './paymentsExport';
+import { useMethodLabels } from './usePaymentText';
 import styles from './PaymentsBoard.module.css';
 
 // Popups: each downloaded the first time it opens.
@@ -71,10 +72,6 @@ const HandBackDialog = dynamic(() => import('./HandBacks').then((m) => m.HandBac
 /** Ages ("4 min ago") move on this often. */
 const AGE_REFRESH_MS = 20_000;
 
-/** The collect dialog follows the latest data: an order by id, a table by number. */
-type CollectKey = { kind: 'order'; id: string } | { kind: 'table'; table: number };
-
-const CHANNELS: readonly ChannelFilter[] = ['all', 'online', 'inPerson'];
 const NO_METHODS: readonly { method: string; channel: 'online' | 'inPerson' }[] = [];
 
 /** Today's payments and refunds read at once (a busy day is a few hundred). */
@@ -108,7 +105,6 @@ export function PaymentsBoard() {
     live,
   );
   const service = useBranchService(branch.id);
-  const text = usePaymentText();
   const view = parsePaymentsView(useQueryParam('view'));
   const [query, setQuery] = useState('');
   const [channel, setChannel] = useState<ChannelFilter>('all');
@@ -190,7 +186,7 @@ export function PaymentsBoard() {
       if (order && dueOn(order) > 0) collectTarget = { kind: 'order', order };
     } else if (collectKey?.kind === 'table') {
       // The table's bill as To collect shows it (older orders there are collected on their own).
-      const atTable = billsAt(collectKey.table).filter((o) => dueOn(o) > 0);
+      const atTable = tableBills(groups, collectKey.table).filter((o) => dueOn(o) > 0);
       if (atTable.length > 0) {
         collectTarget = { kind: 'table', table: collectKey.table, orders: atTable };
       }
@@ -207,116 +203,24 @@ export function PaymentsBoard() {
       }
     };
 
-    // A table's bills now (one row each): two or more can be paid together.
-    function billsAt(table: number): Order[] {
-      return groups.flatMap((g) => (g.kind === 'table' && g.table === table ? g.orders : []));
-    }
     const ordersOf = (target: CollectTarget): Order[] =>
       target.kind === 'order' ? [target.order] : target.orders;
 
     let list;
-    const dueRow = (group: DueGroup, earlier = false) => (
-      <DueCard
-        key={group.key}
-        group={group}
-        now={now}
-        earlier={earlier}
-        onOpenOrder={setOpenId}
-        together={
-          group.kind === 'table' && billsAt(group.table).length > 1
-            ? {
-                count: billsAt(group.table).length,
-                due: billsAt(group.table).reduce((sum, o) => sum + dueOn(o), 0),
-                onCollect: () => setCollectKey({ kind: 'table', table: group.table }),
-              }
-            : undefined
-        }
-        onPrint={() => print.bill(group.kind === 'table' ? group.orders : [group.order])}
-        onCollect={() =>
-          setCollectKey(
-            group.kind === 'table' && group.orders.length > 1
-              ? { kind: 'table', table: group.table }
-              : {
-                  kind: 'order',
-                  id: group.kind === 'table' ? group.orders[0].id : group.order.id,
-                },
-          )
-        }
-      />
-    );
-    const dueSection = (
-      key: 'asked' | 'today' | 'earlier',
-      groupsIn: readonly DueGroup[],
-      total?: number,
-    ) =>
-      groupsIn.length > 0 && (
-        <section key={key} className={styles.dueSection} aria-labelledby={`due-${key}`}>
-          <header className={styles.dueHead} data-tone={key}>
-            <h3 id={`due-${key}`} className={styles.dueTitle}>
-              {key === 'asked' && <Icon name="bell" size="xs" />}
-              {key === 'earlier' && <Icon name="clock" size="xs" />}
-              {t(`adminPayments.sections.${key}`)}
-              <span className={styles.dueCount}>{groupsIn.length}</span>
-            </h3>
-            {total !== undefined && <span className={styles.dueTotal}>{text.amount(total)}</span>}
-            {key === 'earlier' && (
-              <p className={styles.dueHint}>{t('adminPayments.sections.earlierHint')}</p>
-            )}
-          </header>
-          <ul className={styles.dueList}>{groupsIn.map((g) => dueRow(g, key === 'earlier'))}</ul>
-        </section>
-      );
-
-    const handBackSection = shownToHand.length > 0 && (
-      <section key="handBack" className={styles.dueSection} aria-labelledby="due-handBack">
-        <header className={styles.dueHead} data-tone="asked">
-          <h3 id="due-handBack" className={styles.dueTitle}>
-            <Icon name="refresh" size="xs" />
-            {t('adminPayments.handBack.section')}
-            <span className={styles.dueCount}>{shownToHand.length}</span>
-          </h3>
-          <span className={styles.dueTotal}>
-            {text.amount(shownToHand.reduce((sum, h) => sum + h.amount, 0))}
-          </span>
-          <p className={styles.dueHint}>{t('adminPayments.handBack.hint')}</p>
-        </header>
-        <ul className={styles.dueList}>
-          {shownToHand.map((h) => (
-            <HandBackRow
-              key={`${h.order}-${h.seq}`}
-              handBack={h}
-              onOpenOrder={setOpenId}
-              onHandBack={() => setHandBack(h)}
-            />
-          ))}
-        </ul>
-      </section>
-    );
-
     if (view === 'collect') {
-      list =
-        shownGroups.length > 0 || handBackSection ? (
-          <div className={styles.dueSections}>
-            {handBackSection}
-            {dueSection('asked', shown.asked)}
-            {dueSection('today', shown.today)}
-            {dueSection('earlier', shown.earlier, shown.earlierTotal)}
-          </div>
-        ) : (
-          <Empty
-            icon={query.trim() ? 'search' : 'checkc'}
-            title={
-              query.trim()
-                ? t('adminPayments.empty.searchTitle')
-                : t('adminPayments.empty.collectTitle')
-            }
-            body={
-              query.trim()
-                ? t('adminPayments.empty.search', { query: query.trim() })
-                : t('adminPayments.empty.collect')
-            }
-          />
-        );
+      list = (
+        <DueList
+          groups={groups}
+          shown={shown}
+          handBacks={shownToHand}
+          query={query}
+          now={now}
+          onOpenOrder={setOpenId}
+          onCollect={setCollectKey}
+          onHandBack={setHandBack}
+          onPrint={print.bill}
+        />
+      );
     } else {
       list =
         shownEntries.length > 0 ? (
@@ -344,7 +248,7 @@ export function PaymentsBoard() {
             )}
           </>
         ) : (
-          <Empty
+          <PaymentsEmpty
             icon={query.trim() ? 'search' : view === 'refunds' ? 'refresh' : 'receipt'}
             title={
               query.trim() || method !== 'all' || channel !== 'all'
@@ -392,62 +296,22 @@ export function PaymentsBoard() {
               </div>
               {history}
             </div>
-            <div className={styles.tools}>
-              <SearchField
-                value={query}
-                onChange={setQuery}
-                label={
-                  view === 'collect'
-                    ? t('adminPayments.search.collect')
-                    : t('adminPayments.search.ledger')
-                }
-                placeholder={
-                  view === 'collect'
-                    ? t('adminPayments.search.collect')
-                    : t('adminPayments.search.ledger')
-                }
-              />
-              {view !== 'collect' && (
-                <div className={styles.filters}>
-                  <div
-                    className={styles.chips}
-                    role="group"
-                    aria-label={t('adminPayments.channels.label')}
-                  >
-                    {CHANNELS.map((c) => (
-                      <Chip key={c} pressed={channel === c} onClick={() => setChannel(c)}>
-                        {t(`adminPayments.channels.${c}`)}
-                      </Chip>
-                    ))}
-                  </div>
-                  {methods.length > 1 && (
-                    <div
-                      className={styles.chips}
-                      role="group"
-                      aria-label={t('adminPayments.methodFilter.label')}
-                    >
-                      <Chip pressed={method === 'all'} onClick={() => setMethod('all')}>
-                        {t('adminPayments.methodFilter.all')}
-                      </Chip>
-                      {methods.map((m) => (
-                        <Chip key={m} pressed={method === m} onClick={() => setMethod(m)}>
-                          {methodLabel(m)}
-                        </Chip>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-              {view === 'refunds' && refunds.length > 0 && (
-                <p className={styles.refundNote}>
-                  <Icon name="info" size="xs" />
-                  {t('adminPayments.refundsSummary', {
-                    amount: text.amount(summary.refunds),
-                    pending: text.amount(summary.refundsPending),
-                  })}
-                </p>
-              )}
-            </div>
+            <PaymentsTools
+              view={view}
+              query={query}
+              onQuery={setQuery}
+              channel={channel}
+              onChannel={setChannel}
+              method={method}
+              onMethod={setMethod}
+              methods={methods}
+              methodLabel={methodLabel}
+              refunds={{
+                count: refunds.length,
+                amount: summary.refunds,
+                pending: summary.refundsPending,
+              }}
+            />
             <div className={styles.body}>{list}</div>
           </section>
 
@@ -518,26 +382,6 @@ export function PaymentsBoard() {
       {/* Until the views show, History waits on its own row, so it's always reachable. */}
       {!orders.data && <div className={styles.toolbar}>{history}</div>}
       {content}
-    </div>
-  );
-}
-
-function Empty({
-  icon,
-  title,
-  body,
-}: {
-  icon: 'search' | 'checkc' | 'refresh' | 'receipt';
-  title: string;
-  body: string;
-}) {
-  return (
-    <div className={styles.empty}>
-      <span className={styles.emptyIcon} data-icon={icon} aria-hidden="true">
-        <Icon name={icon} size="md" />
-      </span>
-      <p className={styles.emptyTitle}>{title}</p>
-      <p className={styles.emptyBody}>{body}</p>
     </div>
   );
 }

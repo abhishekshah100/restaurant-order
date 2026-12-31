@@ -13,7 +13,7 @@ import type { AppliedOffer, ManualDiscount } from '@/types/promotion';
 import { discountWords, keptWords } from '@/hooks/useCartLineLabels';
 import { BillSummary, billRows } from '../../cart/PriceSummary';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import type { PadTarget } from './OrderPad';
+import type { PadTarget } from './padTarget';
 import { PadPrice } from './PadMenu';
 import styles from './OrderPad.module.css';
 

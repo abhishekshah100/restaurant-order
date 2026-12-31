@@ -1,10 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useState } from 'react';
 import type { ClientDetail, FeatureInfo, PackagePlan } from '@/api/contracts';
-import { ApiError, isApiError } from '@/api/client';
 import { failedMessage } from '@/api/formErrors';
 import {
   useContent,
@@ -12,52 +10,39 @@ import {
   usePlatformFeatures,
   usePlatformPackages,
 } from '@/api/hooks';
-import {
-  useCancelPlanChange,
-  useGoLive,
-  useResumePlatformClient,
-  useUpdatePlatformClient,
-} from '@/api/mutations';
+import { useCancelPlanChange, useUpdatePlatformClient } from '@/api/mutations';
 import { SettingsCard } from '@/components/admin/settings/shared/SettingsParts';
-import {
-  Banner,
-  Button,
-  Chip,
-  Dialog,
-  Input,
-  OptionGroup,
-  Skeleton,
-  Tag,
-  Textarea,
-} from '@/components/ui';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
+import { Banner, Button, Chip, Skeleton, Tag } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import {
-  addDays,
   changesOf,
   downgradeOf,
   draftOf,
-  byCatalog,
   HISTORY_PRESETS,
   LIMITS,
-  listPriceOf,
   priceOf,
-  rupees,
-  termEnd,
   usageOf,
   withPackage,
   type ClientDraft,
   type Downgrade,
 } from '@/lib/platform';
-import { ClientHistory } from './ClientHistory';
-import { ClientBranches } from './ClientBranches';
 import { ClientAddons } from './ClientAddons';
+import { ClientBranches } from './ClientBranches';
+import { ClientContactCard } from './ClientContactCard';
+import { ClientHistory } from './ClientHistory';
 import { ClientOwners } from './ClientOwners';
 import { ClientPayments } from './ClientPayments';
-import { RemindButton } from './RemindButton';
+import { ClientPriceCard } from './ClientPriceCard';
+import { ClientTermCard } from './ClientTermCard';
+import { DowngradeDialog } from './DowngradeDialog';
 import { FeatureToggles } from './FeatureToggles';
+import { GoLiveDialog } from './GoLiveDialog';
 import { LimitField } from './LimitField';
 import { PackagePicker } from './PackagePicker';
 import { StatusTag } from './StatusTag';
+import { shortDate } from './clientDates';
+import { saveProblem } from './saveProblem';
 import styles from './Platform.module.css';
 
 // Popups: each downloaded the first time it opens.
@@ -133,12 +118,8 @@ function ClientForm({
   const t = useContent('common');
   const { showToast } = useToast();
   const update = useUpdatePlatformClient(platformKey);
-  const resume = useResumePlatformClient(platformKey);
   const cancelChange = useCancelPlanChange(platformKey);
-  const goLive = useGoLive(platformKey);
   const [goingLive, setGoingLive] = useState(false);
-  // A branch charging tax without its number (ADR-096): said in the dialog, which stays open.
-  const [untaxed, setUntaxed] = useState<string | null>(null);
   const [draft, setDraft] = useState<ClientDraft>(() => draftOf(client));
   const [downgrade, setDowngrade] = useState<Downgrade | null>(null);
   // A lower package: now, or from the paid term's end (while one runs).
@@ -149,15 +130,6 @@ function ClientForm({
   const pkg = packages.find((p) => p.code === draft.plan);
   const body = changesOf(client, draft, by);
   const price = priceOf(draft.price);
-  const packagePrice = pkg ? listPriceOf(pkg, draft.billingCycle, client.usage.branches) : null;
-  // With the add-ons it has, each at its price per term when added.
-  const addonsPrice = client.addons.reduce(
-    (sum, a) =>
-      sum +
-      a.quantity * ((draft.billingCycle === 'yearly' ? a.prices.yearly : a.prices.halfYearly) ?? 0),
-    0,
-  );
-  const listPrice = packagePrice === null ? null : packagePrice + addonsPrice;
   const set = (patch: Partial<ClientDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const today = new Date();
 
@@ -180,36 +152,15 @@ function ClientForm({
           ? t('platform.downgrade.planned', {
               name: client.name,
               plan: saved.planChange.name,
-              date: date(saved.planChange.at),
+              date: shortDate(saved.planChange.at),
             })
           : t('platform.save.saved', { name: client.name }),
       );
     } catch (error) {
-      setProblem(saveProblem(error));
+      setProblem(saveProblem(t, error));
     } finally {
       setDowngrade(null);
     }
-  };
-
-  /**
-   * Why the server refused the save, in words: which field and what to do. The generic line only
-   * when the server gave no reason.
-   */
-  const saveProblem = (error: unknown): string => {
-    if (!(error instanceof ApiError)) return t('platform.save.failed');
-    if (error.status === 0) return t('platform.save.problems.offline');
-    if (error.status === 401 || error.status === 403) return t('platform.save.problems.key');
-    const field = error.body?.field;
-    const reason = error.body?.reason;
-    if (field === 'plan') return t('platform.save.problems.planUnknown');
-    if (field === 'planFrom' && reason === 'noTerm') return t('platform.save.problems.noTerm');
-    if (field === 'planFrom' && reason === 'withLimits') {
-      return t('platform.save.problems.withLimits');
-    }
-    if (field === 'features') return t('platform.save.problems.features');
-    if (field === 'endsAt') return t('platform.save.endsBeforeStart');
-    if (field) return t('platform.save.problems.field', { field, reason: reason ?? 'invalid' });
-    return failedMessage(t, error, t('platform.save.failed'));
   };
 
   // A package change to plan for the paid term's end: one is running.
@@ -239,30 +190,7 @@ function ClientForm({
     else void save();
   };
 
-  // A suspension planned (not started), or in place.
-  const planned = client.suspension?.planned ? client.suspension : null;
-  /** Resumed, or a planned suspension called off. */
-  const unsuspend = async () => {
-    try {
-      await resume.mutateAsync({ id: client.id, by });
-      showToast(
-        t(planned ? 'platform.suspend.cancelled' : 'platform.suspend.resumed', {
-          name: client.name,
-        }),
-      );
-    } catch (error) {
-      showToast(failedMessage(t, error, t('platform.suspend.failed')), { tone: 'error' });
-    }
-  };
-
   const changed = body ? Object.keys(body).filter((k) => k !== 'by') : [];
-  const date = (iso: string) =>
-    new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' });
-  const dateTime = (iso: string) =>
-    new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-  /** What the client's staff are told. */
-  const noticeOf = (s: NonNullable<ClientDetail['suspension']>) =>
-    s.notice === 'other' ? s.message : s.notice ? t(`platform.suspend.notices.${s.notice}`) : '';
 
   return (
     <>
@@ -271,7 +199,7 @@ function ClientForm({
           <h2 className={styles.title}>{client.name}</h2>
           <span className={styles.muted}>
             {t.plural('platform.branches.count', client.branches.length)} ·{' '}
-            {t('platform.client.since', { date: date(client.createdAt) })}
+            {t('platform.client.since', { date: shortDate(client.createdAt) })}
           </span>
         </div>
         <div className={styles.row}>
@@ -316,7 +244,7 @@ function ClientForm({
             <span>
               {t('platform.downgrade.changeLine', {
                 plan: client.planChange.name,
-                date: date(client.planChange.at),
+                date: shortDate(client.planChange.at),
                 current: client.plan.name,
               })}
             </span>
@@ -377,203 +305,18 @@ function ClientForm({
         />
       </SettingsCard>
 
-      <SettingsCard
-        title={t('platform.term.title')}
-        hint={t('platform.term.hint')}
-        action={
-          client.suspension && !planned ? (
-            <Button
-              variant="primary"
-              size="sm"
-              loading={resume.isPending}
-              onClick={() => void unsuspend()}
-            >
-              {t('platform.term.resume')}
-            </Button>
-          ) : (
-            <span className={styles.row}>
-              {planned && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  loading={resume.isPending}
-                  onClick={() => void unsuspend()}
-                >
-                  {t('platform.suspend.cancelPlanned')}
-                </Button>
-              )}
-              <Button variant="secondary" size="sm" onClick={() => setSuspending(true)}>
-                {t('platform.term.suspend')}
-              </Button>
-            </span>
-          )
-        }
-      >
-        <div className={styles.status}>
-          <StatusTag
-            status={client.status}
-            suspension={client.suspension}
-            planChange={client.planChange}
-          />
-          <span>
-            {planned
-              ? t('platform.suspend.plannedLine', {
-                  date: dateTime(planned.startsAt),
-                  notice: noticeOf(planned),
-                })
-              : client.suspension?.finishing && client.suspension.finishUntil
-                ? t('platform.suspend.finishingLine', {
-                    time: dateTime(client.suspension.finishUntil),
-                  })
-                : client.suspendedAt
-                  ? t('platform.term.suspendedOn', {
-                      date: date(client.suspendedAt),
-                      reason: client.suspendReason ?? '',
-                    })
-                  : client.lockAt
-                    ? t('platform.term.statusLine', { date: date(client.lockAt) })
-                    : t('platform.term.noEnd')}
-          </span>
-        </div>
-        <div className={styles.row}>
-          <RemindButton platformKey={platformKey} by={by} client={client} />
-          <span className={styles.muted}>
-            {client.contactPhone
-              ? client.remindedAt
-                ? t('platform.overview.reminded', { date: date(client.remindedAt) })
-                : t('platform.remind.never')
-              : t('platform.remind.noPhone')}
-          </span>
-        </div>
-        <div className={styles.fields}>
-          <div className={styles.tight}>
-            <Input
-              id="trial-ends"
-              type="date"
-              label={t('platform.term.trialEnds')}
-              value={draft.trialEndsAt}
-              onChange={(event) => set({ trialEndsAt: event.target.value })}
-            />
-            <div className={styles.row}>
-              {[7, 15, 30].map((days) => (
-                <Chip
-                  key={days}
-                  onClick={() => set({ trialEndsAt: addDays(draft.trialEndsAt, days, today) })}
-                >
-                  {t('platform.term.add', { days })}
-                </Chip>
-              ))}
-            </div>
-          </div>
-          <Input
-            id="grace-days"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={90}
-            label={t('platform.term.grace')}
-            hint={t('platform.term.graceHint')}
-            value={String(draft.graceDays)}
-            onChange={(event) => {
-              const n = Number.parseInt(event.target.value, 10);
-              set({ graceDays: Number.isNaN(n) ? 0 : Math.min(Math.max(n, 0), 90) });
-            }}
-          />
-          <Input
-            id="paid-from"
-            type="date"
-            label={t('platform.term.startsAt')}
-            value={draft.startsAt}
-            onChange={(event) => set({ startsAt: event.target.value })}
-          />
-          <div className={styles.tight}>
-            <Input
-              id="paid-until"
-              type="date"
-              label={t('platform.term.endsAt')}
-              value={draft.endsAt}
-              onChange={(event) => set({ endsAt: event.target.value })}
-            />
-            <div className={styles.row}>
-              <Chip
-                onClick={() =>
-                  set({
-                    endsAt: termEnd(draft.startsAt || addDays('', 0, today), draft.billingCycle),
-                    startsAt: draft.startsAt || addDays('', 0, today),
-                  })
-                }
-              >
-                {t('platform.term.fillTerm')}
-              </Chip>
-            </div>
-          </div>
-        </div>
-      </SettingsCard>
+      <ClientTermCard
+        platformKey={platformKey}
+        by={by}
+        client={client}
+        draft={draft}
+        set={set}
+        onSuspend={() => setSuspending(true)}
+      />
 
-      <SettingsCard title={t('platform.price.title')} hint={t('platform.price.hint')}>
-        <p className={styles.muted}>
-          {packagePrice === null || listPrice === null
-            ? t('platform.price.listOnRequest')
-            : addonsPrice > 0
-              ? t('platform.price.listWithAddons', {
-                  package: rupees(packagePrice),
-                  addons: rupees(addonsPrice),
-                  price: rupees(listPrice),
-                })
-              : t('platform.price.list', { price: rupees(listPrice) })}
-        </p>
-        <div className={styles.fields}>
-          <Input
-            id="client-price"
-            inputMode="numeric"
-            label={t('platform.price.custom')}
-            hint={t('platform.price.customHint')}
-            error={Number.isNaN(price) ? t('platform.price.invalid') : undefined}
-            value={draft.price}
-            onChange={(event) => set({ price: event.target.value })}
-          />
-          <Input
-            id="client-price-note"
-            label={t('platform.price.note')}
-            hint={t('platform.price.noteHint')}
-            maxLength={120}
-            value={draft.priceNote}
-            onChange={(event) => set({ priceNote: event.target.value })}
-          />
-        </div>
-        {(price ?? listPrice) !== null && !Number.isNaN(price) && (
-          <p className={styles.entryHead}>
-            {t('platform.price.pays', { price: rupees((price ?? listPrice) as number) })}
-          </p>
-        )}
-      </SettingsCard>
+      <ClientPriceCard client={client} pkg={pkg} draft={draft} set={set} />
 
-      <SettingsCard title={t('platform.contact.title')}>
-        <div className={styles.fields}>
-          {(['name', 'phone', 'email', 'taxNumber'] as const).map((field) => (
-            <Input
-              key={field}
-              id={`contact-${field}`}
-              label={t(`platform.contact.${field}`)}
-              type={field === 'email' ? 'email' : field === 'phone' ? 'tel' : 'text'}
-              maxLength={field === 'name' ? 80 : field === 'email' ? 120 : 30}
-              value={draft.contact[field]}
-              onChange={(event) =>
-                set({ contact: { ...draft.contact, [field]: event.target.value } })
-              }
-            />
-          ))}
-        </div>
-        <Textarea
-          id="client-notes"
-          label={t('platform.contact.notes')}
-          hint={t('platform.contact.notesHint')}
-          maxLength={2000}
-          rows={4}
-          value={draft.notes}
-          onChange={(event) => set({ notes: event.target.value })}
-        />
-      </SettingsCard>
+      <ClientContactCard draft={draft} set={set} />
 
       <ClientAddons platformKey={platformKey} by={by} client={client} />
 
@@ -613,88 +356,17 @@ function ClientForm({
         </div>
       )}
 
-      <Dialog
-        open={downgrade !== null}
-        onClose={() => !update.isPending && setDowngrade(null)}
-        presentation="modal"
-        title={t('platform.downgrade.title', { name: client.name })}
-        footer={
-          <div className={styles.dialogActions}>
-            <Button
-              variant="secondary"
-              disabled={update.isPending}
-              onClick={() => setDowngrade(null)}
-            >
-              {t('platform.downgrade.cancel')}
-            </Button>
-            <Button loading={update.isPending} onClick={() => void save()}>
-              {canWait && downgradeAt === 'termEnd' && client.paidUntil
-                ? t('platform.downgrade.confirmPlan', { date: date(client.paidUntil) })
-                : t('platform.downgrade.confirmNow')}
-            </Button>
-          </div>
-        }
-      >
-        {downgrade && (
-          <div className={styles.dialogBody}>
-            {canWait && client.paidUntil && (
-              <OptionGroup
-                id="downgrade-when"
-                type="radio"
-                title={t('platform.downgrade.when')}
-                headingAs="h3"
-                titleClassName={styles.groupTitle}
-                value={downgradeAt}
-                onChange={(id) => setDowngradeAt(id as 'now' | 'termEnd')}
-                choices={[
-                  {
-                    id: 'termEnd',
-                    label: t('platform.downgrade.whenTermEnd', { date: date(client.paidUntil) }),
-                    sub: t('platform.downgrade.whenTermEndSub', { plan: client.plan.name }),
-                  },
-                  {
-                    id: 'now',
-                    label: t('platform.downgrade.whenNow'),
-                    sub: t('platform.downgrade.whenNowSub'),
-                  },
-                ]}
-              />
-            )}
-            {downgrade.over.length > 0 && (
-              <>
-                <ul>
-                  {downgrade.over.map((o) => (
-                    <li key={o.limit}>
-                      {t('platform.downgrade.over', {
-                        limit: t(`platform.limits.names.${o.limit}`),
-                        used: o.used,
-                        max: o.max,
-                      })}
-                    </li>
-                  ))}
-                </ul>
-                <p className={styles.muted}>{t('platform.downgrade.overNote')}</p>
-              </>
-            )}
-            {downgrade.featuresOff.length > 0 && (
-              <p>
-                {canWait && downgradeAt === 'termEnd' && client.paidUntil
-                  ? t('platform.downgrade.featuresOffOn', {
-                      date: date(client.paidUntil),
-                      features: byCatalog(downgrade.featuresOff, catalog)
-                        .map((f) => f.name)
-                        .join(', '),
-                    })
-                  : t('platform.downgrade.featuresOff', {
-                      features: byCatalog(downgrade.featuresOff, catalog)
-                        .map((f) => f.name)
-                        .join(', '),
-                    })}
-              </p>
-            )}
-          </div>
-        )}
-      </Dialog>
+      <DowngradeDialog
+        client={client}
+        catalog={catalog}
+        downgrade={downgrade}
+        canWait={canWait}
+        at={downgradeAt}
+        onAt={setDowngradeAt}
+        saving={update.isPending}
+        onSave={() => void save()}
+        onClose={() => setDowngrade(null)}
+      />
 
       {suspending && (
         <SuspendDialog
@@ -704,60 +376,13 @@ function ClientForm({
           onClose={() => setSuspending(false)}
         />
       )}
-      <Dialog
+      <GoLiveDialog
+        platformKey={platformKey}
+        by={by}
+        client={client}
         open={goingLive}
-        onClose={() => {
-          if (goLive.isPending) return;
-          setGoingLive(false);
-          setUntaxed(null);
-        }}
-        presentation="modal"
-        title={t('platform.demo.title', { name: client.name })}
-        footer={
-          <div className={styles.dialogActions}>
-            <Button
-              variant="secondary"
-              disabled={goLive.isPending}
-              onClick={() => {
-                setGoingLive(false);
-                setUntaxed(null);
-              }}
-            >
-              {t('platform.suspend.cancel')}
-            </Button>
-            <Button
-              loading={goLive.isPending}
-              onClick={() =>
-                // Awaited: going live reloads the client and starts this form again.
-                void goLive
-                  .mutateAsync({ id: client.id, by })
-                  .then(() => showToast(t('platform.demo.done', { name: client.name })))
-                  .catch((error: unknown) => {
-                    if (isApiError(error, 'tax_number_missing')) {
-                      const branches = (error.body?.branches ?? []).join(', ');
-                      setUntaxed(t('platform.demo.taxNumber', { branches }));
-                      return;
-                    }
-                    showToast(failedMessage(t, error, t('platform.demo.failed')), {
-                      tone: 'error',
-                    });
-                  })
-              }
-            >
-              {t('platform.demo.confirm')}
-            </Button>
-          </div>
-        }
-      >
-        <div className={styles.dialogBody}>
-          <p>{t('platform.demo.body')}</p>
-          {untaxed && (
-            <Banner tone="err" icon="alert" live="assertive">
-              {untaxed}
-            </Banner>
-          )}
-        </div>
-      </Dialog>
+        onClose={() => setGoingLive(false)}
+      />
     </>
   );
 }

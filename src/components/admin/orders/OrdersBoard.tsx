@@ -29,7 +29,7 @@ import { planModeFilters } from '@/lib/adminPlan';
 import { cx } from '@/lib/cx';
 import type { Order } from '@/types/order';
 import { CounterSaleButton } from '../orderPad/CounterSaleButton';
-import type { PadTarget } from '../orderPad/OrderPad';
+import type { PadTarget } from '../orderPad/padTarget';
 import { PhoneOrderButton } from '../orderPad/PhoneOrderButton';
 import { HistoryButton } from '../HistoryButton';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';

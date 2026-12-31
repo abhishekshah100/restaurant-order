@@ -1,116 +1,22 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useMemo, useState } from 'react';
 import { failedMessage } from '@/api/formErrors';
-import { useContent, useIngredients, useInventoryStock, useRecipe, useRecipes } from '@/api/hooks';
-import { recipeQuery } from '@/api/queries';
-import { useAdminToken } from '@/hooks/useAdminSession';
-import { applyTemplate, findTemplate, sizeFactor } from '@/lib/recipeTemplates';
-import { RECIPE_TEMPLATES } from './recipeTemplateList';
+import { useContent, useIngredients, useInventoryStock, useRecipe } from '@/api/hooks';
 import { useSaveRecipe } from '@/api/mutations';
-import { Button, Dialog, IconButton, Input, Select } from '@/components/ui';
-import { useTwoTaps } from '@/components/admin/useTwoTaps';
+import { Button, Dialog } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { cx } from '@/lib/cx';
-import { UNITS, parseQuantity, quantityText, unitsLike } from '@/lib/inventory';
-import type {
-  Ingredient,
-  InventoryUnit,
-  RecipeLineInput,
-  RecipePart,
-  RecipeResponse,
-} from '@/types/inventory';
+import { parseQuantity, quantityText, UNITS } from '@/lib/inventory';
+import { sizeFactor } from '@/lib/recipeTemplates';
+import type { RecipeLineInput, RecipeResponse } from '@/types/inventory';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { NewIngredientButton } from './NewIngredientButton';
-import { useInventoryText } from './useInventoryText';
+import { RecipeLine } from './RecipeLine';
+import { RecipeQuickStart } from './RecipeQuickStart';
+import { draftKey } from './draftKey';
+import { draftsOf, sectionsOf, type Draft, type Section } from './recipeDraft';
 import styles from './Inventory.module.css';
-import quick from './RecipeQuick.module.css';
-
-interface Draft {
-  key: number;
-  part: RecipePart;
-  code: string;
-  choice: string;
-  ingredientId: string;
-  quantity: string;
-  unit: InventoryUnit | '';
-}
-
-/** A part of the dish whose lines are edited together. */
-interface Section {
-  id: string;
-  part: RecipePart;
-  code: string;
-  choice: string;
-  title: string;
-  hint?: string;
-  /** A size: it can use the dish's recipe or its own. */
-  size?: { price: number };
-}
-
-let nextKey = 1;
-const sectionId = (part: string, code = '', choice = '') => `${part}|${code}|${choice}`;
-
-/** The saved recipe as editable lines (lines whose part is gone are left out: they'd be refused). */
-const draftsOf = (recipe: RecipeResponse): Draft[] =>
-  recipe.lines
-    .filter((l) => !l.unknown)
-    .map((l) => ({
-      key: nextKey++,
-      part: l.part,
-      code: l.code ?? '',
-      choice: l.choice ?? '',
-      ingredientId: l.ingredientId,
-      quantity: quantityText(l.quantity),
-      unit: l.unit,
-    }));
-
-function sectionsOf(recipe: RecipeResponse, t: ReturnType<typeof useContent<'common'>>): Section[] {
-  const { dish } = recipe;
-  return [
-    {
-      id: sectionId('dish'),
-      part: 'dish',
-      code: '',
-      choice: '',
-      title: t('adminInventory.recipes.every'),
-      hint: dish.sizes.length > 0 ? t('adminInventory.recipes.everySizes') : undefined,
-    },
-    ...dish.sizes.map((s) => ({
-      id: sectionId('size', s.code),
-      part: 'size' as const,
-      code: s.code,
-      choice: '',
-      title: t('adminInventory.recipes.size', { name: s.name }),
-      size: { price: s.price },
-    })),
-    ...dish.addOns.map((a) => ({
-      id: sectionId('addon', a.code),
-      part: 'addon' as const,
-      code: a.code,
-      choice: '',
-      title: t('adminInventory.recipes.addOn', { name: a.name }),
-    })),
-    ...dish.options.flatMap((g) =>
-      g.choices.map((c) => ({
-        id: sectionId('choice', g.code, c.name),
-        part: 'choice' as const,
-        code: g.code,
-        choice: c.name,
-        title: t('adminInventory.recipes.choice', { group: g.name, name: c.name }),
-      })),
-    ),
-    ...dish.removables.map((r) => ({
-      id: sectionId('removal', r.code),
-      part: 'removal' as const,
-      code: r.code,
-      choice: '',
-      title: t('adminInventory.recipes.removal', { name: r.name }),
-      hint: t('adminInventory.recipes.removalHint'),
-    })),
-  ];
-}
 
 /**
  * A dish's recipe: what every portion uses, a size's own recipe (else it uses the dish's), what
@@ -120,7 +26,6 @@ function sectionsOf(recipe: RecipeResponse, t: ReturnType<typeof useContent<'com
 function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: () => void }) {
   const t = useContent('common');
   const { branch, money } = useAdminWorkspace();
-  const text = useInventoryText();
   const { showToast } = useToast();
   const save = useSaveRecipe();
   const ingredientData = useIngredients(branch.id).data;
@@ -132,7 +37,6 @@ function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: ()
     recipe.lines.some((l) => !['dish', 'size'].includes(l.part)),
   );
   const sections = useMemo(() => sectionsOf(recipe, t), [recipe, t]);
-  const byId = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
   const costs = useMemo(
     () =>
       new Map(
@@ -143,88 +47,13 @@ function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: ()
     [stockData],
   );
   const dropped = recipe.lines.filter((l) => l.unknown).length;
-  const token = useAdminToken();
-  const client = useQueryClient();
-  const others = (useRecipes(branch.id).data?.dishes ?? []).filter(
-    (d) => d.lines > 0 && d.slug !== recipe.dish.slug,
-  );
-  const template = findTemplate(recipe.dish.name, RECIPE_TEMPLATES);
-  // A template over what's already written asks twice (it replaces every plate's lines).
-  const twoTaps = useTwoTaps();
-  const written = lines.some((l) => (l.part === 'dish' || l.part === 'size') && l.ingredientId);
-  // What a quick start did: filled in, and what it couldn't (ingredients not added yet).
-  const [notice, setNotice] = useState<{ missing: string[] } | null>(null);
-  const [copying, setCopying] = useState(false);
-  /** The biggest size: templates are for a full plate. */
-  const fullSize = [...recipe.dish.sizes].sort(
-    (a, b) =>
-      (sizeFactor(b, { name: 'Full', price: 0 }) || b.price) -
-      (sizeFactor(a, { name: 'Full', price: 0 }) || a.price),
-  )[0];
-  const asDrafts = (
-    section: { part: RecipePart; code: string },
-    ls: readonly { ingredientId: string; quantity: number; unit?: InventoryUnit | '' }[],
-  ): Draft[] =>
-    ls.map((l) => ({
-      key: nextKey++,
-      part: section.part,
-      code: section.code,
-      choice: '',
-      ingredientId: l.ingredientId,
-      quantity: quantityText(l.quantity),
-      unit: l.unit ?? '',
-    }));
-  /** Replaces what every plate and each size use (add-ons and options stay). */
-  const replaceMain = (next: Draft[]) =>
-    setLines((all) => [...all.filter((l) => l.part !== 'dish' && l.part !== 'size'), ...next]);
-
-  const fillTemplate = () => {
-    if (!template) return;
-    if (recipe.dish.sizes.length > 0 && fullSize) {
-      const missing = new Set<string>();
-      const next = recipe.dish.sizes.flatMap((size) => {
-        const result = applyTemplate(template, ingredients, sizeFactor(size, fullSize));
-        result.missing.forEach((m) => missing.add(m));
-        return asDrafts({ part: 'size', code: size.code }, result.lines);
-      });
-      replaceMain(next);
-      setNotice({ missing: [...missing] });
-    } else {
-      const result = applyTemplate(template, ingredients);
-      replaceMain(asDrafts({ part: 'dish', code: '' }, result.lines));
-      setNotice({ missing: result.missing });
-    }
-  };
-
-  const copyFrom = async (slug: string) => {
-    if (!slug) return;
-    setCopying(true);
-    try {
-      const source = await client.fetchQuery(recipeQuery(token, branch.id, slug));
-      const known = source.lines.filter((l) => !l.unknown);
-      const dishLines = known.filter((l) => l.part === 'dish');
-      // No recipe for every plate: the biggest size's.
-      const biggest = [...source.dish.sizes].sort((a, b) => b.price - a.price)[0];
-      const from =
-        dishLines.length > 0
-          ? dishLines
-          : known.filter((l) => l.part === 'size' && l.code === biggest?.code);
-      replaceMain(asDrafts({ part: 'dish', code: '' }, from));
-      setNotice({ missing: [] });
-    } catch (error) {
-      showToast(failedMessage(t, error, t('adminInventory.errors.failed')), { tone: 'error' });
-    } finally {
-      setCopying(false);
-    }
-  };
-
   const update = (key: number, change: Partial<Draft>) =>
     setLines((all) => all.map((l) => (l.key === key ? { ...l, ...change } : l)));
   const add = (s: Section, from: Partial<Draft> = {}) =>
     setLines((all) => [
       ...all,
       {
-        key: nextKey++,
+        key: draftKey(),
         part: s.part,
         code: s.code,
         choice: s.choice,
@@ -264,7 +93,7 @@ function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: ()
     );
   };
 
-  const problems = new Map(
+  const problems = new Map<number, 'ingredient' | 'quantity' | null>(
     lines.map((l) => {
       const q = parseQuantity(l.quantity);
       return [l.key, !l.ingredientId ? 'ingredient' : q === null || q <= 0 ? 'quantity' : null];
@@ -307,73 +136,19 @@ function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: ()
     );
   };
 
-  const renderLine = (l: Draft) => {
-    const ingredient: Ingredient | undefined = byId.get(l.ingredientId);
-    const problem = tried ? problems.get(l.key) : null;
-    const cost = showCosts ? lineCost(l) : null;
-    return (
-      <div key={l.key} className={styles.ingredientLine}>
-        <Select
-          id={`recipe-${l.key}-ingredient`}
-          searchable
-          label={t('adminInventory.entry.ingredient')}
-          value={l.ingredientId}
-          error={
-            problem === 'ingredient'
-              ? t('adminInventory.entry.pick')
-              : tried && duplicate(l)
-                ? t('adminInventory.recipes.twice')
-                : undefined
-          }
-          onChange={(event) => update(l.key, { ingredientId: event.target.value, unit: '' })}
-        >
-          <option value="" disabled>
-            {t('adminInventory.entry.pickPlaceholder')}
-          </option>
-          {ingredients.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.name}
-            </option>
-          ))}
-        </Select>
-        <Input
-          id={`recipe-${l.key}-quantity`}
-          label={t('adminInventory.recipes.perPortion')}
-          inputMode="decimal"
-          autoComplete="off"
-          value={l.quantity}
-          hint={
-            cost === null
-              ? undefined
-              : cost === 0 && costs.get(l.ingredientId)?.cost === 0
-                ? t('adminInventory.recipes.noPrice')
-                : money.formatMinor(Math.round(cost))
-          }
-          error={problem === 'quantity' ? t('adminInventory.entry.quantityError') : undefined}
-          onChange={(event) => update(l.key, { quantity: event.target.value })}
-        />
-        {ingredient && (
-          <Select
-            id={`recipe-${l.key}-unit`}
-            label={t('adminInventory.entry.in')}
-            value={l.unit || ingredient.unit}
-            onChange={(event) => update(l.key, { unit: event.target.value as InventoryUnit })}
-          >
-            {unitsLike(ingredient.unit).map((u) => (
-              <option key={u} value={u}>
-                {text.unit(u)}
-              </option>
-            ))}
-          </Select>
-        )}
-        <IconButton
-          icon="trash"
-          label={t('adminInventory.recipes.removeLine')}
-          onClick={() => setLines((all) => all.filter((o) => o.key !== l.key))}
-        />
-      </div>
-    );
-  };
+  const renderLine = (l: Draft) => (
+    <RecipeLine
+      key={l.key}
+      line={l}
+      ingredients={ingredients}
+      problem={tried ? problems.get(l.key) : null}
+      twice={tried && duplicate(l)}
+      cost={showCosts ? lineCost(l) : null}
+      noPrice={costs.get(l.ingredientId)?.cost === 0}
+      onChange={(change) => update(l.key, change)}
+      onRemove={() => setLines((all) => all.filter((o) => o.key !== l.key))}
+    />
+  );
 
   const renderSection = (s: Section) => {
     const own = inSection(s);
@@ -479,51 +254,12 @@ function RecipeEditor({ recipe, onClose }: { recipe: RecipeResponse; onClose: ()
             {t('adminInventory.recipes.targetLine', { pct: recipe.foodCostTarget })}
           </p>
         )}
-        {(template || others.length > 0) && (
-          <section className={quick.start} aria-labelledby="recipe-quick">
-            <h3 id="recipe-quick" className={quick.startTitle}>
-              {t('adminInventory.recipes.quickStart')}
-            </h3>
-            <div className={quick.startActions}>
-              {template && (
-                <Button
-                  iconStart="sparkle"
-                  onClick={() => (written ? twoTaps.tap(fillTemplate) : fillTemplate())}
-                >
-                  {twoTaps.isArmed()
-                    ? t('adminInventory.recipes.replaceConfirm')
-                    : t('adminInventory.recipes.useTemplate', { name: template.dishes[0] ?? '' })}
-                </Button>
-              )}
-              {others.length > 0 && (
-                <Select
-                  id="recipe-copy"
-                  searchable
-                  label={t('adminInventory.recipes.copyFrom')}
-                  value=""
-                  disabled={copying}
-                  onChange={(event) => void copyFrom(event.target.value)}
-                >
-                  <option value="" disabled>
-                    {t('adminInventory.recipes.copyPick')}
-                  </option>
-                  {others.map((d) => (
-                    <option key={d.slug} value={d.slug}>
-                      {d.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </div>
-            {notice && (
-              <p className={quick.notice} role="status">
-                {t('adminInventory.recipes.filled')}
-                {notice.missing.length > 0 &&
-                  ` ${t('adminInventory.recipes.missing', { names: notice.missing.join(', ') })}`}
-              </p>
-            )}
-          </section>
-        )}
+        <RecipeQuickStart
+          recipe={recipe}
+          lines={lines}
+          onLines={setLines}
+          ingredients={ingredients}
+        />
         {main.map(renderSection)}
         {rest.length > 0 &&
           (extras ? (

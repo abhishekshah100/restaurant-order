@@ -1,55 +1,52 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { LoadingSignal } from '@/components/layout/GlobalLoader';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useMemo, useState, type CSSProperties } from 'react';
 import { useContent } from '@/api/hooks';
-import { Button, Dialog, EmptyState, Icon, SearchField, Select } from '@/components/ui';
+import { useDismissTicket } from '@/api/mutations';
+import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
+import { LoadingSignal } from '@/components/layout/GlobalLoader';
+import { Button, Dialog, EmptyState } from '@/components/ui';
 import { DESKTOP_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import { useNow } from '@/hooks/useNow';
-import { useQueryParam } from '@/hooks/useQueryParam';
 import { MODE_FILTERS, type ModeFilter } from '@/lib/adminOrders';
-import { planModeFilters } from '@/lib/adminPlan';
 import { cx } from '@/lib/cx';
 import {
-  KITCHEN_LANES,
-  NARROW_LANES,
-  PASS_STATION,
   allDay,
   boardStats,
   boardTickets,
+  KITCHEN_LANES,
   laneTickets,
   modeCounts,
-  changeSlips,
   newTicketsOutsideStation,
   nextKitchenStep,
-  slipsFor,
+  PASS_STATION,
   roundKey,
   ticketAtStation,
-  ticketsByStation,
   ticketLabels,
+  ticketsByStation,
   type KitchenTicket,
   type NarrowLane,
-  type StationFilter,
 } from '@/lib/kitchenBoard';
-import { playChime } from '../shell/kitchenSound';
 import { TEXT_SCALE, useKitchenPrefs } from '../shell/useKitchenPrefs';
 import { useKitchenThemeClass } from '../shell/useKitchenTheme';
 import { useSoundUnlock } from '../shell/useSoundUnlock';
-import { useAdminWorkspace } from '@/components/admin/shell/AdminWorkspace';
 import { useKitchenOutbox } from '../useKitchenOutbox';
 import { useKitchenTickets } from '../useKitchenTickets';
 import { useTicketWhere } from '../useTicketWhere';
 import { AllDayList } from './AllDayList';
-import { BoardStats } from './BoardStats';
-import { TicketCard } from './TicketCard';
+import { BoardBanners } from './BoardBanners';
+import { BoardLanes } from './BoardLanes';
+import { BoardToolbar } from './BoardToolbar';
 import { useSlipHeading } from './KotPrint';
-import { useSlipPrinter } from './useSlipPrinter';
-import { useArrivals, useTicketActions, type TicketChange } from './useTicketActions';
+import { TicketCard } from './TicketCard';
+import { useBoardArrivals } from './useBoardArrivals';
 import { useBoardKeyboard } from './useBoardKeyboard';
+import { useBoardStation } from './useBoardStation';
 import { useConnection } from './useConnection';
+import { useSlipPrinter } from './useSlipPrinter';
+import { useTicketActions } from './useTicketActions';
 import { useWaitingReminder } from './useWaitingReminder';
-import { useDismissTicket } from '@/api/mutations';
 import styles from './KitchenBoard.module.css';
 
 // Popups: each downloaded the first time it opens.
@@ -64,8 +61,6 @@ const CantMakeDialog = dynamic(() => import('./CantMakeDialog').then((m) => m.Ca
 
 /** Urgency and "due in" move on this often (each ticket's clock ticks on its own). */
 const BOARD_REFRESH_MS = 15_000;
-
-const LANE_ICONS = { new: 'bell', cooking: 'flame', ready: 'cloche', toCook: 'flame' } as const;
 
 /**
  * /admin/kitchen-dashboard/: the kitchen display, dark like a kitchen screen. Every round guests
@@ -83,7 +78,6 @@ const LANE_ICONS = { new: 'bell', cooking: 'flame', ready: 'cloche', toCook: 'fl
  */
 export function KitchenBoard() {
   const t = useContent('kitchen');
-  const common = useContent('common');
   const kitchen = useKitchenTickets();
   const {
     tickets: allTickets,
@@ -98,7 +92,7 @@ export function KitchenBoard() {
   } = kitchen;
   const now = useNow(BOARD_REFRESH_MS);
   const actions = useTicketActions();
-  const { branch, clock } = useAdminWorkspace();
+  const { branch } = useAdminWorkspace();
   const [prefs, updatePrefs] = useKitchenPrefs();
   const themeClass = useKitchenThemeClass();
   const whereOf = useTicketWhere();
@@ -113,24 +107,7 @@ export function KitchenBoard() {
   const [openKey, setOpenKey] = useState<string | null>(null);
   // The ticket whose order the kitchen is messaging the waiters about.
   const [messageKey, setMessageKey] = useState<string | null>(null);
-  // This screen's station is kept on the device (a station's own tablet), and can come in the
-  // address: /admin/kitchen-dashboard/?station=tandoor.
-  // Taken once: picking another station afterwards keeps it.
-  const stationParam = useQueryParam('station');
-  const stationTaken = useRef(false);
-  useEffect(() => {
-    if (!stationParam || stationTaken.current) return;
-    stationTaken.current = true;
-    updatePrefs({ station: stationParam });
-  }, [stationParam, updatePrefs]);
-  // A station gone since (from the menu, or removed) shows everything; someone given stations
-  // (Settings › Staff) sees one of theirs instead, never everything or the pass.
-  const station: StationFilter =
-    prefs.station === PASS_STATION && !restricted
-      ? PASS_STATION
-      : (stations.find((c) => c.id === prefs.station)?.id ??
-        (restricted ? (stations[0]?.id ?? 'all') : 'all'));
-  const setStation = (next: StationFilter) => updatePrefs({ station: next });
+  const { station, setStation } = useBoardStation(prefs, updatePrefs, kitchen);
   // A preparation station's own screen: each ticket in the lane of that station's part, its
   // steps for that station only.
   const atStation = stationsOn && station !== 'all' && station !== PASS_STATION;
@@ -138,57 +115,20 @@ export function KitchenBoard() {
     () => (atStation ? allTickets?.map((t) => ticketAtStation(t, station)) : allTickets),
     [allTickets, atStation, station],
   );
-  // What this screen prints of tickets: a station's own dishes on its screen; on All stations
-  // or the Pass, one slip per station (KOT, BOT…); with one kitchen, the whole ticket.
-  const slipsOf = useCallback(
-    (list: readonly KitchenTicket[]) =>
-      // A station's card on All stations prints its own slip, under the round's own key.
-      list.flatMap((t) =>
-        slipsFor(
-          { ...t, key: roundKey(t) },
-          t.station ?? station,
-          stationsOn,
-          categoryOf,
-          stationOrder,
-        ),
-      ),
-    [categoryOf, station, stationOrder, stationsOn],
-  );
   const wide = useMediaQuery(DESKTOP_QUERY);
   const [tab, setTab] = useState<NarrowLane>('toCook');
   const [allDayOpen, setAllDayOpen] = useState(false);
   // The dish a cook is taking off the menu from a ticket (the Menu page's own dialog).
   // The item the kitchen can't make: its ticket and place on it.
   const [cantMake, setCantMake] = useState<{ key: string; index: number } | null>(null);
-  // New tickets: a chime, and a printed ticket where this screen prints them.
-  // A preparation station hears and prints only tickets with its dishes, and only those.
-  const onArrive = useCallback(
-    (arrived: KitchenTicket[]) => {
-      const mine = slipsOf(arrived);
-      if (mine.length === 0) return;
-      if (prefs.sound) playChime('arrival');
-      if (prefs.autoPrint) void printClaimed(mine);
-    },
-    [slipsOf, prefs.sound, prefs.autoPrint, printClaimed],
-  );
-  // A ticket changed or cancelled: the arrival chime, as it may be on the stove already, and a
-  // CHANGED / CANCELLED slip where this screen prints. A station hears only of its own dishes.
-  const onChange = useCallback(
-    (changes: TicketChange[]) => {
-      const touched = changes.map((change) => ({
-        change,
-        slips: changeSlips(change, station, stationsOn, categoryOf, stationOrder),
-      }));
-      const slips = touched.flatMap((c) => c.slips);
-      if (slips.length > 0) {
-        if (prefs.sound) playChime('arrival');
-        if (prefs.autoPrint) void printClaimed(slips);
-      }
-      return touched.filter((c) => c.slips.length > 0).map((c) => c.change.ticket);
-    },
-    [categoryOf, prefs.autoPrint, prefs.sound, printClaimed, station, stationOrder, stationsOn],
-  );
-  useArrivals(tickets, actions.setAnnouncement, onArrive, onChange);
+  const slipsOf = useBoardArrivals({
+    tickets,
+    station,
+    prefs,
+    printClaimed,
+    setAnnouncement: actions.setAnnouncement,
+    kitchen,
+  });
   // A cancelled ticket the kitchen has seen and put away: off every kitchen screen (the server
   // keeps it), or it goes by itself after a while.
   const { mutate: dismissTicket } = useDismissTicket();
@@ -232,8 +172,6 @@ export function KitchenBoard() {
     () => newTicketsOutsideStation(tickets ?? [], station, categoryOf),
     [categoryOf, station, tickets],
   );
-  const selectedStation = stations.find((s) => s.id === station);
-  const selectedStationName = selectedStation?.shortName ?? selectedStation?.name ?? '';
 
   // The lanes on the screen: all three, or the open tab.
   const lanes = useMemo(() => (wide ? KITCHEN_LANES : [tab]), [tab, wide]);
@@ -301,196 +239,44 @@ export function KitchenBoard() {
     const filtered =
       mode !== 'all' || (station !== 'all' && station !== PASS_STATION) || query.trim() !== '';
     const allDayCount = view.allDay.reduce((n, g) => n + g.quantity, 0);
-    const newCount = view.lanes.new.filter((ticket) => ticket.stage === 'new').length;
     content = (
       <>
-        <div className={styles.toolbar}>
-          <div className={styles.modes} role="group" aria-label={t('board.filters.modes')}>
-            {planModeFilters(branch).map((m) => (
-              <button
-                key={m}
-                type="button"
-                className={styles.mode}
-                aria-pressed={mode === m}
-                onClick={() => setMode(m)}
-              >
-                {m === 'all' ? t('board.filters.allModes') : common(`modes.${m}`)}
-                <span className={styles.modeCount}>{view.byMode[m]}</span>
-              </button>
-            ))}
-          </div>
-          <Select
-            id="kitchen-station"
-            label={t('board.filters.stations')}
-            hideLabel
-            icon="flame"
-            className={cx(styles.station, station === 'all' && styles.stationAll)}
-            value={station}
-            onChange={(event) => setStation(event.target.value as StationFilter)}
-          >
-            {!restricted && <option value="all">{t('board.filters.allStations')}</option>}
-            {!restricted && <option value={PASS_STATION}>{t('board.filters.pass')}</option>}
-            {stations.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.shortName ?? s.name}
-              </option>
-            ))}
-          </Select>
-          <SearchField
-            value={query}
-            onChange={setQuery}
-            label={t('board.filters.search')}
-            placeholder={t('board.filters.searchPlaceholder')}
-            className={styles.search}
-          />
-          {stats && (
-            <BoardStats stats={stats}>
-              {/*
-              <div
-                className={cx(styles.stat, styles.connection)}
-                data-state={connection}
-                title={
-                  kitchen.updatedAt > 0
-                    ? t('connection.updated', { time: clock.time(new Date(kitchen.updatedAt)) })
-                    : undefined
-                }
-              >
-                <dt className="visually-hidden">{t('connection.label')}</dt>
-                <dd>
-                  <span className={styles.connectionDot} aria-hidden="true" />
-                  {connection === 'offline' ? t('connection.offline') : t('connection.live')}
-                </dd>
-              </div>
-              */}
-            </BoardStats>
-          )}
-          <Button
-            variant="secondary"
-            size="sm"
-            iconStart="list"
-            className={styles.allDayButton}
-            onClick={() => setAllDayOpen(true)}
-            meta={allDayCount}
-            aria-haspopup="dialog"
-          >
-            {t('board.allDay.open')}
-          </Button>
-        </div>
+        <BoardToolbar
+          mode={mode}
+          onMode={setMode}
+          byMode={view.byMode}
+          station={station}
+          onStation={setStation}
+          stations={stations}
+          restricted={restricted}
+          query={query}
+          onQuery={setQuery}
+          stats={stats}
+          allDayCount={allDayCount}
+          onAllDay={() => setAllDayOpen(true)}
+        />
 
-        {!restricted && station !== 'all' && station !== PASS_STATION && hiddenNewTickets > 0 && (
-          <div className={cx(styles.banner, styles.stationWarning)} data-tone="warn" role="status">
-            <Icon name="alert" size="sm" />
-            <span className={styles.stationWarningMessage}>
-              {t.plural('board.stationAlert.message', hiddenNewTickets, {
-                station: selectedStationName,
-              })}
-            </span>
-            <Button
-              variant="secondary"
-              size="sm"
-              iconStart="list"
-              onClick={() => setStation('all')}
-            >
-              {t('board.stationAlert.showAll')}
-            </Button>
-          </div>
-        )}
+        <BoardBanners
+          hiddenNewTickets={hiddenNewTickets}
+          station={station}
+          onShowAll={() => setStation('all')}
+          kitchen={kitchen}
+          connection={connection}
+          unsent={unsent}
+          soundBlocked={soundBlocked}
+        />
 
-        {connection !== 'live' && kitchen.updatedAt > 0 && (
-          <p className={styles.banner} data-tone="warn" role="status">
-            <Icon name="wifioff" size="sm" />
-            {t(connection === 'offline' ? 'connection.offlineBanner' : 'connection.staleBanner', {
-              time: clock.time(new Date(kitchen.updatedAt)),
-            })}
-          </p>
-        )}
-        {unsent > 0 && (
-          <p className={styles.banner} data-tone="warn" role="status">
-            <Icon name="wifioff" size="sm" />
-            {t.plural('outbox.banner', unsent)}
-          </p>
-        )}
-        {soundBlocked && (
-          <p className={styles.banner} data-tone="info">
-            <Icon name="bell" size="sm" />
-            {t('soundBlocked')}
-          </p>
-        )}
-
-        <div className={styles.board}>
-          {!wide && (
-            <div className={styles.laneSwitch} role="group" aria-label={t('board.lanes.label')}>
-              {NARROW_LANES.map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  className={styles.laneTab}
-                  data-lane={l}
-                  aria-pressed={tab === l}
-                  onClick={() => setTab(l)}
-                >
-                  <Icon name={LANE_ICONS[l]} size="xs" />
-                  {t(`board.lanes.${l}`)}
-                  <span className={styles.laneTabCount}>{view.lanes[l].length}</span>
-                  {/* Oldest first, so a new ticket can be below the fold: the tab says so. */}
-                  {l === 'toCook' && newCount > 0 && (
-                    <span className={styles.laneTabNew}>
-                      {t('board.lanes.newCount', { count: newCount })}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Three equal columns (from 1024px), however many tickets each holds. */}
-          <div className={styles.lanes}>
-            {lanes.map((l) => {
-              const list = view.lanes[l];
-              return (
-                <section
-                  key={l}
-                  className={styles.lane}
-                  data-lane={l}
-                  data-empty={list.length === 0 || undefined}
-                  aria-labelledby={`kitchen-lane-${l}`}
-                >
-                  <header className={styles.laneHead}>
-                    <span className={styles.laneIcon} aria-hidden="true">
-                      <Icon name={LANE_ICONS[l]} size="sm" />
-                    </span>
-                    <span className={styles.laneTitle}>
-                      <h2 id={`kitchen-lane-${l}`}>{t(`board.lanes.${l}`)}</h2>
-                      <span className={styles.laneHint}>{t(`board.lanes.hint.${l}`)}</span>
-                    </span>
-                    <span className={styles.laneCount}>{list.length}</span>
-                  </header>
-                  {list.length > 0 ? (
-                    <ul className={styles.tickets}>
-                      {list.map((ticket) => (
-                        <li key={ticket.key}>
-                          <TicketCard
-                            {...cardProps(ticket)}
-                            picked={picked === ticket.key}
-                            onOpen={setOpenKey}
-                            showStage={l === 'toCook'}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <div className={styles.laneEmpty}>
-                      <span className={styles.laneEmptyIcon} aria-hidden="true">
-                        <Icon name={filtered ? 'search' : LANE_ICONS[l]} size="md" />
-                      </span>
-                      <p>{filtered ? t('board.lanes.noMatch') : t(`board.lanes.empty.${l}`)}</p>
-                    </div>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        </div>
+        <BoardLanes
+          wide={wide}
+          lanes={lanes}
+          byLane={view.lanes}
+          tab={tab}
+          onTab={setTab}
+          filtered={filtered}
+          cardProps={cardProps}
+          picked={picked}
+          onOpen={setOpenKey}
+        />
 
         {/* Only rendered while open: the list is worked out with the board anyway. */}
         {allDayOpen && (

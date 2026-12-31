@@ -57,6 +57,11 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // A component or hook past this is split into parts.
+    files: ['src/**/*.{ts,tsx}'],
+    rules: { 'max-lines-per-function': ['error', 400] },
+  },
   globalIgnores([
     '.next/**',
     'out/**',

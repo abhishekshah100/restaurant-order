@@ -2,26 +2,21 @@
 
 import { useState } from 'react';
 import { isApiError } from '@/api/client';
-import { failedMessage, useRefusedFields } from '@/api/formErrors';
-import { useContent, useIngredients, useSuppliers } from '@/api/hooks';
-import { useArchiveSupplier, useSaveSupplier, useSetSupplierItems } from '@/api/mutations';
-import { Button, Dialog, Icon, IconButton, Input, SearchField, Textarea } from '@/components/ui';
+import { failedMessage } from '@/api/formErrors';
+import { useContent, useIngredients } from '@/api/hooks';
+import { useSetSupplierItems } from '@/api/mutations';
+import { Button, Dialog } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
-import { cx } from '@/lib/cx';
-import { parseCost } from '@/lib/inventory';
-import { internationalPhone } from '@/lib/phone';
-import { supplierItemInput, type SupplierItemDraft } from '@/lib/purchasingFlow';
-import type { Supplier, SupplierInput } from '@/types/purchasing';
+import { supplierItemInput } from '@/lib/purchasingFlow';
+import type { Supplier } from '@/types/purchasing';
+import { draftKey } from '../inventory/draftKey';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { CopySupplierDialog, useCopyTargets } from './CopySupplierDialog';
-import { PackSelect } from './ItemParts';
-import { usePurchasingText } from './usePurchasingText';
+import { SupplierDetails } from './SupplierDetails';
+import { SupplierItemPicker } from './SupplierItemPicker';
+import { priceBad, SupplierItems, type ItemDraft } from './SupplierItems';
+import { useSupplierDetails } from './useSupplierDetails';
 import styles from './Purchasing.module.css';
-
-interface ItemDraft extends SupplierItemDraft {
-  key: number;
-}
-let nextKey = 1;
 
 export type Pane = 'details' | 'items';
 
@@ -47,43 +42,19 @@ export function SupplierDialog({
   onClose: () => void;
 }) {
   const t = useContent('common');
-  const { branch, region, can } = useAdminWorkspace();
+  const { branch, can } = useAdminWorkspace();
   const manage = can('purchase.manage');
-  const { dialCode } = region.mobile;
-  const text = usePurchasingText();
   const { showToast } = useToast();
-  const save = useSaveSupplier();
   const setItems = useSetSupplierItems();
-  const archive = useArchiveSupplier();
   const ingredients = useIngredients(branch.id).data?.ingredients ?? [];
-  // Starring this supplier for an item takes the star from another: say whose.
-  const others = (useSuppliers(branch.id).data?.suppliers ?? []).filter(
-    (s) => s.id !== supplier?.id,
-  );
-  const starredElsewhere = (ingredientId: string) =>
-    others.find((s) => s.items.some((i) => i.ingredientId === ingredientId && i.preferred));
   const [pane, setPane] = useState<Pane>(supplier ? (startPane ?? 'details') : 'details');
-  const [moreDetails, setMoreDetails] = useState(false);
-  const [confirmArchive, setConfirmArchive] = useState(false);
   // Add to other branches (Inventory Advanced), in its own dialog in place of this one.
   const [copying, setCopying] = useState(false);
   const copyTargets = useCopyTargets().length;
-  const [form, setForm] = useState<SupplierInput>({
-    name: supplier?.name ?? '',
-    contactName: supplier?.contactName ?? '',
-    phone: supplier?.phone ?? '',
-    email: supplier?.email ?? '',
-    address: supplier?.address ?? '',
-    taxId: supplier?.taxId ?? '',
-    notes: supplier?.notes ?? '',
-    ...(supplier?.paymentTermsDays !== undefined
-      ? { paymentTermsDays: supplier.paymentTermsDays }
-      : {}),
-  });
   const [items, setItemDrafts] = useState<ItemDraft[]>(
     () =>
       supplier?.items.map((i) => ({
-        key: nextKey++,
+        key: draftKey(),
         ingredientId: i.ingredientId,
         measure: '',
         price: i.price !== undefined ? String(i.price) : '',
@@ -96,14 +67,7 @@ export function SupplierDialog({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [pickSearch, setPickSearch] = useState('');
   const [tried, setTried] = useState(false);
-  // Details: Save was tried (their errors show), and what the server still refused.
-  const [detailsTried, setDetailsTried] = useState(false);
-  const refused = useRefusedFields();
 
-  const field = (key: keyof SupplierInput) => (event: { target: { value: string } }) => {
-    setForm((f) => ({ ...f, [key]: event.target.value }));
-    refused.clear(key);
-  };
   const failed = (error: unknown, marked = false) =>
     showToast(
       isApiError(error, 'name_taken')
@@ -117,79 +81,9 @@ export function SupplierDialog({
             : failedMessage(t, error, t('adminInventory.errors.failed'), marked),
       { tone: 'error' },
     );
-  // The phone as it is saved ("+977…": the branch's code added to a local number).
-  const phone = internationalPhone(form.phone ?? '', dialCode);
-  const email = (form.email ?? '').trim();
-  const terms = form.paymentTermsDays;
-  const wrong = {
-    name: !form.name.trim(),
-    phone: phone === null || refused.has('phone'),
-    email: (!!email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || refused.has('email'),
-    paymentTermsDays: (terms !== undefined && terms > 365) || refused.has('paymentTermsDays'),
-  };
-  const detailError = (key: keyof typeof wrong, message: string) =>
-    (detailsTried || refused.has(key)) && wrong[key] ? message : undefined;
-  const body = (): SupplierInput => ({
-    name: form.name.trim(),
-    ...Object.fromEntries(
-      (['contactName', 'email', 'address', 'taxId', 'notes'] as const)
-        .map((k) => [k, (form[k] ?? '').trim()] as const)
-        .filter(([, v]) => v),
-    ),
-    ...(phone ? { phone } : {}),
-    ...(form.paymentTermsDays !== undefined
-      ? { paymentTermsDays: Number(form.paymentTermsDays) }
-      : {}),
-  });
-  const byId = new Map(ingredients.map((i) => [i.id, i]));
-  const priceBad = (i: ItemDraft) => parseCost(i.price) === null;
+  const details = useSupplierDetails({ supplier, quick, onFailed: failed, onSaved, onClose });
   const itemsOk = items.every((i) => i.ingredientId && !priceBad(i));
   const listed = new Set(items.map((i) => i.ingredientId));
-  const q = search.trim().toLowerCase();
-  const shownItems = items.filter(
-    (i) => !q || (byId.get(i.ingredientId)?.name ?? '').toLowerCase().includes(q),
-  );
-  const pq = pickSearch.trim().toLowerCase();
-  const addable = ingredients.filter(
-    (i) => !listed.has(i.id) && (!pq || i.name.toLowerCase().includes(pq)),
-  );
-
-  const saveDetails = () => {
-    setDetailsTried(true);
-    if (Object.values(wrong).some(Boolean)) {
-      // Email and payment days sit under More details: open it to show their error.
-      if (wrong.email || wrong.paymentTermsDays) setMoreDetails(true);
-      return;
-    }
-    save.mutate(
-      { branchId: branch.id, ...(supplier ? { id: supplier.id } : {}), body: body() },
-      {
-        onSuccess: (saved) => {
-          if (supplier || quick) {
-            // Changed details (or added from a picker): done.
-            showToast(t('adminPurchasing.suppliers.saved', { name: saved.name }), {
-              tone: 'success',
-            });
-            if (quick) onSaved(saved);
-            else onClose();
-            return;
-          }
-          // A new supplier: on to what they sell, and the words say so.
-          showToast(t('adminPurchasing.suppliers.savedNext', { name: saved.name }), {
-            tone: 'success',
-          });
-          // The phone as saved ("+977…").
-          setForm((f) => ({ ...f, phone: saved.phone ?? '' }));
-          onSaved(saved);
-        },
-        onError: (error) => {
-          const fields = refused.take(error);
-          if (fields.includes('email') || fields.includes('paymentTermsDays')) setMoreDetails(true);
-          failed(error, fields.length > 0);
-        },
-      },
-    );
-  };
 
   const saveItems = () => {
     setTried(true);
@@ -227,9 +121,9 @@ export function SupplierDialog({
     <Button
       block
       iconStart="check"
-      disabled={!form.name.trim()}
-      loading={save.isPending}
-      onClick={saveDetails}
+      disabled={!details.form.name.trim()}
+      loading={details.saving}
+      onClick={details.saveDetails}
     >
       {supplier
         ? t('adminPurchasing.suppliers.save')
@@ -249,7 +143,7 @@ export function SupplierDialog({
           setItemDrafts((all) => [
             ...all,
             ...[...picked].map((ingredientId) => ({
-              key: nextKey++,
+              key: draftKey(),
               ingredientId,
               measure: '',
               price: '',
@@ -307,308 +201,38 @@ export function SupplierDialog({
         )}
 
         {pane === 'details' && (
-          <section className={styles.editorBlock}>
-            <Input
-              id="sup-name"
-              label={t('adminPurchasing.suppliers.name')}
-              placeholder={t('adminPurchasing.suppliers.namePlaceholder')}
-              maxLength={80}
-              value={form.name}
-              error={detailError('name', t('adminPurchasing.suppliers.errors.name'))}
-              onChange={field('name')}
-              disabled={!manage}
-            />
-            <Input
-              id="sup-phone"
-              type="tel"
-              label={t('adminPurchasing.suppliers.phone')}
-              hint={t('adminPurchasing.suppliers.phoneHint', { dialCode })}
-              optional
-              maxLength={20}
-              value={form.phone ?? ''}
-              error={detailError(
-                'phone',
-                t('adminPurchasing.suppliers.errors.phone', { dialCode }),
-              )}
-              onChange={field('phone')}
-              disabled={!manage}
-            />
-            <Input
-              id="sup-contact"
-              label={t('adminPurchasing.suppliers.contact')}
-              optional
-              maxLength={80}
-              value={form.contactName ?? ''}
-              onChange={field('contactName')}
-              disabled={!manage}
-            />
-            <button
-              type="button"
-              className={styles.moreToggle}
-              aria-expanded={moreDetails}
-              onClick={() => setMoreDetails(!moreDetails)}
-            >
-              <Icon name={moreDetails ? 'chevd' : 'chev'} size="xs" />
-              {t('adminPurchasing.suppliers.moreDetails')}
-            </button>
-            {moreDetails && (
-              <>
-                <div className={styles.extraRow}>
-                  <Input
-                    id="sup-email"
-                    type="email"
-                    label={t('adminPurchasing.suppliers.email')}
-                    optional
-                    maxLength={254}
-                    value={form.email ?? ''}
-                    error={detailError('email', t('adminPurchasing.suppliers.errors.email'))}
-                    onChange={field('email')}
-                    disabled={!manage}
-                  />
-                  <Input
-                    id="sup-tax"
-                    label={t('adminPurchasing.suppliers.taxId')}
-                    optional
-                    maxLength={20}
-                    value={form.taxId ?? ''}
-                    onChange={field('taxId')}
-                    disabled={!manage}
-                  />
-                  <Input
-                    id="sup-terms"
-                    label={t('adminPurchasing.suppliers.terms')}
-                    optional
-                    inputMode="numeric"
-                    value={form.paymentTermsDays !== undefined ? String(form.paymentTermsDays) : ''}
-                    error={detailError(
-                      'paymentTermsDays',
-                      t('adminPurchasing.suppliers.errors.terms'),
-                    )}
-                    onChange={(event) => {
-                      refused.clear('paymentTermsDays');
-                      const value = event.target.value.replace(/\D/g, '');
-                      setForm((f) => {
-                        const { paymentTermsDays: _, ...rest } = f;
-                        return value ? { ...rest, paymentTermsDays: Number(value) } : rest;
-                      });
-                    }}
-                    disabled={!manage}
-                  />
-                </div>
-                <Textarea
-                  id="sup-address"
-                  label={t('adminPurchasing.suppliers.address')}
-                  optional
-                  rows={2}
-                  maxLength={300}
-                  value={form.address ?? ''}
-                  onChange={field('address')}
-                  disabled={!manage}
-                />
-                <Textarea
-                  id="sup-notes"
-                  label={t('adminInventory.entry.note')}
-                  optional
-                  rows={2}
-                  maxLength={300}
-                  value={form.notes ?? ''}
-                  onChange={field('notes')}
-                  disabled={!manage}
-                />
-              </>
-            )}
-            {!supplier && <p className={styles.note}>{t('adminPurchasing.suppliers.nextHint')}</p>}
-            {supplier && manage && copyTargets > 0 && (
-              <Button
-                variant="secondary"
-                size="sm"
-                iconStart="plus"
-                className={styles.addExtra}
-                onClick={() => setCopying(true)}
-              >
-                {t('adminPurchasing.suppliers.copy')}
-              </Button>
-            )}
-            {supplier && manage && (
-              <Button
-                variant={confirmArchive ? 'primary' : 'ghost'}
-                size="sm"
-                iconStart="trash"
-                className={styles.addExtra}
-                loading={archive.isPending}
-                onClick={() =>
-                  confirmArchive
-                    ? archive.mutate(
-                        { branchId: branch.id, id: supplier.id },
-                        {
-                          onSuccess: () => {
-                            showToast(
-                              t('adminPurchasing.suppliers.archived', { name: supplier.name }),
-                              {
-                                tone: 'success',
-                              },
-                            );
-                            onClose();
-                          },
-                          onError: (error) => failed(error),
-                        },
-                      )
-                    : setConfirmArchive(true)
-                }
-              >
-                {confirmArchive
-                  ? t('adminPurchasing.suppliers.confirmArchive')
-                  : t('adminPurchasing.suppliers.archive')}
-              </Button>
-            )}
-          </section>
+          <SupplierDetails
+            supplier={supplier}
+            manage={manage}
+            details={details}
+            canCopy={copyTargets > 0}
+            onCopy={() => setCopying(true)}
+          />
         )}
 
         {pane === 'items' && supplier && adding && (
-          <section className={styles.editorBlock}>
-            <span className={styles.blockTitle}>{t('adminPurchasing.suppliers.pickTitle')}</span>
-            <SearchField
-              value={pickSearch}
-              onChange={setPickSearch}
-              label={t('adminPurchasing.suppliers.searchIngredients')}
-              placeholder={t('adminPurchasing.suppliers.searchIngredients')}
-            />
-            {addable.length === 0 ? (
-              <p className={styles.note}>{t('adminPurchasing.suppliers.nothingToAdd')}</p>
-            ) : (
-              <ul className={styles.items}>
-                {addable.map((i) => {
-                  const on = picked.has(i.id);
-                  return (
-                    <li key={i.id} className={cx(styles.item, on && styles.itemOn)}>
-                      <label className={styles.pickRow}>
-                        <input
-                          type="checkbox"
-                          checked={on}
-                          onChange={() =>
-                            setPicked((all) => {
-                              const next = new Set(all);
-                              if (next.has(i.id)) next.delete(i.id);
-                              else next.add(i.id);
-                              return next;
-                            })
-                          }
-                        />
-                        <span className={styles.itemName}>{i.name}</span>
-                        <span className={styles.itemMeta}>{text.unit(i.unit)}</span>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+          <SupplierItemPicker
+            ingredients={ingredients}
+            listed={listed}
+            search={pickSearch}
+            onSearch={setPickSearch}
+            picked={picked}
+            onPicked={setPicked}
+          />
         )}
 
         {pane === 'items' && supplier && !adding && (
-          <section className={styles.editorBlock}>
-            <p className={styles.muted}>{t('adminPurchasing.suppliers.itemsHint')}</p>
-            {items.length > 6 && (
-              <SearchField
-                value={search}
-                onChange={setSearch}
-                label={t('adminPurchasing.orders.searchItems')}
-                placeholder={t('adminPurchasing.orders.searchItems')}
-              />
-            )}
-            {items.length === 0 ? (
-              <div className={styles.empty}>
-                <Icon name="list" size="md" />
-                <p>{t('adminPurchasing.suppliers.noItems')}</p>
-              </div>
-            ) : (
-              <ul className={styles.items}>
-                {shownItems.map((item) => {
-                  const ingredient = byId.get(item.ingredientId);
-                  const current = supplier.items.find((i) => i.ingredientId === item.ingredientId);
-                  const replaces =
-                    item.preferred && !current?.preferred
-                      ? starredElsewhere(item.ingredientId)
-                      : undefined;
-                  const update = (change: Partial<ItemDraft>) =>
-                    setItemDrafts((all) =>
-                      all.map((i) => (i.key === item.key ? { ...i, ...change } : i)),
-                    );
-                  return (
-                    <li key={item.key} className={styles.supplierItem}>
-                      <span className={styles.supplierItemName}>
-                        <button
-                          type="button"
-                          className={styles.star}
-                          aria-pressed={item.preferred}
-                          aria-label={t('adminPurchasing.suppliers.preferredFor', {
-                            item: ingredient?.name ?? '',
-                          })}
-                          title={t('adminPurchasing.suppliers.preferred')}
-                          disabled={!manage}
-                          onClick={() => update({ preferred: !item.preferred })}
-                        >
-                          <Icon name={item.preferred ? 'starfill' : 'star'} size="sm" />
-                        </button>
-                        <span className={styles.itemName}>
-                          {ingredient?.name ?? '—'}
-                          {replaces && (
-                            <span className={styles.replaces}>
-                              {t('adminPurchasing.suppliers.replaces', { name: replaces.name })}
-                            </span>
-                          )}
-                        </span>
-                      </span>
-                      {ingredient && (
-                        <PackSelect
-                          id={`item-${item.key}-pack`}
-                          label={t('adminPurchasing.suppliers.comesIn')}
-                          item={ingredient}
-                          value={item.measure}
-                          kept={current?.pack}
-                          disabled={!manage}
-                          onChange={(measure) => update({ measure })}
-                        />
-                      )}
-                      <Input
-                        id={`item-${item.key}-price`}
-                        label={t('adminPurchasing.suppliers.price')}
-                        inputMode="decimal"
-                        value={item.price}
-                        disabled={!manage}
-                        error={
-                          tried && priceBad(item)
-                            ? t('adminPurchasing.suppliers.priceError')
-                            : undefined
-                        }
-                        onChange={(event) => update({ price: event.target.value })}
-                      />
-                      {manage && (
-                        <IconButton
-                          icon="trash"
-                          size="sm"
-                          label={t('adminInventory.recipes.removeLine')}
-                          onClick={() =>
-                            setItemDrafts((all) => all.filter((i) => i.key !== item.key))
-                          }
-                        />
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {manage && (
-              <Button
-                variant="secondary"
-                iconStart="plus"
-                className={styles.addExtra}
-                onClick={() => setAdding(true)}
-              >
-                {t('adminPurchasing.suppliers.addFromIngredients')}
-              </Button>
-            )}
-          </section>
+          <SupplierItems
+            supplier={supplier}
+            manage={manage}
+            ingredients={ingredients}
+            items={items}
+            onItems={setItemDrafts}
+            search={search}
+            onSearch={setSearch}
+            tried={tried}
+            onAdd={() => setAdding(true)}
+          />
         )}
       </div>
     </Dialog>
