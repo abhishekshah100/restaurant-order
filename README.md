@@ -32,7 +32,7 @@ each app area, the API contract, how-to recipes and the roadmap).
 
 ## Getting started
 
-Requires Node.js 20.9 or later.
+Requires Node.js 22 (`.nvmrc`), as in CI and on Vercel.
 
 ```bash
 npm install

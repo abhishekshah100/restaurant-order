@@ -59,20 +59,20 @@ flowchart LR
 
 ## Tech stack
 
-| Concern         | Choice                                                             |
-| --------------- | ------------------------------------------------------------------ |
-| Framework       | Next.js 16 (App Router), React 19                                  |
-| Language        | TypeScript (`tsc` is the native TypeScript 7 compiler)             |
-| Server data     | TanStack Query 5                                                   |
-| Forms           | react-hook-form with zod (`@hookform/resolvers`)                   |
-| Styling         | CSS Modules and design tokens; no UI framework, no Tailwind        |
-| QR codes        | `qrcode`                                                           |
-| PDFs            | `html2canvas` and `jsPDF`, loaded only when a PDF is asked for     |
-| Spreadsheets    | Own writer, `lib/xlsx.ts` (no library)                             |
-| Unit tests      | Vitest, jsdom, React Testing Library                               |
-| End-to-end      | Playwright against the static export                               |
-| Lint and format | ESLint (`eslint-config-next`), Prettier                            |
-| Runtime         | Node.js 20.9 or later for tooling; no Node.js server in production |
+| Concern         | Choice                                                         |
+| --------------- | -------------------------------------------------------------- |
+| Framework       | Next.js 16 (App Router), React 19                              |
+| Language        | TypeScript (`tsc` is the native TypeScript 7 compiler)         |
+| Server data     | TanStack Query 5                                               |
+| Forms           | react-hook-form with zod (`@hookform/resolvers`)               |
+| Styling         | CSS Modules and design tokens; no UI framework, no Tailwind    |
+| QR codes        | `qrcode`                                                       |
+| PDFs            | `html2canvas` and `jsPDF`, loaded only when a PDF is asked for |
+| Spreadsheets    | Own writer, `lib/xlsx.ts` (no library)                         |
+| Unit tests      | Vitest, jsdom, React Testing Library                           |
+| End-to-end      | Playwright against the static export                           |
+| Lint and format | ESLint (`eslint-config-next`), Prettier                        |
+| Runtime         | Node.js 22 for tooling; no Node.js server in production        |
 
 Why a static export with no server:
 

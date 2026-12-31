@@ -19,7 +19,7 @@ existing feature in the codebase and names it, so you can open that feature next
 
 ## Run the app and the tests locally
 
-Requires Node.js 20.9 or later (`engines` in [`package.json`](../package.json)).
+Requires Node.js 22 (`.nvmrc`, `engines` in [`package.json`](../package.json)).
 
 1. Install dependencies: `npm install`.
 2. Start the dev server: `npm run dev`, then open `http://localhost:3000`. The mock server answers

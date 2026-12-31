@@ -228,6 +228,8 @@ describe('on screen', () => {
   it('closes the account menu on Escape and on a tap elsewhere', () => {
     show(sidebar('home'), MANAGER);
     const account = screen.getByRole('button', { name: /^My account/, hidden: true });
+    // Shown as on a computer (jsdom has a phone's styles): only what's shown can take the focus.
+    account.closest('aside')!.style.display = 'flex';
     const signOut = () => screen.queryByRole('button', { name: 'Sign out', hidden: true });
     expect(signOut()).toBeNull();
     fireEvent.click(account);

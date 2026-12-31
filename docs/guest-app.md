@@ -444,11 +444,11 @@ validFrom?, validTo?, perGuestLimit?, descriptionKey, description? }`. The resta
 'flat' | 'priceOverride', value, labelKey }`. `from` / `to` are "HH:MM" branch time; a `to` at or
   before `from` runs past midnight and belongs to the day it started (`isOfferActive`).
 
-| Demo data  | India (`blr-indiranagar`)                            | Nepal (`ktm-thamel`)        |
-| ---------- | ---------------------------------------------------- | --------------------------- |
+| Demo data  | India (`blr-indiranagar`)                            | Nepal (`ktm-thamel`)       |
+| ---------- | ---------------------------------------------------- | -------------------------- |
 | Codes      | `WELCOME10` 10%, max ₹100, from ₹299, once per guest | `NAMASTE15` 15%, max रू 250 |
-| Codes      | `FLAT50` ₹50 off delivery from ₹499                  | —                           |
-| Happy hour | Daily 16:00–19:00 branch time, 20% off Beverages     | Same, Kathmandu time        |
+| Codes      | `FLAT50` ₹50 off delivery from ₹499                  | —                          |
+| Happy hour | Daily 16:00–19:00 branch time, 20% off Beverages     | Same, Kathmandu time       |
 
 How they add up:
 
@@ -760,7 +760,7 @@ The two demo branches:
 
 | Setting          | `blr-indiranagar` (Udyog Vihar, Gurgaon) | `ktm-thamel` (Thamel, Kathmandu)               |
 | ---------------- | ---------------------------------------- | ---------------------------------------------- |
-| Currency, locale | INR ₹, `en-IN`                           | NPR रू, `en-NP` (falls back to `en-IN`)        |
+| Currency, locale | INR ₹, `en-IN`                           | NPR रू, `en-NP` (falls back to `en-IN`)         |
 | Time zone        | `Asia/Kolkata`                           | `Asia/Kathmandu` (+5:45)                       |
 | Mobile           | 10 digits, starts 6–9, "98765 43210"     | 10 digits, starts 97/98, +977 "984-1234567"    |
 | Tax              | GST 5% split CGST + SGST                 | Service charge 10%, VAT 13% on items + service |

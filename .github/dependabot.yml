@@ -1,0 +1,23 @@
+# Asks for package updates with a pull request; the CI checks run on each one, and a person merges
+# it. Small updates come together once a week, a week after they came out. A major version is a
+# step of its own, done by hand (security fixes always come).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      small-updates:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: [version-update:semver-major]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
