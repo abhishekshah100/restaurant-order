@@ -443,11 +443,11 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   page a tap away ([settings.md](settings.md#overview-menu-and-find-a-setting)). Step 2: one switch
   per way to pay ([settings.md](settings.md#ways-to-pay)), and the same hours every day
   ([settings.md](settings.md#opening-hours)).
-- **A guest's order rings on every open staff screen** (built 2026-12-31, not live yet; no
+- **A guest's order rings on every open staff screen** (live since 2027-01-01; no
   migration; API first, then website), and once more if nobody has started it after 5 minutes
   ([staff-app.md](staff-app.md#live-updates-and-polling), API ADR-133). Step 2, notifications on phones
   and computers when the app is locked or closed, waits for approval.
-- **Lighter and faster website** (approved 2026-12-31, built in five steps, not live yet; no
+- **Lighter and faster website** (approved 2026-12-31, built in five steps, live since 2027-01-01; no
   migration; API first, then website). Step 1, faster start: pages ask for their first answers
   before the app's scripts arrive ([data-and-api.md](data-and-api.md#early-reads), API ADR-134), the
   next page's files download ahead, and devices keep scripts and styles for a year. Step 2,
