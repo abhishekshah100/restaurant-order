@@ -9,6 +9,7 @@ import { useCheckSetup, useImportSetup } from '@/api/mutations';
 import { Banner, Button, Input, Textarea } from '@/components/ui';
 import { parsePasted } from '@/lib/devSetup';
 import { SetupResult } from './SetupResult';
+import { IssueList, Warnings } from './SetupParts';
 import { SetupTemplates } from './SetupTemplates';
 import styles from './DevSetup.module.css';
 
@@ -155,21 +156,9 @@ export function SetupImport({ devKey }: { devKey: string }) {
               : failedMessage(t, run.error, t('devSetup.import.failed'))}
         </Banner>
       )}
-      {importIssues.length > 0 && <IssueList issues={importIssues} />}
+      <IssueList issues={importIssues} />
       {run.data && <SetupResult result={run.data} />}
     </section>
-  );
-}
-
-function IssueList({ issues }: { issues: SetupIssue[] }) {
-  return (
-    <ul className={styles.issues}>
-      {issues.map((issue) => (
-        <li key={`${issue.path} ${issue.message}`}>
-          <code>{issue.path}</code> {issue.message}
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -188,7 +177,7 @@ function CheckAnswer({ answer }: { answer: SetupCheckResponse }) {
           {t('devSetup.check.invalid')}
         </Banner>
       )}
-      {answer.issues.length > 0 && <IssueList issues={answer.issues} />}
+      <IssueList issues={answer.issues} />
       {answer.existing && (
         <Banner tone="info">
           {t('devSetup.check.existing', {
@@ -222,16 +211,7 @@ function CheckAnswer({ answer }: { answer: SetupCheckResponse }) {
           </dd>
         </dl>
       )}
-      {answer.warnings.length > 0 && (
-        <>
-          <p className={styles.muted}>{t('devSetup.check.warnings')}</p>
-          <ul className={styles.warnings}>
-            {answer.warnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
-        </>
-      )}
+      <Warnings warnings={answer.warnings} />
     </div>
   );
 }

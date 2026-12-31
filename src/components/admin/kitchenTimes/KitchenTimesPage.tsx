@@ -5,27 +5,24 @@ import { useRouter } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import { useContent, useKitchenReport } from '@/api/hooks';
-import { Button, Chip, EmptyState, Icon, Tabs } from '@/components/ui';
-import { useNow } from '@/hooks/useNow';
+import { Button, Chip, EmptyState, Tabs } from '@/components/ui';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { kitchenTimesPath, kitchenTodayPath, stockReportPath } from '@/lib/adminNav';
 import { hasFeature } from '@/lib/adminPlan';
 import { cx } from '@/lib/cx';
+import { dayCount, type DayRange } from '@/lib/dayRange';
+import { rangeText } from '@/lib/salesReport';
 import {
-  dayCount,
-  firstDay,
-  parseDayRange,
-  shiftDay,
-  withPlanHistory,
-  type DayRange,
-} from '@/lib/dayRange';
-import { SALES_LIMITS, presetOf, rangeText, salesPresets } from '@/lib/salesReport';
-import { DateRangeFilter } from '../DateRangeFilter';
+  ReportDays,
+  ReportMissing,
+  ReportPeriod,
+  ReportPeriods,
+  useReportDays,
+} from '../sales/ReportPageParts';
 import { ReportSkeleton } from '../sales/ReportSections';
 import styles from '../sales/Sales.module.css';
 import { useSpanBefore } from '../sales/useSpanBefore';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
-import { usePlanRefusal } from '../shell/PlanLimit';
 import { KitchenTimesReport } from './KitchenTimesReport';
 
 // The kitchen's own page of its day (and its copy): downloaded when Today so far opens.
@@ -33,8 +30,6 @@ const KitchenDay = dynamic(
   () => import('@/components/kitchen/activity/KitchenActivity').then((m) => m.KitchenDay),
   { ssr: false, loading: () => <ReportSkeleton /> },
 );
-
-const DEFAULT_DAYS = 7;
 
 /**
  * Reports › Kitchen report (`reports.view`, plan feature `kitchenActivity`), two views: today so
@@ -88,25 +83,9 @@ function KitchenTimes() {
   const t = useContent('common');
   const router = useRouter();
   const { branch, clock } = useAdminWorkspace();
-  const now = useNow(60_000);
-  const today = clock.dayKey(now ?? new Date());
-  const fromParam = useQueryParam('from');
-  const toParam = useQueryParam('to');
+  const { today, range, presets } = useReportDays();
   const station = useQueryParam('station') ?? undefined;
-  const range: DayRange =
-    fromParam || toParam
-      ? parseDayRange(fromParam, toParam, today, SALES_LIMITS)
-      : { from: shiftDay(today, -(DEFAULT_DAYS - 1)), to: today };
-  // Quick ranges within the package's History days.
-  const planDays = branch.plan?.limits.reportDays ?? null;
-  const planFirst =
-    planDays === null ? null : firstDay(today, withPlanHistory(undefined, planDays));
-  const presets = salesPresets(today, branch.fiscalYears, clock.calendar).filter(
-    (p) => planFirst === null || p.range.from >= planFirst,
-  );
-  const preset = presetOf(presets, range);
   const [custom, setCustom] = useState(false);
-  const refusal = usePlanRefusal();
   const spanBefore = useSpanBefore();
   const report = useKitchenReport(isBackendEnabled() ? branch.id : undefined, {
     ...range,
@@ -131,64 +110,30 @@ function KitchenTimes() {
 
   return (
     <>
-      <dl className={styles.periods} aria-label={t('adminSales.periods.label')}>
-        <div className={cx(styles.period, styles.periodNow)}>
-          <dt>
-            <Icon name="calendar" size="xs" />
-            {t('adminSales.periods.showing')}
-          </dt>
-          <dd>
-            <strong>{period(range)}</strong>
-            <span>{t.plural('adminSales.periods.days', days)}</span>
-          </dd>
-        </div>
+      <ReportPeriods>
+        <ReportPeriod kind="showing">
+          <strong>{period(range)}</strong>
+          <span>{t.plural('adminSales.periods.days', days)}</span>
+        </ReportPeriod>
         {compared && (
-          <div className={styles.period}>
-            <dt>
-              <Icon name="history" size="xs" />
-              {t('adminSales.periods.compared')}
-            </dt>
-            <dd>
-              <strong>{period(data.previous)}</strong>
-              <span>{spanBefore.justBefore(dayCount(data.previous), data.previous.upTo)}</span>
-            </dd>
-          </div>
+          <ReportPeriod kind="compared">
+            <strong>{period(data.previous)}</strong>
+            <span>{spanBefore.justBefore(dayCount(data.previous), data.previous.upTo)}</span>
+          </ReportPeriod>
         )}
-      </dl>
+      </ReportPeriods>
 
-      <div className={styles.filters}>
-        <div
-          className={styles.presets}
-          role="group"
-          aria-label={t('adminKitchenTimes.presetsLabel')}
-        >
-          {presets.map((p) => (
-            <Chip
-              key={p.key}
-              pressed={!custom && preset?.key === p.key}
-              onClick={() => {
-                setCustom(false);
-                goTo(p.range);
-              }}
-            >
-              {t(`adminSales.presets.${p.key}`, { label: p.label ?? '' })}
-            </Chip>
-          ))}
-          <Chip pressed={custom || !preset} onClick={() => setCustom((open) => !open)}>
-            {t('adminSales.presets.custom')}
-          </Chip>
-        </div>
-        {(custom || !preset) && (
-          <DateRangeFilter
-            id="kitchen-times-days"
-            planHistory
-            range={range}
-            today={today}
-            limits={SALES_LIMITS}
-            onChange={goTo}
-          />
-        )}
-      </div>
+      <ReportDays
+        id="kitchen-times-days"
+        label={t('adminKitchenTimes.presetsLabel')}
+        presets={presets}
+        range={range}
+        today={today}
+        own={custom}
+        onOwn={setCustom}
+        ownIfNone
+        onPick={goTo}
+      />
 
       {data && data.stations.length > 0 && (
         <div
@@ -214,21 +159,12 @@ function KitchenTimes() {
         <div className={cx(styles.body, report.isPlaceholderData && styles.refreshing)}>
           <KitchenTimesReport data={data} onPick={goTo} />
         </div>
-      ) : report.isError && refusal(report.error) ? (
-        // Further back than the package's report history: say so, not "try again".
-        <EmptyState icon="lock" tone="brand" title={refusal(report.error)} />
-      ) : report.isError ? (
-        <EmptyState
-          icon="alert"
-          tone="err"
-          title={t('adminSales.failed.title')}
-          actions={
-            station === undefined ? (
-              <Button variant="secondary" iconStart="refresh" onClick={() => void report.refetch()}>
-                {t('adminSales.failed.retry')}
-              </Button>
-            ) : (
-              // A saved link to a station removed since: back to whole tickets.
+      ) : (
+        <ReportMissing
+          report={report}
+          action={
+            // A saved link to a station removed since: back to whole tickets.
+            station === undefined ? undefined : (
               <Button
                 variant="secondary"
                 onClick={() => router.replace(kitchenTimesPath(range), { scroll: false })}
@@ -237,11 +173,7 @@ function KitchenTimes() {
               </Button>
             )
           }
-        >
-          {t('adminSales.failed.body')}
-        </EmptyState>
-      ) : (
-        <ReportSkeleton />
+        />
       )}
     </>
   );

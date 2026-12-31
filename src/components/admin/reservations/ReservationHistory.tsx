@@ -8,10 +8,10 @@ import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Button, Chip, EmptyState, Icon, SearchField } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import { useAskedParam } from '@/hooks/useAskedParam';
-import { useQueryParam } from '@/hooks/useQueryParam';
+import { useAddressDays } from '@/hooks/useAddressDays';
 import { ADMIN_LINKS, reservationHistoryPath } from '@/lib/adminNav';
 import { downloadXlsx, toXlsx } from '@/lib/xlsx';
-import { RECORD_LIMITS, parseDayRange, shiftDay, type DayRange } from '@/lib/dayRange';
+import { RECORD_LIMITS, lastDays } from '@/lib/dayRange';
 import {
   bookingTables,
   HISTORY_DAYS,
@@ -62,12 +62,7 @@ export function ReservationHistory() {
   const text = useReservationText();
   const tick = useNow(STATE_REFRESH_MS);
   const today = clock.dayKey(tick ?? new Date());
-  const from = useQueryParam('from');
-  const to = useQueryParam('to');
-  const days: DayRange =
-    from || to
-      ? parseDayRange(from, to, today, RECORD_LIMITS)
-      : { from: shiftDay(today, -(HISTORY_DAYS - 1)), to: today };
+  const days = useAddressDays(today, RECORD_LIMITS) ?? lastDays(today, HISTORY_DAYS);
   const history = useReservationHistory(branch.id, days);
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [query, setQuery] = useState('');

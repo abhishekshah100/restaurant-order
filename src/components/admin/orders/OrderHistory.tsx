@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { HistoryOrder, OrderHistoryResponse, OrderHistoryStatus } from '@/api/contracts';
 import { api } from '@/api/endpoints';
 import { branchOrderQuery, useBranchOrder, useContent, useOrderHistory } from '@/api/hooks';
@@ -11,6 +11,8 @@ import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Button, Chip, EmptyState, Icon, SearchField, StatusPill } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useAdminToken } from '@/hooks/useAdminSession';
+import { useAddressDays } from '@/hooks/useAddressDays';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { orderHistoryPath, ordersPath } from '@/lib/adminNav';
@@ -18,14 +20,16 @@ import type { ModeFilter } from '@/lib/adminOrders';
 import { planModeFilters } from '@/lib/adminPlan';
 import { cx } from '@/lib/cx';
 import {
+  HISTORY_OPENS_ON,
+  HISTORY_PRESETS,
   ORDER_HISTORY_LIMITS,
   groupByDay,
-  parseDayRange,
-  shiftDay,
+  lastDays,
   type DayRange,
 } from '@/lib/dayRange';
 import { downloadXlsx, toXlsx } from '@/lib/xlsx';
 import { DateRangeFilter } from '../DateRangeFilter';
+import { LoadFailed } from '../LoadFailed';
 import { usePaymentText } from '../payments/usePaymentText';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { PaymentBadge } from './PaymentBadge';
@@ -41,15 +45,6 @@ const OrderDetailDialog = dynamic(
 const STATUSES: readonly OrderHistoryStatus[] = ['all', 'completed', 'unpaid', 'cancelled'];
 const parseStatus = (value: string | null): OrderHistoryStatus =>
   STATUSES.find((s) => s === value) ?? 'all';
-/** Without days in the address: the last week, today included. */
-const DEFAULT_DAYS = 7;
-const PRESETS = [
-  { days: 7, key: 'week' },
-  { days: 30, key: 'month' },
-  { days: 91, key: 'quarter' },
-  { days: 182, key: 'half' },
-  { days: 365, key: 'year' },
-] as const;
 
 /**
  * /admin/dashboard/orders/history/: the branch's orders over the days picked, on a page of its
@@ -69,27 +64,17 @@ export function OrderHistory() {
   const text = usePaymentText();
   const now = useNow(60_000);
   const today = clock.dayKey(now ?? new Date());
-  const fromParam = useQueryParam('from');
-  const toParam = useQueryParam('to');
-  const days: DayRange =
-    fromParam || toParam
-      ? parseDayRange(fromParam, toParam, today, ORDER_HISTORY_LIMITS)
-      : { from: shiftDay(today, -(DEFAULT_DAYS - 1)), to: today };
+  const days = useAddressDays(today, ORDER_HISTORY_LIMITS) ?? lastDays(today, HISTORY_OPENS_ON);
   const status = parseStatus(useQueryParam('status'));
   const [typed, setTyped] = useState('');
-  const [search, setSearch] = useState('');
+  // Searching waits for a pause in typing (each search asks the server).
+  const search = useDebouncedValue(typed.trim(), 300);
   const [mode, setMode] = useState<ModeFilter>('all');
   const [openId, setOpenId] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const [exporting, setExporting] = useState(false);
   const opened = useBranchOrder(branch.id, openId);
-
-  // Searching waits for a pause in typing (each search asks the server).
-  useEffect(() => {
-    const id = window.setTimeout(() => setSearch(typed.trim()), 300);
-    return () => window.clearTimeout(id);
-  }, [typed]);
 
   /** Reads the order, then opens it (one that can't be read is said so). */
   const openOrder = async (id: string) => {
@@ -447,23 +432,11 @@ export function OrderHistory() {
     );
   } else if (history.isError) {
     content = (
-      <EmptyState
-        icon="wifioff"
-        tone="err"
-        title={t('adminHome.error.title')}
+      <LoadFailed
+        busy={history.isFetching}
+        onRetry={() => void history.refetch()}
         className={styles.state}
-        actions={
-          <Button
-            iconStart="refresh"
-            loading={history.isFetching}
-            onClick={() => void history.refetch()}
-          >
-            {t('adminHome.error.retry')}
-          </Button>
-        }
-      >
-        {t('adminHome.error.body')}
-      </EmptyState>
+      />
     );
   } else {
     content = (
@@ -489,7 +462,7 @@ export function OrderHistory() {
         today={today}
         limits={ORDER_HISTORY_LIMITS}
         fiscalYears
-        presets={PRESETS.map((p) => ({
+        presets={HISTORY_PRESETS.map((p) => ({
           days: p.days,
           label: t(`adminOrders.history.presets.${p.key}`),
         }))}

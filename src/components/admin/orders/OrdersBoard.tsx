@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useBranchOrders, useContent } from '@/api/hooks';
 import { useMarkServed } from '@/api/mutations';
-import { Button, Chip, EmptyState, Icon, SearchField } from '@/components/ui';
+import { Chip, Icon, SearchField } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useAskedParam } from '@/hooks/useAskedParam';
 import { useNow } from '@/hooks/useNow';
@@ -35,6 +35,7 @@ import { HistoryButton } from '../HistoryButton';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import type { OrderDialogView } from './OrderDetailDialog';
 import { OrderListItem } from './OrderListItem';
+import { LoadFailed } from '../LoadFailed';
 import styles from './OrdersBoard.module.css';
 
 // Popups: each downloaded the first time it opens.
@@ -233,19 +234,11 @@ export function OrdersBoard({ routeView }: { routeView?: OrderView }) {
     );
   } else if (orders.isError) {
     content = (
-      <EmptyState
-        icon="wifioff"
-        tone="err"
-        title={t('adminHome.error.title')}
+      <LoadFailed
+        busy={orders.isFetching}
+        onRetry={() => void orders.refetch()}
         className={styles.state}
-        actions={
-          <Button iconStart="refresh" loading={orders.isFetching} onClick={() => orders.refetch()}>
-            {t('adminHome.error.retry')}
-          </Button>
-        }
-      >
-        {t('adminHome.error.body')}
-      </EmptyState>
+      />
     );
   } else {
     content = (

@@ -20,6 +20,16 @@ const DEFAULT_LIMITS: DayLimits = { historyDays: HISTORY_DAYS, rangeDays: RANGE_
 /** Payments › History: a year at a time, back two years (the server sums it). */
 export const PAYMENT_HISTORY_LIMITS: DayLimits = { historyDays: 730, rangeDays: 366 };
 
+/** The quick ranges both histories offer (Payments, Orders), and the days they open on. */
+export const HISTORY_PRESETS = [
+  { days: 7, key: 'week' },
+  { days: 30, key: 'month' },
+  { days: 91, key: 'quarter' },
+  { days: 182, key: 'half' },
+  { days: 365, key: 'year' },
+] as const;
+export const HISTORY_OPENS_ON = 7;
+
 /** Orders › History: the same as Payments › History (the server sums it). */
 export const ORDER_HISTORY_LIMITS: DayLimits = PAYMENT_HISTORY_LIMITS;
 
@@ -70,6 +80,12 @@ export function shiftDay(key: string, days: number): string {
   return new Date(Date.UTC(year, month - 1, day) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** The last `days` days, today counted. */
+export const lastDays = (today: string, days: number): DayRange => ({
+  from: shiftDay(today, -(days - 1)),
+  to: today,
+});
+
 /** How many days a range covers ("2026-11-06" to "2026-11-12": 7). */
 export const dayCount = (range: DayRange): number =>
   Math.round(
@@ -82,7 +98,6 @@ export const daysBefore = (range: DayRange): DayRange => ({
   to: shiftDay(range.from, -1),
 });
 
-/** Whether a text names a real calendar day ("2026-02-30" doesn't). */
 /**
  * A run of the branch's days as staff read it: "12 Nov 2026", or "12 Nov 2026 – 14 Nov 2026".
  * `date` writes one day (the branch clock's `date`); days are read at noon, so no time zone
@@ -93,10 +108,10 @@ export const daysLabel = (date: (at: Date) => string, from: string, to: string):
   return from === to ? one(from) : `${one(from)} – ${one(to)}`;
 };
 
+/** Whether a text names a real calendar day ("2026-02-30" doesn't). */
 export const isDayKey = (value: string): boolean =>
   DAY_KEY.test(value) && shiftDay(value, 0) === value;
 
-/** The earliest day staff can look at. */
 /**
  * A history's limits within the package's History days (null: no limit): `days` days back,
  * today counted, as the server allows (restaurant-backend › plan-access › firstReportDay).
@@ -107,6 +122,7 @@ export function withPlanHistory(limits: DayLimits | undefined, days: number | nu
   return { ...page, historyDays: Math.min(page.historyDays, Math.max(days - 1, 0)) };
 }
 
+/** The earliest day staff can look at. */
 export const firstDay = (today: string, limits: DayLimits = DEFAULT_LIMITS): string =>
   shiftDay(today, -limits.historyDays);
 

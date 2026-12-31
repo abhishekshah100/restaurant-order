@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { isBackendEnabled } from '@/api/backend';
 import { api } from '@/api/endpoints';
 import { useAdminToken } from '@/hooks/useAdminSession';
@@ -11,19 +11,23 @@ import { useContent, usePaymentHistory } from '@/api/hooks';
 import { Button, Chip, EmptyState, Icon, SearchField, Select } from '@/components/ui';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { useToast } from '@/context/ToastContext';
+import { useAddressDays } from '@/hooks/useAddressDays';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { paymentHistoryPath, paymentsPath } from '@/lib/adminNav';
 import { hasFeature } from '@/lib/adminPlan';
 import type { ChannelFilter } from '@/lib/adminPayments';
 import {
+  HISTORY_OPENS_ON,
+  HISTORY_PRESETS,
   PAYMENT_HISTORY_LIMITS,
   groupByDay,
-  parseDayRange,
-  shiftDay,
+  lastDays,
   type DayRange,
 } from '@/lib/dayRange';
 import { DateRangeFilter } from '../DateRangeFilter';
+import { LoadFailed } from '../LoadFailed';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { moneyLines, useAllPayments } from './historyLines';
 import { LedgerRow } from './LedgerRow';
@@ -40,15 +44,6 @@ const CHANNELS: readonly ChannelFilter[] = ['all', 'online', 'inPerson'];
 const NO_METHODS: readonly { method: string; channel: 'online' | 'inPerson' }[] = [];
 const VIEWS = ['transactions', 'refunds'] as const;
 type View = (typeof VIEWS)[number];
-/** Without days in the address: the last week, today included. */
-const DEFAULT_DAYS = 7;
-const PRESETS = [
-  { days: 7, key: 'week' },
-  { days: 30, key: 'month' },
-  { days: 91, key: 'quarter' },
-  { days: 182, key: 'half' },
-  { days: 365, key: 'year' },
-] as const;
 
 // The order pop-up (the Payments page's, to look at and print): downloaded the first time an
 // entry is opened, the order read then.
@@ -80,26 +75,17 @@ export function PaymentHistory() {
   const allPayments = useAllPayments();
   const now = useNow(60_000);
   const today = clock.dayKey(now ?? new Date());
-  const fromParam = useQueryParam('from');
-  const toParam = useQueryParam('to');
-  const days: DayRange =
-    fromParam || toParam
-      ? parseDayRange(fromParam, toParam, today, PAYMENT_HISTORY_LIMITS)
-      : { from: shiftDay(today, -(DEFAULT_DAYS - 1)), to: today };
+  const days = useAddressDays(today, PAYMENT_HISTORY_LIMITS) ?? lastDays(today, HISTORY_OPENS_ON);
   const view: View = useQueryParam('view') === 'refunds' ? 'refunds' : 'transactions';
   const [typed, setTyped] = useState('');
-  const [search, setSearch] = useState('');
+  // Searching waits for a pause in typing (each search asks the server); an emptied box doesn't.
+  const paused = useDebouncedValue(typed.trim(), 300);
+  const search = typed.trim() ? paused : '';
   const [channel, setChannel] = useState<ChannelFilter>('all');
   const [method, setMethod] = useState('all');
   const [exporting, setExporting] = useState(false);
   // The order whose entry was tapped (its pop-up open).
   const [openOrder, setOpenOrder] = useState<string | null>(null);
-
-  // Searching waits for a pause in typing (each search asks the server).
-  useEffect(() => {
-    const id = window.setTimeout(() => setSearch(typed.trim()), 300);
-    return () => window.clearTimeout(id);
-  }, [typed]);
 
   const query = {
     from: days.from,
@@ -168,7 +154,6 @@ export function PaymentHistory() {
     const filtered = search !== '' || method !== 'all' || channel !== 'all';
     const clear = () => {
       setTyped('');
-      setSearch('');
       setChannel('all');
       setMethod('all');
     };
@@ -465,23 +450,11 @@ export function PaymentHistory() {
     );
   } else if (history.isError) {
     content = (
-      <EmptyState
-        icon="wifioff"
-        tone="err"
-        title={t('adminHome.error.title')}
+      <LoadFailed
+        busy={history.isFetching}
+        onRetry={() => void history.refetch()}
         className={styles.state}
-        actions={
-          <Button
-            iconStart="refresh"
-            loading={history.isFetching}
-            onClick={() => void history.refetch()}
-          >
-            {t('adminHome.error.retry')}
-          </Button>
-        }
-      >
-        {t('adminHome.error.body')}
-      </EmptyState>
+      />
     );
   } else {
     content = (
@@ -511,7 +484,7 @@ export function PaymentHistory() {
           today={today}
           limits={PAYMENT_HISTORY_LIMITS}
           fiscalYears
-          presets={PRESETS.map((p) => ({
+          presets={HISTORY_PRESETS.map((p) => ({
             days: p.days,
             label: t(`adminPayments.history.presets.${p.key}`),
           }))}

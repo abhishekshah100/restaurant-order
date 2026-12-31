@@ -8,6 +8,7 @@ import { useContent, useSetupClients } from '@/api/hooks';
 import { useCheckMenu, useLoadMenu } from '@/api/mutations';
 import { Banner, Button, Select, Skeleton, Textarea } from '@/components/ui';
 import { parsePasted } from '@/lib/devSetup';
+import { IssueList, Warnings } from './SetupParts';
 import { SetupTemplates } from './SetupTemplates';
 import styles from './DevSetup.module.css';
 
@@ -237,7 +238,7 @@ export function MenuLoad({ devKey, by }: { devKey: string; by: string }) {
               })}
         </Banner>
       )}
-      {loadIssues.length > 0 && <IssueList issues={loadIssues} />}
+      <IssueList issues={loadIssues} />
       {load.data && (
         <Banner tone="ok" live="polite">
           {t(load.data.replaced ? 'devSetup.menu.replaced' : 'devSetup.menu.done', {
@@ -255,18 +256,6 @@ export function MenuLoad({ devKey, by }: { devKey: string; by: string }) {
         </Banner>
       )}
     </section>
-  );
-}
-
-function IssueList({ issues }: { issues: SetupIssue[] }) {
-  return (
-    <ul className={styles.issues}>
-      {issues.map((issue) => (
-        <li key={`${issue.path} ${issue.message}`}>
-          <code>{issue.path}</code> {issue.message}
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -289,7 +278,7 @@ function MenuCheckAnswer({ answer }: { answer: MenuCheckResponse }) {
           {t('devSetup.check.invalid')}
         </Banner>
       )}
-      {answer.issues.length > 0 && <IssueList issues={answer.issues} />}
+      <IssueList issues={answer.issues} />
       <dl className={styles.summary}>
         <dt>{t('devSetup.check.summary.branch')}</dt>
         <dd>{branch.name}</dd>
@@ -311,16 +300,7 @@ function MenuCheckAnswer({ answer }: { answer: MenuCheckResponse }) {
           </>
         )}
       </dl>
-      {answer.warnings.length > 0 && !answer.blocked && (
-        <>
-          <p className={styles.muted}>{t('devSetup.check.warnings')}</p>
-          <ul className={styles.warnings}>
-            {answer.warnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
-        </>
-      )}
+      {!answer.blocked && <Warnings warnings={answer.warnings} />}
     </div>
   );
 }

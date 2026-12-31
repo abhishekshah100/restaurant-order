@@ -14,7 +14,7 @@ import {
 } from '@/api/hooks';
 import type { HandBack } from '@/api/contracts';
 import { useToast } from '@/context/ToastContext';
-import { Button, Chip, EmptyState, Icon, SearchField } from '@/components/ui';
+import { Button, Chip, Icon, SearchField } from '@/components/ui';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { paymentHistoryPath, paymentsPath } from '@/lib/adminNav';
@@ -44,6 +44,7 @@ import { useLedgerExport } from './paymentsExport';
 import { usePaymentPrint } from './PaymentPrint';
 import { TodayStrip } from './TodayStrip';
 import { useMethodLabels, usePaymentText } from './usePaymentText';
+import { LoadFailed } from '../LoadFailed';
 import styles from './PaymentsBoard.module.css';
 
 // Popups: each downloaded the first time it opens.
@@ -492,26 +493,14 @@ export function PaymentsBoard() {
     );
   } else if (orders.isError || money.isError) {
     content = (
-      <EmptyState
-        icon="wifioff"
-        tone="err"
-        title={t('adminHome.error.title')}
+      <LoadFailed
+        busy={orders.isFetching || money.isFetching}
+        onRetry={() => {
+          void orders.refetch();
+          void money.refetch();
+        }}
         className={styles.state}
-        actions={
-          <Button
-            iconStart="refresh"
-            loading={orders.isFetching || money.isFetching}
-            onClick={() => {
-              void orders.refetch();
-              void money.refetch();
-            }}
-          >
-            {t('adminHome.error.retry')}
-          </Button>
-        }
-      >
-        {t('adminHome.error.body')}
-      </EmptyState>
+      />
     );
   } else {
     content = (

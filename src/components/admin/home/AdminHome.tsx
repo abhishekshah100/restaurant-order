@@ -1,7 +1,6 @@
 'use client';
 
-import { useBranchService, useContent } from '@/api/hooks';
-import { Button, EmptyState } from '@/components/ui';
+import { useBranchService } from '@/api/hooks';
 import { useAdminName } from '@/hooks/useAdminSession';
 import { useNow } from '@/hooks/useNow';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
@@ -21,6 +20,7 @@ import { SoldOutTonight } from './SoldOutTonight';
 import { TakenToday } from './TakenToday';
 import { HomeSkeleton } from './HomeSkeleton';
 import { useOwnShifts } from './useOwnShifts';
+import { LoadFailed } from '../LoadFailed';
 import styles from './AdminHome.module.css';
 
 /** Relative ages ("3 min ago") move on this often. */
@@ -39,7 +39,6 @@ const AGE_REFRESH_MS = 20_000;
  * change.
  */
 export function AdminHome() {
-  const t = useContent('common');
   const { branch, can, isOff } = useAdminWorkspace();
   const adminName = useAdminName();
   const service = useBranchService(branch.id);
@@ -75,24 +74,12 @@ export function AdminHome() {
     );
   } else if (service.isError) {
     content = (
-      <EmptyState
-        icon="wifioff"
-        tone="err"
-        title={t('adminHome.error.title')}
-        titleClassName={styles.stateTitle}
+      <LoadFailed
+        busy={service.isFetching}
+        onRetry={() => void service.refetch()}
         className={styles.state}
-        actions={
-          <Button
-            iconStart="refresh"
-            loading={service.isFetching}
-            onClick={() => service.refetch()}
-          >
-            {t('adminHome.error.retry')}
-          </Button>
-        }
-      >
-        {t('adminHome.error.body')}
-      </EmptyState>
+        titleClassName={styles.stateTitle}
+      />
     );
   } else {
     content = <HomeSkeleton />;

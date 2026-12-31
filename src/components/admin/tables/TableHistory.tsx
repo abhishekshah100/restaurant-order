@@ -7,10 +7,11 @@ import { useBranchOrders, useContent } from '@/api/hooks';
 import { LoadingSignal } from '@/components/layout/GlobalLoader';
 import { Button, Chip, EmptyState, Icon, SearchField, StatusPill } from '@/components/ui';
 import { useHydrated } from '@/hooks/useHydrated';
+import { useAddressDays } from '@/hooks/useAddressDays';
 import { useQueryParam } from '@/hooks/useQueryParam';
 import { dueOn } from '@/lib/adminOrders';
 import { ADMIN_LINKS, tableHistoryPath, tablePath } from '@/lib/adminNav';
-import { groupByDay, parseDayRange, shiftDay, type DayRange } from '@/lib/dayRange';
+import { groupByDay, lastDays } from '@/lib/dayRange';
 import type { Order } from '@/types/order';
 import { DateRangeFilter } from '../DateRangeFilter';
 import { PaymentBadge } from '../orders/PaymentBadge';
@@ -51,12 +52,7 @@ export function TableHistory() {
   const raw = useQueryParam('table');
   const table = raw && /^\d{1,4}$/.test(raw) ? Number(raw) : null;
   const today = clock.dayKey(new Date());
-  const from = useQueryParam('from');
-  const to = useQueryParam('to');
-  const days: DayRange =
-    from || to
-      ? parseDayRange(from, to, today)
-      : { from: shiftDay(today, -(DEFAULT_DAYS - 1)), to: today };
+  const days = useAddressDays(today) ?? lastDays(today, DEFAULT_DAYS);
   // Nothing is read without a table in the address.
   const orders = useBranchOrders(
     table === null ? undefined : branch.id,

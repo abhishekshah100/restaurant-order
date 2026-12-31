@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useBranchService, useContent } from '@/api/hooks';
 import { useAcknowledgeRequest, useResolveRequest } from '@/api/mutations';
-import { Button, Chip, EmptyState, Icon } from '@/components/ui';
+import { Chip, Icon } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useAdminName } from '@/hooks/useAdminSession';
 import { useNow } from '@/hooks/useNow';
@@ -26,6 +26,7 @@ import { useQueueActions } from '../home/useQueueActions';
 import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { RequestCard } from './RequestCard';
 import { useRequestText } from './useRequestText';
+import { LoadFailed } from '../LoadFailed';
 import styles from './RequestsBoard.module.css';
 
 /** Waits ("3 min ago") move on this often. */
@@ -160,23 +161,11 @@ export function RequestsBoard() {
     );
   } else if (service.isError) {
     content = (
-      <EmptyState
-        icon="wifioff"
-        tone="err"
-        title={t('adminHome.error.title')}
+      <LoadFailed
+        busy={service.isFetching}
+        onRetry={() => void service.refetch()}
         className={styles.state}
-        actions={
-          <Button
-            iconStart="refresh"
-            loading={service.isFetching}
-            onClick={() => service.refetch()}
-          >
-            {t('adminHome.error.retry')}
-          </Button>
-        }
-      >
-        {t('adminHome.error.body')}
-      </EmptyState>
+      />
     );
   } else {
     content = (
