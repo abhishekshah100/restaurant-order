@@ -26,7 +26,12 @@ export interface InvoiceRow {
 export interface InvoicesResponse {
   from: string;
   to: string;
+  /** This page of them, newest first. */
   invoices: InvoiceRow[];
+  /** How many there are on these days, of the kind asked for (all pages). */
+  matching: number;
+  /** The cursor for the next page; none on the last. */
+  next?: string;
 }
 
 /** A bill line as issued: the service charge or a tax (with its CGST/SGST parts). */

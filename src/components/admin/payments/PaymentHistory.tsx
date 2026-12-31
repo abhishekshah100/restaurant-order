@@ -15,7 +15,7 @@ import { useAddressDays } from '@/hooks/useAddressDays';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useNow } from '@/hooks/useNow';
 import { useQueryParam } from '@/hooks/useQueryParam';
-import { paymentHistoryPath, paymentsPath } from '@/lib/adminNav';
+import { ADMIN_LINKS, paymentHistoryPath, paymentsPath } from '@/lib/adminNav';
 import { hasFeature } from '@/lib/adminPlan';
 import type { ChannelFilter } from '@/lib/adminPayments';
 import {
@@ -32,7 +32,6 @@ import { useAdminWorkspace } from '../shell/AdminWorkspace';
 import { moneyLines, useAllPayments } from './historyLines';
 import { LedgerRow } from './LedgerRow';
 import { MethodBreakdown } from './MethodBreakdown';
-import { INVOICES_PATH } from './InvoiceList';
 import { useLedgerExport } from './paymentsExport';
 import { useMethodLabels, usePaymentText } from './usePaymentText';
 import styles from './PaymentsBoard.module.css';
@@ -211,7 +210,12 @@ export function PaymentHistory() {
             <div className={own.actions}>
               {/* Tax invoices are the server's: the mock issues none. */}
               {isBackendEnabled() && (
-                <Button variant="secondary" size="sm" iconStart="receipt" href={INVOICES_PATH}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  iconStart="receipt"
+                  href={ADMIN_LINKS.invoices}
+                >
                   {t('adminInvoices.link')}
                 </Button>
               )}

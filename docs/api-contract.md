@@ -1041,8 +1041,8 @@ and what its alerts name, without the rest of the board.
   `startAt` (when it was sent; for a later pickup, its time less the branch's preparation time) and
   `printed` once every station's slip is.
 - **Errors:** `401 unauthorized`, `403 forbidden`.
-- **Rules:** the same floor as the board, read at the same moment (the server builds it once for
-  every screen reading after a change).
+- **Rules:** it says what the board says. The server reads only what's still open for it, or uses
+  the floor a screen has just read (API ADR-136).
 
 ### GET /admin/branches/:branchId/tables
 
@@ -1859,16 +1859,19 @@ Backend only, unless noted. `…` stands for `/admin/branches/:branchId`.
 
 Payments › Invoices. Backend only. Types in [`contracts/invoices.ts`](../src/api/contracts/invoices.ts).
 
-| Method | Path                                                      | What it does                                   |
-| ------ | --------------------------------------------------------- | ---------------------------------------------- |
-| GET    | `/admin/branches/:branchId/invoices?from&to&kind`         | Invoices and credit notes issued on these days |
-| GET    | `/admin/branches/:branchId/invoices/register.csv?from&to` | The sales register as CSV                      |
-| GET    | `/admin/branches/:branchId/invoices/:invoiceId`           | One in full, as issued, with its prints        |
-| POST   | `/admin/branches/:branchId/invoices/:invoiceId/prints`    | Printed or downloaded now (`{ channel }`)      |
+| Method | Path                                                           | What it does                                   |
+| ------ | -------------------------------------------------------------- | ---------------------------------------------- |
+| GET    | `/admin/branches/:branchId/invoices?from&to&kind&limit&cursor` | Invoices and credit notes issued on these days |
+| GET    | `/admin/branches/:branchId/invoices/register.csv?from&to`      | The sales register as CSV                      |
+| GET    | `/admin/branches/:branchId/invoices/:invoiceId`                | One in full, as issued, with its prints        |
+| POST   | `/admin/branches/:branchId/invoices/:invoiceId/prints`         | Printed or downloaded now (`{ channel }`)      |
 
-- `kind` is `invoice` or `creditNote`. The list answers `InvoicesResponse` `{ from, to, invoices }`
-  (`InvoiceRow`: number, fiscal year, date in AD and, in Nepal, BS, buyer, taxable, tax, total,
-  links between an invoice and its credit notes, `prints`).
+- `kind` is `invoice` or `creditNote`. The list answers `InvoicesResponse`
+  `{ from, to, invoices, matching, next? }` (`InvoiceRow`: number, fiscal year, date in AD and, in
+  Nepal, BS, buyer, taxable, tax, total, links between an invoice and its credit notes, `prints`).
+- The list comes newest first, `limit` at a time (the app asks for 50; at most 100). `matching`
+  counts all of them; pass `next` as `cursor` for the next page. Without a `limit` the server sends
+  them all at once, for screens still on the app before pages (API ADR-137).
 - One invoice answers `InvoiceDetail`: the row, the `document` as issued (seller, buyer, lines,
   charges, round-off; a credit note names its invoice and reason) and `printLog`.
 - `…/prints` answers `{ copy }`: 0 is the original, later ones are marked as copies.

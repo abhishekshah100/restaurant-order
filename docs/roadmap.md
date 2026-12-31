@@ -447,14 +447,18 @@ Next, each on its own approval: the last 12 months side by side; branches side b
   migration; API first, then website), and once more if nobody has started it after 5 minutes
   ([staff-app.md](staff-app.md#live-updates-and-polling), API ADR-133). Step 2, notifications on phones
   and computers when the app is locked or closed, waits for approval.
-- **Lighter and faster website** (approved 2026-12-31, built step by step, not live yet; website
-  first, no migration). Step 1, faster start: pages ask for their first answers before the app's
-  scripts arrive ([data-and-api.md](data-and-api.md#early-reads), API ADR-134), the next page's
-  files download ahead, and devices keep scripts and styles for a year. Step 2, clean-up: unused
-  texts, styles and pictures are gone, and the repeated parts of the reports, histories, stock
-  windows and suggestion windows are written once (on the API: bills priced again, stock, exports).
-  Step 3, each page loads its own styles
-  ([architecture.md](architecture.md#which-styles-a-page-loads), API ADR-135).
+- **Lighter and faster website** (approved 2026-12-31, built in five steps, not live yet; no
+  migration; API first, then website). Step 1, faster start: pages ask for their first answers
+  before the app's scripts arrive ([data-and-api.md](data-and-api.md#early-reads), API ADR-134), the
+  next page's files download ahead, and devices keep scripts and styles for a year. Step 2,
+  clean-up: unused texts, styles and pictures are gone, and the repeated parts of the reports,
+  histories, stock windows and suggestion windows are written once (on the API: bills priced again,
+  stock, exports). Step 3, each page loads its own styles
+  ([architecture.md](architecture.md#which-styles-a-page-loads), API ADR-135). Step 4, a staff page
+  carries only its own words ([architecture.md](architecture.md#build-time-prefetch-and-hydration)),
+  the kitchen's pages no longer load the office menu, and Manrope is one file instead of five. Step
+  5, the server reads only what's open for the staff bar (API ADR-136) and sends invoices 50 at a
+  time (API ADR-137).
 - The rest of batch 3 waits for approval.
 
 **Fixes from the audit** go in between, one at a time. T05 to T07 are live since 2026-12-17, T08

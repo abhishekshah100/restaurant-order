@@ -311,15 +311,24 @@ export function useAuditLog(branchId: string | undefined, query: Omit<AuditQuery
   });
 }
 
-/** Payments › Invoices: the invoices and credit notes issued on these days (the server's). */
+/**
+ * Payments › Invoices: the invoices and credit notes issued on these days, a page at a time
+ * (`fetchNextPage` for more). The server's only.
+ */
 export function useInvoices(
   branchId: string | undefined,
   query: { from: string; to: string; kind?: 'invoice' | 'creditNote' },
 ) {
   const token = useAdminToken();
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ['admin', 'invoices', branchId, token, query] as const,
-    queryFn: token && branchId ? () => api.invoices(token, branchId, query) : skipToken,
+    queryFn:
+      token && branchId
+        ? ({ pageParam }) =>
+            api.invoices(token, branchId, { ...query, ...(pageParam ? { cursor: pageParam } : {}) })
+        : skipToken,
+    initialPageParam: '',
+    getNextPageParam: (page) => page.next,
     staleTime: 15_000,
     placeholderData: (previous) => previous,
   });

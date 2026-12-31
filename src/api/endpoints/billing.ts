@@ -55,14 +55,17 @@ export const billingApi = {
       { channel },
       bearer(token),
     ),
-  /** GET …/invoices: the invoices and credit notes issued on these days (backend only). */
+  /**
+   * GET …/invoices: the invoices and credit notes issued on these days, 50 at a time (backend
+   * only). Without a `limit` the server sends them all at once, for the app before pages.
+   */
   invoices: (
     token: string,
     branchId: string,
-    query: { from: string; to: string; kind?: 'invoice' | 'creditNote' },
+    query: { from: string; to: string; kind?: 'invoice' | 'creditNote'; cursor?: string },
   ) =>
     apiGet<InvoicesResponse>(
-      `admin/branches/${seg(branchId)}/invoices${searchOf(query)}`,
+      `admin/branches/${seg(branchId)}/invoices${searchOf({ ...query, limit: 50 })}`,
       bearer(token),
     ),
   /** GET …/invoices/:id: one in full, as issued. */

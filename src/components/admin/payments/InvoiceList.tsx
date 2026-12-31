@@ -37,14 +37,13 @@ const INVOICE_LIMITS: DayLimits = { historyDays: 7 * 366, rangeDays: 31 };
 /** The sales register downloads up to a year at a time (a whole financial year). */
 const REGISTER_LIMITS: DayLimits = { historyDays: 7 * 366, rangeDays: 366 };
 
-export const INVOICES_PATH = ADMIN_LINKS.invoices;
-
 /**
  * Payments › Invoices (`payments.collect` or `reports.view`): the tax invoices and credit notes
- * issued on the days picked (today without any), all or one kind, newest first: number, order,
- * buyer, amounts, whether it's been printed, what's credited. View opens one exactly as issued,
- * to print: the first print is the original, later ones copies ("Copy of original – 2"), each
- * recorded. The sales register for the days downloads as CSV. The server's only.
+ * issued on the days picked (today without any), all or one kind, newest first, 50 at a time:
+ * number, order, buyer, amounts, whether it's been printed, what's credited. View opens one
+ * exactly as issued, to print: the first print is the original, later ones copies ("Copy of
+ * original – 2"), each recorded. The sales register for the days downloads as CSV. The server's
+ * only.
  */
 export function InvoiceList() {
   const t = useContent('common');
@@ -62,6 +61,8 @@ export function InvoiceList() {
     to: days.to,
     ...(kind !== 'all' ? { kind } : {}),
   });
+  const first = list.data?.pages[0];
+  const rows = list.data?.pages.flatMap((page) => page.invoices) ?? [];
   const [viewing, setViewing] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [choosing, setChoosing] = useState(false);
@@ -78,7 +79,7 @@ export function InvoiceList() {
     }
     if (nextKind !== 'all') search.set('kind', nextKind);
     const qs = search.toString();
-    router.replace(qs ? `${INVOICES_PATH}?${qs}` : INVOICES_PATH, { scroll: false });
+    router.replace(qs ? `${ADMIN_LINKS.invoices}?${qs}` : ADMIN_LINKS.invoices, { scroll: false });
   };
 
   /** The sales register for these days (named for its financial year, when it's one). */
@@ -105,8 +106,7 @@ export function InvoiceList() {
     n === 0 ? t('adminInvoices.printed.zero') : t.plural('adminInvoices.printed', n);
 
   let content;
-  if (list.data) {
-    const rows = list.data.invoices;
+  if (first) {
     content =
       rows.length === 0 ? (
         <p className={styles.empty}>{t('adminInvoices.empty')}</p>
@@ -221,6 +221,24 @@ export function InvoiceList() {
         ))}
       </div>
       {content}
+      {/* More than one page of them: how many are shown, and the next ones. */}
+      {first?.next && (
+        <div className={styles.more}>
+          <span className="t-small c3">
+            {t('adminPayments.history.showing', { shown: rows.length, total: first.matching })}
+          </span>
+          {list.hasNextPage && (
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={list.isFetchingNextPage}
+              onClick={() => void list.fetchNextPage()}
+            >
+              {t('adminPayments.history.more')}
+            </Button>
+          )}
+        </div>
+      )}
       {viewing && <InvoiceDialog id={viewing} onClose={() => setViewing(null)} />}
       {/* Which days: those shown, or a whole financial year (for the year's returns). */}
       {choosing && (
